@@ -31,6 +31,9 @@ enum SemanticsRole {
   /// crosses the native ABI: the numbers of the roles that are already in the
   /// tree must not change.
   toggleSwitch,
+
+  /// The element is a slider that picks a number from a range.
+  slider,
 }
 
 /// The state of an element for assistive technologies.

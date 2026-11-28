@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- A slider picks a number from a range now: `Slider` draws a track and a
+  thumb, the thumb follows the pointer, and a click on the track moves it
+  to the clicked place. The keyboard moves the value as well: the arrows
+  move it by a step, the page keys by ten steps, and Home and End take it
+  to the ends of the range.
+- The value of a slider is a property, so it can be bound: a two-way binding
+  keeps the value of the control and the value of the model equal. The value
+  stays inside the range of the slider and sits on its step, even when it
+  comes from the model.
+- A slider has a range (`minimum` and `maximum`), a step (`step`) and a
+  direction (`orientation`, horizontal or vertical). The geometry of the
+  control is open: `thumbRect`, `trackRect`, `filledTrackRect` and `ratio`
+  tell where the thumb stands and how much of the track is filled.
+- The semantics tree knows a slider: the new role `slider` carries the value
+  of the control. The role stands at the end of the roles, because the
+  index of a role crosses the native ABI.
 - A switch is a control now: `Switch` has two states, draws a track and a
   thumb, and the thumb slides to the other end of the track when the state
   changes. The color of the track changes with it. The state is a property,

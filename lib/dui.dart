@@ -35,6 +35,7 @@ export 'src/scroll_viewer.dart';
 export 'src/selection_model.dart';
 export 'src/semantics.dart';
 export 'src/size_request.dart';
+export 'src/slider.dart';
 export 'src/stack_panel.dart';
 export 'src/styles.dart';
 export 'src/switch.dart';
