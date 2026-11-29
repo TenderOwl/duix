@@ -110,6 +110,8 @@ struct DuiWindow {
   int pixel_height = 0;
   uint32_t background_rgba = 0xFFFFFFFF;
   bool frame_active = false;
+  // The window stays hidden until the first frame is on the screen.
+  bool shown = false;
   DuiLegacyText legacy_text;
   // The semantics tree of the window, published by the Dart layer.
   std::vector<DuiAccessibleNodeData> accessible_nodes;
@@ -771,7 +773,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 6; }
+uint32_t dui_abi_version(void) { return 7; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -1208,11 +1210,14 @@ DuiWindow* dui_window_create(
   }
   try {
     auto window = std::make_unique<DuiWindow>(host);
+    // The window starts hidden and is shown with its first frame, so the
+    // user never sees the empty window of the system.
     window->window = SDL_CreateWindow(
         title_utf8 ? title_utf8 : "DUI",
         width,
         height,
-        SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+        SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY |
+            SDL_WINDOW_HIDDEN);
     if (!window->window) {
       set_sdl_error();
       return nullptr;
@@ -1601,6 +1606,16 @@ int32_t dui_window_get_metrics(
   out_metrics->display_scale = window_display_scale(window->window);
   out_metrics->pixel_density = window_pixel_density(window->window);
   return 1;
+}
+
+int32_t dui_window_is_visible(const DuiWindow* window) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->window) {
+    set_error("Invalid window visibility query.");
+    return 0;
+  }
+  return (SDL_GetWindowFlags(window->window) & SDL_WINDOW_HIDDEN) ? 0 : 1;
 }
 
 void dui_window_set_background(DuiWindow* window, uint32_t rgba) {
@@ -2576,5 +2591,10 @@ SdlScope lock;
     return 0;
   }
   window->frame_active = false;
+  // The window appears together with its first frame. Before that the
+  // window of the system would show its own background and its own size.
+  if (!window->shown && SDL_ShowWindow(window->window)) {
+    window->shown = true;
+  }
   return 1;
 }

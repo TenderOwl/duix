@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The window does not blink anymore when the application starts: the
+  native window is created hidden and is shown together with its first
+  frame, so the empty window of the system with its own background and
+  its own size never appears on the screen.
+- The native ABI is version 7 now: `dui_window_is_visible()` tells
+  whether the window is on the screen, and `SdlSkiaHost.isOnScreen()`
+  asks the same about the window of the program.
 - The shape of the frame and of the check box is a property now: the frame
   takes the radius of its corners, the color of the line around it and the
   width of that line, and the check box takes the radius of its square and

@@ -280,6 +280,9 @@ DUI_API int32_t dui_window_get_metrics(
     const DuiWindow* window,
     DuiWindowMetrics* out_metrics);
 DUI_API void dui_window_set_background(DuiWindow* window, uint32_t rgba);
+/* Whether the window is on the screen. A window is created hidden and is
+ * shown with its first frame, so a window is never visible without content. */
+DUI_API int32_t dui_window_is_visible(const DuiWindow* window);
 DUI_API int32_t dui_window_start_text_input(DuiWindow* window);
 DUI_API int32_t dui_window_stop_text_input(DuiWindow* window);
 DUI_API int32_t dui_window_text_input_active(const DuiWindow* window);

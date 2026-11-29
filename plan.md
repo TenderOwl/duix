@@ -204,6 +204,8 @@ Skia canvas масштабируется через `displayScale`. Backbuffer �
 - `Button` активируется по Space/Enter через routed key-down и помечает событие обработанным;
 - `KeyEventArgs` содержит physical SDL scancode и layout-dependent logical SDL keycode;
 - `SdlSkiaHost.presentWindow()` пропускает render/present для закрытого, невидимого или не имеющего scheduled frame окна;
+- native-окно создаётся скрытым и показывается вместе с первым кадром: `dui_window_present` показывает окно после первой успешной отрисовки, поэтому пустое окно системы с его собственным фоном и размером не появляется на экране;
+- ABI `dui_native` версии 7: добавлена `dui_window_is_visible()`, которая отдаёт, на экране ли окно, и `SdlSkiaHost.isOnScreen()`, которая спрашивает то же самое об окне программы;
 - `FrameScheduler` объединяет invalidate, отделяет защищённый от рекурсии layout pass от paint и сохраняет invalidate, поступивший во время paint, для следующего кадра;
 - C ABI и Dart FFI поддерживают `dui_host_wait_event`/`waitForEvent()` и `dui_host_wake_up`; SDL user event пробуждает очередь при новом scheduled frame;
 - SDL event watch синхронно вызывает native→Dart live-resize callback на host thread для `RESIZED`, `PIXEL_SIZE_CHANGED` и live `EXPOSED`; `SdlSkiaHost` обновляет logical size и выполняет render/present внутри модального resize, не дожидаясь возврата главного цикла;
@@ -437,6 +439,7 @@ radio-кнопки: зазор, форма кольца и видимость с
 - После устранения повторного resize того же размера native text gallery smoke выполняет 3 event iterations и рисует 1 кадр: scale 2.0, logical 960×800, physical 1920×1600, scheduled=1, layout=1, painted=1, presented=1.
 - TextBox smoke через `--textbox --smoke` рисует composition, обычный selection и caret в отдельных кадрах, проверяет `Smoke か😀`, mouse caret и captured drag, затем завершается после 3 кадров: logical 760×590, physical 1520×1180, scheduled=4, layout=6, painted=4, presented=4. Два дополнительных layout pass выполняет централизованный input hit-testing.
 - Diagnostics базового native smoke на Windows: scale 2.0, logical 320×200, physical 640×400, scheduled=2, layout=2, painted=2, presented=2.
+- Мигание окна при запуске устранено: native-окно создаётся скрытым и появляется вместе с первым кадром, поэтому пользователь не видит пустое окно системы с его фоном и размером. Проверено native-тестом `test/native_window_visibility_test.dart`: до первого кадра окно не на экране, после `beginFrame` и `present` — на экране, и хост показывает окно программы. Снимок экрана примера `example/native_aqua_theme.dart` показывает окно с содержимым.
 
 ### 3.3. Основные файлы
 
@@ -564,6 +567,7 @@ test/native_graphics_test.dart      — путь, тень и наложение
 test/native_packaging_test.dart     — порядок поиска библиотеки и раскладка install-дерева
 test/native_scroll_viewer_test.dart — drag полосы прокрутки и клавиатура на native backend
 test/native_thread_safety_test.dart — несколько изолят одновременно используют native-слой
+test/native_window_visibility_test.dart — окно на экране только вместе с первым кадром
 dart_test.yaml                       — объявление тегов clipboard и native, concurrency: 1
 .github/workflows/ci.yml            — CI: Dart на трёх ОС и best-effort native job
 ```
@@ -1210,6 +1214,7 @@ drag и клавиатура. `ProgressBar` (п. 16) закрыт 2026-11-29: д
 красит и само окно: его фон — такое же свойство, как и цвета контролов.
 В пакете лежат готовые темы в стиле Mac OS X Aqua: светлая и тёмная.
 Тема красит и форму: радиус углов, цвет обводки и её толщину у кнопки и полей ввода, у рамки и флажка.
+Окно при запуске больше не мигает: native-окно создаётся скрытым и появляется вместе с первым кадром, а C ABI версии 7 отдаёт состояние окна через `dui_window_is_visible()` (2026-11-30).
 Дальше — свой слой ресурсов наподобие winforms resources или GLib
 resources, потом остальные элементы слоя 1. Полный список виджетов и
 подсистем — в §7.1.
@@ -1468,6 +1473,20 @@ UI-кита этого мало, но порядок работ определя
 ---
 
 ## 9. Журнал работ
+
+### 2026-11-30 — окно при запуске: мигание устранено
+
+Окно больше не мигает при запуске: пустое окно системы с его собственным фоном и размером не появляется на экране.
+
+**Причина.** SDL-окно создавалось сразу видимым, а первый кадр рисовался позже. Между созданием окна и первой отрисовкой пользователь видел окно системы: с его фоном и с размером, который потом менялся. Отсюда было мигание при запуске.
+
+**Исправление.** Native-окно создаётся скрытым и показывается вместе с первым кадром: `dui_window_present` показывает окно после первой успешной отрисовки. Размер окна до первой отрисовки тоже меняется, но теперь это не видно.
+
+**Проверка состояния.** В C ABI появилась `dui_window_is_visible()`, а в хосте — `SdlSkiaHost.isOnScreen()`, поэтому поведение проверяется тестом, а не только глазами.
+
+**Проверки.** `dart analyze` — без замечаний. `dart test --exclude-tags clipboard,native` — 615 тестов. `dart test --tags native --exclude-tags clipboard` — 60 тестов. Смоук `example/native_aqua_theme.dart --smoke` проходит. Новый файл `test/native_window_visibility_test.dart` проверяет, что окно не видно до первого кадра и видно после него, и что хост показывает окно программы.
+
+Native ABI версии 7, native-библиотека пересобрана.
 
 ### 2026-11-30 — этап 1 темирования, шаг 8: форма рамки и флажка
 

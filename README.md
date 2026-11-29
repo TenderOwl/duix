@@ -65,6 +65,9 @@ try {
 }
 ```
 
+The window of the system appears together with the first frame of the
+application, so it never blinks with an empty window.
+
 Run it:
 
 ```bash

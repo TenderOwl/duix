@@ -911,6 +911,9 @@ final class NativeBindings {
             .lookupFunction<_WindowBackgroundNative, _WindowBackgroundDart>(
           'dui_window_set_background',
         ),
+        windowIsVisible = library.lookupFunction<_FrameNative, _FrameDart>(
+          'dui_window_is_visible',
+        ),
         windowStartTextInput = library.lookupFunction<_FrameNative, _FrameDart>(
           'dui_window_start_text_input',
         ),
@@ -1017,7 +1020,7 @@ final class NativeBindings {
         windowPresent = library.lookupFunction<_FrameNative, _FrameDart>(
           'dui_window_present',
         ) {
-    if (abiVersion() != 6) {
+    if (abiVersion() != 7) {
       throw StateError('Unsupported dui_native ABI version: ${abiVersion()}.');
     }
   }
@@ -1056,6 +1059,7 @@ final class NativeBindings {
   final _WindowContentScaleDart windowGetContentScale;
   final _WindowMetricsDart _windowGetMetrics;
   final _WindowBackgroundDart windowSetBackground;
+  final _FrameDart windowIsVisible;
   final _FrameDart windowStartTextInput;
   final _FrameDart windowStopTextInput;
   final _FrameDart windowTextInputActive;

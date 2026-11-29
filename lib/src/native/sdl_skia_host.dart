@@ -150,6 +150,16 @@ final class SdlSkiaHost
 
   bool isOpen(Window window) => _sessions[window]?.open ?? false;
 
+  /// Whether the window of the host is on the screen.
+  ///
+  /// A native window is created hidden and is shown together with its first
+  /// frame, so the window of the system never appears without content.
+  bool isOnScreen(Window window) {
+    final session = _sessions[window];
+    if (session == null || !session.open) return false;
+    return bindings.windowIsVisible(session.pointer) == 1;
+  }
+
   /// The native handle of an open window.
   ///
   /// The handle gives access to the native state of the window, for example
