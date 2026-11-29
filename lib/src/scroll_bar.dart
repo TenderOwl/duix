@@ -5,6 +5,7 @@ import 'drawing.dart';
 import 'events.dart';
 import 'geometry.dart';
 import 'properties.dart';
+import 'state_value.dart';
 import 'templated_control.dart';
 import 'ui_element.dart';
 
@@ -91,6 +92,30 @@ final class ScrollBar extends TemplatedControl {
     affectsMeasure: true,
   );
 
+  /// The color of the track of the bar.
+  static const defaultTrackColor = StateValue.constant(Color(0xFFF0F0F0));
+
+  /// The color of the thumb of the bar.
+  static const defaultThumbColor = StateValue.constant(Color(0xFFA0A0A0));
+
+  /// The color of the track of the bar.
+  ///
+  /// The value holds the color of the track in every state of the bar.
+  static const trackColorProperty = DuiProperty<ScrollBar, StateValue<Color>>(
+    name: 'trackColor',
+    defaultValue: defaultTrackColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the thumb of the bar.
+  ///
+  /// The value holds the color of the thumb in every state of the bar.
+  static const thumbColorProperty = DuiProperty<ScrollBar, StateValue<Color>>(
+    name: 'thumbColor',
+    defaultValue: defaultThumbColor,
+    affectsPaint: true,
+  );
+
   Orientation _orientation;
   bool _isDragging = false;
   Point _dragStartPosition = const Point(0, 0);
@@ -125,6 +150,28 @@ final class ScrollBar extends TemplatedControl {
   /// The thickness of the bar across the scrolling direction.
   double get thickness => getValue(thicknessProperty);
   set thickness(double value) => setValue(thicknessProperty, value);
+
+  /// The color of the track of the bar.
+  StateValue<Color> get trackColor => getValue(trackColorProperty);
+  set trackColor(StateValue<Color> value) =>
+      setValue(trackColorProperty, value);
+
+  /// The color of the thumb of the bar.
+  StateValue<Color> get thumbColor => getValue(thumbColorProperty);
+  set thumbColor(StateValue<Color> value) =>
+      setValue(thumbColorProperty, value);
+
+  /// The color of the track that fits the state of the bar right now.
+  Color get resolvedTrackColor =>
+      trackColor.resolve(state) ??
+      defaultTrackColor.resolve(state) ??
+      const Color(0xFFF0F0F0);
+
+  /// The color of the thumb that fits the state of the bar right now.
+  Color get resolvedThumbColor =>
+      thumbColor.resolve(state) ??
+      defaultThumbColor.resolve(state) ??
+      const Color(0xFFA0A0A0);
 
   /// Whether the bar has a range to scroll through.
   bool get isScrollable => maximum > minimum;
@@ -195,10 +242,10 @@ final class ScrollBar extends TemplatedControl {
 
   @override
   void renderContentCore(DrawingContext context) {
-    context.drawRect(bounds, const Paint(Color(0xFFF0F0F0)));
+    context.drawRect(bounds, Paint(resolvedTrackColor));
     final thumb = thumbRect;
     if (thumb.width > 0 && thumb.height > 0) {
-      context.drawRect(thumb, const Paint(Color(0xFFA0A0A0)));
+      context.drawRect(thumb, Paint(resolvedThumbColor));
     }
   }
 

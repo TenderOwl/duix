@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- The theme reaches four more controls: the frame of a border, the line of a
+  separator, the track and the filled part of a progress bar, and the track
+  and the thumb of a scroll bar. Every color of a control is a property that
+  holds a `StateValue<Color>` now, so a theme paints the whole program.
+- The colors of a scroll bar are properties now: the track and the thumb were
+  painted with colors that were hardcoded in the drawing, and nothing could
+  reach them. `ScrollBar.trackColorProperty` and `ScrollBar.thumbColorProperty`
+  hold them now, and the scroll bars of a scrollable area and of a text area
+  take the colors of the theme with the rest of the program.
+- The colors of a progress bar are properties now: the constants
+  `ProgressBar.trackColor` and `ProgressBar.accentColor` are gone, and the
+  properties hold the same colors.
+- The fill of a border and the line of a separator are states now:
+  `Border.color` and `Separator.color` hold a `StateValue<Color>`, and every
+  control has a `resolvedColor` that gives the color of the state the control
+  is in.
 - The theme reaches three more controls: the text of a label, the circle and
   the dot of a radio button, and the track and the thumb of a slider. A theme
   paints the label, the radio button and the slider the same way it paints

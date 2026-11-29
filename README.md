@@ -121,11 +121,12 @@ the theme of an element covers the theme of its parent. The style of a control
 itself and the value that the program set are always stronger than the style of
 a theme.
 
-The theme paints the button, the label, the check box, the radio button, the
-switch and the slider. Every color of a control is a property that holds a
-`StateValue<Color>`, so a theme gives every control its own color in every
-state, and the `resolvedColor` of a control gives the color of the state the
-control is in right now.
+The theme paints every control of the toolkit: the button, the label, the check
+box, the radio button, the switch, the slider, the progress bar, the scroll
+bar, the separator and the border. Every color of a control is a property
+that holds a `StateValue<Color>`, so a theme gives every control its own color
+in every state, and the `resolvedColor` of a control gives the color of the
+state the control is in right now.
 
 ## Where the native library comes from
 

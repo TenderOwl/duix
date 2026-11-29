@@ -96,6 +96,46 @@ const controlsTheme = Theme(
         ),
       ],
     ),
+    Style<ProgressBar>(
+      setters: [
+        DuiSetter(
+          ProgressBar.trackColorProperty,
+          StateValue.constant(Color(0xFF777777)),
+        ),
+        DuiSetter(
+          ProgressBar.accentColorProperty,
+          StateValue.constant(Color(0xFF7AB7F0)),
+        ),
+      ],
+    ),
+    Style<ScrollBar>(
+      setters: [
+        DuiSetter(
+          ScrollBar.trackColorProperty,
+          StateValue.constant(Color(0xFF888888)),
+        ),
+        DuiSetter(
+          ScrollBar.thumbColorProperty,
+          StateValue.constant(Color(0xFF999999)),
+        ),
+      ],
+    ),
+    Style<Separator>(
+      setters: [
+        DuiSetter(
+          Separator.colorProperty,
+          StateValue.constant(Color(0xFFAAAAAA)),
+        ),
+      ],
+    ),
+    Style<Border>(
+      setters: [
+        DuiSetter(
+          Border.colorProperty,
+          StateValue.constant(Color(0xFFBBBBBB)),
+        ),
+      ],
+    ),
   ],
 );
 
@@ -407,6 +447,68 @@ void main() {
 
     slider.isEnabled = false;
     expect(slider.resolvedTrackColor, const Color(0xFF777777));
+  });
+
+  test('the theme reaches the track and the filled part of a progress bar', () {
+    final bar = ProgressBar(value: 0.5);
+    final window = Window(content: bar);
+
+    window.theme = controlsTheme;
+
+    expect(
+      bar.getValueSource(ProgressBar.trackColorProperty),
+      DuiValueSource.implicit,
+    );
+    expect(
+      bar.getValueSource(ProgressBar.accentColorProperty),
+      DuiValueSource.implicit,
+    );
+    expect(bar.resolvedTrackColor, const Color(0xFF777777));
+    expect(bar.resolvedAccentColor, const Color(0xFF7AB7F0));
+  });
+
+  test('the theme reaches the track and the thumb of a scroll bar', () {
+    final bar = ScrollBar(minimum: 0, maximum: 100, value: 30);
+    final window = Window(content: bar);
+
+    window.theme = controlsTheme;
+
+    expect(
+      bar.getValueSource(ScrollBar.trackColorProperty),
+      DuiValueSource.implicit,
+    );
+    expect(
+      bar.getValueSource(ScrollBar.thumbColorProperty),
+      DuiValueSource.implicit,
+    );
+    expect(bar.resolvedTrackColor, const Color(0xFF888888));
+    expect(bar.resolvedThumbColor, const Color(0xFF999999));
+  });
+
+  test('the theme reaches the line of a separator', () {
+    final separator = Separator();
+    final window = Window(content: separator);
+
+    window.theme = controlsTheme;
+
+    expect(
+      separator.getValueSource(Separator.colorProperty),
+      DuiValueSource.implicit,
+    );
+    expect(separator.resolvedColor, const Color(0xFFAAAAAA));
+  });
+
+  test('the theme reaches the fill of a border', () {
+    final border = Border();
+    final window = Window(content: border);
+
+    window.theme = controlsTheme;
+
+    expect(
+      border.getValueSource(Border.colorProperty),
+      DuiValueSource.implicit,
+    );
+    expect(border.resolvedColor, const Color(0xFFBBBBBB));
   });
 
   test('the theme of the application reaches the window', () async {

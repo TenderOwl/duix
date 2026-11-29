@@ -40,6 +40,46 @@ const _theme = Theme(
         ),
       ],
     ),
+    Style<ProgressBar>(
+      setters: [
+        DuiSetter(
+          ProgressBar.trackColorProperty,
+          StateValue.constant(Color(0xFF777777)),
+        ),
+        DuiSetter(
+          ProgressBar.accentColorProperty,
+          StateValue.constant(Color(0xFF888888)),
+        ),
+      ],
+    ),
+    Style<ScrollBar>(
+      setters: [
+        DuiSetter(
+          ScrollBar.trackColorProperty,
+          StateValue.constant(Color(0xFF999999)),
+        ),
+        DuiSetter(
+          ScrollBar.thumbColorProperty,
+          StateValue.constant(Color(0xFFAAAAAA)),
+        ),
+      ],
+    ),
+    Style<Separator>(
+      setters: [
+        DuiSetter(
+          Separator.colorProperty,
+          StateValue.constant(Color(0xFFBBBBBB)),
+        ),
+      ],
+    ),
+    Style<Border>(
+      setters: [
+        DuiSetter(
+          Border.colorProperty,
+          StateValue.constant(Color(0xFFCCCCCC)),
+        ),
+      ],
+    ),
   ],
 );
 
@@ -88,6 +128,62 @@ void main() {
 
     final thumb = renderer.commands.whereType<DrawPathCommand>().single;
     expect(thumb.paint.color.value, 0xFF666666);
+  });
+
+  test('the theme paints the track and the filled part of a progress bar',
+      () async {
+    final bar = ProgressBar(value: 0.5);
+    final window = Window(width: 200, height: 100, content: bar)
+      ..theme = _theme;
+    await window.show();
+
+    final renderer = RecordingDrawingContext();
+    window.renderFrame(renderer);
+
+    final rects =
+        renderer.commands.whereType<DrawRoundedRectCommand>().toList();
+    expect(rects.first.paint.color.value, 0xFF777777);
+    expect(rects.last.paint.color.value, 0xFF888888);
+  });
+
+  test('the theme paints the track and the thumb of a scroll bar', () async {
+    final bar = ScrollBar(minimum: 0, maximum: 100, value: 30);
+    final window = Window(width: 200, height: 100, content: bar)
+      ..theme = _theme;
+    await window.show();
+
+    final renderer = RecordingDrawingContext();
+    window.renderFrame(renderer);
+
+    final rects = renderer.commands.whereType<DrawRectCommand>().toList();
+    expect(rects.first.paint.color.value, 0xFF999999);
+    expect(rects.last.paint.color.value, 0xFFAAAAAA);
+  });
+
+  test('the theme paints the line of a separator', () async {
+    final separator = Separator();
+    final window = Window(width: 200, height: 100, content: separator)
+      ..theme = _theme;
+    await window.show();
+
+    final renderer = RecordingDrawingContext();
+    window.renderFrame(renderer);
+
+    final line = renderer.commands.whereType<DrawLineCommand>().single;
+    expect(line.paint.color.value, 0xFFBBBBBB);
+  });
+
+  test('the theme paints the fill of a border', () async {
+    final border = Border();
+    final window = Window(width: 200, height: 100, content: border)
+      ..theme = _theme;
+    await window.show();
+
+    final renderer = RecordingDrawingContext();
+    window.renderFrame(renderer);
+
+    final rect = renderer.commands.whereType<DrawRectCommand>().single;
+    expect(rect.paint.color.value, 0xFFCCCCCC);
   });
 
   test('the constructor gives the color of the resting state', () {

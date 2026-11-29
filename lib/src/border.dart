@@ -4,6 +4,7 @@ import 'control_template.dart';
 import 'drawing.dart';
 import 'geometry.dart';
 import 'properties.dart';
+import 'state_value.dart';
 
 final class Border extends ContentControl {
   Border({
@@ -11,7 +12,7 @@ final class Border extends ContentControl {
     Color color = Colors.black,
     EdgeInsets padding = EdgeInsets.zero,
   }) : super(templateProperty: templateProperty) {
-    setValue(colorProperty, color);
+    setValue(colorProperty, StateValue.constant(color));
     setValue(paddingProperty, padding);
   }
 
@@ -22,9 +23,16 @@ final class Border extends ContentControl {
     affectsPaint: true,
   );
 
-  static const colorProperty = DuiProperty<Border, Color>(
+  /// The fill of the border.
+  static const defaultColor = StateValue.constant(Colors.black);
+
+  /// The fill of the border.
+  ///
+  /// The value holds the fill in every state of the border, so a theme can
+  /// tell how the frame looks under the pointer and under a pressed pointer.
+  static const colorProperty = DuiProperty<Border, StateValue<Color>>(
     name: 'color',
-    defaultValue: Colors.black,
+    defaultValue: defaultColor,
     affectsPaint: true,
   );
   static const paddingProperty = DuiProperty<Border, EdgeInsets>(
@@ -33,8 +41,13 @@ final class Border extends ContentControl {
     affectsMeasure: true,
   );
 
-  Color get color => getValue(colorProperty);
-  set color(Color value) => setValue(colorProperty, value);
+  /// The fill of the border.
+  StateValue<Color> get color => getValue(colorProperty);
+  set color(StateValue<Color> value) => setValue(colorProperty, value);
+
+  /// The fill that fits the state of the border right now.
+  Color get resolvedColor =>
+      color.resolve(state) ?? defaultColor.resolve(state) ?? Colors.black;
 
   EdgeInsets get padding => getValue(paddingProperty);
   set padding(EdgeInsets value) => setValue(paddingProperty, value);
@@ -66,7 +79,7 @@ final class Border extends ContentControl {
 
   @override
   void renderContentCore(DrawingContext context) {
-    context.drawRect(bounds, Paint(color));
+    context.drawRect(bounds, Paint(resolvedColor));
     super.renderContentCore(context);
   }
 }

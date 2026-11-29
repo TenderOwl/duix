@@ -3,6 +3,7 @@ import 'drawing.dart';
 import 'geometry.dart';
 import 'properties.dart';
 import 'semantics.dart';
+import 'state_value.dart';
 import 'templated_control.dart';
 
 /// A control that draws a line between two parts of a layout.
@@ -21,7 +22,7 @@ final class Separator extends TemplatedControl {
   }) : super(templateProperty: templateProperty) {
     setValue(orientationProperty, orientation);
     setValue(thicknessProperty, thickness);
-    setValue(colorProperty, color);
+    setValue(colorProperty, StateValue.constant(color));
   }
 
   /// The thickness of the line of a separator.
@@ -29,6 +30,9 @@ final class Separator extends TemplatedControl {
 
   /// The color of the line of a separator.
   static const Color defaultColor = Color(0xFFBDBDBD);
+
+  /// The color of the line of a separator in every state.
+  static const defaultStateColor = StateValue.constant(defaultColor);
 
   static const templateProperty =
       DuiProperty<Separator, ControlTemplate<Separator>?>(
@@ -55,9 +59,11 @@ final class Separator extends TemplatedControl {
   );
 
   /// The color of the line of the separator.
-  static const colorProperty = DuiProperty<Separator, Color>(
+  ///
+  /// The value holds the color of the line in every state of the separator.
+  static const colorProperty = DuiProperty<Separator, StateValue<Color>>(
     name: 'color',
-    defaultValue: defaultColor,
+    defaultValue: defaultStateColor,
     affectsPaint: true,
   );
 
@@ -78,8 +84,14 @@ final class Separator extends TemplatedControl {
   set thickness(double value) => setValue(thicknessProperty, value);
 
   /// The color of the line of the separator.
-  Color get color => getValue<Color>(colorProperty);
-  set color(Color value) => setValue(colorProperty, value);
+  ///
+  /// The value holds the color of the line in every state of the separator.
+  StateValue<Color> get color => getValue(colorProperty);
+  set color(StateValue<Color> value) => setValue(colorProperty, value);
+
+  /// The color of the line that fits the state of the separator right now.
+  Color get resolvedColor =>
+      color.resolve(state) ?? defaultStateColor.resolve(state) ?? defaultColor;
 
   /// The start of the line of the separator.
   Point get lineStart {
@@ -121,7 +133,7 @@ final class Separator extends TemplatedControl {
     context.drawLine(
       lineStart,
       lineEnd,
-      Paint(color, strokeWidth: thickness),
+      Paint(resolvedColor, strokeWidth: thickness),
     );
   }
 }

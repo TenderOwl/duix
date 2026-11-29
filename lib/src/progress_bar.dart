@@ -7,6 +7,7 @@ import 'geometry.dart';
 import 'observable.dart';
 import 'properties.dart';
 import 'semantics.dart';
+import 'state_value.dart';
 import 'templated_control.dart';
 
 /// A control that shows how much of a task is done.
@@ -48,17 +49,38 @@ final class ProgressBar extends TemplatedControl {
   /// The smallest length of the segment of an indeterminate bar.
   static const double minimumSegmentLength = 40;
 
-  /// The color of the empty track.
-  static const Color trackColor = Color(0xFFE0E0E0);
-
-  /// The color of the filled part of the track.
-  static const Color accentColor = Color(0xFF3584E4);
-
   /// The color of the track of a bar that cannot be used.
   static const Color disabledTrackColor = Color(0xFFECECEC);
 
   /// The color of the filled part of the track of a bar that cannot be used.
   static const Color disabledAccentColor = Color(0xFFC8C8C8);
+
+  /// The color of the empty track.
+  static const defaultTrackColor = StateValue<Color>(
+    normal: Color(0xFFE0E0E0),
+    disabled: disabledTrackColor,
+  );
+
+  /// The color of the filled part of the track.
+  static const defaultAccentColor = StateValue<Color>(
+    normal: Color(0xFF3584E4),
+    disabled: disabledAccentColor,
+  );
+
+  /// The color of the empty track.
+  static const trackColorProperty = DuiProperty<ProgressBar, StateValue<Color>>(
+    name: 'trackColor',
+    defaultValue: defaultTrackColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the filled part of the track.
+  static const accentColorProperty =
+      DuiProperty<ProgressBar, StateValue<Color>>(
+    name: 'accentColor',
+    defaultValue: defaultAccentColor,
+    affectsPaint: true,
+  );
 
   static const templateProperty =
       DuiProperty<ProgressBar, ControlTemplate<ProgressBar>?>(
@@ -113,6 +135,32 @@ final class ProgressBar extends TemplatedControl {
   /// The direction of the bar.
   Orientation get orientation => getValue<Orientation>(orientationProperty);
   set orientation(Orientation value) => setValue(orientationProperty, value);
+
+  /// The color of the empty track.
+  ///
+  /// The value holds the color of the track in every state of the bar.
+  StateValue<Color> get trackColor => getValue(trackColorProperty);
+  set trackColor(StateValue<Color> value) =>
+      setValue(trackColorProperty, value);
+
+  /// The color of the filled part of the track.
+  ///
+  /// The value holds the color of the filled part in every state of the bar.
+  StateValue<Color> get accentColor => getValue(accentColorProperty);
+  set accentColor(StateValue<Color> value) =>
+      setValue(accentColorProperty, value);
+
+  /// The color of the track that fits the state of the bar right now.
+  Color get resolvedTrackColor =>
+      trackColor.resolve(state) ??
+      defaultTrackColor.resolve(state) ??
+      const Color(0xFFE0E0E0);
+
+  /// The color of the filled part that fits the state of the bar right now.
+  Color get resolvedAccentColor =>
+      accentColor.resolve(state) ??
+      defaultAccentColor.resolve(state) ??
+      const Color(0xFF3584E4);
 
   /// The time the segment of an indeterminate bar takes to cross the track.
   Duration get animationDuration => _animation.duration;
@@ -226,7 +274,7 @@ final class ProgressBar extends TemplatedControl {
       track,
       radius,
       radius,
-      Paint(isEnabled ? trackColor : disabledTrackColor),
+      Paint(resolvedTrackColor),
     );
 
     if (isIndeterminate) {
@@ -236,7 +284,7 @@ final class ProgressBar extends TemplatedControl {
           segment,
           radius,
           radius,
-          Paint(isEnabled ? accentColor : disabledAccentColor),
+          Paint(resolvedAccentColor),
         );
       }
       return;
@@ -248,7 +296,7 @@ final class ProgressBar extends TemplatedControl {
         filled,
         radius,
         radius,
-        Paint(isEnabled ? accentColor : disabledAccentColor),
+        Paint(resolvedAccentColor),
       );
     }
   }

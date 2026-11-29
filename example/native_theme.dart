@@ -175,6 +175,55 @@ const darkTheme = Theme(
         ),
       ],
     ),
+    Style<ProgressBar>(
+      setters: [
+        DuiSetter(
+          ProgressBar.accentColorProperty,
+          StateValue(
+            normal: Color(0xFF7AB7F0),
+            disabled: Color(0xFF4A4A4A),
+          ),
+        ),
+        DuiSetter(
+          ProgressBar.trackColorProperty,
+          StateValue(
+            normal: Color(0xFF3A3A3A),
+            disabled: Color(0xFF2E2E2E),
+          ),
+        ),
+      ],
+    ),
+    Style<ScrollBar>(
+      setters: [
+        DuiSetter(
+          ScrollBar.trackColorProperty,
+          StateValue.constant(Color(0xFF2E2E2E)),
+        ),
+        DuiSetter(
+          ScrollBar.thumbColorProperty,
+          StateValue(
+            normal: Color(0xFF6A6A6A),
+            hovered: Color(0xFF8A8A8A),
+          ),
+        ),
+      ],
+    ),
+    Style<Separator>(
+      setters: [
+        DuiSetter(
+          Separator.colorProperty,
+          StateValue.constant(Color(0xFF3A3A3A)),
+        ),
+      ],
+    ),
+    Style<Border>(
+      setters: [
+        DuiSetter(
+          Border.colorProperty,
+          StateValue.constant(Color(0xFF2A2A2A)),
+        ),
+      ],
+    ),
   ],
 );
 
@@ -205,13 +254,27 @@ Future<void> main(List<String> args) async {
       ),
     );
     final volume = Slider(value: 40);
+    final progress = ProgressBar(value: 0.6);
+    final divider = Separator();
+    final frame = Border(
+      padding: const EdgeInsets.all(10),
+      content: Label(text: 'A themed frame'),
+    );
+    final scrollBar = ScrollBar(
+      minimum: 0,
+      maximum: 100,
+      value: 30,
+      viewportSize: 40,
+    )
+      ..minHeight = 90
+      ..maxHeight = 90;
 
     final window = Window(
       title: 'DUI — Theme',
       width: 640,
-      height: 420,
+      height: 780,
       content: StackPanel(
-        spacing: 16,
+        spacing: 12,
         padding: const EdgeInsets.all(24),
         children: [
           Label(text: 'Theme', fontSize: 28),
@@ -226,6 +289,10 @@ Future<void> main(List<String> args) async {
           bluetooth,
           quality,
           volume,
+          progress,
+          divider,
+          frame,
+          scrollBar,
           status,
         ],
       ),

@@ -103,7 +103,7 @@ void main() {
       final first = renderer.commands.whereType<DrawLineCommand>().single;
 
       separator.orientation = Orientation.vertical;
-      separator.color = const Color(0xFF445566);
+      separator.color = const StateValue.constant(Color(0xFF445566));
       window.renderFrame(renderer);
       final last = renderer.commands.whereType<DrawLineCommand>().last;
 
