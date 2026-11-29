@@ -133,6 +133,11 @@ Skia canvas масштабируется через `displayScale`. Backbuffer �
   горизонтальной или вертикальной, а её толщина и цвет — свойства
   контрола; разделитель почти не занимает места в раскладке и только
   отделяет части друг от друга;
+- пустое место: `Spacer` (`lib/src/spacer.dart`) — элемент, который не
+  занимает места сам, но просит у контейнера остаток. Флаг
+  `isExpanding` у элемента говорит контейнеру, что ребёнок берёт
+  свободное место, а `StackPanel` делит остаток между такими детьми, и
+  те, что стоят после разделителя, уезжают к краю панели;
 - раскладка текста кэшируется в одном месте: `CachedTextLayout` (`lib/src/text_layout.dart`) переиспользует раскладку, пока не изменились текст, кегль, масштаб, направление и backend; её используют `Label`, `TextBox`, `TextArea` и `CheckBox`;
 - многострочный ввод: общий каркас редактирования вынесен в `TextEditor` (`lib/src/text_editor.dart`) — буфер, команды, composition, мышь, IME, кэш раскладки и отрисовка; `TextBox` и `TextArea` делят его, а не копируют логику. `TextArea` (`lib/src/text_area.dart`) переносит текст по словам в ширину поля, владеет вертикальной полосой прокрутки (часть `verticalScrollBar`), вставляет перевод строки по Shift+Enter, ходит кареткой между строками стрелками вверх и вниз, а Home и End работают по логической строке; прокрутка следует за кареткой, пока пользователь не прокрутил текст сам;
 - постоянное дерево и lifecycle mount/unmount;
@@ -262,14 +267,16 @@ Skia canvas масштабируется через `displayScale`. Backbuffer �
   `direction` (0 — left-to-right, 1 — right-to-left), native ставит
   `SkParagraph::setTextDirection`, поэтому порядок прогонов внутри строки
   задаёт направление абзаца, а сами прогоны сохраняют свой порядок;
-- 445 Dart-теста, включая file-dialog contract, formatted clipboard snapshots, styles/templates, DataContext inheritance/accessors/reparenting, value precedence/transitions, binding lifecycle/diagnostics, ObservableCollection/ItemsControl/virtualization, ScrollViewer measure/scroll/input/clip, Grid tracks/span/gap/invalidate/HiDPI, DockPanel measure/arrange/invalidate, diagnostics FPS/render-on-demand, synchronous live-resize frame с увеличением physical backbuffer, layout constraints/alignment, infinite text width, clipping/rendering, horizontal scrolling, mouse caret/selection, pointer capture, surrogate pairs, composition, clipboard, recursive dispose, semantics tree, packaging, native ScrollViewer automation, render-on-demand, scheduler counters и направление раскладки (21 тест), многострочный ввод: перенос по словам, вертикальная прокрутка, Shift+Enter и навигация по строкам (15 тестов), флажок: два состояния, связь с моделью, клавиатура, рисование галочки и семантика (16 тестов), группа radio: взаимное исключение кнопок, выбор в свойстве группы, связь с моделью, стрелки, focus scope, вложенные группы и семантика (18 тестов), focus ring вокруг метки флажка и
+- 453 Dart-теста, включая file-dialog contract, formatted clipboard snapshots, styles/templates, DataContext inheritance/accessors/reparenting, value precedence/transitions, binding lifecycle/diagnostics, ObservableCollection/ItemsControl/virtualization, ScrollViewer measure/scroll/input/clip, Grid tracks/span/gap/invalidate/HiDPI, DockPanel measure/arrange/invalidate, diagnostics FPS/render-on-demand, synchronous live-resize frame с увеличением physical backbuffer, layout constraints/alignment, infinite text width, clipping/rendering, horizontal scrolling, mouse caret/selection, pointer capture, surrogate pairs, composition, clipboard, recursive dispose, semantics tree, packaging, native ScrollViewer automation, render-on-demand, scheduler counters и направление раскладки (21 тест), многострочный ввод: перенос по словам, вертикальная прокрутка, Shift+Enter и навигация по строкам (15 тестов), флажок: два состояния, связь с моделью, клавиатура, рисование галочки и семантика (16 тестов), группа radio: взаимное исключение кнопок, выбор в свойстве группы, связь с моделью, стрелки, focus scope, вложенные группы и семантика (18 тестов), focus ring вокруг метки флажка и
 radio-кнопки: зазор, форма кольца и видимость самого знака (2 теста),
 переключатель с анимацией: состояния, связь с моделью, клавиатура,
 скольжение бегунка, рисование и семантика (23 теста), ползунок: диапазон,
 шаг, drag бегунка, клавиатура, рисование и семантика (24 теста),
 индикатор работы: доля сделанного, едущий сегмент, связь с моделью,
 рисование и семантика (15 тестов), разделитель: линия в обе
-направления, толщина, цвет и семантика (8 тестов).
+направления, толщина, цвет и семантика (8 тестов), пустое место:
+остаток панели, делёж остатка между разделителями и пустая
+отрисовка (8 тестов).
 
 ### 3.2. Проверенное поведение
 
@@ -362,6 +369,10 @@ radio-кнопки: зазор, форма кольца и видимость с
   линия идёт по ширине контрола, вертикальная — по высоте, обе стоят
   посередине контрола поперёк своего направления. Толщина и цвет линии —
   свойства контрола, а сам он почти не занимает места в раскладке.
+- Свободное место делит `StackPanel`: остаток панели уходит детям с
+  флагом `isExpanding`, и дети после разделителя уезжают к краю. Панель
+  без расширяющихся детей оставляет свободное место в конце, как и
+  раньше, поэтому прежняя раскладка не изменилась.
 - `Label` на Windows получает реальные SkParagraph metrics, переносит длинный текст по доступной ширине и рисует тот же native layout.
 - Цвет не пересоздаёт layout; text, fontSize, alignment, maxWidth, scale и factory вызывают замену с disposal предыдущего layout.
 - Native text handles измеряют ASCII, кириллицу и emoji, возвращают UTF-16 hit-test/caret/selection geometry и рисуются в активном SDL/Skia frame.
@@ -405,6 +416,7 @@ lib/src/switch.dart                   — Switch: дорожка и бегуно
 lib/src/slider.dart                   — Slider: дорожка, бегунок и диапазон значений
 lib/src/progress_bar.dart             — ProgressBar: доля сделанного и едущий сегмент
 lib/src/separator.dart                — Separator: тонкая линия между частями раскладки
+lib/src/spacer.dart                   — Spacer: пустое место, которое берёт остаток панели
 lib/src/border.dart                  — Border
 lib/src/colors.dart                  — Colors
 lib/src/panel.dart                   — Panel и ElementChildrenList
@@ -454,6 +466,7 @@ example/native_switch.dart           — интерактивная провер
 example/native_slider.dart           — интерактивная проверка Slider и smoke-режим
 example/native_progress.dart          — интерактивная проверка ProgressBar и smoke-режим
 example/native_separator.dart         — интерактивная проверка Separator и smoke-режим
+example/native_spacer.dart            — интерактивная проверка Spacer и smoke-режим
 example/native_frame_benchmark.dart  — idle CPU и async invalidate latency
 example/native_items_control.dart    — список 100 000 элементов и virtualization smoke
 example/native_scroll_viewer.dart   — ScrollViewer, прокрутка и smoke
@@ -476,6 +489,7 @@ test/switch_test.dart                 — переключатель: состо
 test/slider_test.dart                 — ползунок: диапазон, шаг, drag бегунка и клавиатура
 test/progress_bar_test.dart           — индикатор работы: доля сделанного и едущий сегмент
 test/separator_test.dart              — разделитель: линия в обе направления, толщина и цвет
+test/spacer_test.dart                 — пустое место: остаток панели и делёж остатка
 test/native_text_direction_test.dart — направление абзаца на native backend
 test/native_graphics_test.dart      — путь, тень и наложение на native backend
 test/native_packaging_test.dart     — порядок поиска библиотеки и раскладка install-дерева
@@ -510,6 +524,7 @@ dart run example/native_switch.dart --smoke --diagnostics
 dart run example/native_slider.dart --smoke --diagnostics
 dart run example/native_progress.dart --smoke --diagnostics
 dart run example/native_separator.dart --smoke --diagnostics
+dart run example/native_spacer.dart --smoke --diagnostics
 dart run example/native_accessibility.dart --seconds=90
 dart run example/native_graphics.dart --smoke --diagnostics
 powershell -ExecutionPolicy Bypass -File tool/verify_uia.ps1 -ProcessId <pid>
@@ -583,6 +598,8 @@ python tools/bootstrap_native.py --smoke --dart "<путь-к-dart>"
 17. **P1:** при переходе с клавиатуры в группу radio фокус встаёт на первую кнопку, а не на отмеченную: менеджер фокуса не знает про группы. В обычных программах фокус встаёт на отмеченную кнопку группы.
 16. **P2:** у `CheckBox` два состояния, как и в плане: третье состояние (неопределённое) для «выбрать всё» ещё не сделано, и в дереве семантики для него есть готовый флаг `indeterminate`.
 14. **P1:** правки `TextArea` не отменяются: стек отмены (п. 9 §7.1) ещё не сделан, поэтому Ctrl+Z в поле не работает.
+18. **P2:** свободное место делит только `StackPanel`: сетка отдаёт остаток звёздочным дорожкам, а не детям, поэтому `Spacer` в ячейке сетки
+    остаётся пустым элементом без смысла. Общее правило для остальных контейнеров ещё не сделано.
 11. **P1 (закрыт 2026-11-28):** `TextBox` и `ScrollViewer` шаблоны не поддерживали: шаблон заменял содержимое контрола целиком, а у них содержимое — это текст с выделением и caret либо полосы прокрутки. Теперь у обоих есть модель template parts: контрол отдаёт шаблону именованную часть (`text` у `TextBox`, `content`, `horizontalScrollBar` и `verticalScrollBar` у `ScrollViewer`), а шаблон её размещает; часть, которую шаблон не разместил, остаётся у контрола.
 
 ---
@@ -1106,7 +1123,8 @@ One-way local маскирует binding, но не отменяет его; `cl
 скольжение. `Slider` (п. 15) закрыт 2026-11-28: дорожка, бегунок,
 drag и клавиатура. `ProgressBar` (п. 16) закрыт 2026-11-29: дорожка,
 доля сделанного и едущий сегмент. `Separator` (п. 17) закрыт 2026-11-29: тонкая линия через `drawLine`.
-Дальше — `Spacer` (п. 18) и остальные
+`Spacer` (п. 18) закрыт 2026-11-29: пустое место и флаг расширения.
+Дальше — `Image` / `Icon` (п. 19) и остальные
 элементы слоя 1. Полный список виджетов и подсистем — в §7.1.
 Focus ring флажков и radio-кнопок теперь рисуется вокруг самой метки, а не
 вокруг всего контрола (2026-11-28).
@@ -1223,7 +1241,10 @@ UI-кита этого мало, но порядок работ определя
     тонкая линия между частями раскладки, горизонтальная или вертикальная,
     толщина и цвет — свойства контрола, своя роль в дереве семантики;
     разделитель почти не занимает места в раскладке.
-18. `Spacer` — пустое пространство в контейнере, почти бесплатно.
+18. `Spacer` — пустое пространство в контейнере, почти бесплатно. **Готово (2026-11-29):**
+    элемент, который не занимает места сам и берёт остаток панели; флаг
+    `isExpanding` у элемента, `StackPanel` делит остаток между
+    расширяющимися детьми, дети после разделителя уезжают к краю.
 19. `Image` / `Icon` — требует слой 0 (растровая графика).
 20. `TextArea` — многострочный ввод. **Готово (2026-11-28):** перенос по
     словам в ширину поля, вертикальная прокрутка с полосой, Shift+Enter,
@@ -1345,6 +1366,42 @@ UI-кита этого мало, но порядок работ определя
 ---
 
 ## 9. Журнал работ
+
+### 2026-11-29 — слой 1, пункт 18: пустое место (`Spacer`)
+
+Сделано:
+
+- Добавлен `Spacer` (`lib/src/spacer.dart`): элемент, который не занимает
+  места сам, но просит у контейнера остаток. Он ничего не рисует и не
+  берёт фокус, поэтому в дереве семантики его нет.
+- У элемента появился флаг `isExpanding` (`lib/src/ui_element.dart`): он
+  говорит контейнеру, что ребёнок берёт свободное место. Элемент
+  расширяется, если флаг включён, а `Spacer` включает его сразу.
+- `StackPanel` делит остаток панели между расширяющимися детьми: те, что
+  стоят после разделителя, уезжают к краю панели, а несколько
+  разделителей делят остаток поровну. Панель без расширяющихся детей
+  оставляет свободное место в конце, как и раньше, поэтому прежняя
+  раскладка не изменилась.
+- Свободное место делит только панель: сетка отдаёт остаток звёздочным
+  дорожкам, а не детям. Это записано в §4 как долг.
+
+Проверено:
+
+- `dart analyze` — без замечаний; `dart format` применён.
+- `dart test --exclude-tags clipboard,native` — 453/453;
+  `dart test --tags native --exclude-tags clipboard` — 55/55.
+- Новый `test/spacer_test.dart` (8 тестов): разделитель не занимает
+  места сам, берёт остаток вертикальной и горизонтальной панели,
+  разделители делят остаток поровну, панель без разделителя оставляет
+  место в конце, элемент без флага не расширяется, разделитель ничего
+  не рисует и не попадает в дерево семантики.
+- Смоук примера `example/native_spacer.dart --smoke` проходит:
+  разделитель берёт свободное место, а кнопка после него стоит у нижнего
+  края окна.
+- Снимок экрана примера показывает текст сверху и кнопку внизу.
+
+Дальше: слой 1 — `Image` / `Icon` (п. 19) и остальные простые элементы.
+Публикация пакета 0.2.0 должна нести native ABI версии 6.
 
 ### 2026-11-29 — слой 1, пункт 17: разделитель (`Separator`)
 

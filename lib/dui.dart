@@ -38,6 +38,7 @@ export 'src/semantics.dart';
 export 'src/separator.dart';
 export 'src/size_request.dart';
 export 'src/slider.dart';
+export 'src/spacer.dart';
 export 'src/stack_panel.dart';
 export 'src/styles.dart';
 export 'src/switch.dart';

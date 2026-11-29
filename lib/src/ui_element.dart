@@ -245,6 +245,24 @@ abstract class UIElement extends PropertyOwner {
     notifyPropertyChanged('isVisible', oldValue, value);
   }
 
+  bool _isExpanding = false;
+
+  /// Whether the element takes the leftover space of its container.
+  ///
+  /// A container that shares the leftover space gives it to the children that
+  /// ask for it. An element that expands keeps the size it asks for and gets
+  /// the free space on top of it, so a stack panel pushes the children that
+  /// follow it to the far end.
+  bool get isExpanding => _isExpanding;
+  set isExpanding(bool value) {
+    _setLayoutValue(
+      'isExpanding',
+      _isExpanding,
+      value,
+      (value) => _isExpanding = value,
+    );
+  }
+
   bool get isEnabled => _isEnabled;
   set isEnabled(bool value) {
     if (_isEnabled == value) return;

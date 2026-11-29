@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'drawing.dart';
 import 'geometry.dart';
 import 'panel.dart';
@@ -86,25 +88,56 @@ final class StackPanel extends Panel {
     var offset =
         horizontal ? (reversed ? content.right : content.left) : content.top;
 
+    // The children that expand share the space that is left over.
+    final mainExtent = horizontal ? content.width : content.height;
+    var used = 0.0;
+    var visibleCount = 0;
+    for (final child in children) {
+      if (!child.isVisible) continue;
+      visibleCount++;
+      final size = child.desiredSize;
+      used += horizontal ? size.width : size.height;
+    }
+    if (visibleCount > 1) used += spacing * (visibleCount - 1);
+    final leftover = math.max(0.0, mainExtent - used);
+    var expanders = 0;
+    for (final child in children) {
+      if (child.isVisible && child.isExpanding) expanders++;
+    }
+    final share = expanders == 0 ? 0.0 : leftover / expanders;
+
     for (final child in children) {
       if (!child.isVisible) continue;
       final size = child.desiredSize;
+      final extra = child.isExpanding ? share : 0.0;
       if (!horizontal) {
         child.arrange(
-            Rect.fromLTWH(content.left, offset, content.width, size.height));
-        offset += size.height + spacing;
+          Rect.fromLTWH(
+            content.left,
+            offset,
+            content.width,
+            size.height + extra,
+          ),
+        );
+        offset += size.height + extra + spacing;
       } else if (reversed) {
         child.arrange(Rect.fromLTWH(
-          offset - size.width,
+          offset - size.width - extra,
           content.top,
-          size.width,
+          size.width + extra,
           content.height,
         ));
-        offset -= size.width + spacing;
+        offset -= size.width + extra + spacing;
       } else {
         child.arrange(
-            Rect.fromLTWH(offset, content.top, size.width, content.height));
-        offset += size.width + spacing;
+          Rect.fromLTWH(
+            offset,
+            content.top,
+            size.width + extra,
+            content.height,
+          ),
+        );
+        offset += size.width + extra + spacing;
       }
     }
   }

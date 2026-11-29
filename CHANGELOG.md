@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- A spacer takes the space that is left over: `Spacer` takes no room of
+  its own and asks the container for the free space, so the children
+  that follow it stand at the far end of the panel. It draws nothing and
+  takes no focus, so it is cheap in every sense.
+- An element can ask for the free space now: the new flag `isExpanding`
+  tells the container that the element takes the leftover space, and a
+  stack panel shares that space between the children that ask for it.
+  A panel without such children keeps the free space at the end, the way
+  it did before.
 - A separator tells two parts of a layout apart now: `Separator` draws a
   thin line between them. The line is horizontal or vertical, and its
   thickness and its color are properties of the control. The separator
