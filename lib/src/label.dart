@@ -5,6 +5,7 @@ import 'geometry.dart';
 import 'headless_text_layout.dart';
 import 'properties.dart';
 import 'semantics.dart';
+import 'state_value.dart';
 import 'templated_control.dart';
 import 'text_layout.dart';
 
@@ -18,7 +19,7 @@ final class Label extends TemplatedControl {
         super(templateProperty: templateProperty) {
     setValue(textProperty, text);
     setValue(fontSizeProperty, fontSize);
-    setValue(colorProperty, color);
+    setValue(colorProperty, StateValue.constant(color));
   }
 
   static const templateProperty = DuiProperty<Label, ControlTemplate<Label>?>(
@@ -40,9 +41,18 @@ final class Label extends TemplatedControl {
     affectsMeasure: true,
     affectsPaint: true,
   );
-  static const colorProperty = DuiProperty<Label, Color>(
+
+  /// The color of the text of a label that rests.
+  static const defaultColor = StateValue.constant(Colors.black);
+
+  /// The color of the text of the label.
+  ///
+  /// The value holds the color of the text in every state of the label, so a
+  /// theme can tell how the text looks under the pointer and under a pressed
+  /// pointer.
+  static const colorProperty = DuiProperty<Label, StateValue<Color>>(
     name: 'color',
-    defaultValue: Colors.black,
+    defaultValue: defaultColor,
     affectsPaint: true,
   );
 
@@ -57,8 +67,17 @@ final class Label extends TemplatedControl {
   double get fontSize => getValue(fontSizeProperty);
   set fontSize(double value) => setValue(fontSizeProperty, value);
 
-  Color get color => getValue(colorProperty);
-  set color(Color value) => setValue(colorProperty, value);
+  /// The color of the text of the label.
+  ///
+  /// The value holds the color of the text in every state of the label. Set
+  /// it to a [StateValue.constant] to give the text one color in every
+  /// state.
+  StateValue<Color> get color => getValue(colorProperty);
+  set color(StateValue<Color> value) => setValue(colorProperty, value);
+
+  /// The color of the text that fits the state of the label right now.
+  Color get resolvedColor =>
+      color.resolve(state) ?? defaultColor.resolve(state) ?? Colors.black;
 
   TextAlignment get alignment => _alignment;
   set alignment(TextAlignment value) {
@@ -96,7 +115,7 @@ final class Label extends TemplatedControl {
     layout.draw(
       context,
       Point(bounds.left, bounds.top),
-      paint: Paint(color),
+      paint: Paint(resolvedColor),
     );
   }
 

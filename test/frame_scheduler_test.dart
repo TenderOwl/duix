@@ -24,7 +24,7 @@ void main() {
 
     text.text = 'First';
     text.text = 'Second';
-    text.color = const Color(0xFF123456);
+    text.color = const StateValue.constant(Color(0xFF123456));
     window.requestFrame();
     expect(window.frameScheduled, isTrue);
     expect(window.scheduledFrameCount, 2);

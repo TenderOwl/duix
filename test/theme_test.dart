@@ -49,6 +49,56 @@ const darkTheme = Theme(
   ],
 );
 
+/// The theme of the controls that came to the theming later.
+const controlsTheme = Theme(
+  name: 'controls',
+  styles: [
+    Style<Label>(
+      setters: [
+        DuiSetter(
+          Label.colorProperty,
+          StateValue(
+            normal: Color(0xFF111111),
+            hovered: Color(0xFF222222),
+          ),
+        ),
+      ],
+    ),
+    Style<RadioButton<dynamic>>(
+      setters: [
+        DuiSetter(
+          RadioButton.circleColorProperty,
+          StateValue.constant(Color(0xFF333333)),
+        ),
+        DuiSetter(
+          RadioButton.dotColorProperty,
+          StateValue.constant(Color(0xFF7AB7F0)),
+        ),
+        DuiSetter(
+          RadioButton.colorProperty,
+          StateValue.constant(Color(0xFF444444)),
+        ),
+      ],
+    ),
+    Style<Slider>(
+      setters: [
+        DuiSetter(
+          Slider.trackColorProperty,
+          StateValue.constant(Color(0xFF555555)),
+        ),
+        DuiSetter(
+          Slider.accentColorProperty,
+          StateValue.constant(Color(0xFF7AB7F0)),
+        ),
+        DuiSetter(
+          Slider.thumbColorProperty,
+          StateValue.constant(Color(0xFF666666)),
+        ),
+      ],
+    ),
+  ],
+);
+
 /// A host that only remembers that the window was shown.
 final class _RecordingHost implements NativeHost {
   @override
@@ -256,6 +306,107 @@ void main() {
       button.getValueSource(Button.backgroundProperty),
       DuiValueSource.implicit,
     );
+  });
+
+  test('the theme reaches the text of a label', () {
+    final window = Window(content: Label(text: 'Themed'));
+    final label = window.content! as Label;
+
+    window.theme = controlsTheme;
+
+    expect(
+      label.getValueSource(Label.colorProperty),
+      DuiValueSource.implicit,
+    );
+    expect(label.resolvedColor, const Color(0xFF111111));
+  });
+
+  test('the theme reaches the circle and the dot of a radio button', () {
+    final button = RadioButton<String>(value: 'a', text: 'A');
+    final window = Window(content: button);
+
+    window.theme = controlsTheme;
+
+    expect(
+      button.getValueSource(RadioButton.circleColorProperty),
+      DuiValueSource.implicit,
+    );
+    expect(
+      button.getValueSource(RadioButton.dotColorProperty),
+      DuiValueSource.implicit,
+    );
+    expect(button.resolvedCircleColor, const Color(0xFF333333));
+    expect(button.resolvedDotColor, const Color(0xFF7AB7F0));
+    expect(button.resolvedColor, const Color(0xFF444444));
+  });
+
+  test('the theme reaches the track and the thumb of a slider', () {
+    final slider = Slider(value: 40);
+    final window = Window(content: slider);
+
+    window.theme = controlsTheme;
+
+    expect(
+      slider.getValueSource(Slider.trackColorProperty),
+      DuiValueSource.implicit,
+    );
+    expect(
+      slider.getValueSource(Slider.accentColorProperty),
+      DuiValueSource.implicit,
+    );
+    expect(
+      slider.getValueSource(Slider.thumbColorProperty),
+      DuiValueSource.implicit,
+    );
+    expect(slider.resolvedTrackColor, const Color(0xFF555555));
+    expect(slider.resolvedAccentColor, const Color(0xFF7AB7F0));
+    expect(slider.resolvedThumbColor, const Color(0xFF666666));
+  });
+
+  test('a state of a control takes the color of that state', () {
+    final label = Label(text: 'Themed');
+    final window = Window(content: label);
+
+    window.theme = controlsTheme;
+    window.updateLayout();
+    expect(label.resolvedColor, const Color(0xFF111111));
+
+    window.dispatchPointerMove(Point(1, 1));
+    expect(label.resolvedColor, const Color(0xFF222222));
+  });
+
+  test('a control that cannot be used takes the color of that state', () {
+    final slider = Slider(value: 40)..isEnabled = false;
+
+    expect(slider.resolvedTrackColor, Slider.disabledTrackColor);
+    expect(slider.resolvedAccentColor, Slider.disabledAccentColor);
+    expect(slider.resolvedThumbColor, Slider.disabledThumbColor);
+  });
+
+  test('a theme can give a control a color of the disabled state', () {
+    const theme = Theme(
+      styles: [
+        Style<Slider>(
+          setters: [
+            DuiSetter(
+              Slider.trackColorProperty,
+              StateValue(
+                normal: Color(0xFF555555),
+                disabled: Color(0xFF777777),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+    final slider = Slider(value: 40);
+    final window = Window(content: slider);
+
+    window.theme = theme;
+    expect(slider.resolvedTrackColor, const Color(0xFF555555));
+
+    slider.isEnabled = false;
+    expect(slider.resolvedTrackColor, const Color(0xFF777777));
   });
 
   test('the theme of the application reaches the window', () async {

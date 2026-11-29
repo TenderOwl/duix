@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- The theme reaches three more controls: the text of a label, the circle and
+  the dot of a radio button, and the track and the thumb of a slider. A theme
+  paints the label, the radio button and the slider the same way it paints
+  the button, the check box and the switch.
+- The color of the text is a state now: `Label.color`, `CheckBox.color`,
+  `Switch.color` and `RadioButton.color` hold a `StateValue<Color>`, so a
+  theme can tell how the text looks under the pointer and under a pressed
+  pointer. Every control has a `resolvedColor` that gives the color of the
+  state the control is in. The constructor of a control still takes a plain
+  `Color`, so `Label(color: Colors.black)` works as before.
+- The colors of a radio button and of a slider are properties now: the
+  constants `RadioButton.circleColor`, `RadioButton.dotColor`,
+  `Slider.trackColor`, `Slider.accentColor` and `Slider.thumbColor` are gone,
+  and the properties hold the same colors.
+- A style checks the type of its value now: a value of another type than the
+  property takes gives a clear error instead of a crash inside the property
+  system.
 - A program can be themed now: a theme describes the controls in every state
   they can be in, and the whole tree takes the look of the theme at once.
   `StateValue` holds the value of every state of a control, `Theme` holds the

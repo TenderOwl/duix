@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'animation.dart';
 import 'checkable.dart';
-import 'colors.dart';
 import 'control_template.dart';
 import 'drawing.dart';
 import 'focus_decoration.dart';
@@ -150,9 +149,9 @@ final class Switch extends CheckableControl {
   );
 
   /// The color of the text of the label.
-  static const colorProperty = DuiProperty<Switch, Color>(
+  static const colorProperty = DuiProperty<Switch, StateValue<Color>>(
     name: 'color',
-    defaultValue: Colors.black,
+    defaultValue: CheckableControl.defaultColor,
     affectsPaint: true,
   );
 

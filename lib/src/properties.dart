@@ -15,6 +15,12 @@ final class DuiProperty<TOwner, T> {
   final bool affectsArrange;
   final bool affectsPaint;
 
+  /// Whether the value fits the property.
+  ///
+  /// A theme holds values that a person wrote, and a value of another type is
+  /// a mistake of the author of the theme.
+  bool accepts(Object? value) => value is T;
+
   @override
   String toString() => name;
 }

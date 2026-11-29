@@ -1,5 +1,4 @@
 import 'checkable.dart';
-import 'colors.dart';
 import 'control_template.dart';
 import 'drawing.dart';
 import 'geometry.dart';
@@ -64,9 +63,9 @@ final class CheckBox extends CheckableControl {
   );
 
   /// The color of the text of the label.
-  static const colorProperty = DuiProperty<CheckBox, Color>(
+  static const colorProperty = DuiProperty<CheckBox, StateValue<Color>>(
     name: 'color',
-    defaultValue: Colors.black,
+    defaultValue: CheckableControl.defaultColor,
     affectsPaint: true,
   );
 

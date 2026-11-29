@@ -8,12 +8,7 @@ final class DuiSetter<TOwner, T> {
   final T value;
 
   void applyTo(PropertyOwner target) {
-    if (target is! TOwner) {
-      throw StateError(
-        'Setter for ${property.name} cannot be applied to '
-        '${target.runtimeType}; expected $TOwner.',
-      );
-    }
+    _checkTarget(target);
     target.setStyleValue<T>(property, value);
   }
 
@@ -26,17 +21,32 @@ final class DuiSetter<TOwner, T> {
   /// A style of a theme writes into the implicit layer, so a control that has
   /// a style of its own keeps its own value.
   void applyImplicitTo(PropertyOwner target) {
+    _checkTarget(target);
+    target.setImplicitValue<T>(property, value);
+  }
+
+  void clearImplicitFrom(PropertyOwner target) {
+    if (target is TOwner) target.clearImplicitValue<T>(property);
+  }
+
+  /// Checks that the setter fits the control and the value.
+  ///
+  /// The type of the value is not checked by the compiler, because a style
+  /// holds setters of many types at once. A value of another type is a
+  /// mistake of the author of the style, and the setter says so.
+  void _checkTarget(PropertyOwner target) {
     if (target is! TOwner) {
       throw StateError(
         'Setter for ${property.name} cannot be applied to '
         '${target.runtimeType}; expected $TOwner.',
       );
     }
-    target.setImplicitValue<T>(property, value);
-  }
-
-  void clearImplicitFrom(PropertyOwner target) {
-    if (target is TOwner) target.clearImplicitValue<T>(property);
+    if (!property.accepts(value)) {
+      throw StateError(
+        'Setter for ${property.name} cannot take a value of type '
+        '${value.runtimeType}.',
+      );
+    }
   }
 }
 

@@ -54,7 +54,7 @@ void main() {
     expect(factory.created, hasLength(1));
     expect(initial.isDisposed, isFalse);
 
-    text.color = const Color(0xFF123456);
+    text.color = const StateValue.constant(Color(0xFF123456));
     window.renderFrame(renderer);
     expect(factory.created, hasLength(1), reason: 'Color is paint-only.');
 

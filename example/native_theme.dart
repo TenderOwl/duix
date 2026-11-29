@@ -38,7 +38,10 @@ const lightTheme = Theme(
     ),
     Style<Label>(
       setters: [
-        DuiSetter(Label.colorProperty, Color(0xFF202020)),
+        DuiSetter(
+          Label.colorProperty,
+          StateValue.constant(Color(0xFF202020)),
+        ),
       ],
     ),
   ],
@@ -71,7 +74,10 @@ const darkTheme = Theme(
     ),
     Style<Label>(
       setters: [
-        DuiSetter(Label.colorProperty, Color(0xFFECECEC)),
+        DuiSetter(
+          Label.colorProperty,
+          StateValue.constant(Color(0xFFECECEC)),
+        ),
       ],
     ),
     Style<CheckBox>(
@@ -94,7 +100,32 @@ const darkTheme = Theme(
           CheckBox.boxFillColorProperty,
           StateValue.constant(Color(0xFF2B2B2B)),
         ),
-        DuiSetter(CheckBox.colorProperty, Color(0xFFECECEC)),
+        DuiSetter(
+          CheckBox.colorProperty,
+          StateValue.constant(Color(0xFFECECEC)),
+        ),
+      ],
+    ),
+    Style<RadioButton<dynamic>>(
+      setters: [
+        DuiSetter(
+          RadioButton.dotColorProperty,
+          StateValue(
+            normal: Color(0xFF7AB7F0),
+            disabled: Color(0xFF6A6A6A),
+          ),
+        ),
+        DuiSetter(
+          RadioButton.circleColorProperty,
+          StateValue(
+            normal: Color(0xFF9A9A9A),
+            disabled: Color(0xFF6A6A6A),
+          ),
+        ),
+        DuiSetter(
+          RadioButton.colorProperty,
+          StateValue.constant(Color(0xFFECECEC)),
+        ),
       ],
     ),
     Style<Switch>(
@@ -113,7 +144,35 @@ const darkTheme = Theme(
             disabled: Color(0xFF8A8A8A),
           ),
         ),
-        DuiSetter(Switch.colorProperty, Color(0xFFECECEC)),
+        DuiSetter(
+          Switch.colorProperty,
+          StateValue.constant(Color(0xFFECECEC)),
+        ),
+      ],
+    ),
+    Style<Slider>(
+      setters: [
+        DuiSetter(
+          Slider.accentColorProperty,
+          StateValue(
+            normal: Color(0xFF7AB7F0),
+            disabled: Color(0xFF4A4A4A),
+          ),
+        ),
+        DuiSetter(
+          Slider.trackColorProperty,
+          StateValue(
+            normal: Color(0xFF4A4A4A),
+            disabled: Color(0xFF3A3A3A),
+          ),
+        ),
+        DuiSetter(
+          Slider.thumbColorProperty,
+          StateValue(
+            normal: Color(0xFFF2F2F2),
+            disabled: Color(0xFF8A8A8A),
+          ),
+        ),
       ],
     ),
   ],
@@ -136,6 +195,16 @@ Future<void> main(List<String> args) async {
     final toggle = Button(content: Label(text: 'Switch the theme'));
     final notifications = CheckBox(text: 'Notifications');
     final bluetooth = Switch(text: 'Bluetooth', isChecked: true);
+    final quality = RadioGroup<String>(
+      selectedValue: 'high',
+      content: StackPanel(
+        children: [
+          RadioButton<String>(value: 'high', text: 'High'),
+          RadioButton<String>(value: 'low', text: 'Low'),
+        ],
+      ),
+    );
+    final volume = Slider(value: 40);
 
     final window = Window(
       title: 'DUI — Theme',
@@ -155,6 +224,8 @@ Future<void> main(List<String> args) async {
           toggle,
           notifications,
           bluetooth,
+          quality,
+          volume,
           status,
         ],
       ),
@@ -165,7 +236,8 @@ Future<void> main(List<String> args) async {
       window.theme = theme;
       window.background = theme.token(surfaceToken) ?? const Color(0xFFFFFFFF);
       status.text = 'The theme of the window is "${theme.name}".';
-      status.color = theme.token(accentToken) ?? const Color(0xFF3584E4);
+      status.color = StateValue.constant(
+          theme.token(accentToken) ?? const Color(0xFF3584E4));
     }
 
     toggle.addClickHandler(() {

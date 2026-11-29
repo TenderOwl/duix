@@ -8,6 +8,7 @@ import 'headless_text_layout.dart';
 import 'observable.dart';
 import 'properties.dart';
 import 'semantics.dart';
+import 'state_value.dart';
 import 'templated_control.dart';
 import 'text_layout.dart';
 import 'ui_element.dart';
@@ -23,7 +24,7 @@ abstract class CheckableControl extends TemplatedControl {
     required DuiProperty<dynamic, bool> isCheckedProperty,
     required DuiProperty<dynamic, String> textProperty,
     required DuiProperty<dynamic, double> fontSizeProperty,
-    required DuiProperty<dynamic, Color> colorProperty,
+    required DuiProperty<dynamic, StateValue<Color>> colorProperty,
     bool isChecked = false,
     String text = '',
     double fontSize = 14,
@@ -36,7 +37,7 @@ abstract class CheckableControl extends TemplatedControl {
     setValue(_isCheckedProperty, isChecked);
     setValue(_textProperty, text);
     setValue(_fontSizeProperty, fontSize);
-    setValue(_colorProperty, color);
+    setValue(_colorProperty, StateValue.constant(color));
     if (onChanged != null) addChangedHandler(onChanged);
     addPropertyListener(_propertyChanged);
     addHandler(UIElement.pointerDown, _pointerDown);
@@ -69,12 +70,15 @@ abstract class CheckableControl extends TemplatedControl {
   /// The color of a control that cannot be used.
   static const Color disabledColor = Color(0xFF9A9A9A);
 
+  /// The color of the text of a label that rests.
+  static const defaultColor = StateValue.constant(Colors.black);
+
   static const _headlessFactory = HeadlessTextLayoutFactory();
 
   final DuiProperty<dynamic, bool> _isCheckedProperty;
   final DuiProperty<dynamic, String> _textProperty;
   final DuiProperty<dynamic, double> _fontSizeProperty;
-  final DuiProperty<dynamic, Color> _colorProperty;
+  final DuiProperty<dynamic, StateValue<Color>> _colorProperty;
   final _changedHandlers = <void Function(bool value)>[];
   final CachedTextLayout _layout = CachedTextLayout();
 
@@ -91,8 +95,17 @@ abstract class CheckableControl extends TemplatedControl {
   set fontSize(double value) => setValue<double>(_fontSizeProperty, value);
 
   /// The color of the text of the label.
-  Color get color => getValue<Color>(_colorProperty);
-  set color(Color value) => setValue<Color>(_colorProperty, value);
+  ///
+  /// The value holds the color of the text in every state of the control, so
+  /// a theme can tell how the text looks under the pointer and under a
+  /// pressed pointer.
+  StateValue<Color> get color => getValue<StateValue<Color>>(_colorProperty);
+  set color(StateValue<Color> value) =>
+      setValue<StateValue<Color>>(_colorProperty, value);
+
+  /// The color of the text that fits the state of the control right now.
+  Color get resolvedColor =>
+      color.resolve(state) ?? defaultColor.resolve(state) ?? Colors.black;
 
   /// Adds a handler that is called when the state of the control changes.
   void addChangedHandler(void Function(bool value) handler) =>
@@ -244,7 +257,7 @@ abstract class CheckableControl extends TemplatedControl {
     layout.draw(
       context,
       Point(rect.left, top),
-      paint: Paint(isEnabled ? color : disabledColor),
+      paint: Paint(isEnabled ? resolvedColor : disabledColor),
     );
   }
 

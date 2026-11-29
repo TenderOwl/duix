@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'checkable.dart';
-import 'colors.dart';
 import 'control_template.dart';
 import 'drawing.dart';
 import 'events.dart';
@@ -11,6 +10,7 @@ import 'path.dart';
 import 'properties.dart';
 import 'radio_group.dart';
 import 'semantics.dart';
+import 'state_value.dart';
 import 'ui_element.dart';
 
 /// A control that belongs to a group and is checked one at a time.
@@ -82,17 +82,40 @@ final class RadioButton<T> extends CheckableControl {
   );
 
   /// The color of the text of the label.
-  static const colorProperty = DuiProperty<RadioButton<dynamic>, Color>(
+  static const colorProperty =
+      DuiProperty<RadioButton<dynamic>, StateValue<Color>>(
     name: 'color',
-    defaultValue: Colors.black,
+    defaultValue: CheckableControl.defaultColor,
     affectsPaint: true,
   );
 
   /// The color of the circle of the button.
-  static const Color circleColor = Color(0xFF8A8A8A);
+  static const defaultCircleColor = StateValue<Color>(
+    normal: Color(0xFF8A8A8A),
+    disabled: CheckableControl.disabledColor,
+  );
 
   /// The color of the dot of a checked button.
-  static const Color dotColor = Color(0xFF3584E4);
+  static const defaultDotColor = StateValue<Color>(
+    normal: Color(0xFF3584E4),
+    disabled: CheckableControl.disabledColor,
+  );
+
+  /// The color of the circle of the button.
+  static const circleColorProperty =
+      DuiProperty<RadioButton<dynamic>, StateValue<Color>>(
+    name: 'circleColor',
+    defaultValue: defaultCircleColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the dot of the button.
+  static const dotColorProperty =
+      DuiProperty<RadioButton<dynamic>, StateValue<Color>>(
+    name: 'dotColor',
+    defaultValue: defaultDotColor,
+    affectsPaint: true,
+  );
 
   /// The template of the radio button.
   ///
@@ -105,6 +128,31 @@ final class RadioButton<T> extends CheckableControl {
   /// The value the button stands for.
   T? get value => getValue<dynamic>(valueProperty) as T?;
   set value(T? value) => setValue<dynamic>(valueProperty, value);
+
+  /// The color of the circle of the button.
+  ///
+  /// The value holds the color of the circle in every state of the button.
+  StateValue<Color> get circleColor => getValue(circleColorProperty);
+  set circleColor(StateValue<Color> value) =>
+      setValue(circleColorProperty, value);
+
+  /// The color of the dot of the button.
+  ///
+  /// The value holds the color of the dot in every state of the button.
+  StateValue<Color> get dotColor => getValue(dotColorProperty);
+  set dotColor(StateValue<Color> value) => setValue(dotColorProperty, value);
+
+  /// The color of the circle that fits the state of the button right now.
+  Color get resolvedCircleColor =>
+      circleColor.resolve(state) ??
+      defaultCircleColor.resolve(state) ??
+      const Color(0xFF8A8A8A);
+
+  /// The color of the dot that fits the state of the button right now.
+  Color get resolvedDotColor =>
+      dotColor.resolve(state) ??
+      defaultDotColor.resolve(state) ??
+      const Color(0xFF3584E4);
 
   /// The group of the button.
   ///
@@ -171,8 +219,7 @@ final class RadioButton<T> extends CheckableControl {
     final center = Point(rect.left + radius, rect.top + radius);
     context.drawPath(
       _circle(rect, radius),
-      Paint(isEnabled ? circleColor : CheckableControl.disabledColor,
-          strokeWidth: 1),
+      Paint(resolvedCircleColor, strokeWidth: 1),
     );
     if (!isChecked) return;
     final dotRadius = radius * 0.45;
@@ -186,7 +233,7 @@ final class RadioButton<T> extends CheckableControl {
         ),
         dotRadius,
       ),
-      Paint(isEnabled ? dotColor : CheckableControl.disabledColor),
+      Paint(resolvedDotColor),
     );
   }
 

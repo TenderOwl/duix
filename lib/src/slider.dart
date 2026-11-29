@@ -9,6 +9,7 @@ import 'observable.dart';
 import 'path.dart';
 import 'properties.dart';
 import 'semantics.dart';
+import 'state_value.dart';
 import 'templated_control.dart';
 import 'ui_element.dart';
 
@@ -56,15 +57,6 @@ final class Slider extends TemplatedControl {
   /// The room the focus ring takes around the thumb.
   static const double focusRingPadding = 3;
 
-  /// The color of the empty part of the track.
-  static const Color trackColor = Color(0xFFC4C4C4);
-
-  /// The color of the filled part of the track.
-  static const Color accentColor = Color(0xFF3584E4);
-
-  /// The color of the thumb.
-  static const Color thumbColor = Color(0xFFFFFFFF);
-
   /// The color of the track of a slider that cannot be used.
   static const Color disabledTrackColor = Color(0xFFE0E0E0);
 
@@ -75,10 +67,49 @@ final class Slider extends TemplatedControl {
   /// The color of the thumb of a slider that cannot be used.
   static const Color disabledThumbColor = Color(0xFFBDBDBD);
 
+  /// The color of the empty part of the track.
+  static const defaultTrackColor = StateValue<Color>(
+    normal: Color(0xFFC4C4C4),
+    disabled: disabledTrackColor,
+  );
+
+  /// The color of the filled part of the track.
+  static const defaultAccentColor = StateValue<Color>(
+    normal: Color(0xFF3584E4),
+    disabled: disabledAccentColor,
+  );
+
+  /// The color of the thumb.
+  static const defaultThumbColor = StateValue<Color>(
+    normal: Color(0xFFFFFFFF),
+    disabled: disabledThumbColor,
+  );
+
   static const templateProperty = DuiProperty<Slider, ControlTemplate<Slider>?>(
     name: 'template',
     defaultValue: null,
     affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The color of the empty part of the track.
+  static const trackColorProperty = DuiProperty<Slider, StateValue<Color>>(
+    name: 'trackColor',
+    defaultValue: defaultTrackColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the filled part of the track.
+  static const accentColorProperty = DuiProperty<Slider, StateValue<Color>>(
+    name: 'accentColor',
+    defaultValue: defaultAccentColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the thumb.
+  static const thumbColorProperty = DuiProperty<Slider, StateValue<Color>>(
+    name: 'thumbColor',
+    defaultValue: defaultThumbColor,
     affectsPaint: true,
   );
 
@@ -155,6 +186,46 @@ final class Slider extends TemplatedControl {
   /// The direction of the slider.
   Orientation get orientation => getValue<Orientation>(orientationProperty);
   set orientation(Orientation value) => setValue(orientationProperty, value);
+
+  /// The color of the empty part of the track.
+  ///
+  /// The value holds the color of the track in every state of the slider.
+  StateValue<Color> get trackColor => getValue(trackColorProperty);
+  set trackColor(StateValue<Color> value) =>
+      setValue(trackColorProperty, value);
+
+  /// The color of the filled part of the track.
+  ///
+  /// The value holds the color of the filled part in every state of the
+  /// slider.
+  StateValue<Color> get accentColor => getValue(accentColorProperty);
+  set accentColor(StateValue<Color> value) =>
+      setValue(accentColorProperty, value);
+
+  /// The color of the thumb.
+  ///
+  /// The value holds the color of the thumb in every state of the slider.
+  StateValue<Color> get thumbColor => getValue(thumbColorProperty);
+  set thumbColor(StateValue<Color> value) =>
+      setValue(thumbColorProperty, value);
+
+  /// The color of the track that fits the state of the slider right now.
+  Color get resolvedTrackColor =>
+      trackColor.resolve(state) ??
+      defaultTrackColor.resolve(state) ??
+      const Color(0xFFC4C4C4);
+
+  /// The color of the filled part that fits the state of the slider right now.
+  Color get resolvedAccentColor =>
+      accentColor.resolve(state) ??
+      defaultAccentColor.resolve(state) ??
+      const Color(0xFF3584E4);
+
+  /// The color of the thumb that fits the state of the slider right now.
+  Color get resolvedThumbColor =>
+      thumbColor.resolve(state) ??
+      defaultThumbColor.resolve(state) ??
+      const Color(0xFFFFFFFF);
 
   /// The length of the range of the slider.
   double get range => math.max(0.0, maximum - minimum);
@@ -307,7 +378,7 @@ final class Slider extends TemplatedControl {
       track,
       radius,
       radius,
-      Paint(isEnabled ? trackColor : disabledTrackColor),
+      Paint(resolvedTrackColor),
     );
 
     final filled = filledTrackRect;
@@ -316,7 +387,7 @@ final class Slider extends TemplatedControl {
         filled,
         radius,
         radius,
-        Paint(isEnabled ? accentColor : disabledAccentColor),
+        Paint(resolvedAccentColor),
       );
     }
 
@@ -325,7 +396,7 @@ final class Slider extends TemplatedControl {
     context.drawPath(
       Path()..addRoundedRect(thumb, size / 2, size / 2),
       Paint(
-        isEnabled ? thumbColor : disabledThumbColor,
+        resolvedThumbColor,
         shadow: Shadow(
           const Color(0x40000000),
           blurRadius: isPressed ? 4 : 2,

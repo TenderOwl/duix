@@ -7,13 +7,16 @@ void main() {
       ..style = Style<Label>(
         name: 'accent',
         setters: [
-          DuiSetter(Label.colorProperty, const Color(0xFF123456)),
+          DuiSetter(
+            Label.colorProperty,
+            const StateValue.constant(Color(0xFF123456)),
+          ),
           DuiSetter(Label.fontSizeProperty, 20.0),
         ],
       );
 
     expect(label.style?.name, 'accent');
-    expect(label.color.value, 0xFF123456);
+    expect(label.resolvedColor.value, 0xFF123456);
     expect(label.fontSize, 20);
     expect(label.getValueSource(Label.colorProperty), DuiValueSource.style);
     expect(label.getValueSource(Label.fontSizeProperty), DuiValueSource.style);
@@ -63,6 +66,23 @@ void main() {
         setters: [DuiSetter(Label.textProperty, 'wrong')],
       ),
       throwsA(isA<StateError>()),
+    );
+  });
+
+  test('setter rejects a value of another type', () {
+    final label = Label();
+
+    expect(
+      () => label.style = Style<Label>(
+        setters: [DuiSetter(Label.colorProperty, const Color(0xFF123456))],
+      ),
+      throwsA(
+        isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          contains('cannot take a value of type'),
+        ),
+      ),
     );
   });
 }
