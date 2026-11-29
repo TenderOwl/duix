@@ -85,9 +85,10 @@ void main() {
       window.updateLayout();
 
       final picture = image.picture;
-      expect(picture, isNotNull);
-      expect(picture!.width, 4);
-      expect(picture.height, 3);
+      expect(picture, isA<RasterPicture>());
+      final raster = picture! as RasterPicture;
+      expect(raster.image.width, 4);
+      expect(raster.image.height, 3);
       // The picture keeps its physical size, so it is half as big in the
       // logical units of a window with a scale of two.
       final scale = window.displayScale;
@@ -112,9 +113,33 @@ void main() {
       }
 
       expect(image.error, isNull);
-      expect(image.picture, isNotNull);
-      expect(image.picture!.width, 128);
-      expect(image.picture!.height, 128);
+      expect(image.picture, isA<RasterPicture>());
+      final raster = image.picture! as RasterPicture;
+      expect(raster.image.width, 128);
+      expect(raster.image.height, 128);
+    } finally {
+      await host.closeWindow(window);
+      host.dispose();
+    }
+  });
+
+  test('an image control draws a vector picture in a native window', () async {
+    final host = await SdlSkiaHost.initialize();
+    final image = Image(
+      source: SvgImageSource(
+        '<svg viewBox="0 0 24 24">'
+        '<circle cx="12" cy="12" r="10" fill="#3584e4"/>'
+        '</svg>',
+      ),
+    );
+    final window = Window(width: 160, height: 80, content: image);
+    try {
+      await host.showWindow(window);
+      window.updateLayout();
+
+      expect(image.picture, isA<SvgPicture>());
+      expect(image.pictureSize, const Size(24, 24));
+      expect(image.error, isNull);
     } finally {
       await host.closeWindow(window);
       host.dispose();

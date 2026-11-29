@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -7,8 +8,10 @@ import 'drawable_image.dart';
 import 'drawing.dart';
 import 'file_reader.dart';
 import 'geometry.dart';
+import 'picture.dart';
 import 'properties.dart';
 import 'semantics.dart';
+import 'svg.dart';
 import 'templated_control.dart';
 
 /// Where the picture of an [Image] control comes from.
@@ -52,6 +55,18 @@ final class FileImageSource extends ImageSource {
 
   /// The path of the file with the picture.
   final String path;
+}
+
+/// The markup of an SVG picture.
+///
+/// The toolkit parses the markup and draws the shapes itself, so the picture
+/// keeps its sharpness at every size. A file with a picture can hold SVG too:
+/// the control looks at the contents of the file.
+final class SvgImageSource extends ImageSource {
+  const SvgImageSource(this.markup);
+
+  /// The markup of the picture.
+  final String markup;
 }
 
 /// How a picture fills the box of the control.
@@ -153,6 +168,9 @@ class Image extends TemplatedControl {
   DrawableImage? _decodedPicture;
   Object? _decodedSource;
   ImageFactory? _decodedFactory;
+  SvgPicture? _vectorPicture;
+  Object? _vectorSource;
+  String? _vectorMarkup;
 
   FileImageSource? _fileSource;
   Uint8List? _fileBytes;
@@ -162,14 +180,15 @@ class Image extends TemplatedControl {
 
   /// The picture the control shows, if it has one.
   ///
-  /// The bytes of a PNG are decoded by the backend of the window the first
-  /// time the control needs the picture.
-  DrawableImage? get picture => _resolvePicture();
+  /// The bytes of a PNG are decoded by the backend of the window and the
+  /// markup of an SVG is parsed by the toolkit, so both kinds of picture come
+  /// to the control the same way.
+  Picture? get picture => _resolvePicture();
 
   /// The error of the last attempt to get the picture, if it failed.
   ///
-  /// A file that cannot be read and a picture that cannot be decoded end up
-  /// here, and the control draws nothing.
+  /// A file that cannot be read, a picture that cannot be decoded and
+  /// markup that cannot be parsed end up here, and the control draws nothing.
   Object? get error => _error;
 
   /// Whether the control waits for a file with the picture.
@@ -182,8 +201,7 @@ class Image extends TemplatedControl {
   Size get pictureSize {
     final picture = _resolvePicture();
     if (picture == null) return Size.zero;
-    final scale = window?.displayScale ?? 1;
-    return Size(picture.width / scale, picture.height / scale);
+    return picture.naturalSize(window?.displayScale ?? 1);
   }
 
   /// The rectangle where the picture is drawn.
@@ -244,7 +262,7 @@ class Image extends TemplatedControl {
         rect.right > box.right ||
         rect.bottom > box.bottom;
     if (isClipped) context.pushClipRect(box);
-    context.drawImage(picture, rect, Paint(Colors.black, opacity: opacity));
+    picture.draw(context, rect, Paint(Colors.black, opacity: opacity));
     if (isClipped) context.popClip();
   }
 
@@ -278,7 +296,7 @@ class Image extends TemplatedControl {
     }
   }
 
-  DrawableImage? _resolvePicture() {
+  Picture? _resolvePicture() {
     final source = this.source;
     if (source == null) {
       _releasePicture();
@@ -287,7 +305,8 @@ class Image extends TemplatedControl {
     switch (source) {
       case DecodedImageSource(:final image):
         _releasePicture();
-        return image.isDisposed ? null : image;
+        if (image.isDisposed) return null;
+        return RasterPicture(image);
       case PngImageSource(:final bytes):
         return _decode(source, bytes);
       case FileImageSource():
@@ -296,16 +315,43 @@ class Image extends TemplatedControl {
         _startFileLoad();
         final bytes = _fileBytes;
         if (bytes == null) return null;
-        return _decode(source, bytes);
+        return _pictureFromBytes(source, bytes);
+      case SvgImageSource(:final markup):
+        return _vectorPictureFor(source, markup);
     }
   }
 
-  DrawableImage? _decode(Object source, Uint8List bytes) {
+  /// The picture of the bytes, whether they hold a PNG or the markup of an
+  /// SVG.
+  Picture? _pictureFromBytes(Object source, Uint8List bytes) {
+    if (_isMarkup(bytes)) {
+      return _vectorPictureFor(
+          source, utf8.decode(bytes, allowMalformed: true));
+    }
+    return _decode(source, bytes);
+  }
+
+  /// Whether the bytes hold the markup of a picture.
+  bool _isMarkup(Uint8List bytes) {
+    for (final byte in bytes) {
+      if (byte == 0x3C) return true;
+      if (byte == 0xEF || byte == 0xBB || byte == 0xBF) continue;
+      if (byte == 0x20 || byte == 0x09 || byte == 0x0A || byte == 0x0D) {
+        continue;
+      }
+      return false;
+    }
+    return false;
+  }
+
+  Picture? _decode(Object source, Uint8List bytes) {
     final factory = window?.imageFactory;
     if (identical(_decodedSource, source) &&
         identical(_decodedFactory, factory)) {
       final picture = _decodedPicture;
-      if (picture == null || !picture.isDisposed) return picture;
+      if (picture == null || !picture.isDisposed) {
+        return picture == null ? null : RasterPicture(picture);
+      }
     }
     _releasePicture();
     _decodedSource = source;
@@ -314,6 +360,24 @@ class Image extends TemplatedControl {
     try {
       final picture = factory.decodePng(bytes);
       _decodedPicture = picture;
+      return RasterPicture(picture);
+    } catch (error) {
+      _error = error;
+      return null;
+    }
+  }
+
+  /// The picture of the markup, parsed by the toolkit.
+  Picture? _vectorPictureFor(Object source, String markup) {
+    if (identical(_vectorSource, source) && _vectorMarkup == markup) {
+      return _vectorPicture;
+    }
+    _releaseVectorPicture();
+    _vectorSource = source;
+    _vectorMarkup = markup;
+    try {
+      final picture = parseSvg(markup);
+      _vectorPicture = picture;
       return picture;
     } catch (error) {
       _error = error;
@@ -375,6 +439,13 @@ class Image extends TemplatedControl {
     _decodedPicture = null;
     _decodedSource = null;
     _decodedFactory = null;
+    _releaseVectorPicture();
+  }
+
+  void _releaseVectorPicture() {
+    _vectorPicture = null;
+    _vectorSource = null;
+    _vectorMarkup = null;
   }
 
   Rect _pictureRect(Size natural, Rect box) {

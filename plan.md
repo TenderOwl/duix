@@ -144,6 +144,13 @@ Skia canvas масштабируется через `displayScale`. Backbuffer �
   который читает окно. Режим `ImageFit` решает, как картинка занимает
   свой прямоугольник: `contain`, `cover`, `fill`, `none` или `scaleDown`;
   `Icon` — та же картинка, но маленькая и в квадрате;
+- векторная картинка: разборщик SVG на Dart (`lib/src/svg.dart`)
+  разбирает разметку сам, без новых зависимостей: фигуры, контуры,
+  группы, трансформации, цвета, `viewBox` и `use`. `parseSvg` отдаёт
+  `SvgPicture` — картинку из фигур, которую `Image` рисует через уже
+  готовый `drawPath`, поэтому вектор остаётся резким на любом масштабе
+  экрана. Источник `SvgImageSource` отдаёт разметку, а файл с разметкой
+  читается как файл с картинкой: контрол смотрит на содержимое файла;
 - раскладка текста кэшируется в одном месте: `CachedTextLayout` (`lib/src/text_layout.dart`) переиспользует раскладку, пока не изменились текст, кегль, масштаб, направление и backend; её используют `Label`, `TextBox`, `TextArea` и `CheckBox`;
 - многострочный ввод: общий каркас редактирования вынесен в `TextEditor` (`lib/src/text_editor.dart`) — буфер, команды, composition, мышь, IME, кэш раскладки и отрисовка; `TextBox` и `TextArea` делят его, а не копируют логику. `TextArea` (`lib/src/text_area.dart`) переносит текст по словам в ширину поля, владеет вертикальной полосой прокрутки (часть `verticalScrollBar`), вставляет перевод строки по Shift+Enter, ходит кареткой между строками стрелками вверх и вниз, а Home и End работают по логической строке; прокрутка следует за кареткой, пока пользователь не прокрутил текст сам;
 - постоянное дерево и lifecycle mount/unmount;
@@ -273,7 +280,7 @@ Skia canvas масштабируется через `displayScale`. Backbuffer �
   `direction` (0 — left-to-right, 1 — right-to-left), native ставит
   `SkParagraph::setTextDirection`, поэтому порядок прогонов внутри строки
   задаёт направление абзаца, а сами прогоны сохраняют свой порядок;
-- 474 Dart-теста, включая file-dialog contract, formatted clipboard snapshots, styles/templates, DataContext inheritance/accessors/reparenting, value precedence/transitions, binding lifecycle/diagnostics, ObservableCollection/ItemsControl/virtualization, ScrollViewer measure/scroll/input/clip, Grid tracks/span/gap/invalidate/HiDPI, DockPanel measure/arrange/invalidate, diagnostics FPS/render-on-demand, synchronous live-resize frame с увеличением physical backbuffer, layout constraints/alignment, infinite text width, clipping/rendering, horizontal scrolling, mouse caret/selection, pointer capture, surrogate pairs, composition, clipboard, recursive dispose, semantics tree, packaging, native ScrollViewer automation, render-on-demand, scheduler counters и направление раскладки (21 тест), многострочный ввод: перенос по словам, вертикальная прокрутка, Shift+Enter и навигация по строкам (15 тестов), флажок: два состояния, связь с моделью, клавиатура, рисование галочки и семантика (16 тестов), группа radio: взаимное исключение кнопок, выбор в свойстве группы, связь с моделью, стрелки, focus scope, вложенные группы и семантика (18 тестов), focus ring вокруг метки флажка и
+- 495 Dart-теста, включая file-dialog contract, formatted clipboard snapshots, styles/templates, DataContext inheritance/accessors/reparenting, value precedence/transitions, binding lifecycle/diagnostics, ObservableCollection/ItemsControl/virtualization, ScrollViewer measure/scroll/input/clip, Grid tracks/span/gap/invalidate/HiDPI, DockPanel measure/arrange/invalidate, diagnostics FPS/render-on-demand, synchronous live-resize frame с увеличением physical backbuffer, layout constraints/alignment, infinite text width, clipping/rendering, horizontal scrolling, mouse caret/selection, pointer capture, surrogate pairs, composition, clipboard, recursive dispose, semantics tree, packaging, native ScrollViewer automation, render-on-demand, scheduler counters и направление раскладки (21 тест), многострочный ввод: перенос по словам, вертикальная прокрутка, Shift+Enter и навигация по строкам (15 тестов), флажок: два состояния, связь с моделью, клавиатура, рисование галочки и семантика (16 тестов), группа radio: взаимное исключение кнопок, выбор в свойстве группы, связь с моделью, стрелки, focus scope, вложенные группы и семантика (18 тестов), focus ring вокруг метки флажка и
 radio-кнопки: зазор, форма кольца и видимость самого знака (2 теста),
 переключатель с анимацией: состояния, связь с моделью, клавиатура,
 скольжение бегунка, рисование и семантика (23 теста), ползунок: диапазон,
@@ -284,7 +291,8 @@ radio-кнопки: зазор, форма кольца и видимость с
 остаток панели, делёж остатка между разделителями и пустая
 отрисовка (8 тестов), картинка и иконка: размер, масштаб, режимы
 вписывания, декодирование, освобождение картинки и чтение файла
-(22 теста).
+(22 теста), векторная картинка: разметка, фигуры, контуры, группы,
+трансформации, цвета, `viewBox`, `use` и отрисовка (21 тест).
 
 ### 3.2. Проверенное поведение
 
@@ -394,6 +402,12 @@ radio-кнопки: зазор, форма кольца и видимость с
   окно читает файл, а контрол показывает картинку, когда файл прочитан.
   Ошибка чтения или декодирования не роняет раскладку: она попадает в
   свойство `error` контрола, и он ничего не рисует.
+- Векторная картинка рисуется из разметки SVG: разборщик на Dart
+  понимает фигуры, контуры со всеми командами, группы, трансформации,
+  цвета, прозрачность и `viewBox`, а картинка из файла с разметкой
+  читается как картинка. Вектор рисуется через `drawPath`, поэтому
+  он резкий при любом масштабе экрана. Правило заливки even-odd,
+  узоры штриха, текст, градиенты и фильтры не поддержаны.
 - `Label` на Windows получает реальные SkParagraph metrics, переносит длинный текст по доступной ширине и рисует тот же native layout.
 - Цвет не пересоздаёт layout; text, fontSize, alignment, maxWidth, scale и factory вызывают замену с disposal предыдущего layout.
 - Native text handles измеряют ASCII, кириллицу и emoji, возвращают UTF-16 hit-test/caret/selection geometry и рисуются в активном SDL/Skia frame.
@@ -441,6 +455,8 @@ lib/src/spacer.dart                   — Spacer: пустое место, ко�
 lib/src/drawable_image.dart           — DrawableImage и ImageFactory: API картинок для backend
 lib/src/image.dart                    — Image и Icon: контролы, которые показывают картинку
 lib/src/file_reader.dart              — FileReader: чтение файлов окном
+lib/src/picture.dart                  — Picture и RasterPicture: картинка для контрола
+lib/src/svg.dart                      — разборщик SVG и SvgPicture: картинка из фигур
 lib/src/border.dart                  — Border
 lib/src/colors.dart                  — Colors
 lib/src/panel.dart                   — Panel и ElementChildrenList
@@ -494,6 +510,7 @@ example/native_separator.dart         — интерактивная прове�
 example/native_spacer.dart            — интерактивная проверка Spacer и smoke-режим
 example/native_image.dart             — интерактивная проверка Image и Icon и smoke-режим
 example/assets/owl.png                 — картинка, которую пример читает с диска
+example/assets/owl.svg                 — векторная картинка, которую пример читает с диска
 example/native_frame_benchmark.dart  — idle CPU и async invalidate latency
 example/native_items_control.dart    — список 100 000 элементов и virtualization smoke
 example/native_scroll_viewer.dart   — ScrollViewer, прокрутка и smoke
@@ -518,6 +535,7 @@ test/progress_bar_test.dart           — индикатор работы: до�
 test/separator_test.dart              — разделитель: линия в обе направления, толщина и цвет
 test/spacer_test.dart                 — пустое место: остаток панели и делёж остатка
 test/image_test.dart                  — картинка и иконка: размер, режимы вписывания и декодирование
+test/svg_test.dart                     — разбор SVG: фигуры, контуры, группы, трансформации и цвета
 test/native_text_direction_test.dart — направление абзаца на native backend
 test/native_graphics_test.dart      — путь, тень и наложение на native backend
 test/native_packaging_test.dart     — порядок поиска библиотеки и раскладка install-дерева
@@ -628,7 +646,7 @@ python tools/bootstrap_native.py --smoke --dart "<путь-к-dart>"
 16. **P2:** у `CheckBox` два состояния, как и в плане: третье состояние (неопределённое) для «выбрать всё» ещё не сделано, и в дереве семантики для него есть готовый флаг `indeterminate`.
 14. **P1:** правки `TextArea` не отменяются: стек отмены (п. 9 §7.1) ещё не сделан, поэтому Ctrl+Z в поле не работает.
 19. **P2 (частично закрыт 2026-11-29):** картинка приходит из памяти или с диска: файл читает окно, а свои ресурсы не поддержаны, поэтому набор картинок надо держать рядом с программой. Иконка — это маленькая картинка, а не глиф иконочного шрифта: векторных иконок и покраски картинки в цвет пока нет.
-20. **P2:** векторной графики нет: картинка только растровая, поэтому иконку под экран с другим масштабом надо готовить заранее. Нужен слой SVG: свой разборщик на Dart (пути, фигуры, группы, трансформации, заливка и обводка) с отрисовкой через готовый `drawPath`, готовая библиотека или native-библиотека — вариант выбирается отдельно.
+20. **P2 (частично закрыт 2026-11-29):** векторная графика есть: свой разборщик SVG на Dart без новых зависимостей, картинка рисуется через `drawPath` и остаётся резкой на любом масштабе. Не поддержаны правило заливки even-odd, узоры штриха, текст, градиенты, фильтры и `clipPath`, а прозрачность группы умножается на прозрачность фигур вместо настоящей композиции слоёв.
 21. **P3:** своих ресурсов нет: картинки и стили лежат рядом с программой, а набор ресурсов, который собирается в исполняемый файл (как winforms resources или GLib resources), ещё не сделан.
 18. **P2:** свободное место делит только `StackPanel`: сетка отдаёт остаток звёздочным дорожкам, а не детям, поэтому `Spacer` в ячейке сетки
     остаётся пустым элементом без смысла. Общее правило для остальных контейнеров ещё не сделано.
@@ -1159,10 +1177,9 @@ drag и клавиатура. `ProgressBar` (п. 16) закрыт 2026-11-29: д
 `Image` / `Icon` (п. 19) закрыт 2026-11-29: контролы картинки и иконки
 поверх готовой растровой подсистемы; картинку можно брать с диска —
 файл читает окно.
-Дальше — SVG: векторные картинки и иконки, которые не зависят от
-масштаба экрана (способ разбора выбирается отдельно), потом свой слой
-ресурсов наподобие winforms resources или GLib resources, потом
-остальные элементы слоя 1. Полный список виджетов и подсистем — в §7.1.
+Дальше — свой слой ресурсов наподобие winforms resources или GLib
+resources, потом остальные элементы слоя 1. Полный список виджетов и
+подсистем — в §7.1.
 Focus ring флажков и radio-кнопок теперь рисуется вокруг самой метки, а не
 вокруг всего контрола (2026-11-28).
 Пункт 7 «Направление раскладки» закрыт полностью: часть A (направление в
@@ -1407,6 +1424,44 @@ UI-кита этого мало, но порядок работ определя
 ---
 
 ## 9. Журнал работ
+
+### 2026-11-29 — слой 1, пункт 20: векторная картинка (SVG)
+
+Сделано:
+
+- Добавлен разборщик SVG на Dart (`lib/src/svg.dart`), без новых
+  зависимостей: он читает разметку, фигуры (`rect`, `circle`,
+  `ellipse`, `line`, `polyline`, `polygon`), контуры со всеми командами
+  (дуги становятся кривыми), группы, трансформации, цвета, прозрачность,
+  `viewBox`, `preserveAspectRatio` и `use`.
+- `parseSvg` отдаёт `SvgPicture` — картинку из фигур. Она рисуется через
+  уже готовый `drawPath`, поэтому вектор остаётся резким на любом
+  масштабе экрана, а native ABI не менялся.
+- У картинки контрола теперь общий вид (`Picture` в `lib/src/picture.dart`):
+  растр (`RasterPicture`) и вектор (`SvgPicture`) приходят к контролу
+  одинаково. Источник `SvgImageSource` отдаёт разметку, а файл с
+  разметкой читается как файл с картинкой — контрол смотрит на
+  содержимое файла.
+- `Color` сравнивается по значению: у неё появились `==` и `hashCode`,
+  поэтому два цвета с одним значением — это один цвет.
+
+Проверено:
+
+- `dart analyze` — без замечаний; `dart format` применён.
+- `dart test --exclude-tags clipboard,native` — 495/495;
+  `dart test --tags native --exclude-tags clipboard` — 58/58.
+- Новый `test/svg_test.dart` (21 тест): размер из `viewBox` и из
+  `width`/`height`, фигуры, команды контура, относительные команды,
+  дуги, трансформации, цвета, стиль атрибута, обводка, прозрачность
+  группы, наследование заливки, `use`, отрисовка в прямоугольник,
+  битая разметка и три теста контрола с векторной картинкой.
+- Native-тест в `test/native_image_test.dart`: контрол рисует векторную
+  картинку в настоящем окне.
+- Смоук примера `example/native_image.dart --smoke` проходит: PNG и SVG
+  иконки рядом, картинка из SVG-файла появляется после чтения файла.
+- Снимок экрана примера показывает иконки и пять ячеек с картинками.
+
+Дальше: слой ресурсов наподобие winforms resources или GLib resources.
 
 ### 2026-11-29 — слой 1, пункт 19 (продолжение): картинка с диска
 

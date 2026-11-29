@@ -109,6 +109,39 @@ final class Path {
     close();
   }
 
+  /// A copy of the path with every point scaled and moved.
+  ///
+  /// The scale is applied to the coordinates of the commands and the offset is
+  /// added to them, so the path keeps its shape. The control points of the
+  /// curves are scaled with the ends of the curves.
+  Path scaled(double scaleX, double scaleY, double offsetX, double offsetY) {
+    final result = Path();
+    Point map(double x, double y) =>
+        Point(x * scaleX + offsetX, y * scaleY + offsetY);
+    for (final command in commands) {
+      switch (command.type) {
+        case PathCommandType.move:
+          result.moveTo(map(command.x1, command.y1));
+        case PathCommandType.line:
+          result.lineTo(map(command.x1, command.y1));
+        case PathCommandType.quad:
+          result.quadTo(
+            map(command.x1, command.y1),
+            map(command.x2, command.y2),
+          );
+        case PathCommandType.cubic:
+          result.cubicTo(
+            map(command.x1, command.y1),
+            map(command.x2, command.y2),
+            map(command.x3, command.y3),
+          );
+        case PathCommandType.close:
+          result.close();
+      }
+    }
+    return result;
+  }
+
   /// The bounds of the path, or null when the path is empty.
   ///
   /// The bounds hold every point of the commands, the control points of the

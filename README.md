@@ -2,7 +2,7 @@
 
 A retained-mode UI toolkit for Dart: a declarative tree of controls, retained
 objects, real-time rendering through SDL3 and Skia, keyboard and mouse input,
-IME, clipboard access and system dialogs.
+IME, clipboard access, system dialogs, raster and vector pictures.
 
 The package consists of the Dart part (`package:duix`) and the native library
 `dui_native`, which draws the windows through Skia. The native library is

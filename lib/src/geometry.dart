@@ -126,6 +126,12 @@ final class Color {
 
   final int value;
 
+  @override
+  bool operator ==(Object other) => other is Color && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+
   /// Mixes two colors.
   ///
   /// The share of the mix tells how much of the second color is in the

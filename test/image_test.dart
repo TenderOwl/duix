@@ -131,7 +131,7 @@ void main() {
       window.updateLayout();
 
       expect(factory.decodeCount, 1);
-      expect(image.picture, same(picture));
+      expect((image.picture! as RasterPicture).image, same(picture));
       expect(image.desiredSize, const Size(40, 30));
     });
 
@@ -218,7 +218,7 @@ void main() {
 
       expect(reader.paths, ['picture.png']);
       expect(image.isLoading, isFalse);
-      expect(image.picture, same(picture));
+      expect((image.picture! as RasterPicture).image, same(picture));
       expect(image.desiredSize, const Size(40, 30));
     });
 
@@ -244,7 +244,7 @@ void main() {
       window.updateLayout();
 
       expect(reader.paths, ['picture.png']);
-      expect(image.picture, same(picture));
+      expect((image.picture! as RasterPicture).image, same(picture));
     });
 
     test('the picture of a file is decoded once', () async {

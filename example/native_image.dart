@@ -20,14 +20,23 @@ final _picture = base64.decode(
   'AAAAAElFTkSuQmCC',
 );
 
-/// The path of the picture that the example reads from the disk.
-String _assetPath() {
+/// The mark of the project as the markup of a vector picture.
+const _svgMark =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">'
+    '<circle cx="64" cy="64" r="60" fill="#3584e4"/>'
+    '<circle cx="42" cy="52" r="13" fill="#f2a61f"/>'
+    '<circle cx="86" cy="52" r="13" fill="#f2a61f"/>'
+    '<path d="M56 62 h16 v12 h-16 z" fill="#f2a61f"/>'
+    '</svg>';
+
+/// The path of a file with a picture that the example reads from the disk.
+String _assetPath(String name) {
   final script = Platform.script;
   if (script.scheme == 'file') {
     return '${File.fromUri(script).parent.path}${Platform.pathSeparator}assets'
-        '${Platform.pathSeparator}owl.png';
+        '${Platform.pathSeparator}$name';
   }
-  return 'example${Platform.pathSeparator}assets${Platform.pathSeparator}owl.png';
+  return 'example${Platform.pathSeparator}assets${Platform.pathSeparator}$name';
 }
 
 Future<void> main(List<String> args) async {
@@ -49,11 +58,21 @@ Future<void> main(List<String> args) async {
     final cover = Image(source: source, fit: ImageFit.cover);
     final fill = Image(source: source, fit: ImageFit.fill);
     final fromFile = Image(
-      source: FileImageSource(_assetPath()),
+      source: FileImageSource(_assetPath('owl.png')),
       fit: ImageFit.contain,
       name: 'The mark of the project, read from a file',
     );
+    final fromSvgFile = Image(
+      source: FileImageSource(_assetPath('owl.svg')),
+      fit: ImageFit.contain,
+      name: 'The mark of the project, read from an SVG file',
+    );
     final icon = Icon(source: source, size: 24);
+    final vectorIcon = Icon(
+      source: SvgImageSource(_svgMark),
+      size: 24,
+      name: 'The mark of the project, drawn from the markup',
+    );
 
     Grid.setRow(contain, 0);
     Grid.setColumn(contain, 0);
@@ -63,8 +82,10 @@ Future<void> main(List<String> args) async {
     Grid.setColumn(fill, 2);
     Grid.setRow(fromFile, 0);
     Grid.setColumn(fromFile, 3);
+    Grid.setRow(fromSvgFile, 0);
+    Grid.setColumn(fromSvgFile, 4);
 
-    final captions = ['contain', 'cover', 'fill', 'from a file'];
+    final captions = ['contain', 'cover', 'fill', 'from a file', 'from SVG'];
     final captionLabels = <Label>[];
     for (var index = 0; index < captions.length; index++) {
       final label = Label(text: captions[index], fontSize: 13);
@@ -75,10 +96,11 @@ Future<void> main(List<String> args) async {
 
     final grid = Grid(
       columns: [
-        ColumnDefinition(width: GridLength.pixel(130)),
-        ColumnDefinition(width: GridLength.pixel(130)),
-        ColumnDefinition(width: GridLength.pixel(130)),
-        ColumnDefinition(width: GridLength.pixel(130)),
+        ColumnDefinition(width: GridLength.pixel(120)),
+        ColumnDefinition(width: GridLength.pixel(120)),
+        ColumnDefinition(width: GridLength.pixel(120)),
+        ColumnDefinition(width: GridLength.pixel(120)),
+        ColumnDefinition(width: GridLength.pixel(120)),
       ],
       rows: [
         RowDefinition(height: GridLength.pixel(110)),
@@ -86,13 +108,20 @@ Future<void> main(List<String> args) async {
       ],
       columnSpacing: 16,
       rowSpacing: 8,
-      children: [contain, cover, fill, fromFile, ...captionLabels],
+      children: [
+        contain,
+        cover,
+        fill,
+        fromFile,
+        fromSvgFile,
+        ...captionLabels,
+      ],
     );
 
     application = Application(host: host);
     window = Window(
       title: 'DUI — Image',
-      width: 640,
+      width: 720,
       height: 360,
       content: StackPanel(
         spacing: 16,
@@ -101,8 +130,9 @@ Future<void> main(List<String> args) async {
           Label(text: 'Image', fontSize: 28),
           Label(
             text: 'A picture comes from the bytes of a PNG, from a picture '
-                'that is already decoded or from a file on the disk. The fit '
-                'decides how the picture fills its box.',
+                'that is already decoded or from a file on the disk. A vector '
+                'picture keeps its sharpness at every size. The fit decides '
+                'how the picture fills its box.',
             fontSize: 16,
             color: const Color(0xFF555555),
           ),
@@ -111,6 +141,7 @@ Future<void> main(List<String> args) async {
             spacing: 12,
             children: [
               icon,
+              vectorIcon,
               Label(text: 'An icon is a small picture.', fontSize: 16),
             ],
           ),
@@ -131,7 +162,8 @@ Future<void> main(List<String> args) async {
       // The file with the picture is read by the window, so the control
       // shows nothing until the file is read.
       for (var attempt = 0;
-          attempt < 100 && fromFile.picture == null;
+          attempt < 100 &&
+              (fromFile.picture == null || fromSvgFile.picture == null);
           attempt++) {
         host.pumpEvents();
         await Future<void>.delayed(const Duration(milliseconds: 10));
@@ -143,6 +175,15 @@ Future<void> main(List<String> args) async {
       }
       if (fromFile.picture == null) {
         throw StateError('The file with the picture was not read in time.');
+      }
+      if (fromSvgFile.error != null) {
+        throw StateError('The file with the vector picture was not read: '
+            '${fromSvgFile.error}');
+      }
+      if (fromSvgFile.picture == null) {
+        throw StateError(
+          'The file with the vector picture was not read in time.',
+        );
       }
 
       // The picture keeps its proportions and stands in the middle of its
@@ -160,6 +201,14 @@ Future<void> main(List<String> args) async {
       // The icon is a small picture in a square.
       if (icon.bounds.width != 24 || icon.bounds.height != 24) {
         throw StateError('The icon does not stand in a square.');
+      }
+
+      // The vector icon is drawn from the markup, so it keeps its sharpness.
+      if (vectorIcon.bounds.width != 24 || vectorIcon.bounds.height != 24) {
+        throw StateError('The vector icon does not stand in a square.');
+      }
+      if (vectorIcon.picture is! SvgPicture) {
+        throw StateError('The vector icon is not a picture of shapes.');
       }
 
       for (var frame = 0; frame < 1 && host.isOpen(window); frame++) {

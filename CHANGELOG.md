@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- A vector picture can be shown now: the toolkit parses SVG itself, so
+  no new dependency is needed. The parser understands the shapes, the
+  paths, the groups, the transforms, the colors, the transparency and
+  the viewBox, and the picture is drawn with the paths of the toolkit.
+  A vector keeps its sharpness at every size of the screen, so an icon
+  looks the same on every monitor. `SvgImageSource` holds the markup,
+  and a file with markup is read like any other picture.
+- The picture of a control has one kind now: `Picture` holds a picture of
+  pixels and a picture of shapes, so both come to the control the same
+  way.
+- Colors compare by value now: `Color` has `==` and `hashCode`, so two
+  colors with the same value are the same color.
+
 - A picture can come from a file now: `FileImageSource` names a file,
   the window reads it and the control shows the picture as soon as the
   file is read. A file that cannot be read and a picture that cannot be
