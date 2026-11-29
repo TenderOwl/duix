@@ -11,6 +11,7 @@ import 'geometry.dart';
 import 'properties.dart';
 import 'semantics.dart';
 import 'size_request.dart';
+import 'state_value.dart';
 import 'styles.dart';
 import 'text_layout.dart';
 import 'theme.dart';
@@ -787,6 +788,19 @@ abstract class Control extends UIElement {
     affectsPaint: true,
   );
 
+  /// The color of the ring of the focus that a control draws by default.
+  static const defaultFocusRingColor = StateValue.constant(Color(0xFF356AC3));
+
+  /// The color of the ring of the focus.
+  ///
+  /// The value holds the color of the ring in every state of the control, so a
+  /// theme can give the ring the accent color of its own.
+  static const focusRingColorProperty = DuiProperty<Control, StateValue<Color>>(
+    name: 'focusRingColor',
+    defaultValue: defaultFocusRingColor,
+    affectsPaint: true,
+  );
+
   Control() {
     addHandler(UIElement.pointerDown, _handlePointerDown);
     addHandler(UIElement.pointerUp, _handlePointerUp);
@@ -811,6 +825,20 @@ abstract class Control extends UIElement {
   /// A template can choose another shape; the control decides the shape of
   /// its own ring.
   FocusRingShape get defaultFocusRingShape => FocusRingShape.rectangle;
+
+  /// The color of the ring of the focus.
+  ///
+  /// The value holds the color of the ring in every state of the control. Set
+  /// it to a [StateValue.constant] to give the ring one color in every state.
+  StateValue<Color> get focusRingColor => getValue(focusRingColorProperty);
+  set focusRingColor(StateValue<Color> value) =>
+      setValue(focusRingColorProperty, value);
+
+  /// The color of the ring of the focus that fits the state of the control.
+  Color get resolvedFocusRingColor =>
+      focusRingColor.resolve(state) ??
+      defaultFocusRingColor.resolve(state) ??
+      const Color(0xFF356AC3);
 
   /// The state of the control as a whole.
   ///

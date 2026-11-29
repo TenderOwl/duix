@@ -273,6 +273,7 @@ abstract class TemplatedControl extends Control {
       drawFocusRing(
         context,
         focusRingBounds,
+        color: resolvedFocusRingColor,
         shape: template?.focusRingShape ?? defaultFocusRingShape,
       );
     }

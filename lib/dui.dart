@@ -2,6 +2,7 @@ library;
 
 export 'src/application.dart';
 export 'src/animation.dart';
+export 'src/aqua_theme.dart';
 export 'src/border.dart';
 export 'src/button.dart';
 export 'src/checkable.dart';

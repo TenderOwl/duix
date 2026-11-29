@@ -9,6 +9,7 @@ enum FocusRingShape { rectangle, capsule }
 void drawFocusRing(
   DrawingContext context,
   Rect bounds, {
+  Color color = _focusRingColor,
   FocusRingShape shape = FocusRingShape.rectangle,
 }) {
   if (bounds.width <= 0 || bounds.height <= 0) return;
@@ -17,7 +18,7 @@ void drawFocusRing(
   if (bounds.height / 2 < thickness) thickness = bounds.height / 2;
   // The rectangle ring is drawn as four filled bars, the capsule ring as a
   // stroked rounded rectangle.
-  const paint = Paint(_focusRingColor);
+  final paint = Paint(color);
   if (shape == FocusRingShape.capsule) {
     final inset = thickness / 2;
     final ring = Rect.fromLTWH(
@@ -32,7 +33,7 @@ void drawFocusRing(
       ring,
       radiusX,
       radiusY,
-      Paint(_focusRingColor, strokeWidth: thickness),
+      Paint(color, strokeWidth: thickness),
     );
     return;
   }

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- The package holds two ready themes in the style of Mac OS X now:
+  `aquaLightTheme` and `aquaDarkTheme` paint the whole toolkit, the
+  `aquaTheme` function picks the theme of a mode, and the `aquaAccentToken`
+  token holds the accent color of the theme, so a program paints its own
+  accents with it.
+- The color of the ring of the focus is a property now: it was hardcoded
+  in the drawing, and a theme could not change it.
+  `Control.focusRingColorProperty` holds it, and the theme paints the ring
+  with the accent color of its own. The default color is the same blue as
+  before.
 - The theme paints the window now: a style of a theme reaches the window
   itself, so `Style<Window>` sets the background of the window the same
   way the other styles set the colors of the controls. The window is a

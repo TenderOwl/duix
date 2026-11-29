@@ -73,7 +73,8 @@ dart run bin/main.dart
 
 The `example/` folder holds more examples: a counter, a text gallery, a
 TextBox, a TextArea, a CheckBox, a RadioButton, a Switch, a Slider, a
-ProgressBar, a Separator, a Spacer, an Image, a theme, a list of 100 000
+ProgressBar, a Separator, a Spacer, an Image, a theme, the ready themes of
+the Aqua style, a list of 100 000
 items, a
 ScrollViewer, templates that place the parts of a TextBox and a ScrollViewer,
 dialogs and file panels.
@@ -128,6 +129,20 @@ that builds one. The theme of a window covers the theme of the application, and
 the theme of an element covers the theme of its parent. The style of a control
 itself and the value that the program set are always stronger than the style of
 a theme.
+
+The package holds two ready themes in the style of Mac OS X: `aquaLightTheme`
+and `aquaDarkTheme`. A program takes the look of Mac OS X without writing a
+theme of its own:
+
+```dart
+final window = Window(content: Button(content: Label(text: 'Go')))
+  ..theme = aquaDarkTheme;
+```
+
+The `aquaTheme` function picks the theme of a mode, and the `aquaAccentToken`
+token holds the accent color of the theme, so a program paints its own accents
+with the same blue. The themes paint the colors of the controls: the shapes
+stay with the templates of the toolkit.
 
 The theme paints every control of the toolkit: the button, the label, the check
 box, the radio button, the switch, the slider, the progress bar, the scroll
