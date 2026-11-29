@@ -11,12 +11,14 @@ import 'focus_manager.dart';
 import 'frame_scheduler.dart';
 import 'geometry.dart';
 import 'headless_text_layout.dart';
-import 'observable.dart';
 import 'popup.dart';
+import 'properties.dart';
 import 'semantics.dart';
+import 'state_value.dart';
 import 'text_layout.dart';
 import 'theme.dart';
 import 'ui_element.dart';
+import 'widget_state.dart';
 
 export 'clipboard.dart' show ClipboardHandler, ClipboardMimeTypes;
 export 'file_dialog.dart' show FileDialogFilter, FileDialogHandler;
@@ -39,7 +41,7 @@ abstract interface class TextInputHandler {
   void setTextInputArea(Window window, Rect area, double cursorX);
 }
 
-final class Window extends ObservableObject implements WindowHost {
+final class Window extends PropertyOwner implements WindowHost {
   Window({
     String title = '',
     double width = 800,
@@ -51,17 +53,39 @@ final class Window extends ObservableObject implements WindowHost {
     UIElement? content,
   })  : _title = title,
         _logicalSize = Size(width, height),
-        _background = background,
         _textLayoutFactory = textLayoutFactory,
         _imageFactory = imageFactory,
         _fileReader = fileReader {
+    // The color of the constructor goes into the local layer of the property.
+    // A color that equals the default of the property leaves no local value
+    // behind, so the theme of the window paints the background of a window
+    // that did not ask for a color of its own.
+    setValue(backgroundProperty, StateValue.constant(background));
     overlay.mountTo(this);
     this.content = content;
   }
 
+  /// The background of a window that rests.
+  static const defaultBackground = StateValue.constant(Color.white);
+
+  /// The background of the window.
+  ///
+  /// The value holds the background of the window in every state of it, so a
+  /// theme can tell how the window looks while it holds the focus.
+  static const backgroundProperty = DuiProperty<Window, StateValue<Color>>(
+    name: 'background',
+    defaultValue: defaultBackground,
+    affectsPaint: true,
+  );
+
+  /// The state of a window that rests.
+  ///
+  /// A window is neither hovered nor pressed, so only the resting value of a
+  /// color fits it.
+  static const WidgetState _restingState = WidgetState();
+
   String _title;
   Size _logicalSize;
-  Color _background;
   TextLayoutFactory _textLayoutFactory;
   ImageFactory _imageFactory;
   FileReader _fileReader;
@@ -69,6 +93,7 @@ final class Window extends ObservableObject implements WindowHost {
   UIElement? _content;
   FlowDirection _flowDirection = FlowDirection.leftToRight;
   Theme? _theme;
+  final _implicitStyleProperties = <DuiProperty<dynamic, dynamic>>{};
 
   /// The layer of the window that holds the open popup.
   ///
@@ -92,14 +117,19 @@ final class Window extends ObservableObject implements WindowHost {
     notifyPropertyChanged('title', oldValue, value);
   }
 
-  Color get background => _background;
-  set background(Color value) {
-    if (_background == value) return;
-    final oldValue = _background;
-    _background = value;
-    requestFrame();
-    notifyPropertyChanged('background', oldValue, value);
-  }
+  /// The background of the window.
+  ///
+  /// The value holds the background in every state of the window. Set it to a
+  /// [StateValue.constant] to give the window one background in every state.
+  StateValue<Color> get background => getValue(backgroundProperty);
+  set background(StateValue<Color> value) =>
+      setValue(backgroundProperty, value);
+
+  /// The background that fits the state of the window right now.
+  Color get resolvedBackground =>
+      background.resolve(_restingState) ??
+      defaultBackground.resolve(_restingState) ??
+      Color.white;
 
   Size get logicalSize => _logicalSize;
   double get devicePixelRatio => _devicePixelRatio;
@@ -246,11 +276,14 @@ final class Window extends ObservableObject implements WindowHost {
   ///
   /// The content of the window and its descendants follow the theme, so the
   /// whole tree takes the look of the theme at once. The theme is inherited,
-  /// so the content of the window may keep a theme of its own.
+  /// so the content of the window may keep a theme of its own. The theme
+  /// paints the window itself too, so the background of the window is a color
+  /// of the theme like the colors of the controls.
   Theme? get theme => _theme;
   set theme(Theme? value) {
     if (identical(_theme, value)) return;
     _theme = value;
+    _applyThemeStyles(value);
     _applyTheme(_content);
     requestFrame();
   }
@@ -264,6 +297,43 @@ final class Window extends ObservableObject implements WindowHost {
     } else {
       element.setInheritedValue(UIElement.themeProperty, theme);
     }
+  }
+
+  /// Applies the styles of a theme to the window.
+  ///
+  /// A style of a theme reaches the window itself, so a theme paints the
+  /// background of the window the same way it paints the controls. The values
+  /// of the styles are written into the implicit layer, so the value that the
+  /// program set keeps its priority. The styles of the theme are applied in
+  /// the order they come: a style that comes later covers a style that came
+  /// earlier.
+  void _applyThemeStyles(Theme? theme) {
+    for (final property in _implicitStyleProperties) {
+      clearImplicitValue(property);
+    }
+    _implicitStyleProperties.clear();
+    if (theme == null) return;
+    for (final style in theme.allStyles) {
+      if (!style.appliesTo(this)) continue;
+      for (final setter in style.setters) {
+        setter.applyImplicitTo(this);
+        _implicitStyleProperties.add(setter.property);
+      }
+    }
+  }
+
+  @override
+  void onDuiPropertyChanged<T>(
+    DuiProperty<dynamic, T> property,
+    T oldValue,
+    T newValue,
+  ) {
+    if (identical(property, backgroundProperty)) {
+      requestFrame();
+      notifyPropertyChanged('background', oldValue, newValue);
+      return;
+    }
+    super.onDuiPropertyChanged(property, oldValue, newValue);
   }
 
   /// A snapshot of the semantics of the content tree.
@@ -313,11 +383,13 @@ final class Window extends ObservableObject implements WindowHost {
   ///
   /// Closing a window does not dispose the content, so a window can be closed
   /// and opened again. Call [dispose] when the window is not needed any more.
+  @override
   void dispose() {
     final content = _content;
     this.content = null;
     content?.dispose();
     overlay.dispose();
+    super.dispose();
   }
 
   void resize(double width, double height) {

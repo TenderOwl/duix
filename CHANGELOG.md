@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- The theme paints the window now: a style of a theme reaches the window
+  itself, so `Style<Window>` sets the background of the window the same
+  way the other styles set the colors of the controls. The window is a
+  property owner now, so the value that the program set keeps its
+  priority over the style of the theme.
+- The background of a window is a property now: `Window.background` holds
+  a `StateValue<Color>` instead of a `Color`, and `Window.backgroundProperty`
+  is its place in the property system. The constructor of a window still
+  takes a plain `Color`, so `Window(background: Colors.white)` works as
+  before; a program that sets the background of a window that is already
+  built needs `window.background = StateValue.constant(color)`.
 - The theme reaches the text fields: a text box and a text area hold the
   color of their text, of their background, of their selection, of their
   caret and of the text an input method composes. Every one of them is a

@@ -377,7 +377,8 @@ final class SdlSkiaHost
     window.updateDevicePixelRatio(
       bindings.windowGetContentScale(session.pointer),
     );
-    bindings.windowSetBackground(session.pointer, window.background.value);
+    bindings.windowSetBackground(
+        session.pointer, window.resolvedBackground.value);
     if (bindings.windowBeginFrame(session.pointer) == 0) {
       throw StateError('Could not begin native frame: ${bindings.lastError}');
     }

@@ -82,11 +82,15 @@ void main() {
   test('window uses an opaque white background by default', () {
     final window = Window();
 
-    expect(window.background, Color.white);
-    expect(window.background.value, 0xFFFFFFFF);
+    expect(window.background, StateValue.constant(Color.white));
+    expect(window.resolvedBackground.value, 0xFFFFFFFF);
+    expect(
+      window.getValueSource(Window.backgroundProperty),
+      DuiValueSource.defaultValue,
+    );
 
-    window.background = const Color(0xFF202020);
-    expect(window.background.value, 0xFF202020);
+    window.background = StateValue.constant(const Color(0xFF202020));
+    expect(window.resolvedBackground.value, 0xFF202020);
     expect(window.frameScheduled, isTrue);
   });
 

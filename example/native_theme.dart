@@ -6,9 +6,6 @@ import 'package:duix/native.dart';
 /// The accent color of a theme.
 const accentToken = ThemeToken<Color>('accent');
 
-/// The background of a window of a theme.
-const surfaceToken = ThemeToken<Color>('surface');
-
 /// The color of the button of the light theme.
 const lightButtonColor = Color(0xFFE8E8E8);
 
@@ -20,9 +17,16 @@ const lightTheme = Theme(
   name: 'light',
   tokens: {
     accentToken: Color(0xFF3584E4),
-    surfaceToken: Color(0xFFFAFAFA),
   },
   styles: [
+    Style<Window>(
+      setters: [
+        DuiSetter(
+          Window.backgroundProperty,
+          StateValue.constant(Color(0xFFFAFAFA)),
+        ),
+      ],
+    ),
     Style<Button>(
       setters: [
         DuiSetter(
@@ -96,9 +100,16 @@ const darkTheme = Theme(
   parent: lightTheme,
   tokens: {
     accentToken: Color(0xFF7AB7F0),
-    surfaceToken: Color(0xFF1E1E1E),
   },
   styles: [
+    Style<Window>(
+      setters: [
+        DuiSetter(
+          Window.backgroundProperty,
+          StateValue.constant(Color(0xFF1E1E1E)),
+        ),
+      ],
+    ),
     Style<Button>(
       setters: [
         DuiSetter(
@@ -401,7 +412,6 @@ Future<void> main(List<String> args) async {
     void applyTheme() {
       final theme = isDark ? darkTheme : lightTheme;
       window.theme = theme;
-      window.background = theme.token(surfaceToken) ?? const Color(0xFFFFFFFF);
       status.text = 'The theme of the window is "${theme.name}".';
       status.color = StateValue.constant(
           theme.token(accentToken) ?? const Color(0xFF3584E4));
@@ -442,6 +452,13 @@ Future<void> main(List<String> args) async {
       if (notes.resolvedBackground != const Color(0xFF2B2B2B)) {
         throw StateError('The theme did not reach the text area.');
       }
+      if (window.getValueSource(Window.backgroundProperty) !=
+          DuiValueSource.implicit) {
+        throw StateError('The theme did not reach the background.');
+      }
+      if (window.resolvedBackground != const Color(0xFF1E1E1E)) {
+        throw StateError('The theme did not reach the background.');
+      }
 
       final position = Point(
         toggle.bounds.left + toggle.bounds.width / 2,
@@ -455,6 +472,9 @@ Future<void> main(List<String> args) async {
       }
       if (window.theme != lightTheme) {
         throw StateError('The window did not take the new theme.');
+      }
+      if (window.resolvedBackground != const Color(0xFFFAFAFA)) {
+        throw StateError('The new theme did not reach the background.');
       }
       // The light theme has no style for the switch, so the switch keeps the
       // colors of its own.
