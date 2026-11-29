@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The shape of a control is a property now: the button, the text box and
+  the text area take the radius of their corners, the color of their frame
+  and the width of their frame, so a theme gives the controls the rounded
+  corners of its own style. The ready Aqua themes use them: the button and
+  the fields are rounded and framed.
 - The package holds two ready themes in the style of Mac OS X now:
   `aquaLightTheme` and `aquaDarkTheme` paint the whole toolkit, the
   `aquaTheme` function picks the theme of a mode, and the `aquaAccentToken`

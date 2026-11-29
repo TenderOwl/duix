@@ -24,6 +24,9 @@ final class TextBox extends TextEditor {
     super.caretColor,
     super.compositionColor,
     super.compositionUnderlineColor,
+    super.cornerRadius,
+    super.borderColor,
+    super.borderWidth,
   }) : super(
           textProperty: textProperty,
           fontSizeProperty: fontSizeProperty,
@@ -33,6 +36,9 @@ final class TextBox extends TextEditor {
           caretColorProperty: caretColorProperty,
           compositionColorProperty: compositionColorProperty,
           compositionUnderlineColorProperty: compositionUnderlineColorProperty,
+          cornerRadiusProperty: cornerRadiusProperty,
+          borderColorProperty: borderColorProperty,
+          borderWidthProperty: borderWidthProperty,
           templateProperty: templateProperty,
         );
 
@@ -101,6 +107,37 @@ final class TextBox extends TextEditor {
       DuiProperty<TextBox, StateValue<Color>>(
     name: 'compositionUnderlineColor',
     defaultValue: TextEditor.defaultCompositionUnderlineColor,
+    affectsPaint: true,
+  );
+
+  /// The radius of the corners of the field.
+  ///
+  /// The corners of the field are square without a radius, and a theme gives
+  /// the field the rounded corners of its own style.
+  static const cornerRadiusProperty = DuiProperty<TextBox, double>(
+    name: 'cornerRadius',
+    defaultValue: TextEditor.defaultCornerRadius,
+    affectsPaint: true,
+  );
+
+  /// The color of the outline of the field.
+  ///
+  /// The value holds the color of the outline in every state of the field, so
+  /// a theme can tell how the frame of the field looks under the pointer and
+  /// under the focus.
+  static const borderColorProperty = DuiProperty<TextBox, StateValue<Color>>(
+    name: 'borderColor',
+    defaultValue: TextEditor.defaultBorderColor,
+    affectsPaint: true,
+  );
+
+  /// The width of the outline of the field.
+  ///
+  /// The outline of the field is not seen without a width, and a theme gives
+  /// the field the frame of its own style.
+  static const borderWidthProperty = DuiProperty<TextBox, double>(
+    name: 'borderWidth',
+    defaultValue: TextEditor.defaultBorderWidth,
     affectsPaint: true,
   );
 

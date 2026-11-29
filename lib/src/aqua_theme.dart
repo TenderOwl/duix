@@ -65,6 +65,21 @@ const aquaLightTheme = Theme(
             disabled: Color(0xFFEFEFEF),
           ),
         ),
+        DuiSetter(
+          Button.cornerRadiusProperty,
+          6.0,
+        ),
+        DuiSetter(
+          Button.borderColorProperty,
+          StateValue(
+            normal: Color(0xFFCFCFCF),
+            disabled: Color(0xFFE0E0E0),
+          ),
+        ),
+        DuiSetter(
+          Button.borderWidthProperty,
+          1.0,
+        ),
       ],
     ),
     Style<Label>(
@@ -232,6 +247,18 @@ const aquaLightTheme = Theme(
           TextBox.compositionUnderlineColorProperty,
           StateValue.constant(Color(0xFF007AFF)),
         ),
+        DuiSetter(
+          TextBox.cornerRadiusProperty,
+          5.0,
+        ),
+        DuiSetter(
+          TextBox.borderColorProperty,
+          StateValue.constant(Color(0xFFC7C7CC)),
+        ),
+        DuiSetter(
+          TextBox.borderWidthProperty,
+          1.0,
+        ),
       ],
     ),
     Style<TextArea>(
@@ -259,6 +286,18 @@ const aquaLightTheme = Theme(
         DuiSetter(
           TextArea.compositionUnderlineColorProperty,
           StateValue.constant(Color(0xFF007AFF)),
+        ),
+        DuiSetter(
+          TextArea.cornerRadiusProperty,
+          5.0,
+        ),
+        DuiSetter(
+          TextArea.borderColorProperty,
+          StateValue.constant(Color(0xFFC7C7CC)),
+        ),
+        DuiSetter(
+          TextArea.borderWidthProperty,
+          1.0,
         ),
       ],
     ),
@@ -306,6 +345,21 @@ const aquaDarkTheme = Theme(
             pressed: Color(0xFF353538),
             disabled: Color(0xFF333336),
           ),
+        ),
+        DuiSetter(
+          Button.cornerRadiusProperty,
+          6.0,
+        ),
+        DuiSetter(
+          Button.borderColorProperty,
+          StateValue(
+            normal: Color(0xFF4A4A4E),
+            disabled: Color(0xFF3C3C40),
+          ),
+        ),
+        DuiSetter(
+          Button.borderWidthProperty,
+          1.0,
         ),
       ],
     ),
@@ -474,6 +528,18 @@ const aquaDarkTheme = Theme(
           TextBox.compositionUnderlineColorProperty,
           StateValue.constant(Color(0xFF0A84FF)),
         ),
+        DuiSetter(
+          TextBox.cornerRadiusProperty,
+          5.0,
+        ),
+        DuiSetter(
+          TextBox.borderColorProperty,
+          StateValue.constant(Color(0xFF48484C)),
+        ),
+        DuiSetter(
+          TextBox.borderWidthProperty,
+          1.0,
+        ),
       ],
     ),
     Style<TextArea>(
@@ -501,6 +567,18 @@ const aquaDarkTheme = Theme(
         DuiSetter(
           TextArea.compositionUnderlineColorProperty,
           StateValue.constant(Color(0xFF0A84FF)),
+        ),
+        DuiSetter(
+          TextArea.cornerRadiusProperty,
+          5.0,
+        ),
+        DuiSetter(
+          TextArea.borderColorProperty,
+          StateValue.constant(Color(0xFF48484C)),
+        ),
+        DuiSetter(
+          TextArea.borderWidthProperty,
+          1.0,
         ),
       ],
     ),

@@ -29,6 +29,9 @@ abstract class TextEditor extends TemplatedControl {
     required DuiProperty<dynamic, StateValue<Color>> compositionColorProperty,
     required DuiProperty<dynamic, StateValue<Color>>
         compositionUnderlineColorProperty,
+    required DuiProperty<dynamic, double> cornerRadiusProperty,
+    required DuiProperty<dynamic, StateValue<Color>> borderColorProperty,
+    required DuiProperty<dynamic, double> borderWidthProperty,
     required super.templateProperty,
     String text = '',
     double fontSize = 14,
@@ -38,6 +41,9 @@ abstract class TextEditor extends TemplatedControl {
     Color? caretColor,
     Color? compositionColor,
     Color? compositionUnderlineColor,
+    double? cornerRadius,
+    Color? borderColor,
+    double? borderWidth,
   })  : buffer = TextBuffer(text: text),
         _textProperty = textProperty,
         _fontSizeProperty = fontSizeProperty,
@@ -46,7 +52,10 @@ abstract class TextEditor extends TemplatedControl {
         _selectionColorProperty = selectionColorProperty,
         _caretColorProperty = caretColorProperty,
         _compositionColorProperty = compositionColorProperty,
-        _compositionUnderlineColorProperty = compositionUnderlineColorProperty {
+        _compositionUnderlineColorProperty = compositionUnderlineColorProperty,
+        _cornerRadiusProperty = cornerRadiusProperty,
+        _borderColorProperty = borderColorProperty,
+        _borderWidthProperty = borderWidthProperty {
     _textPart = TemplatePart('text', this);
     registerPart('text', _textPart);
     setValue(_textProperty, text);
@@ -70,6 +79,15 @@ abstract class TextEditor extends TemplatedControl {
         _compositionUnderlineColorProperty,
         StateValue.constant(compositionUnderlineColor),
       );
+    }
+    if (cornerRadius != null) {
+      setValue(_cornerRadiusProperty, cornerRadius);
+    }
+    if (borderColor != null) {
+      setValue(_borderColorProperty, StateValue.constant(borderColor));
+    }
+    if (borderWidth != null) {
+      setValue(_borderWidthProperty, borderWidth);
     }
     buffer.addPropertyListener(_bufferChanged);
     addHandler(UIElement.pointerDown, _pointerDown);
@@ -105,6 +123,15 @@ abstract class TextEditor extends TemplatedControl {
   final DuiProperty<dynamic, StateValue<Color>>
       _compositionUnderlineColorProperty;
 
+  /// The property that holds the radius of the corners of the control.
+  final DuiProperty<dynamic, double> _cornerRadiusProperty;
+
+  /// The property that holds the color of the outline of the control.
+  final DuiProperty<dynamic, StateValue<Color>> _borderColorProperty;
+
+  /// The property that holds the width of the outline of the control.
+  final DuiProperty<dynamic, double> _borderWidthProperty;
+
   /// The text and the selection of the control.
   final TextBuffer buffer;
 
@@ -134,6 +161,15 @@ abstract class TextEditor extends TemplatedControl {
   /// The color of the underline under the composed text.
   static const defaultCompositionUnderlineColor =
       StateValue.constant(Color(0xFF336699));
+
+  /// The radius of the corners of a field that rests.
+  static const defaultCornerRadius = 0.0;
+
+  /// The color of the outline of a field that rests.
+  static const defaultBorderColor = StateValue.constant(Color.transparent);
+
+  /// The width of the outline of a field that rests.
+  static const defaultBorderWidth = 0.0;
 
   /// The text of the control.
   String get text => getValue(_textProperty);
@@ -212,6 +248,25 @@ abstract class TextEditor extends TemplatedControl {
       compositionUnderlineColor.resolve(state) ??
       defaultCompositionUnderlineColor.resolve(state) ??
       const Color(0xFF336699);
+
+  /// The radius of the corners of the control.
+  double get cornerRadius => getValue(_cornerRadiusProperty);
+  set cornerRadius(double value) => setValue(_cornerRadiusProperty, value);
+
+  /// The color of the outline of the control.
+  StateValue<Color> get borderColor => getValue(_borderColorProperty);
+  set borderColor(StateValue<Color> value) =>
+      setValue(_borderColorProperty, value);
+
+  /// The width of the outline of the control.
+  double get borderWidth => getValue(_borderWidthProperty);
+  set borderWidth(double value) => setValue(_borderWidthProperty, value);
+
+  /// The color of the outline that fits the state of the control right now.
+  Color get resolvedBorderColor =>
+      borderColor.resolve(state) ??
+      defaultBorderColor.resolve(state) ??
+      Color.transparent;
 
   /// The selected part of the text.
   TextSelection get selection => buffer.selection;
@@ -639,7 +694,26 @@ abstract class TextEditor extends TemplatedControl {
 
   @override
   void renderContentCore(DrawingContext context) {
-    context.drawRect(bounds, Paint(resolvedBackground));
+    final radius = cornerRadius;
+    if (radius > 0) {
+      context.drawRoundedRect(
+        bounds,
+        radius,
+        radius,
+        Paint(resolvedBackground),
+      );
+    } else {
+      context.drawRect(bounds, Paint(resolvedBackground));
+    }
+    final width = borderWidth;
+    if (width > 0) {
+      context.drawRoundedRect(
+        bounds,
+        radius,
+        radius,
+        Paint(resolvedBorderColor, strokeWidth: width),
+      );
+    }
   }
 
   @override

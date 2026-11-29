@@ -9,9 +9,19 @@ import 'state_value.dart';
 import 'ui_element.dart';
 
 final class Button extends ContentControl {
-  Button({super.content, void Function()? onClick})
-      : super(templateProperty: templateProperty) {
+  Button({
+    super.content,
+    void Function()? onClick,
+    double? cornerRadius,
+    Color? borderColor,
+    double? borderWidth,
+  }) : super(templateProperty: templateProperty) {
     if (onClick != null) addClickHandler(onClick);
+    if (cornerRadius != null) setValue(cornerRadiusProperty, cornerRadius);
+    if (borderColor != null) {
+      setValue(borderColorProperty, StateValue.constant(borderColor));
+    }
+    if (borderWidth != null) setValue(borderWidthProperty, borderWidth);
     addHandler(UIElement.pointerDown, _pointerDown);
     addHandler(UIElement.keyDown, _keyDown);
   }
@@ -42,6 +52,46 @@ final class Button extends ContentControl {
     affectsPaint: true,
   );
 
+  /// The radius of the corners of a button that rests.
+  static const defaultCornerRadius = 0.0;
+
+  /// The color of the outline of a button that rests.
+  static const defaultBorderColor = StateValue.constant(Color.transparent);
+
+  /// The width of the outline of a button that rests.
+  static const defaultBorderWidth = 0.0;
+
+  /// The radius of the corners of the button.
+  ///
+  /// The corners of the button are square without a radius, and a theme gives
+  /// the button the rounded corners of its own style.
+  static const cornerRadiusProperty = DuiProperty<Button, double>(
+    name: 'cornerRadius',
+    defaultValue: defaultCornerRadius,
+    affectsPaint: true,
+  );
+
+  /// The color of the outline of the button.
+  ///
+  /// The value holds the color of the outline in every state of the button, so
+  /// a theme can tell how the frame of the button looks under the pointer and
+  /// under a pressed pointer.
+  static const borderColorProperty = DuiProperty<Button, StateValue<Color>>(
+    name: 'borderColor',
+    defaultValue: defaultBorderColor,
+    affectsPaint: true,
+  );
+
+  /// The width of the outline of the button.
+  ///
+  /// The outline of the button is not seen without a width, and a theme gives
+  /// the button the frame of its own style.
+  static const borderWidthProperty = DuiProperty<Button, double>(
+    name: 'borderWidth',
+    defaultValue: defaultBorderWidth,
+    affectsPaint: true,
+  );
+
   final _clickHandlers = <void Function()>[];
 
   /// The template of the button.
@@ -62,6 +112,25 @@ final class Button extends ContentControl {
       background.resolve(state) ??
       defaultBackground.resolve(state) ??
       const Color(0xFFE0E0E0);
+
+  /// The radius of the corners of the button.
+  double get cornerRadius => getValue(cornerRadiusProperty);
+  set cornerRadius(double value) => setValue(cornerRadiusProperty, value);
+
+  /// The color of the outline of the button.
+  StateValue<Color> get borderColor => getValue(borderColorProperty);
+  set borderColor(StateValue<Color> value) =>
+      setValue(borderColorProperty, value);
+
+  /// The width of the outline of the button.
+  double get borderWidth => getValue(borderWidthProperty);
+  set borderWidth(double value) => setValue(borderWidthProperty, value);
+
+  /// The color of the outline that fits the state of the button right now.
+  Color get resolvedBorderColor =>
+      borderColor.resolve(state) ??
+      defaultBorderColor.resolve(state) ??
+      Color.transparent;
 
   @override
   bool get handlesPointerPress => true;
@@ -125,7 +194,26 @@ final class Button extends ContentControl {
 
   @override
   void renderContentCore(DrawingContext context) {
-    context.drawRect(bounds, Paint(resolvedBackground));
+    final radius = cornerRadius;
+    if (radius > 0) {
+      context.drawRoundedRect(
+        bounds,
+        radius,
+        radius,
+        Paint(resolvedBackground),
+      );
+    } else {
+      context.drawRect(bounds, Paint(resolvedBackground));
+    }
+    final width = borderWidth;
+    if (width > 0) {
+      context.drawRoundedRect(
+        bounds,
+        radius,
+        radius,
+        Paint(resolvedBorderColor, strokeWidth: width),
+      );
+    }
     super.renderContentCore(context);
   }
 }

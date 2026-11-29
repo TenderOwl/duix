@@ -141,8 +141,9 @@ final window = Window(content: Button(content: Label(text: 'Go')))
 
 The `aquaTheme` function picks the theme of a mode, and the `aquaAccentToken`
 token holds the accent color of the theme, so a program paints its own accents
-with the same blue. The themes paint the colors of the controls: the shapes
-stay with the templates of the toolkit.
+with the same blue. The themes paint the colors of the controls and the shape
+of the button and the fields: the radius of the corners and the frame around
+them. The other shapes stay with the templates of the toolkit.
 
 The theme paints every control of the toolkit: the button, the label, the check
 box, the radio button, the switch, the slider, the progress bar, the scroll

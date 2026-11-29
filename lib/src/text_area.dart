@@ -31,6 +31,9 @@ final class TextArea extends TextEditor {
     super.caretColor,
     super.compositionColor,
     super.compositionUnderlineColor,
+    super.cornerRadius,
+    super.borderColor,
+    super.borderWidth,
   }) : super(
           textProperty: textProperty,
           fontSizeProperty: fontSizeProperty,
@@ -40,6 +43,9 @@ final class TextArea extends TextEditor {
           caretColorProperty: caretColorProperty,
           compositionColorProperty: compositionColorProperty,
           compositionUnderlineColorProperty: compositionUnderlineColorProperty,
+          cornerRadiusProperty: cornerRadiusProperty,
+          borderColorProperty: borderColorProperty,
+          borderWidthProperty: borderWidthProperty,
           templateProperty: templateProperty,
         ) {
     _scrollBar = ScrollBar(orientation: Orientation.vertical);
@@ -114,6 +120,37 @@ final class TextArea extends TextEditor {
       DuiProperty<TextArea, StateValue<Color>>(
     name: 'compositionUnderlineColor',
     defaultValue: TextEditor.defaultCompositionUnderlineColor,
+    affectsPaint: true,
+  );
+
+  /// The radius of the corners of the area.
+  ///
+  /// The corners of the area are square without a radius, and a theme gives
+  /// the area the rounded corners of its own style.
+  static const cornerRadiusProperty = DuiProperty<TextArea, double>(
+    name: 'cornerRadius',
+    defaultValue: TextEditor.defaultCornerRadius,
+    affectsPaint: true,
+  );
+
+  /// The color of the outline of the area.
+  ///
+  /// The value holds the color of the outline in every state of the area, so
+  /// a theme can tell how the frame of the area looks under the pointer and
+  /// under the focus.
+  static const borderColorProperty = DuiProperty<TextArea, StateValue<Color>>(
+    name: 'borderColor',
+    defaultValue: TextEditor.defaultBorderColor,
+    affectsPaint: true,
+  );
+
+  /// The width of the outline of the area.
+  ///
+  /// The outline of the area is not seen without a width, and a theme gives
+  /// the area the frame of its own style.
+  static const borderWidthProperty = DuiProperty<TextArea, double>(
+    name: 'borderWidth',
+    defaultValue: TextEditor.defaultBorderWidth,
     affectsPaint: true,
   );
 
