@@ -27,6 +27,7 @@ export 'src/panel.dart';
 export 'src/path.dart';
 export 'src/popup.dart';
 export 'src/properties.dart';
+export 'src/progress_bar.dart';
 export 'src/radio_button.dart';
 export 'src/radio_group.dart';
 export 'src/recording_renderer.dart';

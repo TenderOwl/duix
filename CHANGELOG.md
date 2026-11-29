@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- A progress bar shows how much of a task is done now: `ProgressBar`
+  draws a track and fills it as far as the value goes. The value is a
+  share from zero to one, so it can be bound: a two-way binding keeps the
+  value of the control and the value of the model equal.
+- A progress bar can be indeterminate: it does not know the length of the
+  task, so a segment slides along the track until the task tells how far it
+  is. The run starts again at the end of the track, and the animation stops
+  when the bar turns back to the known mode.
+- The geometry of a progress bar is open: `trackRect`, `filledRect` and
+  `segmentRect` tell where the track stands, how much of it is filled and
+  where the sliding segment is.
+- The semantics tree knows a progress bar: the new role `progressBar`
+  carries the value of the control as a percentage. The role stands at the
+  end of the roles, because the index of a role crosses the native ABI.
 - A slider picks a number from a range now: `Slider` draws a track and a
   thumb, the thumb follows the pointer, and a click on the track moves it
   to the clicked place. The keyboard moves the value as well: the arrows

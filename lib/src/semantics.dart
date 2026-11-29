@@ -34,6 +34,9 @@ enum SemanticsRole {
 
   /// The element is a slider that picks a number from a range.
   slider,
+
+  /// The element shows how much of a task is done.
+  progressBar,
 }
 
 /// The state of an element for assistive technologies.

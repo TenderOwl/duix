@@ -122,6 +122,12 @@ Skia canvas масштабируется через `displayScale`. Backbuffer �
   равными; у ползунка есть диапазон (`minimum`, `maximum`), шаг (`step`)
   и направление (`orientation`), а значение всегда внутри диапазона и
   стоит на шаге;
+- индикатор работы: `ProgressBar` (`lib/src/progress_bar.dart`) — дорожка,
+  которая заливается на долю сделанного, и неопределённый режим, где
+  сегмент едет по дорожке, пока длина задачи неизвестна. Доля сделанного —
+  свойство `value` (от нуля до единицы), поэтому двусторонняя связь
+  держит контрол и модель равными; сегмент едет на общем примитиве
+  `ValueAnimation`, а его проход начинается заново;
 - раскладка текста кэшируется в одном месте: `CachedTextLayout` (`lib/src/text_layout.dart`) переиспользует раскладку, пока не изменились текст, кегль, масштаб, направление и backend; её используют `Label`, `TextBox`, `TextArea` и `CheckBox`;
 - многострочный ввод: общий каркас редактирования вынесен в `TextEditor` (`lib/src/text_editor.dart`) — буфер, команды, composition, мышь, IME, кэш раскладки и отрисовка; `TextBox` и `TextArea` делят его, а не копируют логику. `TextArea` (`lib/src/text_area.dart`) переносит текст по словам в ширину поля, владеет вертикальной полосой прокрутки (часть `verticalScrollBar`), вставляет перевод строки по Shift+Enter, ходит кареткой между строками стрелками вверх и вниз, а Home и End работают по логической строке; прокрутка следует за кареткой, пока пользователь не прокрутил текст сам;
 - постоянное дерево и lifecycle mount/unmount;
@@ -251,11 +257,13 @@ Skia canvas масштабируется через `displayScale`. Backbuffer �
   `direction` (0 — left-to-right, 1 — right-to-left), native ставит
   `SkParagraph::setTextDirection`, поэтому порядок прогонов внутри строки
   задаёт направление абзаца, а сами прогоны сохраняют свой порядок;
-- 422 Dart-теста, включая file-dialog contract, formatted clipboard snapshots, styles/templates, DataContext inheritance/accessors/reparenting, value precedence/transitions, binding lifecycle/diagnostics, ObservableCollection/ItemsControl/virtualization, ScrollViewer measure/scroll/input/clip, Grid tracks/span/gap/invalidate/HiDPI, DockPanel measure/arrange/invalidate, diagnostics FPS/render-on-demand, synchronous live-resize frame с увеличением physical backbuffer, layout constraints/alignment, infinite text width, clipping/rendering, horizontal scrolling, mouse caret/selection, pointer capture, surrogate pairs, composition, clipboard, recursive dispose, semantics tree, packaging, native ScrollViewer automation, render-on-demand, scheduler counters и направление раскладки (21 тест), многострочный ввод: перенос по словам, вертикальная прокрутка, Shift+Enter и навигация по строкам (15 тестов), флажок: два состояния, связь с моделью, клавиатура, рисование галочки и семантика (16 тестов), группа radio: взаимное исключение кнопок, выбор в свойстве группы, связь с моделью, стрелки, focus scope, вложенные группы и семантика (18 тестов), focus ring вокруг метки флажка и
+- 437 Dart-теста, включая file-dialog contract, formatted clipboard snapshots, styles/templates, DataContext inheritance/accessors/reparenting, value precedence/transitions, binding lifecycle/diagnostics, ObservableCollection/ItemsControl/virtualization, ScrollViewer measure/scroll/input/clip, Grid tracks/span/gap/invalidate/HiDPI, DockPanel measure/arrange/invalidate, diagnostics FPS/render-on-demand, synchronous live-resize frame с увеличением physical backbuffer, layout constraints/alignment, infinite text width, clipping/rendering, horizontal scrolling, mouse caret/selection, pointer capture, surrogate pairs, composition, clipboard, recursive dispose, semantics tree, packaging, native ScrollViewer automation, render-on-demand, scheduler counters и направление раскладки (21 тест), многострочный ввод: перенос по словам, вертикальная прокрутка, Shift+Enter и навигация по строкам (15 тестов), флажок: два состояния, связь с моделью, клавиатура, рисование галочки и семантика (16 тестов), группа radio: взаимное исключение кнопок, выбор в свойстве группы, связь с моделью, стрелки, focus scope, вложенные группы и семантика (18 тестов), focus ring вокруг метки флажка и
 radio-кнопки: зазор, форма кольца и видимость самого знака (2 теста),
 переключатель с анимацией: состояния, связь с моделью, клавиатура,
 скольжение бегунка, рисование и семантика (23 теста), ползунок: диапазон,
-шаг, drag бегунка, клавиатура, рисование и семантика (24 теста).
+шаг, drag бегунка, клавиатура, рисование и семантика (24 теста),
+индикатор работы: доля сделанного, едущий сегмент, связь с моделью,
+рисование и семантика (15 тестов).
 
 ### 3.2. Проверенное поведение
 
@@ -339,6 +347,11 @@ radio-кнопки: зазор, форма кольца и видимость с
   на шаг, page-клавиши на десять шагов, Home и End на края диапазона.
   Значение всегда внутри диапазона и стоит на шаге, даже если пришло из
   связанной модели.
+- Индикатор `ProgressBar` знает два режима: известный заливает дорожку на
+  долю сделанного, а неопределённый едет сегментом по дорожке, пока длина
+  задачи неизвестна. Сегмент едет на примитиве `ValueAnimation`, его проход
+  начинается заново у конца дорожки, а выключение неопределённого режима
+  останавливает анимацию.
 - `Label` на Windows получает реальные SkParagraph metrics, переносит длинный текст по доступной ширине и рисует тот же native layout.
 - Цвет не пересоздаёт layout; text, fontSize, alignment, maxWidth, scale и factory вызывают замену с disposal предыдущего layout.
 - Native text handles измеряют ASCII, кириллицу и emoji, возвращают UTF-16 hit-test/caret/selection geometry и рисуются в активном SDL/Skia frame.
@@ -380,6 +393,7 @@ lib/src/radio_button.dart             — RadioButton: кнопка группы
 lib/src/radio_group.dart              — RadioGroup: выбор группы, focus scope и стрелки по кнопкам
 lib/src/switch.dart                   — Switch: дорожка и бегунок с анимацией
 lib/src/slider.dart                   — Slider: дорожка, бегунок и диапазон значений
+lib/src/progress_bar.dart             — ProgressBar: доля сделанного и едущий сегмент
 lib/src/border.dart                  — Border
 lib/src/colors.dart                  — Colors
 lib/src/panel.dart                   — Panel и ElementChildrenList
@@ -427,6 +441,7 @@ example/native_checkbox.dart         — интерактивная провер
 example/native_radio_button.dart     — интерактивная проверка RadioButton и группы и smoke-режим
 example/native_switch.dart           — интерактивная проверка Switch и smoke-режим
 example/native_slider.dart           — интерактивная проверка Slider и smoke-режим
+example/native_progress.dart          — интерактивная проверка ProgressBar и smoke-режим
 example/native_frame_benchmark.dart  — idle CPU и async invalidate latency
 example/native_items_control.dart    — список 100 000 элементов и virtualization smoke
 example/native_scroll_viewer.dart   — ScrollViewer, прокрутка и smoke
@@ -447,6 +462,7 @@ test/checkbox_test.dart               — флажок: состояния, св
 test/radio_button_test.dart           — группа radio: выбор, стрелки, focus scope и семантика
 test/switch_test.dart                 — переключатель: состояния, анимация, клавиатура и семантика
 test/slider_test.dart                 — ползунок: диапазон, шаг, drag бегунка и клавиатура
+test/progress_bar_test.dart           — индикатор работы: доля сделанного и едущий сегмент
 test/native_text_direction_test.dart — направление абзаца на native backend
 test/native_graphics_test.dart      — путь, тень и наложение на native backend
 test/native_packaging_test.dart     — порядок поиска библиотеки и раскладка install-дерева
@@ -479,6 +495,7 @@ dart run example/native_checkbox.dart --smoke --diagnostics
 dart run example/native_radio_button.dart --smoke --diagnostics
 dart run example/native_switch.dart --smoke --diagnostics
 dart run example/native_slider.dart --smoke --diagnostics
+dart run example/native_progress.dart --smoke --diagnostics
 dart run example/native_accessibility.dart --seconds=90
 dart run example/native_graphics.dart --smoke --diagnostics
 powershell -ExecutionPolicy Bypass -File tool/verify_uia.ps1 -ProcessId <pid>
@@ -546,7 +563,8 @@ python tools/bootstrap_native.py --smoke --dart "<путь-к-dart>"
 12. **P1 (закрыт 2026-11-28):** направление абзаца в native backend сделано: `DuiTextLayoutOptions` получил поле `direction`, native ставит `SkParagraph::setTextDirection`, native ABI версии 6. Би-алгоритм unicode отдаёт порядок прогонов, а каретка, выделение и попадание мыши считаются по координатам абзаца.
 
 13. **P1:** перенос по словам в headless-раскладке приблизителен: ширина символа считается как 0.6 от кегля, поэтому тестовая раскладка переносит текст не так, как настоящий backend. На native перенос настоящий (SkParagraph), а headless-раскладка нужна только для тестов и тестового рендерера.
-15. **P1:** мост UI Automation ещё не отдаёт галочку и radio-кнопку: у ролей `checkBox`, `radioButton`, `toggleSwitch` и `slider` есть индекс в дереве семантики и флаг состояния, но мост Windows пока отдачает такие узлы как `UIA_CustomControlTypeId` — нужен `TogglePattern` с состоянием и переключением. Слой 1 без native-работ, поэтому работа остаётся в мостах accessibility.
+15. **P1:** мост UI Automation ещё не отдаёт галочку и radio-кнопку: у ролей `checkBox`, `radioButton`, `toggleSwitch`, `slider` и `progressBar` есть
+индекс в дереве семантики и флаг состояния, но мост Windows пока отдачает такие узлы как `UIA_CustomControlTypeId` — нужен `TogglePattern` с состоянием и переключением. Слой 1 без native-работ, поэтому работа остаётся в мостах accessibility.
 17. **P1:** при переходе с клавиатуры в группу radio фокус встаёт на первую кнопку, а не на отмеченную: менеджер фокуса не знает про группы. В обычных программах фокус встаёт на отмеченную кнопку группы.
 16. **P2:** у `CheckBox` два состояния, как и в плане: третье состояние (неопределённое) для «выбрать всё» ещё не сделано, и в дереве семантики для него есть готовый флаг `indeterminate`.
 14. **P1:** правки `TextArea` не отменяются: стек отмены (п. 9 §7.1) ещё не сделан, поэтому Ctrl+Z в поле не работает.
@@ -1071,7 +1089,8 @@ One-way local маскирует binding, но не отменяет его; `cl
 с группой radio (п. 13) закрыт 2026-11-28: кнопки группы, выбор в свойстве
 группы, стрелки и focus scope. `Switch` с анимацией (п. 14) закрыт 2026-11-28: дорожка, бегунок и его
 скольжение. `Slider` (п. 15) закрыт 2026-11-28: дорожка, бегунок,
-drag и клавиатура. Дальше — `ProgressBar` (п. 16) и остальные
+drag и клавиатура. `ProgressBar` (п. 16) закрыт 2026-11-29: дорожка,
+доля сделанного и едущий сегмент. Дальше — `Separator` (п. 17) и остальные
 элементы слоя 1. Полный список виджетов и подсистем — в §7.1.
 Focus ring флажков и radio-кнопок теперь рисуется вокруг самой метки, а не
 вокруг всего контрола (2026-11-28).
@@ -1178,7 +1197,12 @@ UI-кита этого мало, но порядок работ определя
     диапазона; значение в системе свойств (двусторонняя связь с моделью),
     шаг и диапазон, своя роль в дереве семантики, focus ring-капсула
     вокруг бегунка.
-16. `ProgressBar` — детерминированный и неопределённый.
+16. `ProgressBar` — детерминированный и неопределённый. **Готово (2026-11-29):**
+    дорожка, которая заливается на долю сделанного (`value` от нуля до
+    единицы, двусторонняя связь с моделью), и неопределённый режим
+    (`isIndeterminate`), где сегмент едет по дорожке на
+    `ValueAnimation`; своя роль в дереве семантики, значение идёт в
+    дерево процентом.
 17. `Separator` — разделитель, требует `drawLine`.
 18. `Spacer` — пустое пространство в контейнере, почти бесплатно.
 19. `Image` / `Icon` — требует слой 0 (растровая графика).
@@ -1302,6 +1326,50 @@ UI-кита этого мало, но порядок работ определя
 ---
 
 ## 9. Журнал работ
+
+### 2026-11-29 — слой 1, пункт 16: индикатор работы (`ProgressBar`)
+
+Сделано:
+
+- Добавлен `ProgressBar` (`lib/src/progress_bar.dart`): контрол, который
+  показывает, сколько задачи сделано. Известный режим заливает дорожку
+  на долю сделанного, неопределённый режим едет сегментом по дорожке, пока
+  длина задачи неизвестна.
+- Доля сделанного — свойство `value` от нуля до единицы, поэтому
+  двусторонняя связь держит контрол и модель равными, а значение всегда
+  остаётся в диапазоне, даже если пришло из модели.
+- Сегмент неопределённого режима едет на общем примитиве
+  `ValueAnimation`: его проход начинается заново у конца дорожки, а
+  выключение неопределённого режима останавливает анимацию. При
+  размонтировании дерева таймер анимации тоже останавливается.
+- Геометрия открыта: `trackRect` даёт прямоугольник дорожки,
+  `filledRect` — залитую часть, `segmentRect` — едущий сегмент.
+  Горизонтальная шкала заливается слева направо (справа налево в дереве
+  справа налево), вертикальная — снизу вверх.
+- В дереве семантики появилась роль `progressBar`, а значение ползунка
+  идёт в дерево процентом. Роль стоит в конце перечисления, потому что
+  индекс роли пересекает native ABI: числа уже существующих ролей не
+  изменились.
+
+Проверено:
+
+- `dart analyze` — без замечаний; `dart format` применён.
+- `dart test --exclude-tags clipboard,native` — 437/437;
+  `dart test --tags native --exclude-tags clipboard` — 55/55.
+- Новый `test/progress_bar_test.dart` (15 тестов): пустая шкала и заливка
+  по доле, значение в диапазоне от нуля до единицы, вертикальная шкала
+  снизу вверх, дерево справа налево, едущий сегмент, новый проход у конца
+  дорожки, остановка анимации, известный режим без движения, двусторонняя
+  связь с моделью, рисование дорожки, заливки и сегмента, серое
+  состояние, семантика, фокус не берётся.
+- Смоук примера `example/native_progress.dart --smoke` проходит: шкала
+  заливает свою долю, сегмент едет по дорожке, двусторонняя связь
+  переносит значение в модель.
+- Снимок экрана примера показывает залитую шкалу и едущий сегмент
+  неопределённой шкалы.
+
+Дальше: слой 1 — `Separator` (п. 17) и остальные простые элементы ввода.
+Публикация пакета 0.2.0 должна нести native ABI версии 6.
 
 ### 2026-11-29 — слой 1, пункт 15: ползунок (`Slider`)
 
