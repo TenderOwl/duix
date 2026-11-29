@@ -114,6 +114,14 @@ const aquaLightTheme = Theme(
           CheckBox.colorProperty,
           StateValue.constant(Color(0xFF000000)),
         ),
+        DuiSetter(
+          CheckBox.boxRadiusProperty,
+          4.5,
+        ),
+        DuiSetter(
+          CheckBox.boxBorderWidthProperty,
+          1.0,
+        ),
       ],
     ),
     Style<RadioButton<dynamic>>(
@@ -218,6 +226,18 @@ const aquaLightTheme = Theme(
         DuiSetter(
           Border.colorProperty,
           StateValue.constant(Color(0xFFF5F5F5)),
+        ),
+        DuiSetter(
+          Border.cornerRadiusProperty,
+          8.0,
+        ),
+        DuiSetter(
+          Border.borderColorProperty,
+          StateValue.constant(Color(0xFFD0D0D0)),
+        ),
+        DuiSetter(
+          Border.borderWidthProperty,
+          1.0,
         ),
       ],
     ),
@@ -395,6 +415,14 @@ const aquaDarkTheme = Theme(
           CheckBox.colorProperty,
           StateValue.constant(Color(0xFFFFFFFF)),
         ),
+        DuiSetter(
+          CheckBox.boxRadiusProperty,
+          4.5,
+        ),
+        DuiSetter(
+          CheckBox.boxBorderWidthProperty,
+          1.0,
+        ),
       ],
     ),
     Style<RadioButton<dynamic>>(
@@ -499,6 +527,18 @@ const aquaDarkTheme = Theme(
         DuiSetter(
           Border.colorProperty,
           StateValue.constant(Color(0xFF2A2A2C)),
+        ),
+        DuiSetter(
+          Border.cornerRadiusProperty,
+          8.0,
+        ),
+        DuiSetter(
+          Border.borderColorProperty,
+          StateValue.constant(Color(0xFF3E3E42)),
+        ),
+        DuiSetter(
+          Border.borderWidthProperty,
+          1.0,
         ),
       ],
     ),

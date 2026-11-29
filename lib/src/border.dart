@@ -11,9 +11,17 @@ final class Border extends ContentControl {
     super.content,
     Color color = Colors.black,
     EdgeInsets padding = EdgeInsets.zero,
+    double? cornerRadius,
+    Color? borderColor,
+    double? borderWidth,
   }) : super(templateProperty: templateProperty) {
     setValue(colorProperty, StateValue.constant(color));
     setValue(paddingProperty, padding);
+    if (cornerRadius != null) setValue(cornerRadiusProperty, cornerRadius);
+    if (borderColor != null) {
+      setValue(borderColorProperty, StateValue.constant(borderColor));
+    }
+    if (borderWidth != null) setValue(borderWidthProperty, borderWidth);
   }
 
   static const templateProperty = DuiProperty<Border, ControlTemplate<Border>?>(
@@ -26,6 +34,15 @@ final class Border extends ContentControl {
   /// The fill of the border.
   static const defaultColor = StateValue.constant(Colors.black);
 
+  /// The radius of the corners of a border that rests.
+  static const defaultCornerRadius = 0.0;
+
+  /// The color of the line around a border that rests.
+  static const defaultBorderColor = StateValue.constant(Color.transparent);
+
+  /// The width of the line around a border that rests.
+  static const defaultBorderWidth = 0.0;
+
   /// The fill of the border.
   ///
   /// The value holds the fill in every state of the border, so a theme can
@@ -33,6 +50,36 @@ final class Border extends ContentControl {
   static const colorProperty = DuiProperty<Border, StateValue<Color>>(
     name: 'color',
     defaultValue: defaultColor,
+    affectsPaint: true,
+  );
+
+  /// The radius of the corners of the border.
+  ///
+  /// The corners of the frame are square without a radius, and a theme gives
+  /// the frame the rounded corners of its own style.
+  static const cornerRadiusProperty = DuiProperty<Border, double>(
+    name: 'cornerRadius',
+    defaultValue: defaultCornerRadius,
+    affectsPaint: true,
+  );
+
+  /// The color of the line around the border.
+  ///
+  /// The value holds the color of the line in every state of the border, so a
+  /// theme can tell how the frame of the frame looks under the pointer.
+  static const borderColorProperty = DuiProperty<Border, StateValue<Color>>(
+    name: 'borderColor',
+    defaultValue: defaultBorderColor,
+    affectsPaint: true,
+  );
+
+  /// The width of the line around the border.
+  ///
+  /// The line around the frame is not seen without a width, and a theme gives
+  /// the frame the outline of its own style.
+  static const borderWidthProperty = DuiProperty<Border, double>(
+    name: 'borderWidth',
+    defaultValue: defaultBorderWidth,
     affectsPaint: true,
   );
   static const paddingProperty = DuiProperty<Border, EdgeInsets>(
@@ -48,6 +95,25 @@ final class Border extends ContentControl {
   /// The fill that fits the state of the border right now.
   Color get resolvedColor =>
       color.resolve(state) ?? defaultColor.resolve(state) ?? Colors.black;
+
+  /// The radius of the corners of the frame.
+  double get cornerRadius => getValue(cornerRadiusProperty);
+  set cornerRadius(double value) => setValue(cornerRadiusProperty, value);
+
+  /// The color of the line around the frame.
+  StateValue<Color> get borderColor => getValue(borderColorProperty);
+  set borderColor(StateValue<Color> value) =>
+      setValue(borderColorProperty, value);
+
+  /// The width of the line around the frame.
+  double get borderWidth => getValue(borderWidthProperty);
+  set borderWidth(double value) => setValue(borderWidthProperty, value);
+
+  /// The color of the line that fits the state of the border right now.
+  Color get resolvedBorderColor =>
+      borderColor.resolve(state) ??
+      defaultBorderColor.resolve(state) ??
+      Color.transparent;
 
   EdgeInsets get padding => getValue(paddingProperty);
   set padding(EdgeInsets value) => setValue(paddingProperty, value);
@@ -79,7 +145,21 @@ final class Border extends ContentControl {
 
   @override
   void renderContentCore(DrawingContext context) {
-    context.drawRect(bounds, Paint(resolvedColor));
+    final radius = cornerRadius;
+    if (radius > 0) {
+      context.drawRoundedRect(bounds, radius, radius, Paint(resolvedColor));
+    } else {
+      context.drawRect(bounds, Paint(resolvedColor));
+    }
+    final width = borderWidth;
+    if (width > 0) {
+      context.drawRoundedRect(
+        bounds,
+        radius,
+        radius,
+        Paint(resolvedBorderColor, strokeWidth: width),
+      );
+    }
     super.renderContentCore(context);
   }
 }

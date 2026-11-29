@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The shape of the frame and of the check box is a property now: the frame
+  takes the radius of its corners, the color of the line around it and the
+  width of that line, and the check box takes the radius of its square and
+  the width of the line around it. The ready Aqua themes use them, so the
+  whole set of controls looks like one style.
+- The constant `CheckBox.boxRadius` is renamed: it is the value by default
+  now, so it is `CheckBox.defaultBoxRadius`, and `CheckBox.boxRadius` is
+  the radius that the program or the theme gave the check box.
 - The shape of a control is a property now: the button, the text box and
   the text area take the radius of their corners, the color of their frame
   and the width of their frame, so a theme gives the controls the rounded

@@ -22,13 +22,20 @@ final class CheckBox extends CheckableControl {
     super.fontSize,
     super.color,
     super.onChanged,
+    double? boxRadius,
+    double? boxBorderWidth,
   }) : super(
           templateProperty: templateProperty,
           isCheckedProperty: isCheckedProperty,
           textProperty: textProperty,
           fontSizeProperty: fontSizeProperty,
           colorProperty: colorProperty,
-        );
+        ) {
+    if (boxRadius != null) setValue(boxRadiusProperty, boxRadius);
+    if (boxBorderWidth != null) {
+      setValue(boxBorderWidthProperty, boxBorderWidth);
+    }
+  }
 
   static const templateProperty =
       DuiProperty<CheckBox, ControlTemplate<CheckBox>?>(
@@ -69,8 +76,11 @@ final class CheckBox extends CheckableControl {
     affectsPaint: true,
   );
 
-  /// The radius of the corners of the box.
-  static const double boxRadius = 3;
+  /// The radius of the corners of the box that rests.
+  static const double defaultBoxRadius = 3;
+
+  /// The width of the line around the box that rests.
+  static const double defaultBoxBorderWidth = 1;
 
   /// The fill of the box.
   static const defaultBoxFillColor = StateValue.constant(Color(0xFFFFFFFF));
@@ -107,6 +117,26 @@ final class CheckBox extends CheckableControl {
       DuiProperty<CheckBox, StateValue<Color>>(
     name: 'checkMarkColor',
     defaultValue: defaultCheckMarkColor,
+    affectsPaint: true,
+  );
+
+  /// The radius of the corners of the box.
+  ///
+  /// The corners of the box are rounded a little, and a theme gives the box
+  /// the corners of its own style.
+  static const boxRadiusProperty = DuiProperty<CheckBox, double>(
+    name: 'boxRadius',
+    defaultValue: defaultBoxRadius,
+    affectsPaint: true,
+  );
+
+  /// The width of the line around the box.
+  ///
+  /// The line around the box is a hairline, and a theme gives the box the
+  /// frame of its own style.
+  static const boxBorderWidthProperty = DuiProperty<CheckBox, double>(
+    name: 'boxBorderWidth',
+    defaultValue: defaultBoxBorderWidth,
     affectsPaint: true,
   );
 
@@ -154,21 +184,30 @@ final class CheckBox extends CheckableControl {
       defaultCheckMarkColor.resolve(state) ??
       const Color(0xFF3584E4);
 
+  /// The radius of the corners of the box.
+  double get boxRadius => getValue(boxRadiusProperty);
+  set boxRadius(double value) => setValue(boxRadiusProperty, value);
+
+  /// The width of the line around the box.
+  double get boxBorderWidth => getValue(boxBorderWidthProperty);
+  set boxBorderWidth(double value) => setValue(boxBorderWidthProperty, value);
+
   @override
   void renderMark(DrawingContext context, Rect rect) {
+    final radius = boxRadius;
     context.drawRoundedRect(
       rect,
-      boxRadius,
-      boxRadius,
+      radius,
+      radius,
       Paint(resolvedBoxFillColor),
     );
     context.drawRoundedRect(
       rect,
-      boxRadius,
-      boxRadius,
+      radius,
+      radius,
       Paint(
         resolvedBoxBorderColor,
-        strokeWidth: 1,
+        strokeWidth: boxBorderWidth,
       ),
     );
     if (!isChecked) return;
