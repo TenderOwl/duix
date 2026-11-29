@@ -158,6 +158,15 @@ property that holds a `StateValue<Color>`, so a theme gives every control its
 own color in every state, and the `resolvedColor` of a control gives the color
 of the state the control is in right now.
 
+## Documentation
+
+- [Writing a new widget](docs/widgets.md) — what a widget consists of:
+  the base classes, the properties, the state, the input, the focus, the
+  semantics and the templates. The page ends with a whole widget.
+- [Writing a theme](docs/themes.md) — what a theme consists of: the tokens,
+  the styles, the order of the styles, the layers of the values and the way
+  a theme reaches the controls. The page ends with a whole theme.
+
 ## Where the native library comes from
 
 The lookup order for `dui_native`:

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The package holds the documentation of the toolkit now:
+  `docs/widgets.md` describes how to write a new widget and
+  `docs/themes.md` describes how to write a theme.
 - The window does not blink anymore when the application starts: the
   native window is created hidden and is shown together with its first
   frame, so the empty window of the system with its own background and
