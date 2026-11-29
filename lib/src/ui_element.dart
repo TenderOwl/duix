@@ -13,6 +13,7 @@ import 'semantics.dart';
 import 'size_request.dart';
 import 'styles.dart';
 import 'text_layout.dart';
+import 'theme.dart';
 import 'widget_state.dart';
 
 abstract interface class WindowHost {
@@ -76,6 +77,10 @@ abstract class UIElement extends PropertyOwner {
     affectsMeasure: true,
     affectsArrange: true,
   );
+  static const themeProperty = DuiProperty<UIElement, Theme?>(
+    name: 'theme',
+    defaultValue: null,
+  );
 
   static const previewPointerDown = RoutedEvent<PointerEventArgs>(
     'previewPointerDown',
@@ -134,6 +139,7 @@ abstract class UIElement extends PropertyOwner {
   bool _isFocusScope = false;
   bool _measureValid = false;
   bool _arrangeValid = false;
+  final _implicitStyleProperties = <DuiProperty<dynamic, dynamic>>{};
 
   UIElement? get logicalParent => _logicalParent;
   WindowHost? get window => _window;
@@ -299,6 +305,21 @@ abstract class UIElement extends PropertyOwner {
 
   Style<dynamic>? get style => getValue(styleProperty);
   set style(Style<dynamic>? value) => setValue(styleProperty, value);
+
+  /// The theme of this element.
+  ///
+  /// The theme is inherited: an element without a theme of its own follows
+  /// the theme of its parent, and the root of a window follows the theme of
+  /// the window. The styles of the theme are applied to the element, so a
+  /// theme describes the look of a whole tree at once.
+  Theme? get theme => getValue(themeProperty);
+
+  /// Sets the theme of this element.
+  ///
+  /// A theme of an element covers the inherited theme of the whole subtree
+  /// below it. Setting it to null takes the local theme away, so the element
+  /// follows the theme of its parent again.
+  set theme(Theme? value) => setValue(themeProperty, value);
 
   /// The direction the layout of this element follows.
   ///
@@ -577,6 +598,12 @@ abstract class UIElement extends PropertyOwner {
         child._inheritFlowDirection(flowDirection);
       }
     }
+    if (identical(property, themeProperty)) {
+      _applyThemeStyles(newValue as Theme?);
+      for (final child in logicalChildren) {
+        child._inheritTheme(theme);
+      }
+    }
   }
 
   void _updateStyle(Style<dynamic>? oldStyle, Style<dynamic>? newStyle) {
@@ -599,6 +626,7 @@ abstract class UIElement extends PropertyOwner {
     _logicalParent = parent;
     _inheritDataContext(parent?.dataContext);
     _inheritFlowDirection(parent?.flowDirection);
+    _inheritTheme(parent?.theme);
   }
 
   void _inheritDataContext(Object? value) {
@@ -617,6 +645,36 @@ abstract class UIElement extends PropertyOwner {
     }
   }
 
+  void _inheritTheme(Theme? value) {
+    if (value == null) {
+      clearInheritedValue(themeProperty);
+    } else {
+      setInheritedValue(themeProperty, value);
+    }
+  }
+
+  /// Applies the styles of a theme to this element.
+  ///
+  /// A style of a theme reaches every control of its type. The values of the
+  /// styles are written into the implicit layer, so the style of the control
+  /// itself and the value that the program set keep their priority. The
+  /// styles of the theme are applied in the order they come: a style that
+  /// comes later covers a style that came earlier.
+  void _applyThemeStyles(Theme? theme) {
+    for (final property in _implicitStyleProperties) {
+      clearImplicitValue(property);
+    }
+    _implicitStyleProperties.clear();
+    if (theme == null) return;
+    for (final style in theme.allStyles) {
+      if (!style.appliesTo(this)) continue;
+      for (final setter in style.setters) {
+        setter.applyImplicitTo(this);
+        _implicitStyleProperties.add(setter.property);
+      }
+    }
+  }
+
   void mountTo(WindowHost? window) {
     if (window != null && super.isDisposed) {
       throw StateError('A disposed element cannot be mounted.');
@@ -628,6 +686,7 @@ abstract class UIElement extends PropertyOwner {
     _isMounted = window != null;
     if (!_isMounted) previousWindow?.validateFocus();
     if (_isMounted) {
+      _applyThemeStyles(theme);
       onMounted();
     } else {
       onUnmounted();

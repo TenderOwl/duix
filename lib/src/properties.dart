@@ -25,6 +25,7 @@ enum BindingMode { oneWay, twoWay }
 enum DuiValueSource {
   defaultValue,
   inherited,
+  implicit,
   style,
   binding,
   local,
@@ -192,6 +193,7 @@ abstract interface class BindingSubscription {
 
 abstract class PropertyOwner extends ObservableObject {
   final _inheritedValues = <DuiProperty<dynamic, dynamic>, Object?>{};
+  final _implicitValues = <DuiProperty<dynamic, dynamic>, Object?>{};
   final _styleValues = <DuiProperty<dynamic, dynamic>, Object?>{};
   final _localValues = <DuiProperty<dynamic, dynamic>, Object?>{};
   final _animationValues = <DuiProperty<dynamic, dynamic>, Object?>{};
@@ -208,6 +210,7 @@ abstract class PropertyOwner extends ObservableObject {
       return DuiValueSource.binding;
     }
     if (_styleValues.containsKey(property)) return DuiValueSource.style;
+    if (_implicitValues.containsKey(property)) return DuiValueSource.implicit;
     if (_inheritedValues.containsKey(property)) return DuiValueSource.inherited;
     return DuiValueSource.defaultValue;
   }
@@ -254,6 +257,14 @@ abstract class PropertyOwner extends ObservableObject {
   void setStyleValue<T>(DuiProperty<dynamic, T> property, T value) =>
       _setLayerValue(_styleValues, property, value);
 
+  /// Writes a value that a style of the theme set.
+  ///
+  /// The implicit layer holds the values of the styles that a theme applies
+  /// to a control. It sits below the style of the control itself, so a
+  /// control that has a style of its own keeps it.
+  void setImplicitValue<T>(DuiProperty<dynamic, T> property, T value) =>
+      _setLayerValue(_implicitValues, property, value);
+
   void setAnimationValue<T>(DuiProperty<dynamic, T> property, T value) =>
       _setLayerValue(_animationValues, property, value);
 
@@ -262,6 +273,9 @@ abstract class PropertyOwner extends ObservableObject {
 
   void clearInheritedValue<T>(DuiProperty<dynamic, T> property) =>
       _clearLayerValue(_inheritedValues, property);
+
+  void clearImplicitValue<T>(DuiProperty<dynamic, T> property) =>
+      _clearLayerValue(_implicitValues, property);
 
   void clearStyleValue<T>(DuiProperty<dynamic, T> property) =>
       _clearLayerValue(_styleValues, property);
@@ -362,6 +376,7 @@ abstract class PropertyOwner extends ObservableObject {
       return hasBindingOverride ? bindingOverride : active.read();
     }
     if (_styleValues.containsKey(property)) return _styleValues[property];
+    if (_implicitValues.containsKey(property)) return _implicitValues[property];
     if (_inheritedValues.containsKey(property)) {
       return _inheritedValues[property];
     }

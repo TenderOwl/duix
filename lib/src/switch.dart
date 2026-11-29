@@ -10,6 +10,7 @@ import 'geometry.dart';
 import 'path.dart';
 import 'properties.dart';
 import 'semantics.dart';
+import 'state_value.dart';
 
 /// A control with two states that shows them with a thumb that slides.
 ///
@@ -58,23 +59,64 @@ final class Switch extends CheckableControl {
   /// The room between the thumb and the edge of the track.
   static const double thumbInset = 3;
 
-  /// The color of the track of a switch that is off.
-  static const Color trackOffColor = Color(0xFFD5D5D5);
-
-  /// The color of the track of a switch that is on.
-  static const Color trackOnColor = Color(0xFF3584E4);
-
-  /// The color of the border of the track of a switch that is off.
-  static const Color trackBorderColor = Color(0xFF8A8A8A);
-
-  /// The color of the thumb.
-  static const Color thumbColor = Color(0xFFFFFFFF);
-
   /// The color of the track of a switch that cannot be used.
   static const Color disabledTrackColor = Color(0xFFE0E0E0);
 
   /// The color of the thumb of a switch that cannot be used.
   static const Color disabledThumbColor = Color(0xFFBDBDBD);
+
+  /// The color of the track of a switch that is on.
+  static const defaultTrackOnColor = StateValue<Color>(
+    normal: Color(0xFF3584E4),
+    disabled: disabledTrackColor,
+  );
+
+  /// The color of the track of a switch that is off.
+  static const defaultTrackOffColor = StateValue<Color>(
+    normal: Color(0xFFD5D5D5),
+    disabled: disabledTrackColor,
+  );
+
+  /// The color of the border of the track of the switch.
+  static const defaultTrackBorderColor = StateValue<Color>(
+    normal: Color(0xFF8A8A8A),
+    disabled: CheckableControl.disabledColor,
+  );
+
+  /// The color of the thumb of the switch.
+  static const defaultThumbColor = StateValue<Color>(
+    normal: Color(0xFFFFFFFF),
+    disabled: disabledThumbColor,
+  );
+
+  /// The color of the track of a switch that is on.
+  static const trackOnColorProperty = DuiProperty<Switch, StateValue<Color>>(
+    name: 'trackOnColor',
+    defaultValue: defaultTrackOnColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the track of a switch that is off.
+  static const trackOffColorProperty = DuiProperty<Switch, StateValue<Color>>(
+    name: 'trackOffColor',
+    defaultValue: defaultTrackOffColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the border of the track of the switch.
+  static const trackBorderColorProperty =
+      DuiProperty<Switch, StateValue<Color>>(
+    name: 'trackBorderColor',
+    defaultValue: defaultTrackBorderColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the thumb of the switch.
+  static const thumbColorProperty = DuiProperty<Switch, StateValue<Color>>(
+    name: 'thumbColor',
+    defaultValue: defaultThumbColor,
+    affectsPaint: true,
+  );
 
   static const templateProperty = DuiProperty<Switch, ControlTemplate<Switch>?>(
     name: 'template',
@@ -139,6 +181,50 @@ final class Switch extends CheckableControl {
   /// The value is zero when the switch is off and one when it is on. While
   /// the thumb slides, the value stands between the two.
   double get progress => getValue<double>(progressProperty);
+
+  /// The color of the track of a switch that is on.
+  StateValue<Color> get trackOnColor => getValue(trackOnColorProperty);
+  set trackOnColor(StateValue<Color> value) =>
+      setValue(trackOnColorProperty, value);
+
+  /// The color of the track of a switch that is off.
+  StateValue<Color> get trackOffColor => getValue(trackOffColorProperty);
+  set trackOffColor(StateValue<Color> value) =>
+      setValue(trackOffColorProperty, value);
+
+  /// The color of the border of the track of the switch.
+  StateValue<Color> get trackBorderColor => getValue(trackBorderColorProperty);
+  set trackBorderColor(StateValue<Color> value) =>
+      setValue(trackBorderColorProperty, value);
+
+  /// The color of the thumb of the switch.
+  StateValue<Color> get thumbColor => getValue(thumbColorProperty);
+  set thumbColor(StateValue<Color> value) =>
+      setValue(thumbColorProperty, value);
+
+  /// The color of the track of a switch that is on, in the state right now.
+  Color get resolvedTrackOnColor =>
+      trackOnColor.resolve(state) ??
+      defaultTrackOnColor.resolve(state) ??
+      const Color(0xFF3584E4);
+
+  /// The color of the track of a switch that is off, in the state right now.
+  Color get resolvedTrackOffColor =>
+      trackOffColor.resolve(state) ??
+      defaultTrackOffColor.resolve(state) ??
+      const Color(0xFFD5D5D5);
+
+  /// The color of the border of the track, in the state right now.
+  Color get resolvedTrackBorderColor =>
+      trackBorderColor.resolve(state) ??
+      defaultTrackBorderColor.resolve(state) ??
+      const Color(0xFF8A8A8A);
+
+  /// The color of the thumb, in the state right now.
+  Color get resolvedThumbColor =>
+      thumbColor.resolve(state) ??
+      defaultThumbColor.resolve(state) ??
+      const Color(0xFFFFFFFF);
 
   /// Whether the thumb of the switch is sliding.
   bool get isAnimating => _animation.isRunning;
@@ -208,15 +294,15 @@ final class Switch extends CheckableControl {
     final travel = isRightToLeft ? 1 - progress : progress;
     final radius = rect.height / 2;
     final track = Color.lerp(
-      isEnabled ? trackOffColor : disabledTrackColor,
-      isEnabled ? trackOnColor : disabledTrackColor,
+      resolvedTrackOffColor,
+      resolvedTrackOnColor,
       travel,
     );
     context.drawRoundedRect(rect, radius, radius, Paint(track));
 
     final border = isEnabled
-        ? Color.lerp(trackBorderColor, trackOnColor, travel)
-        : CheckableControl.disabledColor;
+        ? Color.lerp(resolvedTrackBorderColor, resolvedTrackOnColor, travel)
+        : resolvedTrackBorderColor;
     context.drawRoundedRect(
         rect, radius, radius, Paint(border, strokeWidth: 1));
 
@@ -225,7 +311,7 @@ final class Switch extends CheckableControl {
     context.drawPath(
       Path()..addRoundedRect(thumb, size / 2, size / 2),
       Paint(
-        isEnabled ? thumbColor : disabledThumbColor,
+        resolvedThumbColor,
         shadow: const Shadow(
           Color(0x40000000),
           blurRadius: 2,

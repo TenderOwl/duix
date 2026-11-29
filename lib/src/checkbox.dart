@@ -6,6 +6,7 @@ import 'geometry.dart';
 import 'path.dart';
 import 'properties.dart';
 import 'semantics.dart';
+import 'state_value.dart';
 
 /// A control with two states: checked and unchecked.
 ///
@@ -72,14 +73,43 @@ final class CheckBox extends CheckableControl {
   /// The radius of the corners of the box.
   static const double boxRadius = 3;
 
-  /// The color of the border of the box.
-  static const Color boxBorderColor = Color(0xFF8A8A8A);
+  /// The fill of the box.
+  static const defaultBoxFillColor = StateValue.constant(Color(0xFFFFFFFF));
 
-  /// The color of the fill of the box.
-  static const Color boxFillColor = Color(0xFFFFFFFF);
+  /// The border of the box.
+  static const defaultBoxBorderColor = StateValue<Color>(
+    normal: Color(0xFF8A8A8A),
+    disabled: CheckableControl.disabledColor,
+  );
 
-  /// The color of the check mark.
-  static const Color checkMarkColor = Color(0xFF3584E4);
+  /// The check mark inside the box.
+  static const defaultCheckMarkColor = StateValue<Color>(
+    normal: Color(0xFF3584E4),
+    disabled: CheckableControl.disabledColor,
+  );
+
+  /// The fill of the box of the check box.
+  static const boxFillColorProperty = DuiProperty<CheckBox, StateValue<Color>>(
+    name: 'boxFillColor',
+    defaultValue: defaultBoxFillColor,
+    affectsPaint: true,
+  );
+
+  /// The border of the box of the check box.
+  static const boxBorderColorProperty =
+      DuiProperty<CheckBox, StateValue<Color>>(
+    name: 'boxBorderColor',
+    defaultValue: defaultBoxBorderColor,
+    affectsPaint: true,
+  );
+
+  /// The check mark of the check box.
+  static const checkMarkColorProperty =
+      DuiProperty<CheckBox, StateValue<Color>>(
+    name: 'checkMarkColor',
+    defaultValue: defaultCheckMarkColor,
+    affectsPaint: true,
+  );
 
   /// The template of the check box.
   ///
@@ -92,28 +122,60 @@ final class CheckBox extends CheckableControl {
   @override
   SemanticsRole get semanticsRole => SemanticsRole.checkBox;
 
+  /// The fill of the box.
+  StateValue<Color> get boxFillColor => getValue(boxFillColorProperty);
+  set boxFillColor(StateValue<Color> value) =>
+      setValue(boxFillColorProperty, value);
+
+  /// The border of the box.
+  StateValue<Color> get boxBorderColor => getValue(boxBorderColorProperty);
+  set boxBorderColor(StateValue<Color> value) =>
+      setValue(boxBorderColorProperty, value);
+
+  /// The check mark inside the box.
+  StateValue<Color> get checkMarkColor => getValue(checkMarkColorProperty);
+  set checkMarkColor(StateValue<Color> value) =>
+      setValue(checkMarkColorProperty, value);
+
+  /// The fill of the box that fits the state of the control right now.
+  Color get resolvedBoxFillColor =>
+      boxFillColor.resolve(state) ??
+      defaultBoxFillColor.resolve(state) ??
+      const Color(0xFFFFFFFF);
+
+  /// The border of the box that fits the state of the control right now.
+  Color get resolvedBoxBorderColor =>
+      boxBorderColor.resolve(state) ??
+      defaultBoxBorderColor.resolve(state) ??
+      const Color(0xFF8A8A8A);
+
+  /// The check mark that fits the state of the control right now.
+  Color get resolvedCheckMarkColor =>
+      checkMarkColor.resolve(state) ??
+      defaultCheckMarkColor.resolve(state) ??
+      const Color(0xFF3584E4);
+
   @override
   void renderMark(DrawingContext context, Rect rect) {
     context.drawRoundedRect(
       rect,
       boxRadius,
       boxRadius,
-      const Paint(boxFillColor),
+      Paint(resolvedBoxFillColor),
     );
     context.drawRoundedRect(
       rect,
       boxRadius,
       boxRadius,
       Paint(
-        isEnabled ? boxBorderColor : CheckableControl.disabledColor,
+        resolvedBoxBorderColor,
         strokeWidth: 1,
       ),
     );
     if (!isChecked) return;
     context.drawPath(
       _checkMark(rect),
-      Paint(isEnabled ? checkMarkColor : CheckableControl.disabledColor,
-          strokeWidth: 2),
+      Paint(resolvedCheckMarkColor, strokeWidth: 2),
     );
   }
 

@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- A program can be themed now: a theme describes the controls in every state
+  they can be in, and the whole tree takes the look of the theme at once.
+  `StateValue` holds the value of every state of a control, `Theme` holds the
+  styles and the values of a program, and `ThemeToken` is a named value that a
+  program and a theme package share.
+- The styles of a theme reach the controls of their type: a style of a theme
+  applies to every button, every check box and every switch that has no style
+  of its own. The theme is inherited, so a window and a part of a tree can have
+  a theme of their own, and the theme of the application is the theme of every
+  window without a theme of its own.
+- The first trio of controls can be painted by a theme: `Button.background`,
+  `CheckBox.boxFillColor`, `CheckBox.boxBorderColor`, `CheckBox.checkMarkColor`,
+  `Switch.trackOnColor`, `Switch.trackOffColor`, `Switch.trackBorderColor` and
+  `Switch.thumbColor` hold the color of every state of the control.
+- The colors of the button, the check box and the switch are properties now.
+  The constants `CheckBox.boxBorderColor`, `CheckBox.boxFillColor`,
+  `CheckBox.checkMarkColor`, `Switch.trackOffColor`, `Switch.trackOnColor`,
+  `Switch.trackBorderColor` and `Switch.thumbColor` are gone: the properties
+  hold the same colors.
 - A vector picture can be shown now: the toolkit parses SVG itself, so
   no new dependency is needed. The parser understands the shapes, the
   paths, the groups, the transforms, the colors, the transparency and

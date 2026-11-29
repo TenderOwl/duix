@@ -15,6 +15,7 @@ import 'observable.dart';
 import 'popup.dart';
 import 'semantics.dart';
 import 'text_layout.dart';
+import 'theme.dart';
 import 'ui_element.dart';
 
 export 'clipboard.dart' show ClipboardHandler, ClipboardMimeTypes;
@@ -67,6 +68,7 @@ final class Window extends ObservableObject implements WindowHost {
   double _devicePixelRatio = 1;
   UIElement? _content;
   FlowDirection _flowDirection = FlowDirection.leftToRight;
+  Theme? _theme;
 
   /// The layer of the window that holds the open popup.
   ///
@@ -240,6 +242,30 @@ final class Window extends ObservableObject implements WindowHost {
     element?.setInheritedValue(UIElement.flowDirectionProperty, _flowDirection);
   }
 
+  /// The theme of the window.
+  ///
+  /// The content of the window and its descendants follow the theme, so the
+  /// whole tree takes the look of the theme at once. The theme is inherited,
+  /// so the content of the window may keep a theme of its own.
+  Theme? get theme => _theme;
+  set theme(Theme? value) {
+    if (identical(_theme, value)) return;
+    _theme = value;
+    _applyTheme(_content);
+    requestFrame();
+  }
+
+  /// Gives the theme of the window to the root of a tree.
+  void _applyTheme(UIElement? element) {
+    final theme = _theme;
+    if (element == null) return;
+    if (theme == null) {
+      element.clearInheritedValue(UIElement.themeProperty);
+    } else {
+      element.setInheritedValue(UIElement.themeProperty, theme);
+    }
+  }
+
   /// A snapshot of the semantics of the content tree.
   ///
   /// The tree is built on demand and reads the focus and the selection at the
@@ -261,6 +287,7 @@ final class Window extends ObservableObject implements WindowHost {
     _content = value;
     _content?.attachToParent(null);
     _applyFlowDirection(_content);
+    _applyTheme(_content);
     _content?.mountTo(this);
     requestFrame();
   }

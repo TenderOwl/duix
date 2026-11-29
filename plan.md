@@ -280,7 +280,11 @@ Skia canvas масштабируется через `displayScale`. Backbuffer �
   `direction` (0 — left-to-right, 1 — right-to-left), native ставит
   `SkParagraph::setTextDirection`, поэтому порядок прогонов внутри строки
   задаёт направление абзаца, а сами прогоны сохраняют свой порядок;
-- 495 Dart-теста, включая file-dialog contract, formatted clipboard snapshots, styles/templates, DataContext inheritance/accessors/reparenting, value precedence/transitions, binding lifecycle/diagnostics, ObservableCollection/ItemsControl/virtualization, ScrollViewer measure/scroll/input/clip, Grid tracks/span/gap/invalidate/HiDPI, DockPanel measure/arrange/invalidate, diagnostics FPS/render-on-demand, synchronous live-resize frame с увеличением physical backbuffer, layout constraints/alignment, infinite text width, clipping/rendering, horizontal scrolling, mouse caret/selection, pointer capture, surrogate pairs, composition, clipboard, recursive dispose, semantics tree, packaging, native ScrollViewer automation, render-on-demand, scheduler counters и направление раскладки (21 тест), многострочный ввод: перенос по словам, вертикальная прокрутка, Shift+Enter и навигация по строкам (15 тестов), флажок: два состояния, связь с моделью, клавиатура, рисование галочки и семантика (16 тестов), группа radio: взаимное исключение кнопок, выбор в свойстве группы, связь с моделью, стрелки, focus scope, вложенные группы и семантика (18 тестов), focus ring вокруг метки флажка и
+- темирование: `StateValue<T>` — значение, которое зависит от состояния контрола (обычное, под указателем, под нажатой кнопкой, в фокусе, запрещённое); `Theme` — набор стилей и токенов, `ThemeToken<T>` — именованное значение темы, о котором говорят программа и пакет темы;
+- тема наследуется по дереву: `UIElement.theme` — наследуемое свойство, `Window.theme` — тема окна, `Application.theme` — тема программы, которая достаётся окну без темы; `Theme.parent` продолжает тему, а стиль темы, который пришёл позже, перекрывает стиль, который пришёл раньше;
+- неявные стили: стиль темы применяется к каждому контролу своего типа и пишет значения в отдельный слой `implicit` — он ниже стиля самого контрола и его собственного значения, но выше наследуемого; смена темы пересобирает значения и снимает те стили, которых в новой теме нет;
+- визуальные свойства на состояние: `Button.background`, `CheckBox.boxFillColor`, `CheckBox.boxBorderColor`, `CheckBox.checkMarkColor`, `Switch.trackOnColor`, `Switch.trackOffColor`, `Switch.trackBorderColor` и `Switch.thumbColor` — каждое держит цвет в каждом состоянии контрола;
+- 523 Dart-теста, включая file-dialog contract, formatted clipboard snapshots, styles/templates, DataContext inheritance/accessors/reparenting, value precedence/transitions, binding lifecycle/diagnostics, ObservableCollection/ItemsControl/virtualization, ScrollViewer measure/scroll/input/clip, Grid tracks/span/gap/invalidate/HiDPI, DockPanel measure/arrange/invalidate, diagnostics FPS/render-on-demand, synchronous live-resize frame с увеличением physical backbuffer, layout constraints/alignment, infinite text width, clipping/rendering, horizontal scrolling, mouse caret/selection, pointer capture, surrogate pairs, composition, clipboard, recursive dispose, semantics tree, packaging, native ScrollViewer automation, render-on-demand, scheduler counters и направление раскладки (21 тест), многострочный ввод: перенос по словам, вертикальная прокрутка, Shift+Enter и навигация по строкам (15 тестов), флажок: два состояния, связь с моделью, клавиатура, рисование галочки и семантика (16 тестов), группа radio: взаимное исключение кнопок, выбор в свойстве группы, связь с моделью, стрелки, focus scope, вложенные группы и семантика (18 тестов), focus ring вокруг метки флажка и
 radio-кнопки: зазор, форма кольца и видимость самого знака (2 теста),
 переключатель с анимацией: состояния, связь с моделью, клавиатура,
 скольжение бегунка, рисование и семантика (23 теста), ползунок: диапазон,
@@ -292,7 +296,7 @@ radio-кнопки: зазор, форма кольца и видимость с
 отрисовка (8 тестов), картинка и иконка: размер, масштаб, режимы
 вписывания, декодирование, освобождение картинки и чтение файла
 (22 теста), векторная картинка: разметка, фигуры, контуры, группы,
-трансформации, цвета, `viewBox`, `use` и отрисовка (21 тест).
+трансформации, цвета, `viewBox`, `use` и отрисовка (21 тест), темирование: значение, зависящее от состояния, токены и наследование тем, неявные стили и их приоритет (28 тестов).
 
 ### 3.2. Проверенное поведение
 
@@ -317,6 +321,7 @@ radio-кнопки: зазор, форма кольца и видимость с
 - Мост Windows UI Automation подтверждён на живой системе: UIA-клиент читает дерево окна (`Window "DUI accessibility"` → `Custom` → `Text`, `Button`, `Edit`), у элементов верные имя, тип управления, границы на экране и состояния (`IsEnabled`, `IsControlElement`, `IsContentElement` — TRUE), фокус отмечен у кнопки, `FrameworkId` — `Dui`.
 - Шаблоны есть у всего набора виджетов, который рисует свой вид: `Label`, `Border`, `ScrollBar` и `Button`. Шаблон `Label` заменяет её текст, шаблон `Border` показывает содержимое через `ContentPresenter`, шаблон `ScrollBar` рисует полосу и бегунок. Снимок экрана примера `native_aqua_button` подтвердил бейдж с шаблоном и карточку с шаблоном.
 - Части шаблона проверены тестами и снимком экрана: шаблон `TextBox` размещает часть с текстом и текст остаётся на месте, текст не пропадает и когда шаблон часть не разместил, часть переживает замену шаблона и освобождается вместе с контролом; шаблон `ScrollViewer` размещает содержимое и обе полосы, содержимое обрезается по месту части, полосы следуют за смещением вьюпорта.
+- Темирование проверено тестами и снимком экрана: стиль темы достаётся до кнопки, флажка и переключателя через неявный слой; тема окна перекрывает тему приложения, а тема элемента — тему его родителя; смена темы пересобирает значения и снимает стиль, которого в новой теме нет; собственный стиль контрола и заданное программой значение остаются важнее стиля темы; токен темы один и тот же в программе и в пакете темы, потому что это одна и та же константа.
 - Направление абзаца проверено на native backend: в right-to-left абзаце
   первый прогон строки стоит справа, каретка первого символа иврита — на
   правом крае текста, клик по правому краю поля ставит каретку в начало
@@ -437,6 +442,8 @@ lib/src/content_control.dart         — ContentControl и content notifications
 lib/src/control_template.dart        — ControlTemplate и ContentPresenter
 lib/src/template_part.dart            — TemplatePart: именованная часть контрола, которую размещает шаблон
 lib/src/styles.dart                  — типизированные Style и DuiSetter
+lib/src/state_value.dart             — StateValue: значение, зависящее от состояния контрола
+lib/src/theme.dart                   — Theme и ThemeToken: стили темы и именованные значения
 lib/src/semantics.dart              — SemanticsRole, SemanticsState, SemanticsNode, SemanticsTree
 lib/src/button.dart                  — Button и persistent template
 lib/src/label.dart                   — Label
@@ -572,6 +579,7 @@ dart run example/native_progress.dart --smoke --diagnostics
 dart run example/native_separator.dart --smoke --diagnostics
 dart run example/native_spacer.dart --smoke --diagnostics
 dart run example/native_image.dart --smoke --diagnostics
+dart run example/native_theme.dart --smoke --diagnostics
 dart run example/native_accessibility.dart --seconds=90
 dart run example/native_graphics.dart --smoke --diagnostics
 powershell -ExecutionPolicy Bypass -File tool/verify_uia.ps1 -ProcessId <pid>
@@ -630,7 +638,7 @@ python tools/bootstrap_native.py --smoke --dart "<путь-к-dart>"
 3. **P2:** Clipboard snapshots охватывают форматы SDL/CF_HTML MIME API, но не произвольные native-only formats вне него. Ручная проверка обмена HTML со сторонними приложениями ещё не выполнена.
 4. **P2:** SDL wait ограничен 16 мс, чтобы Dart timers получали управление; это не полностью event-driven async integration. Измеренные 1.53–1.54% idle process CPU и медианная latency около 16.3–16.5 мс пока не оправдывают усложнение backend.
 5. **P2:** поиск видимого диапазона и расчёт estimated extent в `VirtualizingStackPanel` линейны по числу items; переменная высота может уточнять позицию на последующих layout pass.
-6. **P1:** value layers, DataContext inheritance и styles реализованы, но универсальное inherited-property propagation и animation engine ещё отсутствуют; control templates пока поддержаны только у Button.
+6. **P1 (частично закрыт 2026-11-29):** value layers, DataContext inheritance, styles и темирование реализованы, но универсальное automatic inherited-property propagation и animation engine ещё отсутствуют.
 7. **P1 (закрыт 2026-11-26):** единый recursive dispose реализован — `UIElement.dispose()` освобождает поддерево, `onDisposed()` отдаёт контролам их ресурсы, `removeChild()` унифицирует удаление ребёнка, `Window.dispose()` закрывает дерево окна.
 8. **P2 (частично закрыт 2026-11-28):** accessibility — реализована backend-independent модель семантики (`SemanticsTree`, role/name/value/state/bounds, синхронизация focus и selection) и мост Windows UI Automation (`native/src/uia_windows.cpp`: поставщик `IRawElementProvider` поверх дерева семантики). Мост отдаёт дерево и состояния, но не выполняет действия: `SetFocus`, `Invoke` кнопки и запись значения поля требуют обратного вызова из native в Dart. macOS NSAccessibility и Linux AT-SPI не сделаны — они требуют чужих машин.
 9. **P2 (закрыт 2026-11-26 на Windows x64):** кроссплатформенный CI добавлен (Dart job на трёх ОС и best-effort native job), packaging runtime dependencies и воспроизводимый release build реализованы: `tools/package.py` разбирает зависимости, проверяет, что private-зависимостей нет, собирает бандл с manifest и sha256 и воспроизводимым архивом, а install-правила CMake кладут `icudtl.dat` рядом с библиотекой. Осталось проверить macOS (universal binary, codesign), arm64 и Linux на реальных дистрибутивах. Native job на macOS не запускается: у hosted-runner нет window server, а сборка Skia требует больше диска и времени, чем даёт раннер.
@@ -648,6 +656,7 @@ python tools/bootstrap_native.py --smoke --dart "<путь-к-dart>"
 19. **P2 (частично закрыт 2026-11-29):** картинка приходит из памяти или с диска: файл читает окно, а свои ресурсы не поддержаны, поэтому набор картинок надо держать рядом с программой. Иконка — это маленькая картинка, а не глиф иконочного шрифта: векторных иконок и покраски картинки в цвет пока нет.
 20. **P2 (частично закрыт 2026-11-29):** векторная графика есть: свой разборщик SVG на Dart без новых зависимостей, картинка рисуется через `drawPath` и остаётся резкой на любом масштабе. Не поддержаны правило заливки even-odd, узоры штриха, текст, градиенты, фильтры и `clipPath`, а прозрачность группы умножается на прозрачность фигур вместо настоящей композиции слоёв.
 21. **P3:** своих ресурсов нет: картинки и стили лежат рядом с программой, а набор ресурсов, который собирается в исполняемый файл (как winforms resources или GLib resources), ещё не сделан.
+22. **P1:** тема покрывает пока только те контролы, у которых есть визуальные свойства: `Button`, `CheckBox` и `Switch`. У `Label`, `RadioButton`, `Slider`, `ProgressBar`, `ScrollBar`, `Separator` и `Border` цвета ещё зашиты в код, поэтому тема не может их перекрасить. Фон окна тема тоже не меняет: программа ставит его сама по токену темы. Своих готовых тем в пакете нет — тема-пакет пока только соглашение (обычный Dart-пакет с экспортированной темой).
 18. **P2:** свободное место делит только `StackPanel`: сетка отдаёт остаток звёздочным дорожкам, а не детям, поэтому `Spacer` в ячейке сетки
     остаётся пустым элементом без смысла. Общее правило для остальных контейнеров ещё не сделано.
 11. **P1 (закрыт 2026-11-28):** `TextBox` и `ScrollViewer` шаблоны не поддерживали: шаблон заменял содержимое контрола целиком, а у них содержимое — это текст с выделением и caret либо полосы прокрутки. Теперь у обоих есть модель template parts: контрол отдаёт шаблону именованную часть (`text` у `TextBox`, `content`, `horizontalScrollBar` и `verticalScrollBar` у `ScrollViewer`), а шаблон её размещает; часть, которую шаблон не разместил, остаётся у контрола.
@@ -1177,6 +1186,9 @@ drag и клавиатура. `ProgressBar` (п. 16) закрыт 2026-11-29: д
 `Image` / `Icon` (п. 19) закрыт 2026-11-29: контролы картинки и иконки
 поверх готовой растровой подсистемы; картинку можно брать с диска —
 файл читает окно.
+Темирование (первый шаг) закрыто 2026-11-29: `StateValue`, `Theme`,
+`ThemeToken`, неявные стили и наследование тем; визуальные свойства на
+состояние у `Button`, `CheckBox` и `Switch`.
 Дальше — свой слой ресурсов наподобие winforms resources или GLib
 resources, потом остальные элементы слоя 1. Полный список виджетов и
 подсистем — в §7.1.
@@ -1261,6 +1273,11 @@ UI-кита этого мало, но порядок работ определя
 11. **Drag & drop**: перенос данных между элементами. События есть в
     native-части (этап 8.2), модели источника, цели и формата переносимых
     данных в дереве ещё нет.
+
+**Темирование (подсистема, делается в два шага):**
+
+- **Шаг 1 (закрыт 2026-11-29).** `StateValue<T>` — значение, которое зависит от состояния контрола; `Theme` — набор стилей и токенов; `ThemeToken<T>` — именованное значение темы, о котором говорят программа и пакет темы; неявные стили темы; наследование тем по дереву, по окну и по программе; визуальные свойства на состояние у `Button`, `CheckBox` и `Switch`.
+- **Шаг 2 (не начат).** Визуальные свойства у остальных контролов, фон окна по токену темы, готовые темы отдельным пакетом, тёмная и светлая темы из коробки.
 
 **Слой 1 — простые элементы ввода** (по одной сессии, native-работ нет):
 
@@ -1424,6 +1441,63 @@ UI-кита этого мало, но порядок работ определя
 ---
 
 ## 9. Журнал работ
+
+### 2026-11-29 — этап 1 темирования: темы, состояния и неявные стили
+
+Тема — это набор стилей и токенов, который описывает вид программы целиком.
+Сделано: `StateValue<T>`, `Theme`, `ThemeToken<T>`, неявные стили, наследование
+тем и визуальные свойства на состояние у первых трёх контролов.
+
+**`StateValue<T>`** (`lib/src/state_value.dart`) — значение, которое зависит от
+состояния контрола. Поля: `normal`, `hovered`, `pressed`, `focused`, `disabled`.
+`resolve(WidgetState)` выбирает значение по состоянию: запрещённое состояние
+важнее нажатого, нажатое важнее наведённого, наведённое важнее фокуса, а
+состояние без своего значения откатывается к обычному. Есть
+`StateValue.constant` для одного значения на все состояния, `withFallback`
+(добирает недостающие состояния из другого значения), `copyWith`, `isEmpty`,
+`isConstant` и сравнение по значению.
+
+**`Theme` и `ThemeToken<T>`** (`lib/src/theme.dart`) — тема держит список стилей
+(`List<Style<dynamic>>`), карту токенов (`Map<ThemeToken<dynamic>, Object>`) и
+родительскую тему (`Theme.parent`). `allStyles` отдаёт стили родителей первыми,
+поэтому стиль самой темы перекрывает стиль родителя. `token<T>()` ищет значение
+в теме, а если его там нет — в родителе. Токен — константа, поэтому программа и
+пакет темы, собранные отдельно, говорят об одном и том же токене: канонизация
+констант даёт один и тот же объект.
+
+**Неявные стили** — новый слой значений `implicit` в системе свойств
+(`DuiValueSource.implicit`), который стоит между `inherited` и `style`:
+`default < inherited < implicit < style < binding < local < animation`. Стиль
+темы применяется к контролу, если контрол того же типа, что и `targetType`
+стиля, и пишет значения через `DuiSetter.applyImplicitTo` в неявный слой.
+Стиль самого контрола и значение, заданное программой, остаются важнее темы.
+Поздний стиль перекрывает ранний. Смена темы пересобирает неявные значения:
+стили, которых в новой теме нет, снимаются, и контрол возвращается к своим
+значениям по умолчанию.
+
+**Наследование тем** — `UIElement.theme` (наследуемое свойство, по образцу
+`flowDirection`), `Window.theme` и `Application.theme` (тема программы
+достаётся окну, у которого нет темы своей). Тема элемента перекрывает тему
+родителя; присваивание `null` снимает локальную тему, и элемент снова следует
+теме родителя.
+
+**Визуальные свойства** — `Button.background`, `CheckBox.boxFillColor`,
+`CheckBox.boxBorderColor`, `CheckBox.checkMarkColor`, `Switch.trackOnColor`,
+`Switch.trackOffColor`, `Switch.trackBorderColor`, `Switch.thumbColor`. Каждое
+свойство держит `StateValue<Color>`, а у контрола есть геттер `resolved...`,
+который отдаёт цвет под текущее состояние. Зашитые в код константы
+`CheckBox.boxBorderColor`, `CheckBox.boxFillColor`, `CheckBox.checkMarkColor`,
+`Switch.trackOffColor`, `Switch.trackOnColor`, `Switch.trackBorderColor` и
+`Switch.thumbColor` убраны: их места заняли свойства.
+
+**Проверки.** `dart analyze` — без замечаний. `dart test --exclude-tags
+clipboard,native` — 523 теста. `dart test --tags native --exclude-tags
+clipboard` — 58 тестов. Смоук `example/native_theme.dart --smoke` переключает
+тему по щелчку и проверяет, что новая тема дошла до кнопки и до
+переключателя. Снимок экрана примера показывает тёмную тему: фон окна, кнопка,
+флажок, переключатель и подписи.
+
+Native ABI не менялся (версия 6), пересборка native не требовалась.
 
 ### 2026-11-29 — слой 1, пункт 20: векторная картинка (SVG)
 

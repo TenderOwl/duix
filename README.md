@@ -73,9 +73,53 @@ dart run bin/main.dart
 
 The `example/` folder holds more examples: a counter, a text gallery, a
 TextBox, a TextArea, a CheckBox, a RadioButton, a Switch, a Slider, a
-ProgressBar, a Separator, a Spacer, an Image, a list of 100 000 items, a
+ProgressBar, a Separator, a Spacer, an Image, a theme, a list of 100 000
+items, a
 ScrollViewer, templates that place the parts of a TextBox and a ScrollViewer,
 dialogs and file panels.
+
+## Themes
+
+A theme describes the controls of a program in every state they can be in, and
+the whole tree takes the look of the theme at once:
+
+```dart
+const accent = ThemeToken<Color>('accent');
+
+const darkTheme = Theme(
+  name: 'dark',
+  tokens: {accent: Color(0xFF7AB7F0)},
+  styles: [
+    Style<Button>(
+      setters: [
+        DuiSetter(
+          Button.backgroundProperty,
+          StateValue(
+            normal: Color(0xFF3A3A3A),
+            hovered: Color(0xFF484848),
+            pressed: Color(0xFF2C2C2C),
+          ),
+        ),
+      ],
+    ),
+  ],
+);
+
+final window = Window(content: Button(content: Label(text: 'Go')))
+  ..theme = darkTheme;
+```
+
+`StateValue` holds the value of every state of a control: the resting state,
+the state under the pointer, the state under a pressed pointer, the state with
+the keyboard focus and the state of a control that cannot be used. A state
+without a value of its own falls back to the resting one.
+
+`ThemeToken` is a named value that a program and a theme package share, so a
+theme package is an ordinary Dart package that exports a theme or a function
+that builds one. The theme of a window covers the theme of the application, and
+the theme of an element covers the theme of its parent. The style of a control
+itself and the value that the program set are always stronger than the style of
+a theme.
 
 ## Where the native library comes from
 
