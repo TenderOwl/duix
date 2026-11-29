@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- A separator tells two parts of a layout apart now: `Separator` draws a
+  thin line between them. The line is horizontal or vertical, and its
+  thickness and its color are properties of the control. The separator
+  takes almost no room in a layout: it measures the available place along
+  its direction and the thickness of the line across it.
+- The semantics tree knows a separator: the new role `separator` stands for
+  the line between two parts. The role stands at the end of the roles,
+  because the index of a role crosses the native ABI.
 - A progress bar shows how much of a task is done now: `ProgressBar`
   draws a track and fills it as far as the value goes. The value is a
   share from zero to one, so it can be bound: a two-way binding keeps the

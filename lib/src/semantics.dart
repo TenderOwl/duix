@@ -37,6 +37,9 @@ enum SemanticsRole {
 
   /// The element shows how much of a task is done.
   progressBar,
+
+  /// The element draws a line between two parts of a layout.
+  separator,
 }
 
 /// The state of an element for assistive technologies.
