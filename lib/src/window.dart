@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'clipboard.dart';
 import 'drawing.dart';
+import 'drawable_image.dart';
 import 'events.dart';
 import 'file_dialog.dart';
 import 'focus_manager.dart';
@@ -43,11 +44,13 @@ final class Window extends ObservableObject implements WindowHost {
     double height = 600,
     Color background = Color.white,
     TextLayoutFactory textLayoutFactory = const HeadlessTextLayoutFactory(),
+    ImageFactory imageFactory = const UnavailableImageFactory(),
     UIElement? content,
   })  : _title = title,
         _logicalSize = Size(width, height),
         _background = background,
-        _textLayoutFactory = textLayoutFactory {
+        _textLayoutFactory = textLayoutFactory,
+        _imageFactory = imageFactory {
     overlay.mountTo(this);
     this.content = content;
   }
@@ -56,6 +59,7 @@ final class Window extends ObservableObject implements WindowHost {
   Size _logicalSize;
   Color _background;
   TextLayoutFactory _textLayoutFactory;
+  ImageFactory _imageFactory;
   double _devicePixelRatio = 1;
   UIElement? _content;
   FlowDirection _flowDirection = FlowDirection.leftToRight;
@@ -172,6 +176,19 @@ final class Window extends ObservableObject implements WindowHost {
   set textLayoutFactory(TextLayoutFactory value) {
     if (identical(_textLayoutFactory, value)) return;
     _textLayoutFactory = value;
+    _content?.invalidateMeasure();
+    requestFrame();
+  }
+
+  /// The factory that decodes pictures for the window.
+  ///
+  /// The native host gives the window its factory when the window is shown,
+  /// so a control that needs a picture gets it.
+  @override
+  ImageFactory get imageFactory => _imageFactory;
+  set imageFactory(ImageFactory value) {
+    if (identical(_imageFactory, value)) return;
+    _imageFactory = value;
     _content?.invalidateMeasure();
     requestFrame();
   }

@@ -7,7 +7,7 @@ import 'package:ffi/ffi.dart';
 import '../drawing.dart';
 import '../events.dart';
 import '../geometry.dart';
-import '../image.dart';
+import '../drawable_image.dart';
 import '../path.dart';
 import '../window.dart';
 import 'accessibility.dart';
@@ -188,6 +188,7 @@ final class SdlSkiaHost
     _checkNotDisposed();
     if (isOpen(window)) return;
     window.textLayoutFactory = textLayoutFactory;
+    window.imageFactory = imageFactory;
     final title = window.title.toNativeUtf8();
     try {
       final pointer = bindings.windowCreate(

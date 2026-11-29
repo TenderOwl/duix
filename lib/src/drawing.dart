@@ -1,5 +1,5 @@
+import 'drawable_image.dart';
 import 'geometry.dart';
-import 'image.dart';
 import 'path.dart';
 
 /// A surface that a widget draws on.

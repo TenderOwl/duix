@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- A picture can be shown now: the `Image` control shows a picture in
+  its box. The picture comes either from a picture that is already
+  decoded or from the bytes of a PNG that the backend of the window
+  decodes. The fit of the control decides how the picture fills the
+  box: `contain` and `cover` keep the proportions, `fill` stretches
+  the picture, `none` keeps its size and `scaleDown` never makes it
+  bigger. A picture that does not fit is cut off at the edges of the
+  box.
+- An icon is a small picture: `Icon` is the same control in a square
+  of a given size, so an icon takes a fixed place in a layout.
+- A window has an image factory now: the native host gives the window
+  its decoder when the window is shown, so the bytes of a PNG become
+  a picture without extra work.
 - A spacer takes the space that is left over: `Spacer` takes no room of
   its own and asks the container for the free space, so the children
   that follow it stand at the far end of the panel. It draws nothing and

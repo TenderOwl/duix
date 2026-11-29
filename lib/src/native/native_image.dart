@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 
-import '../image.dart';
+import '../drawable_image.dart';
 import 'native_bindings.dart';
 
 /// Decodes images with the native backend.

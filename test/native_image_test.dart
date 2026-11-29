@@ -5,8 +5,10 @@ import 'dart:convert';
 import 'dart:ffi';
 import 'dart:typed_data';
 
+import 'package:duix/dui.dart';
 import 'package:duix/src/native/native_bindings.dart';
 import 'package:duix/src/native/native_image.dart';
+import 'package:duix/src/native/sdl_skia_host.dart';
 import 'package:ffi/ffi.dart';
 import 'package:test/test.dart';
 
@@ -71,6 +73,29 @@ void main() {
     } finally {
       bindings.windowDestroy(host, window);
       bindings.hostDestroy(host);
+    }
+  });
+
+  test('an image control shows a PNG in a native window', () async {
+    final host = await SdlSkiaHost.initialize();
+    final image = Image(source: PngImageSource(_png), fit: ImageFit.fill);
+    final window = Window(width: 160, height: 80, content: image);
+    try {
+      await host.showWindow(window);
+      window.updateLayout();
+
+      final picture = image.picture;
+      expect(picture, isNotNull);
+      expect(picture!.width, 4);
+      expect(picture.height, 3);
+      // The picture keeps its physical size, so it is half as big in the
+      // logical units of a window with a scale of two.
+      final scale = window.displayScale;
+      expect(image.pictureSize, Size(4 / scale, 3 / scale));
+      expect(image.pictureRect, const Rect.fromLTWH(0, 0, 160, 80));
+    } finally {
+      await host.closeWindow(window);
+      host.dispose();
     }
   });
 }

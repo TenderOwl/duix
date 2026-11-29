@@ -138,6 +138,12 @@ Skia canvas масштабируется через `displayScale`. Backbuffer �
   `isExpanding` у элемента говорит контейнеру, что ребёнок берёт
   свободное место, а `StackPanel` делит остаток между такими детьми, и
   те, что стоят после разделителя, уезжают к краю панели;
+- картинка: `Image` (`lib/src/image.dart`) — контрол, который показывает
+  картинку. Источник — это уже готовая картинка (`DecodedImageSource`)
+  или байты PNG (`PngImageSource`), которые декодирует backend окна.
+  Режим `ImageFit` решает, как картинка занимает свой прямоугольник:
+  `contain`, `cover`, `fill`, `none` или `scaleDown`; `Icon` — та же
+  картинка, но маленькая и в квадрате;
 - раскладка текста кэшируется в одном месте: `CachedTextLayout` (`lib/src/text_layout.dart`) переиспользует раскладку, пока не изменились текст, кегль, масштаб, направление и backend; её используют `Label`, `TextBox`, `TextArea` и `CheckBox`;
 - многострочный ввод: общий каркас редактирования вынесен в `TextEditor` (`lib/src/text_editor.dart`) — буфер, команды, composition, мышь, IME, кэш раскладки и отрисовка; `TextBox` и `TextArea` делят его, а не копируют логику. `TextArea` (`lib/src/text_area.dart`) переносит текст по словам в ширину поля, владеет вертикальной полосой прокрутки (часть `verticalScrollBar`), вставляет перевод строки по Shift+Enter, ходит кареткой между строками стрелками вверх и вниз, а Home и End работают по логической строке; прокрутка следует за кареткой, пока пользователь не прокрутил текст сам;
 - постоянное дерево и lifecycle mount/unmount;
@@ -267,7 +273,7 @@ Skia canvas масштабируется через `displayScale`. Backbuffer �
   `direction` (0 — left-to-right, 1 — right-to-left), native ставит
   `SkParagraph::setTextDirection`, поэтому порядок прогонов внутри строки
   задаёт направление абзаца, а сами прогоны сохраняют свой порядок;
-- 453 Dart-теста, включая file-dialog contract, formatted clipboard snapshots, styles/templates, DataContext inheritance/accessors/reparenting, value precedence/transitions, binding lifecycle/diagnostics, ObservableCollection/ItemsControl/virtualization, ScrollViewer measure/scroll/input/clip, Grid tracks/span/gap/invalidate/HiDPI, DockPanel measure/arrange/invalidate, diagnostics FPS/render-on-demand, synchronous live-resize frame с увеличением physical backbuffer, layout constraints/alignment, infinite text width, clipping/rendering, horizontal scrolling, mouse caret/selection, pointer capture, surrogate pairs, composition, clipboard, recursive dispose, semantics tree, packaging, native ScrollViewer automation, render-on-demand, scheduler counters и направление раскладки (21 тест), многострочный ввод: перенос по словам, вертикальная прокрутка, Shift+Enter и навигация по строкам (15 тестов), флажок: два состояния, связь с моделью, клавиатура, рисование галочки и семантика (16 тестов), группа radio: взаимное исключение кнопок, выбор в свойстве группы, связь с моделью, стрелки, focus scope, вложенные группы и семантика (18 тестов), focus ring вокруг метки флажка и
+- 469 Dart-теста, включая file-dialog contract, formatted clipboard snapshots, styles/templates, DataContext inheritance/accessors/reparenting, value precedence/transitions, binding lifecycle/diagnostics, ObservableCollection/ItemsControl/virtualization, ScrollViewer measure/scroll/input/clip, Grid tracks/span/gap/invalidate/HiDPI, DockPanel measure/arrange/invalidate, diagnostics FPS/render-on-demand, synchronous live-resize frame с увеличением physical backbuffer, layout constraints/alignment, infinite text width, clipping/rendering, horizontal scrolling, mouse caret/selection, pointer capture, surrogate pairs, composition, clipboard, recursive dispose, semantics tree, packaging, native ScrollViewer automation, render-on-demand, scheduler counters и направление раскладки (21 тест), многострочный ввод: перенос по словам, вертикальная прокрутка, Shift+Enter и навигация по строкам (15 тестов), флажок: два состояния, связь с моделью, клавиатура, рисование галочки и семантика (16 тестов), группа radio: взаимное исключение кнопок, выбор в свойстве группы, связь с моделью, стрелки, focus scope, вложенные группы и семантика (18 тестов), focus ring вокруг метки флажка и
 radio-кнопки: зазор, форма кольца и видимость самого знака (2 теста),
 переключатель с анимацией: состояния, связь с моделью, клавиатура,
 скольжение бегунка, рисование и семантика (23 теста), ползунок: диапазон,
@@ -276,7 +282,8 @@ radio-кнопки: зазор, форма кольца и видимость с
 рисование и семантика (15 тестов), разделитель: линия в обе
 направления, толщина, цвет и семантика (8 тестов), пустое место:
 остаток панели, делёж остатка между разделителями и пустая
-отрисовка (8 тестов).
+отрисовка (8 тестов), картинка и иконка: размер, масштаб, режимы
+вписывания, декодирование и освобождение картинки (17 тестов).
 
 ### 3.2. Проверенное поведение
 
@@ -373,6 +380,15 @@ radio-кнопки: зазор, форма кольца и видимость с
   флагом `isExpanding`, и дети после разделителя уезжают к краю. Панель
   без расширяющихся детей оставляет свободное место в конце, как и
   раньше, поэтому прежняя раскладка не изменилась.
+- `Image` показывает картинку в своём прямоугольнике: размер контрола
+  равен размеру картинки в логических единицах (пиксели делятся на
+  масштаб окна), а режим `ImageFit` решает, как картинка занимает
+  прямоугольник: `contain` и `cover` сохраняют пропорции, `fill`
+  растягивает картинку, `none` оставляет её размер, а `scaleDown` не
+  увеличивает маленькую картинку. Картинка, которая не помещается,
+  обрезается по краям своего прямоугольника. Байты PNG декодирует
+  backend окна, и картинку, которую декодировал сам контрол, он же
+  освобождает.
 - `Label` на Windows получает реальные SkParagraph metrics, переносит длинный текст по доступной ширине и рисует тот же native layout.
 - Цвет не пересоздаёт layout; text, fontSize, alignment, maxWidth, scale и factory вызывают замену с disposal предыдущего layout.
 - Native text handles измеряют ASCII, кириллицу и emoji, возвращают UTF-16 hit-test/caret/selection geometry и рисуются в активном SDL/Skia frame.
@@ -417,6 +433,8 @@ lib/src/slider.dart                   — Slider: дорожка, бегунок
 lib/src/progress_bar.dart             — ProgressBar: доля сделанного и едущий сегмент
 lib/src/separator.dart                — Separator: тонкая линия между частями раскладки
 lib/src/spacer.dart                   — Spacer: пустое место, которое берёт остаток панели
+lib/src/drawable_image.dart           — DrawableImage и ImageFactory: API картинок для backend
+lib/src/image.dart                    — Image и Icon: контролы, которые показывают картинку
 lib/src/border.dart                  — Border
 lib/src/colors.dart                  — Colors
 lib/src/panel.dart                   — Panel и ElementChildrenList
@@ -467,6 +485,7 @@ example/native_slider.dart           — интерактивная провер
 example/native_progress.dart          — интерактивная проверка ProgressBar и smoke-режим
 example/native_separator.dart         — интерактивная проверка Separator и smoke-режим
 example/native_spacer.dart            — интерактивная проверка Spacer и smoke-режим
+example/native_image.dart             — интерактивная проверка Image и Icon и smoke-режим
 example/native_frame_benchmark.dart  — idle CPU и async invalidate latency
 example/native_items_control.dart    — список 100 000 элементов и virtualization smoke
 example/native_scroll_viewer.dart   — ScrollViewer, прокрутка и smoke
@@ -490,6 +509,7 @@ test/slider_test.dart                 — ползунок: диапазон, ш
 test/progress_bar_test.dart           — индикатор работы: доля сделанного и едущий сегмент
 test/separator_test.dart              — разделитель: линия в обе направления, толщина и цвет
 test/spacer_test.dart                 — пустое место: остаток панели и делёж остатка
+test/image_test.dart                  — картинка и иконка: размер, режимы вписывания и декодирование
 test/native_text_direction_test.dart — направление абзаца на native backend
 test/native_graphics_test.dart      — путь, тень и наложение на native backend
 test/native_packaging_test.dart     — порядок поиска библиотеки и раскладка install-дерева
@@ -525,6 +545,7 @@ dart run example/native_slider.dart --smoke --diagnostics
 dart run example/native_progress.dart --smoke --diagnostics
 dart run example/native_separator.dart --smoke --diagnostics
 dart run example/native_spacer.dart --smoke --diagnostics
+dart run example/native_image.dart --smoke --diagnostics
 dart run example/native_accessibility.dart --seconds=90
 dart run example/native_graphics.dart --smoke --diagnostics
 powershell -ExecutionPolicy Bypass -File tool/verify_uia.ps1 -ProcessId <pid>
@@ -598,6 +619,7 @@ python tools/bootstrap_native.py --smoke --dart "<путь-к-dart>"
 17. **P1:** при переходе с клавиатуры в группу radio фокус встаёт на первую кнопку, а не на отмеченную: менеджер фокуса не знает про группы. В обычных программах фокус встаёт на отмеченную кнопку группы.
 16. **P2:** у `CheckBox` два состояния, как и в плане: третье состояние (неопределённое) для «выбрать всё» ещё не сделано, и в дереве семантики для него есть готовый флаг `indeterminate`.
 14. **P1:** правки `TextArea` не отменяются: стек отмены (п. 9 §7.1) ещё не сделан, поэтому Ctrl+Z в поле не работает.
+19. **P2:** картинка приходит из памяти: файл на диске и свои ресурсы не поддержаны, поэтому картинку надо сначала прочитать и отдать контролу байтами. Иконка — это маленькая картинка, а не глиф иконочного шрифта: векторных иконок и покраски картинки в цвет пока нет.
 18. **P2:** свободное место делит только `StackPanel`: сетка отдаёт остаток звёздочным дорожкам, а не детям, поэтому `Spacer` в ячейке сетки
     остаётся пустым элементом без смысла. Общее правило для остальных контейнеров ещё не сделано.
 11. **P1 (закрыт 2026-11-28):** `TextBox` и `ScrollViewer` шаблоны не поддерживали: шаблон заменял содержимое контрола целиком, а у них содержимое — это текст с выделением и caret либо полосы прокрутки. Теперь у обоих есть модель template parts: контрол отдаёт шаблону именованную часть (`text` у `TextBox`, `content`, `horizontalScrollBar` и `verticalScrollBar` у `ScrollViewer`), а шаблон её размещает; часть, которую шаблон не разместил, остаётся у контрола.
@@ -1124,8 +1146,10 @@ One-way local маскирует binding, но не отменяет его; `cl
 drag и клавиатура. `ProgressBar` (п. 16) закрыт 2026-11-29: дорожка,
 доля сделанного и едущий сегмент. `Separator` (п. 17) закрыт 2026-11-29: тонкая линия через `drawLine`.
 `Spacer` (п. 18) закрыт 2026-11-29: пустое место и флаг расширения.
-Дальше — `Image` / `Icon` (п. 19) и остальные
-элементы слоя 1. Полный список виджетов и подсистем — в §7.1.
+`Image` / `Icon` (п. 19) закрыт 2026-11-29: контролы картинки и иконки
+поверх готовой растровой подсистемы.
+Дальше — остальные элементы слоя 1. Полный список виджетов и
+подсистем — в §7.1.
 Focus ring флажков и radio-кнопок теперь рисуется вокруг самой метки, а не
 вокруг всего контрола (2026-11-28).
 Пункт 7 «Направление раскладки» закрыт полностью: часть A (направление в
@@ -1245,7 +1269,11 @@ UI-кита этого мало, но порядок работ определя
     элемент, который не занимает места сам и берёт остаток панели; флаг
     `isExpanding` у элемента, `StackPanel` делит остаток между
     расширяющимися детьми, дети после разделителя уезжают к краю.
-19. `Image` / `Icon` — требует слой 0 (растровая графика).
+19. `Image` / `Icon` — требует слой 0 (растровая графика). **Готово (2026-11-29):**
+    контрол `Image` показывает картинку из готовой картинки или из байтов
+    PNG, которые декодирует backend окна; режим `ImageFit` решает, как
+    картинка занимает прямоугольник, а `Icon` — маленькая картинка в
+    квадрате.
 20. `TextArea` — многострочный ввод. **Готово (2026-11-28):** перенос по
     словам в ширину поля, вертикальная прокрутка с полосой, Shift+Enter,
     переход каретки между строками стрелками, Home и End по строке, IME по
@@ -1366,6 +1394,56 @@ UI-кита этого мало, но порядок работ определя
 ---
 
 ## 9. Журнал работ
+
+### 2026-11-29 — слой 1, пункт 19: картинка и иконка (`Image`, `Icon`)
+
+Сделано:
+
+- Добавлен контрол `Image` (`lib/src/image.dart`): он показывает
+  картинку в своём прямоугольнике. Источник — это уже готовая
+  картинка (`DecodedImageSource`) или байты PNG (`PngImageSource`),
+  которые декодирует backend окна через `ImageFactory`.
+- Режим `ImageFit` решает, как картинка занимает прямоугольник:
+  `contain` и `cover` сохраняют пропорции, `fill` растягивает,
+  `none` оставляет свой размер, `scaleDown` не увеличивает маленькую
+  картинку. Картинка, которая не помещается, обрезается по краям
+  своего прямоугольника.
+- Размер картинки в пикселях делится на масштаб окна, поэтому
+  картинка сохраняет физический размер на экране любого масштаба.
+- `Icon` — маленькая картинка: та же `Image` с квадратом заданного
+  размера и режимом `contain`.
+- Окно получило фабрику картинок (`Window.imageFactory`,
+  `WindowHost.imageFactory`): native host отдаёт окну свой декодер
+  при показе, поэтому картинка появляется вместе с окном. Без
+  backend окно отдаёт `UnavailableImageFactory`, и декодирование
+  падает с понятным сообщением.
+- Низкоуровневый API картинок переехал в `lib/src/drawable_image.dart`
+  (`DrawableImage`, `ImageFactory`), а `lib/src/image.dart` теперь
+  описывает виджеты: так публичный слой не зависит от круга
+  импортов `drawing.dart`.
+
+Проверено:
+
+- `dart analyze` — без замечаний; `dart format` применён.
+- `dart test --exclude-tags clipboard,native` — 469/469;
+  `dart test --tags native --exclude-tags clipboard` — 56/56.
+- Новый `test/image_test.dart` (16 тестов): размер контрола равен
+  размеру картинки, масштаб окна делит пиксели, режимы вписывания
+  дают свои прямоугольники, обрезка по краям работает, байты PNG
+  декодирует backend окна, картинка декодируется один раз, контрол
+  освобождает картинку, которую декодировал сам, и не трогает
+  чужую; у картинки есть имя в дереве семантики. Три теста — про
+  иконку: квадрат, размер как свойство и пропорции картинки.
+- Native-тест в `test/native_image_test.dart`: картинка декодируется
+  в настоящем окне и занимает свой прямоугольник.
+- Смоук примера `example/native_image.dart --smoke` проходит:
+  backend декодирует PNG, картинка сохраняет пропорции, иконка стоит
+  в квадрате.
+- Снимок экрана примера показывает иконку рядом с текстом и три
+  режима вписывания.
+
+Дальше: слой 1 — остальные простые элементы.
+Публикация пакета 0.2.0 должна нести native ABI версии 6.
 
 ### 2026-11-29 — слой 1, пункт 18: пустое место (`Spacer`)
 

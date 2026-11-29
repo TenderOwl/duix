@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'drawing.dart';
+import 'drawable_image.dart';
 import 'events.dart';
 import 'file_dialog.dart';
 import 'focus_decoration.dart';
@@ -20,6 +21,13 @@ abstract interface class WindowHost {
   UIElement? get rootElement => null;
   Control? get focusedElement => null;
   TextLayoutFactory get textLayoutFactory;
+
+  /// The factory that decodes pictures for the window.
+  ///
+  /// A window without an image backend cannot decode a PNG, so a control that
+  /// needs a picture has none.
+  ImageFactory get imageFactory;
+
   double get displayScale;
   bool capturePointer(Control control) => false;
   void releasePointer(Control control) {}

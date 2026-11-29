@@ -1,6 +1,6 @@
+import 'drawable_image.dart';
 import 'drawing.dart';
 import 'geometry.dart';
-import 'image.dart';
 import 'path.dart';
 
 sealed class DrawCommand {

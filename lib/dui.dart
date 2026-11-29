@@ -11,6 +11,7 @@ export 'src/colors.dart';
 export 'src/content_control.dart';
 export 'src/control_template.dart';
 export 'src/dock_panel.dart';
+export 'src/drawable_image.dart';
 export 'src/drawing.dart';
 export 'src/events.dart';
 export 'src/file_dialog.dart';
