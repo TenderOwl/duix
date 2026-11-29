@@ -195,6 +195,119 @@ void main() {
       expect(node!.role, SemanticsRole.image);
       expect(node.name, 'Company logo');
     });
+
+    test('the window reads the file with the picture', () async {
+      final picture = _FakeImage(40, 30);
+      final factory = _FakeFactory(picture);
+      final reader = _FakeReader(Uint8List.fromList([1, 2, 3]));
+      final image = Image(source: FileImageSource('picture.png'));
+      final window = Window(
+        width: 200,
+        height: 100,
+        imageFactory: factory,
+        fileReader: reader,
+        content: image,
+      );
+
+      window.updateLayout();
+      expect(image.picture, isNull, reason: 'the file is still being read');
+      expect(image.isLoading, isTrue);
+
+      await _pump();
+      window.updateLayout();
+
+      expect(reader.paths, ['picture.png']);
+      expect(image.isLoading, isFalse);
+      expect(image.picture, same(picture));
+      expect(image.desiredSize, const Size(40, 30));
+    });
+
+    test('the file is read when the window gets a reader', () async {
+      final picture = _FakeImage(40, 30);
+      final reader = _FakeReader(Uint8List.fromList([1, 2, 3]));
+      final image = Image(source: FileImageSource('picture.png'));
+      final window = Window(
+        width: 200,
+        height: 100,
+        imageFactory: _FakeFactory(picture),
+        content: image,
+      );
+
+      window.updateLayout();
+      await _pump();
+      expect(image.picture, isNull);
+      expect(image.error, isNotNull, reason: 'the window cannot read files');
+
+      window.fileReader = reader;
+      window.updateLayout();
+      await _pump();
+      window.updateLayout();
+
+      expect(reader.paths, ['picture.png']);
+      expect(image.picture, same(picture));
+    });
+
+    test('the picture of a file is decoded once', () async {
+      final factory = _FakeFactory(_FakeImage(40, 30));
+      final reader = _FakeReader(Uint8List.fromList([1, 2, 3]));
+      final image = Image(source: FileImageSource('picture.png'));
+      final window = Window(
+        width: 200,
+        height: 100,
+        imageFactory: factory,
+        fileReader: reader,
+        content: image,
+      );
+
+      window.updateLayout();
+      await _pump();
+      window.updateLayout();
+      window.updateLayout();
+
+      expect(factory.decodeCount, 1);
+      expect(reader.paths, hasLength(1));
+    });
+
+    test('a file that cannot be read is reported', () async {
+      final reader = _FakeReader(
+        Uint8List(0),
+        error: StateError('There is no such file.'),
+      );
+      final image = Image(source: FileImageSource('missing.png'));
+      final window = Window(
+        width: 200,
+        height: 100,
+        imageFactory: _FakeFactory(_FakeImage(40, 30)),
+        fileReader: reader,
+        content: image,
+      );
+
+      window.updateLayout();
+      await _pump();
+      window.updateLayout();
+
+      expect(image.picture, isNull);
+      expect(image.error, isA<StateError>());
+      expect(image.isLoading, isFalse);
+    });
+
+    test('a picture that cannot be decoded is reported', () {
+      final factory =
+          _FakeFactory(_FakeImage(40, 30), error: StateError('Not a PNG.'));
+      final image =
+          Image(source: PngImageSource(Uint8List.fromList([1, 2, 3])));
+      final window = Window(
+        width: 200,
+        height: 100,
+        imageFactory: factory,
+        content: image,
+      );
+
+      window.updateLayout();
+
+      expect(image.picture, isNull);
+      expect(image.error, isA<StateError>());
+    });
   });
 
   group('Icon', () {
@@ -245,6 +358,9 @@ Future<DrawImageCommand> _drawImage(UIElement element, Window window) async {
   return renderer.commands.whereType<DrawImageCommand>().single;
 }
 
+/// Lets the pending futures of the test run.
+Future<void> _pump() => Future<void>.delayed(Duration.zero);
+
 /// A picture of a backend that is not involved in the test.
 final class _FakeImage implements DrawableImage {
   _FakeImage(this.width, this.height);
@@ -266,14 +382,34 @@ final class _FakeImage implements DrawableImage {
 
 /// A factory that hands out the picture it was given.
 final class _FakeFactory implements ImageFactory {
-  _FakeFactory(this.image);
+  _FakeFactory(this.image, {this.error});
 
   final DrawableImage image;
+  final Object? error;
   int decodeCount = 0;
 
   @override
   DrawableImage decodePng(Uint8List bytes) {
     decodeCount++;
+    final failure = error;
+    if (failure != null) throw failure;
     return image;
+  }
+}
+
+/// A reader that hands out the bytes it was given.
+final class _FakeReader implements FileReader {
+  _FakeReader(this.bytes, {this.error});
+
+  final Uint8List bytes;
+  final Object? error;
+  final paths = <String>[];
+
+  @override
+  Future<Uint8List> read(String path) async {
+    paths.add(path);
+    final failure = error;
+    if (failure != null) throw failure;
+    return bytes;
   }
 }

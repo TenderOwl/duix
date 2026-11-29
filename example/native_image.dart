@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:duix/dui.dart';
 import 'package:duix/native.dart';
@@ -19,6 +20,16 @@ final _picture = base64.decode(
   'AAAAAElFTkSuQmCC',
 );
 
+/// The path of the picture that the example reads from the disk.
+String _assetPath() {
+  final script = Platform.script;
+  if (script.scheme == 'file') {
+    return '${File.fromUri(script).parent.path}${Platform.pathSeparator}assets'
+        '${Platform.pathSeparator}owl.png';
+  }
+  return 'example${Platform.pathSeparator}assets${Platform.pathSeparator}owl.png';
+}
+
 Future<void> main(List<String> args) async {
   SdlSkiaHost? host;
   Application? application;
@@ -37,6 +48,11 @@ Future<void> main(List<String> args) async {
     );
     final cover = Image(source: source, fit: ImageFit.cover);
     final fill = Image(source: source, fit: ImageFit.fill);
+    final fromFile = Image(
+      source: FileImageSource(_assetPath()),
+      fit: ImageFit.contain,
+      name: 'The mark of the project, read from a file',
+    );
     final icon = Icon(source: source, size: 24);
 
     Grid.setRow(contain, 0);
@@ -45,8 +61,10 @@ Future<void> main(List<String> args) async {
     Grid.setColumn(cover, 1);
     Grid.setRow(fill, 0);
     Grid.setColumn(fill, 2);
+    Grid.setRow(fromFile, 0);
+    Grid.setColumn(fromFile, 3);
 
-    final captions = ['contain', 'cover', 'fill'];
+    final captions = ['contain', 'cover', 'fill', 'from a file'];
     final captionLabels = <Label>[];
     for (var index = 0; index < captions.length; index++) {
       final label = Label(text: captions[index], fontSize: 13);
@@ -57,9 +75,10 @@ Future<void> main(List<String> args) async {
 
     final grid = Grid(
       columns: [
-        ColumnDefinition(width: GridLength.pixel(160)),
-        ColumnDefinition(width: GridLength.pixel(160)),
-        ColumnDefinition(width: GridLength.pixel(160)),
+        ColumnDefinition(width: GridLength.pixel(130)),
+        ColumnDefinition(width: GridLength.pixel(130)),
+        ColumnDefinition(width: GridLength.pixel(130)),
+        ColumnDefinition(width: GridLength.pixel(130)),
       ],
       rows: [
         RowDefinition(height: GridLength.pixel(110)),
@@ -67,7 +86,7 @@ Future<void> main(List<String> args) async {
       ],
       columnSpacing: 16,
       rowSpacing: 8,
-      children: [contain, cover, fill, ...captionLabels],
+      children: [contain, cover, fill, fromFile, ...captionLabels],
     );
 
     application = Application(host: host);
@@ -81,9 +100,9 @@ Future<void> main(List<String> args) async {
         children: [
           Label(text: 'Image', fontSize: 28),
           Label(
-            text: 'A picture comes from the bytes of a PNG or from a picture '
-                'that is already decoded. The fit decides how the picture '
-                'fills its box.',
+            text: 'A picture comes from the bytes of a PNG, from a picture '
+                'that is already decoded or from a file on the disk. The fit '
+                'decides how the picture fills its box.',
             fontSize: 16,
             color: const Color(0xFF555555),
           ),
@@ -107,6 +126,23 @@ Future<void> main(List<String> args) async {
       // The backend of the window decodes the bytes of the PNG.
       if (contain.picture == null) {
         throw StateError('The picture was not decoded by the backend.');
+      }
+
+      // The file with the picture is read by the window, so the control
+      // shows nothing until the file is read.
+      for (var attempt = 0;
+          attempt < 100 && fromFile.picture == null;
+          attempt++) {
+        host.pumpEvents();
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        window.updateLayout();
+      }
+      if (fromFile.error != null) {
+        throw StateError('The file with the picture was not read: '
+            '${fromFile.error}');
+      }
+      if (fromFile.picture == null) {
+        throw StateError('The file with the picture was not read in time.');
       }
 
       // The picture keeps its proportions and stands in the middle of its

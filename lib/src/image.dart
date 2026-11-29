@@ -5,6 +5,7 @@ import 'colors.dart';
 import 'control_template.dart';
 import 'drawable_image.dart';
 import 'drawing.dart';
+import 'file_reader.dart';
 import 'geometry.dart';
 import 'properties.dart';
 import 'semantics.dart';
@@ -39,6 +40,18 @@ final class PngImageSource extends ImageSource {
 
   /// The bytes of the PNG file.
   final Uint8List bytes;
+}
+
+/// A picture that comes from a file on disk.
+///
+/// The window reads the file, so the control shows nothing until the file is
+/// read. The control reads the file again when the window gets a reader that
+/// can read files.
+final class FileImageSource extends ImageSource {
+  const FileImageSource(this.path);
+
+  /// The path of the file with the picture.
+  final String path;
 }
 
 /// How a picture fills the box of the control.
@@ -138,14 +151,29 @@ class Image extends TemplatedControl {
   set name(String value) => setValue(nameProperty, value);
 
   DrawableImage? _decodedPicture;
-  PngImageSource? _decodedSource;
+  Object? _decodedSource;
   ImageFactory? _decodedFactory;
+
+  FileImageSource? _fileSource;
+  Uint8List? _fileBytes;
+  FileReader? _fileReader;
+  bool _isLoadingFile = false;
+  Object? _error;
 
   /// The picture the control shows, if it has one.
   ///
   /// The bytes of a PNG are decoded by the backend of the window the first
   /// time the control needs the picture.
   DrawableImage? get picture => _resolvePicture();
+
+  /// The error of the last attempt to get the picture, if it failed.
+  ///
+  /// A file that cannot be read and a picture that cannot be decoded end up
+  /// here, and the control draws nothing.
+  Object? get error => _error;
+
+  /// Whether the control waits for a file with the picture.
+  bool get isLoading => _isLoadingFile;
 
   /// The size of the picture in logical units.
   ///
@@ -222,6 +250,7 @@ class Image extends TemplatedControl {
 
   @override
   void onMounted() {
+    _startFileLoad();
     invalidateMeasure();
   }
 
@@ -243,6 +272,8 @@ class Image extends TemplatedControl {
     super.onDuiPropertyChanged(property, oldValue, newValue);
     if (identical(property, sourceProperty)) {
       _releasePicture();
+      _error = null;
+      _startFileLoad();
       invalidateMeasure();
     }
   }
@@ -258,19 +289,83 @@ class Image extends TemplatedControl {
         _releasePicture();
         return image.isDisposed ? null : image;
       case PngImageSource(:final bytes):
-        final factory = window?.imageFactory;
-        if (identical(_decodedSource, source) &&
-            identical(_decodedFactory, factory)) {
-          final picture = _decodedPicture;
-          if (picture == null || !picture.isDisposed) return picture;
-        }
-        _releasePicture();
-        _decodedSource = source;
-        _decodedFactory = factory;
-        if (factory == null) return null;
-        final picture = factory.decodePng(bytes);
-        _decodedPicture = picture;
-        return picture;
+        return _decode(source, bytes);
+      case FileImageSource():
+        // The window may have got a reader since the last time, so the load
+        // is checked before the bytes are used.
+        _startFileLoad();
+        final bytes = _fileBytes;
+        if (bytes == null) return null;
+        return _decode(source, bytes);
+    }
+  }
+
+  DrawableImage? _decode(Object source, Uint8List bytes) {
+    final factory = window?.imageFactory;
+    if (identical(_decodedSource, source) &&
+        identical(_decodedFactory, factory)) {
+      final picture = _decodedPicture;
+      if (picture == null || !picture.isDisposed) return picture;
+    }
+    _releasePicture();
+    _decodedSource = source;
+    _decodedFactory = factory;
+    if (factory == null) return null;
+    try {
+      final picture = factory.decodePng(bytes);
+      _decodedPicture = picture;
+      return picture;
+    } catch (error) {
+      _error = error;
+      return null;
+    }
+  }
+
+  /// Starts the load of a file with the picture, if the source is a file.
+  ///
+  /// The file is read again when the window gets another reader, so a window
+  /// that gets its reader after the control was mounted still gets the
+  /// picture.
+  void _startFileLoad() {
+    final source = this.source;
+    if (source is! FileImageSource) {
+      _fileSource = null;
+      _fileBytes = null;
+      _fileReader = null;
+      _isLoadingFile = false;
+      return;
+    }
+    final reader = window?.fileReader;
+    if (identical(_fileSource, source) && identical(_fileReader, reader)) {
+      return;
+    }
+    _fileSource = source;
+    _fileBytes = null;
+    _fileReader = reader;
+    _isLoadingFile = true;
+    _error = null;
+    _releasePicture();
+    if (reader == null) {
+      _isLoadingFile = false;
+      _error = StateError('The window cannot read files.');
+      return;
+    }
+    _readFile(source, reader);
+  }
+
+  Future<void> _readFile(FileImageSource source, FileReader reader) async {
+    try {
+      final bytes = await reader.read(source.path);
+      if (!identical(_fileSource, source)) return;
+      _fileBytes = bytes;
+    } catch (error) {
+      if (!identical(_fileSource, source)) return;
+      _error = error;
+    } finally {
+      if (identical(_fileSource, source)) {
+        _isLoadingFile = false;
+        invalidateMeasure();
+      }
     }
   }
 

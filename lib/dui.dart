@@ -15,6 +15,7 @@ export 'src/drawable_image.dart';
 export 'src/drawing.dart';
 export 'src/events.dart';
 export 'src/file_dialog.dart';
+export 'src/file_reader.dart';
 export 'src/focus_decoration.dart' show FocusRingShape;
 export 'src/focus_manager.dart';
 export 'src/geometry.dart';

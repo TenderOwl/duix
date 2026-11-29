@@ -5,6 +5,7 @@ import 'drawing.dart';
 import 'drawable_image.dart';
 import 'events.dart';
 import 'file_dialog.dart';
+import 'file_reader.dart';
 import 'focus_decoration.dart';
 import 'geometry.dart';
 import 'properties.dart';
@@ -27,6 +28,12 @@ abstract interface class WindowHost {
   /// A window without an image backend cannot decode a PNG, so a control that
   /// needs a picture has none.
   ImageFactory get imageFactory;
+
+  /// The reader that reads the files of the window.
+  ///
+  /// A window without a file backend cannot read files, so a control that
+  /// needs the contents of a file gets an error.
+  FileReader get fileReader;
 
   double get displayScale;
   bool capturePointer(Control control) => false;

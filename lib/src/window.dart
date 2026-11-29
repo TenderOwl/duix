@@ -6,6 +6,7 @@ import 'drawing.dart';
 import 'drawable_image.dart';
 import 'events.dart';
 import 'file_dialog.dart';
+import 'file_reader.dart';
 import 'focus_manager.dart';
 import 'frame_scheduler.dart';
 import 'geometry.dart';
@@ -45,12 +46,14 @@ final class Window extends ObservableObject implements WindowHost {
     Color background = Color.white,
     TextLayoutFactory textLayoutFactory = const HeadlessTextLayoutFactory(),
     ImageFactory imageFactory = const UnavailableImageFactory(),
+    FileReader fileReader = const UnavailableFileReader(),
     UIElement? content,
   })  : _title = title,
         _logicalSize = Size(width, height),
         _background = background,
         _textLayoutFactory = textLayoutFactory,
-        _imageFactory = imageFactory {
+        _imageFactory = imageFactory,
+        _fileReader = fileReader {
     overlay.mountTo(this);
     this.content = content;
   }
@@ -60,6 +63,7 @@ final class Window extends ObservableObject implements WindowHost {
   Color _background;
   TextLayoutFactory _textLayoutFactory;
   ImageFactory _imageFactory;
+  FileReader _fileReader;
   double _devicePixelRatio = 1;
   UIElement? _content;
   FlowDirection _flowDirection = FlowDirection.leftToRight;
@@ -189,6 +193,19 @@ final class Window extends ObservableObject implements WindowHost {
   set imageFactory(ImageFactory value) {
     if (identical(_imageFactory, value)) return;
     _imageFactory = value;
+    _content?.invalidateMeasure();
+    requestFrame();
+  }
+
+  /// The reader that reads the files of the window.
+  ///
+  /// The native host gives the window its reader when the window is shown,
+  /// so a control that needs a file gets it.
+  @override
+  FileReader get fileReader => _fileReader;
+  set fileReader(FileReader value) {
+    if (identical(_fileReader, value)) return;
+    _fileReader = value;
     _content?.invalidateMeasure();
     requestFrame();
   }

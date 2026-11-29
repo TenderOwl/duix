@@ -1,5 +1,6 @@
 library;
 
+export 'src/native/file_reader.dart';
 export 'src/native/native_bindings.dart'
     show
         NativeBindings,

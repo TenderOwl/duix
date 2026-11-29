@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- A picture can come from a file now: `FileImageSource` names a file,
+  the window reads it and the control shows the picture as soon as the
+  file is read. A file that cannot be read and a picture that cannot be
+  decoded end up in the `error` of the control, so a broken picture
+  never breaks the layout.
+- The window has a file reader now: the native host gives the window its
+  reader when the window is shown, and the public API stays free of
+  `dart:io`.
+
 - A picture can be shown now: the `Image` control shows a picture in
   its box. The picture comes either from a picture that is already
   decoded or from the bytes of a PNG that the backend of the window

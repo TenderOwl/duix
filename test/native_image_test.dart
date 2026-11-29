@@ -98,4 +98,26 @@ void main() {
       host.dispose();
     }
   });
+
+  test('an image control reads a picture from a file', () async {
+    final host = await SdlSkiaHost.initialize();
+    final image = Image(source: FileImageSource('example/assets/owl.png'));
+    final window = Window(width: 160, height: 80, content: image);
+    try {
+      await host.showWindow(window);
+      window.updateLayout();
+      for (var attempt = 0; attempt < 100 && image.picture == null; attempt++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        window.updateLayout();
+      }
+
+      expect(image.error, isNull);
+      expect(image.picture, isNotNull);
+      expect(image.picture!.width, 128);
+      expect(image.picture!.height, 128);
+    } finally {
+      await host.closeWindow(window);
+      host.dispose();
+    }
+  });
 }

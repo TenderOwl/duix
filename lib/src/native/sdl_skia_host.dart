@@ -4,13 +4,14 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 
+import '../drawable_image.dart';
 import '../drawing.dart';
 import '../events.dart';
 import '../geometry.dart';
-import '../drawable_image.dart';
 import '../path.dart';
 import '../window.dart';
 import 'accessibility.dart';
+import 'file_reader.dart';
 import 'native_bindings.dart';
 import 'native_image.dart';
 import 'native_text_layout.dart';
@@ -189,6 +190,7 @@ final class SdlSkiaHost
     if (isOpen(window)) return;
     window.textLayoutFactory = textLayoutFactory;
     window.imageFactory = imageFactory;
+    window.fileReader = const IoFileReader();
     final title = window.title.toNativeUtf8();
     try {
       final pointer = bindings.windowCreate(
