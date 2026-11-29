@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- The theme reaches the text fields: a text box and a text area hold the
+  color of their text, of their background, of their selection, of their
+  caret and of the text an input method composes. Every one of them is a
+  property that holds a `StateValue<Color>`, so a theme paints the fields
+  like it paints the rest of the program.
+- The colors of a text field are properties now: `TextBox.colorProperty`,
+  `TextBox.backgroundProperty`, `TextBox.selectionColorProperty`,
+  `TextBox.caretColorProperty`, `TextBox.compositionColorProperty`,
+  `TextBox.compositionUnderlineColorProperty` and the same six properties
+  of `TextArea` hold them. The constructor of a field still takes a plain
+  `Color`, so `TextBox(color: Colors.black)` works as before.
 - The theme reaches four more controls: the frame of a border, the line of a
   separator, the track and the filled part of a progress bar, and the track
   and the thumb of a scroll bar. Every color of a control is a property that

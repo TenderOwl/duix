@@ -44,6 +44,46 @@ const lightTheme = Theme(
         ),
       ],
     ),
+    Style<TextBox>(
+      setters: [
+        DuiSetter(
+          TextBox.colorProperty,
+          StateValue.constant(Color(0xFF202020)),
+        ),
+        DuiSetter(
+          TextBox.backgroundProperty,
+          StateValue.constant(Color(0xFFFFFFFF)),
+        ),
+        DuiSetter(
+          TextBox.selectionColorProperty,
+          StateValue.constant(Color(0x553584E4)),
+        ),
+        DuiSetter(
+          TextBox.caretColorProperty,
+          StateValue.constant(Color(0xFF3584E4)),
+        ),
+      ],
+    ),
+    Style<TextArea>(
+      setters: [
+        DuiSetter(
+          TextArea.colorProperty,
+          StateValue.constant(Color(0xFF202020)),
+        ),
+        DuiSetter(
+          TextArea.backgroundProperty,
+          StateValue.constant(Color(0xFFFFFFFF)),
+        ),
+        DuiSetter(
+          TextArea.selectionColorProperty,
+          StateValue.constant(Color(0x553584E4)),
+        ),
+        DuiSetter(
+          TextArea.caretColorProperty,
+          StateValue.constant(Color(0xFF3584E4)),
+        ),
+      ],
+    ),
   ],
 );
 
@@ -224,6 +264,62 @@ const darkTheme = Theme(
         ),
       ],
     ),
+    Style<TextBox>(
+      setters: [
+        DuiSetter(
+          TextBox.colorProperty,
+          StateValue.constant(Color(0xFFECECEC)),
+        ),
+        DuiSetter(
+          TextBox.backgroundProperty,
+          StateValue.constant(Color(0xFF2B2B2B)),
+        ),
+        DuiSetter(
+          TextBox.selectionColorProperty,
+          StateValue.constant(Color(0x553584E4)),
+        ),
+        DuiSetter(
+          TextBox.caretColorProperty,
+          StateValue.constant(Color(0xFF7AB7F0)),
+        ),
+        DuiSetter(
+          TextBox.compositionColorProperty,
+          StateValue.constant(Color(0x557AB7F0)),
+        ),
+        DuiSetter(
+          TextBox.compositionUnderlineColorProperty,
+          StateValue.constant(Color(0xFF7AB7F0)),
+        ),
+      ],
+    ),
+    Style<TextArea>(
+      setters: [
+        DuiSetter(
+          TextArea.colorProperty,
+          StateValue.constant(Color(0xFFECECEC)),
+        ),
+        DuiSetter(
+          TextArea.backgroundProperty,
+          StateValue.constant(Color(0xFF2B2B2B)),
+        ),
+        DuiSetter(
+          TextArea.selectionColorProperty,
+          StateValue.constant(Color(0x553584E4)),
+        ),
+        DuiSetter(
+          TextArea.caretColorProperty,
+          StateValue.constant(Color(0xFF7AB7F0)),
+        ),
+        DuiSetter(
+          TextArea.compositionColorProperty,
+          StateValue.constant(Color(0x557AB7F0)),
+        ),
+        DuiSetter(
+          TextArea.compositionUnderlineColorProperty,
+          StateValue.constant(Color(0xFF7AB7F0)),
+        ),
+      ],
+    ),
   ],
 );
 
@@ -268,11 +364,13 @@ Future<void> main(List<String> args) async {
     )
       ..minHeight = 90
       ..maxHeight = 90;
+    final field = TextBox(text: 'A themed field');
+    final notes = TextArea(text: 'A themed area\nwith two lines of text.');
 
     final window = Window(
       title: 'DUI — Theme',
       width: 640,
-      height: 780,
+      height: 900,
       content: StackPanel(
         spacing: 12,
         padding: const EdgeInsets.all(24),
@@ -293,6 +391,8 @@ Future<void> main(List<String> args) async {
           divider,
           frame,
           scrollBar,
+          field,
+          notes,
           status,
         ],
       ),
@@ -331,6 +431,16 @@ Future<void> main(List<String> args) async {
       }
       if (bluetooth.resolvedTrackOnColor != const Color(0xFF7AB7F0)) {
         throw StateError('The theme did not reach the switch.');
+      }
+      if (field.getValueSource(TextBox.colorProperty) !=
+          DuiValueSource.implicit) {
+        throw StateError('The theme did not reach the text box.');
+      }
+      if (field.resolvedColor != const Color(0xFFECECEC)) {
+        throw StateError('The theme did not reach the text box.');
+      }
+      if (notes.resolvedBackground != const Color(0xFF2B2B2B)) {
+        throw StateError('The theme did not reach the text area.');
       }
 
       final position = Point(

@@ -7,6 +7,7 @@ import 'observable.dart';
 import 'properties.dart';
 import 'scroll_bar.dart';
 import 'size_request.dart';
+import 'state_value.dart';
 import 'text_editor.dart';
 import 'text_layout.dart';
 import 'ui_element.dart';
@@ -21,10 +22,24 @@ import 'ui_element.dart';
 /// and the field scrolls it vertically. Shift+Enter starts a new line, the
 /// arrows move the caret between the lines, and the wheel scrolls the text.
 final class TextArea extends TextEditor {
-  TextArea({super.text, super.fontSize})
-      : super(
+  TextArea({
+    super.text,
+    super.fontSize,
+    super.color,
+    super.background,
+    super.selectionColor,
+    super.caretColor,
+    super.compositionColor,
+    super.compositionUnderlineColor,
+  }) : super(
           textProperty: textProperty,
           fontSizeProperty: fontSizeProperty,
+          colorProperty: colorProperty,
+          backgroundProperty: backgroundProperty,
+          selectionColorProperty: selectionColorProperty,
+          caretColorProperty: caretColorProperty,
+          compositionColorProperty: compositionColorProperty,
+          compositionUnderlineColorProperty: compositionUnderlineColorProperty,
           templateProperty: templateProperty,
         ) {
     _scrollBar = ScrollBar(orientation: Orientation.vertical);
@@ -51,6 +66,54 @@ final class TextArea extends TextEditor {
     name: 'fontSize',
     defaultValue: 14,
     affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The color of the text of the area.
+  ///
+  /// The value holds the color of the text in every state of the area, so a
+  /// theme can tell how the text looks under the pointer and under the focus.
+  static const colorProperty = DuiProperty<TextArea, StateValue<Color>>(
+    name: 'color',
+    defaultValue: TextEditor.defaultColor,
+    affectsPaint: true,
+  );
+
+  /// The background of the area.
+  static const backgroundProperty = DuiProperty<TextArea, StateValue<Color>>(
+    name: 'background',
+    defaultValue: TextEditor.defaultBackground,
+    affectsPaint: true,
+  );
+
+  /// The color of the selected text.
+  static const selectionColorProperty =
+      DuiProperty<TextArea, StateValue<Color>>(
+    name: 'selectionColor',
+    defaultValue: TextEditor.defaultSelectionColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the caret.
+  static const caretColorProperty = DuiProperty<TextArea, StateValue<Color>>(
+    name: 'caretColor',
+    defaultValue: TextEditor.defaultCaretColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the text that the input method composes.
+  static const compositionColorProperty =
+      DuiProperty<TextArea, StateValue<Color>>(
+    name: 'compositionColor',
+    defaultValue: TextEditor.defaultCompositionColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the underline under the composed text.
+  static const compositionUnderlineColorProperty =
+      DuiProperty<TextArea, StateValue<Color>>(
+    name: 'compositionUnderlineColor',
+    defaultValue: TextEditor.defaultCompositionUnderlineColor,
     affectsPaint: true,
   );
 

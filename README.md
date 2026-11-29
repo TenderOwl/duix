@@ -123,10 +123,10 @@ a theme.
 
 The theme paints every control of the toolkit: the button, the label, the check
 box, the radio button, the switch, the slider, the progress bar, the scroll
-bar, the separator and the border. Every color of a control is a property
-that holds a `StateValue<Color>`, so a theme gives every control its own color
-in every state, and the `resolvedColor` of a control gives the color of the
-state the control is in right now.
+bar, the separator, the border, the text box and the text area. Every color of
+a control is a property that holds a `StateValue<Color>`, so a theme gives
+every control its own color in every state, and the `resolvedColor` of a
+control gives the color of the state the control is in right now.
 
 ## Where the native library comes from
 

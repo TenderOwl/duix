@@ -1,4 +1,3 @@
-import 'colors.dart';
 import 'drawing.dart';
 import 'events.dart';
 import 'geometry.dart';
@@ -6,6 +5,7 @@ import 'headless_text_layout.dart';
 import 'observable.dart';
 import 'properties.dart';
 import 'semantics.dart';
+import 'state_value.dart';
 import 'template_part.dart';
 import 'templated_control.dart';
 import 'text_buffer.dart';
@@ -22,16 +22,55 @@ abstract class TextEditor extends TemplatedControl {
   TextEditor({
     required DuiProperty<dynamic, String> textProperty,
     required DuiProperty<dynamic, double> fontSizeProperty,
+    required DuiProperty<dynamic, StateValue<Color>> colorProperty,
+    required DuiProperty<dynamic, StateValue<Color>> backgroundProperty,
+    required DuiProperty<dynamic, StateValue<Color>> selectionColorProperty,
+    required DuiProperty<dynamic, StateValue<Color>> caretColorProperty,
+    required DuiProperty<dynamic, StateValue<Color>> compositionColorProperty,
+    required DuiProperty<dynamic, StateValue<Color>>
+        compositionUnderlineColorProperty,
     required super.templateProperty,
     String text = '',
     double fontSize = 14,
+    Color? color,
+    Color? background,
+    Color? selectionColor,
+    Color? caretColor,
+    Color? compositionColor,
+    Color? compositionUnderlineColor,
   })  : buffer = TextBuffer(text: text),
         _textProperty = textProperty,
-        _fontSizeProperty = fontSizeProperty {
+        _fontSizeProperty = fontSizeProperty,
+        _colorProperty = colorProperty,
+        _backgroundProperty = backgroundProperty,
+        _selectionColorProperty = selectionColorProperty,
+        _caretColorProperty = caretColorProperty,
+        _compositionColorProperty = compositionColorProperty,
+        _compositionUnderlineColorProperty = compositionUnderlineColorProperty {
     _textPart = TemplatePart('text', this);
     registerPart('text', _textPart);
     setValue(_textProperty, text);
     setValue(_fontSizeProperty, fontSize);
+    if (color != null) setValue(_colorProperty, StateValue.constant(color));
+    if (background != null) {
+      setValue(_backgroundProperty, StateValue.constant(background));
+    }
+    if (selectionColor != null) {
+      setValue(_selectionColorProperty, StateValue.constant(selectionColor));
+    }
+    if (caretColor != null) {
+      setValue(_caretColorProperty, StateValue.constant(caretColor));
+    }
+    if (compositionColor != null) {
+      setValue(
+          _compositionColorProperty, StateValue.constant(compositionColor));
+    }
+    if (compositionUnderlineColor != null) {
+      setValue(
+        _compositionUnderlineColorProperty,
+        StateValue.constant(compositionUnderlineColor),
+      );
+    }
     buffer.addPropertyListener(_bufferChanged);
     addHandler(UIElement.pointerDown, _pointerDown);
     addHandler(UIElement.pointerMove, _pointerMove);
@@ -47,6 +86,25 @@ abstract class TextEditor extends TemplatedControl {
   /// The property that holds the size of the font of the control.
   final DuiProperty<dynamic, double> _fontSizeProperty;
 
+  /// The property that holds the color of the text of the control.
+  final DuiProperty<dynamic, StateValue<Color>> _colorProperty;
+
+  /// The property that holds the background of the control.
+  final DuiProperty<dynamic, StateValue<Color>> _backgroundProperty;
+
+  /// The property that holds the color of the selected text.
+  final DuiProperty<dynamic, StateValue<Color>> _selectionColorProperty;
+
+  /// The property that holds the color of the caret.
+  final DuiProperty<dynamic, StateValue<Color>> _caretColorProperty;
+
+  /// The property that holds the color of the composed text.
+  final DuiProperty<dynamic, StateValue<Color>> _compositionColorProperty;
+
+  /// The property that holds the color of the underline of the composed text.
+  final DuiProperty<dynamic, StateValue<Color>>
+      _compositionUnderlineColorProperty;
+
   /// The text and the selection of the control.
   final TextBuffer buffer;
 
@@ -58,6 +116,25 @@ abstract class TextEditor extends TemplatedControl {
   final CachedTextLayout _renderLayout = CachedTextLayout();
   bool _isSelecting = false;
 
+  /// The color of the text of a field that rests.
+  static const defaultColor = StateValue.constant(Color(0xFF000000));
+
+  /// The background of a field that rests.
+  static const defaultBackground = StateValue.constant(Color(0xFFFFFFFF));
+
+  /// The color of the selected text.
+  static const defaultSelectionColor = StateValue.constant(Color(0x5580CFFF));
+
+  /// The color of the caret.
+  static const defaultCaretColor = StateValue.constant(Color(0xFF202020));
+
+  /// The color of the text that the input method composes.
+  static const defaultCompositionColor = StateValue.constant(Color(0x5599CCFF));
+
+  /// The color of the underline under the composed text.
+  static const defaultCompositionUnderlineColor =
+      StateValue.constant(Color(0xFF336699));
+
   /// The text of the control.
   String get text => getValue(_textProperty);
   set text(String value) => setValue(_textProperty, value);
@@ -65,6 +142,76 @@ abstract class TextEditor extends TemplatedControl {
   /// The size of the font of the control.
   double get fontSize => getValue(_fontSizeProperty);
   set fontSize(double value) => setValue(_fontSizeProperty, value);
+
+  /// The color of the text of the control.
+  ///
+  /// The value holds the color of the text in every state of the control.
+  StateValue<Color> get color => getValue(_colorProperty);
+  set color(StateValue<Color> value) => setValue(_colorProperty, value);
+
+  /// The background of the control.
+  ///
+  /// The value holds the background in every state of the control.
+  StateValue<Color> get background => getValue(_backgroundProperty);
+  set background(StateValue<Color> value) =>
+      setValue(_backgroundProperty, value);
+
+  /// The color of the selected text.
+  StateValue<Color> get selectionColor => getValue(_selectionColorProperty);
+  set selectionColor(StateValue<Color> value) =>
+      setValue(_selectionColorProperty, value);
+
+  /// The color of the caret.
+  StateValue<Color> get caretColor => getValue(_caretColorProperty);
+  set caretColor(StateValue<Color> value) =>
+      setValue(_caretColorProperty, value);
+
+  /// The color of the text that the input method composes.
+  StateValue<Color> get compositionColor => getValue(_compositionColorProperty);
+  set compositionColor(StateValue<Color> value) =>
+      setValue(_compositionColorProperty, value);
+
+  /// The color of the underline under the composed text.
+  StateValue<Color> get compositionUnderlineColor =>
+      getValue(_compositionUnderlineColorProperty);
+  set compositionUnderlineColor(StateValue<Color> value) =>
+      setValue(_compositionUnderlineColorProperty, value);
+
+  /// The color of the text that fits the state of the control right now.
+  Color get resolvedColor =>
+      color.resolve(state) ??
+      defaultColor.resolve(state) ??
+      const Color(0xFF000000);
+
+  /// The background that fits the state of the control right now.
+  Color get resolvedBackground =>
+      background.resolve(state) ??
+      defaultBackground.resolve(state) ??
+      const Color(0xFFFFFFFF);
+
+  /// The color of the selected text in the state of the control right now.
+  Color get resolvedSelectionColor =>
+      selectionColor.resolve(state) ??
+      defaultSelectionColor.resolve(state) ??
+      const Color(0x5580CFFF);
+
+  /// The color of the caret in the state of the control right now.
+  Color get resolvedCaretColor =>
+      caretColor.resolve(state) ??
+      defaultCaretColor.resolve(state) ??
+      const Color(0xFF202020);
+
+  /// The color of the composed text in the state of the control right now.
+  Color get resolvedCompositionColor =>
+      compositionColor.resolve(state) ??
+      defaultCompositionColor.resolve(state) ??
+      const Color(0x5599CCFF);
+
+  /// The color of the underline under the composed text right now.
+  Color get resolvedCompositionUnderlineColor =>
+      compositionUnderlineColor.resolve(state) ??
+      defaultCompositionUnderlineColor.resolve(state) ??
+      const Color(0xFF336699);
 
   /// The selected part of the text.
   TextSelection get selection => buffer.selection;
@@ -492,7 +639,7 @@ abstract class TextEditor extends TemplatedControl {
 
   @override
   void renderContentCore(DrawingContext context) {
-    context.drawRect(bounds, const Paint(Colors.white));
+    context.drawRect(bounds, Paint(resolvedBackground));
   }
 
   @override
@@ -521,7 +668,7 @@ abstract class TextEditor extends TemplatedControl {
               rect.width,
               rect.height,
             ),
-            const Paint(Color(0x5580CFFF)),
+            Paint(resolvedSelectionColor),
           );
         }
       }
@@ -540,7 +687,7 @@ abstract class TextEditor extends TemplatedControl {
               rect.width,
               rect.height,
             ),
-            const Paint(Color(0x5599CCFF)),
+            Paint(resolvedCompositionColor),
           );
         }
         for (final rect in layout.selectionRects(
@@ -554,11 +701,11 @@ abstract class TextEditor extends TemplatedControl {
               rect.width,
               2,
             ),
-            const Paint(Color(0xFF336699)),
+            Paint(resolvedCompositionUnderlineColor),
           );
         }
       }
-      layout.draw(context, origin);
+      layout.draw(context, origin, paint: Paint(resolvedColor));
 
       if (isFocused && !hasComposition && selection.isCollapsed) {
         final caret = layout.caretRect(caretOffset);
@@ -569,7 +716,7 @@ abstract class TextEditor extends TemplatedControl {
             1,
             caret.height > 0 ? caret.height : layout.height,
           ),
-          const Paint(Color(0xFF202020)),
+          Paint(resolvedCaretColor),
         );
       }
     } finally {
