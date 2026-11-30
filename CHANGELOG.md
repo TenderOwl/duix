@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - The package holds the documentation of the toolkit now:
   `docs/widgets.md` describes how to write a new widget and
@@ -285,13 +285,14 @@
   on the left and the content of the viewer starts at the right edge.
 - `TextLayoutOptions` carries the direction of the text, and `resolveTextAlignment`
   turns the logical alignment of a layout into the absolute one of the backend.
-- The native ABI is version 6 now. The options of a text layout carry the direction of
-  the paragraph, so the native backend shapes the text with
-  `SkParagraph::setTextDirection`. The direction of the paragraph is the base direction
-  of the text: it decides where the runs of a line stand, while the runs themselves
-  keep their own order, so a Hebrew run is read from right to left in every paragraph.
-  The caret, the selection and the mouse hit testing are counted in the coordinates of
-  the paragraph, so the field, the caret and the text agree with each other.
+- The native ABI grew to version 6 with the direction of the paragraph. The options
+  of a text layout carry the direction of the paragraph, so the native backend
+  shapes the text with `SkParagraph::setTextDirection`. The direction of the
+  paragraph is the base direction of the text: it decides where the runs of a
+  line stand, while the runs themselves keep their own order, so a Hebrew run
+  is read from right to left in every paragraph. The caret, the selection and
+  the mouse hit testing are counted in the coordinates of the paragraph, so the
+  field, the caret and the text agree with each other.
 - A template does not have to replace the content of a control. A control can offer named
   parts now: `TemplatedControl.registerPart(name, element)` puts a part into the control,
   the template finds it with `control.part(name)` and places it where it belongs, and the
