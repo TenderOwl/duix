@@ -11,7 +11,7 @@ import 'ui_element.dart';
 typedef ItemTemplate<T> = UIElement Function(T item);
 typedef ItemKeySelector<T> = Object? Function(T item);
 
-class ItemsControl<T> extends UIElement {
+class ItemsControl<T> extends Control {
   ItemsControl({
     Iterable<T> itemsSource = const [],
     ItemTemplate<T>? itemTemplate,
@@ -148,12 +148,30 @@ class ItemsControl<T> extends UIElement {
   int get firstVisibleIndex => _firstVisibleIndex;
   int get lastVisibleIndex => _lastVisibleIndex;
 
+  /// The items control shows something, so it does not take the focus itself.
+  @override
+  bool get isFocusable => false;
+
   UIElement? elementAt(int index) {
     for (final container in _containers) {
       if (container.index == index) return container.element;
     }
     return null;
   }
+
+  /// The index of the item under the position, null when there is none.
+  int? indexAt(Point position) {
+    for (final container in _containers) {
+      if (container.element.bounds.contains(position)) return container.index;
+    }
+    return null;
+  }
+
+  /// The space around the items.
+  ///
+  /// A control that draws a frame around the items answers with the space
+  /// that the frame takes, so the items do not lie on the line of the frame.
+  EdgeInsets get effectivePadding => _padding;
 
   UIElement? elementForKey(Object? key) => _containersByKey[key]?.element;
 
@@ -359,7 +377,8 @@ class ItemsControl<T> extends UIElement {
 
   @override
   Size measureCore(Size availableSize) {
-    final innerWidth = math.max(0.0, availableSize.width - _padding.horizontal);
+    final padding = effectivePadding;
+    final innerWidth = math.max(0.0, availableSize.width - padding.horizontal);
     if (_virtualizing) {
       _updateVisibleRange(availableHeight: availableSize.height);
       var width = 0.0;
@@ -369,7 +388,7 @@ class ItemsControl<T> extends UIElement {
         _updateKnownHeight(container.index, size.height);
         width = math.max(width, size.width);
       }
-      return _padding.inflateSize(Size(width, _estimatedExtent));
+      return padding.inflateSize(Size(width, _estimatedExtent));
     }
 
     var width = 0.0;
@@ -382,13 +401,13 @@ class ItemsControl<T> extends UIElement {
     if (_containers.length > 1) {
       height += _spacing * (_containers.length - 1);
     }
-    return _padding.inflateSize(Size(width, height));
+    return padding.inflateSize(Size(width, height));
   }
 
   @override
   void arrangeCore(Rect finalRect) {
     if (_virtualizing) _updateVisibleRange();
-    final content = finalRect.deflate(_padding);
+    final content = finalRect.deflate(effectivePadding);
     for (final container in _containers) {
       final top = content.top + _extentBefore(container.index);
       final width = content.width;

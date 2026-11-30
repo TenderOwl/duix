@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- A list of items is a control now: `ListView` shows the items of a model
+  and marks the chosen ones. The list keeps a chain of models, the way a
+  list of a desktop does: the model holds the items, the filter model
+  holds the items that pass the filter and the selection model holds the
+  chosen items. The list takes the focus, the arrows and the Home and End
+  keys walk through the items, Space and Enter activate the chosen one,
+  and the ring of the focus stands around the chosen row.
+- `ListModel<T>` holds the data of a list and tells about the changes of
+  its items: an item is added, put in, replaced, taken out or its content
+  changes. `FilterModel<T>` wraps a model and hides the items that do not
+  pass its rule, and it translates the number of a visible item into the
+  number of the item of the model and back.
+- The selection model follows a model now: `SelectionModel.source` is the
+  source of the items the selection works with. When the items change, the
+  chosen items move with them and the ones that are gone leave the choice.
+- `ListBox` is a list in a frame with a background of its own.
 - A container with a title around its content is a control now: `GroupBox`
   draws a frame around the content and breaks the top edge of the frame
   under the title, the way a group of settings is drawn on Mac OS X. The

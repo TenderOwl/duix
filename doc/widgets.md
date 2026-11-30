@@ -135,6 +135,32 @@ final class Caption extends TemplatedControl with TextRendering {
 
 `Label`, `Hyperlink` and the checkable controls draw their text this way.
 
+### Items and models
+
+A widget that shows a list of items takes them from a model. The model holds
+the items and tells about their changes, so the widget redraws itself when
+the items change:
+
+```dart
+final model = ListModel<String>(['one', 'two']);
+model.add('three');
+```
+
+A model of a list can be wrapped in a filter model that hides the items
+that do not pass a rule, and a selection model can follow the model of the
+items. The chain is the one of a list of a desktop:
+
+```text
+ListView
+ └── selectionModel — the chosen items
+      └── filterModel — the visible items
+           └── model — the items
+```
+
+`ListView` builds that chain for a program: it takes the model, the filter
+model and the selection model and keeps them together. The selection follows
+the items, so the chosen items move when the items of the model move.
+
 ## Step 3: the state of the widget
 
 The base class keeps the state up to date and hands it over as a whole:

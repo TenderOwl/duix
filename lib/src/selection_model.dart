@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'list_model.dart';
+
 /// How many items a selection model keeps selected.
 enum SelectionMode { single, multiple }
 
@@ -17,8 +19,13 @@ typedef SelectionChangedListener = void Function(
 /// with the keyboard: [moveSelection] walks through the items and keeps the
 /// current item in sync, so the control can move the focus to it.
 final class SelectionModel {
-  SelectionModel({this.mode = SelectionMode.single, int count = 0})
-      : _count = count < 0 ? 0 : count;
+  SelectionModel({
+    this.mode = SelectionMode.single,
+    int count = 0,
+    SelectionSource? source,
+  }) : _count = count < 0 ? 0 : count {
+    if (source != null) this.source = source;
+  }
 
   /// How many items the model keeps selected at once.
   final SelectionMode mode;
@@ -28,6 +35,23 @@ final class SelectionModel {
   int _currentIndex = -1;
   int? _anchorIndex;
   final _listeners = <SelectionChangedListener>[];
+  SelectionSource? _source;
+
+  /// The model the selection follows.
+  ///
+  /// The selection moves with the items of the model: when the items before
+  /// the chosen ones are gone, the chosen ones move with them, and the
+  /// chosen items that are gone leave the selection. The number of the items
+  /// of the model is the number of the items the selection works with.
+  SelectionSource? get source => _source;
+  set source(SelectionSource? value) {
+    if (identical(_source, value)) return;
+    _source?.removeItemsChangedListener(_itemsChanged);
+    _source = value;
+    if (value == null) return;
+    value.addItemsChangedListener(_itemsChanged);
+    count = value.count;
+  }
 
   /// The number of items the model works with.
   ///
@@ -212,6 +236,71 @@ final class SelectionModel {
   void _checkIndex(int index) {
     if (index < 0 || index >= _count) {
       throw RangeError.index(index, this, 'index', null, _count);
+    }
+  }
+
+  /// Moves the selection with the items of the model.
+  ///
+  /// The chosen items that are gone leave the selection, the chosen items
+  /// that stand after the change move by the same distance, and the items
+  /// that stand before the change stay where they are.
+  void _itemsChanged(ItemsChangedEvent event) {
+    if (event.removed == 0 && event.added == 0) return;
+    final source = _source;
+    if (source != null) _count = source.count;
+
+    final shift = event.added - event.removed;
+    final removedIndexes = <int>[];
+    final addedIndexes = <int>[];
+    final next = <int>{};
+    for (final index in _selected.toList()..sort()) {
+      if (index >= event.index && index < event.index + event.removed) {
+        removedIndexes.add(index);
+        continue;
+      }
+      final moved =
+          index >= event.index + event.removed ? index + shift : index;
+      if (moved != index) {
+        removedIndexes.add(index);
+        addedIndexes.add(moved);
+      }
+      next.add(moved);
+    }
+    _selected
+      ..clear()
+      ..addAll(next);
+
+    // The current item and the anchor of the range move with the items too.
+    if (_currentIndex >= event.index &&
+        _currentIndex < event.index + event.removed) {
+      _currentIndex = -1;
+    } else if (_currentIndex >= event.index + event.removed) {
+      _currentIndex += shift;
+    }
+    final anchor = _anchorIndex;
+    if (anchor != null) {
+      if (anchor >= event.index && anchor < event.index + event.removed) {
+        _anchorIndex = null;
+      } else if (anchor >= event.index + event.removed) {
+        _anchorIndex = anchor + shift;
+      }
+    }
+
+    // The items that are out of the range leave the selection.
+    final outside = _selected.where((index) => index >= _count).toList()
+      ..sort();
+    for (final index in outside) {
+      _selected.remove(index);
+      removedIndexes.add(index);
+    }
+    if (_currentIndex >= _count) {
+      _currentIndex =
+          _selected.isEmpty ? -1 : _selected.reduce((a, b) => a > b ? a : b);
+    }
+    if (_anchorIndex != null && _anchorIndex! >= _count) _anchorIndex = null;
+
+    if (removedIndexes.isNotEmpty || addedIndexes.isNotEmpty) {
+      _notify(added: addedIndexes, removed: removedIndexes);
     }
   }
 

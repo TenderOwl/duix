@@ -43,6 +43,22 @@ final _cases = <_Case>[
     [0xFF3D3D3F, 0xFFFFFFFF],
   ),
   _Case(
+    'the list',
+    () {
+      final list = ListView<String>(model: ListModel<String>(['One']));
+      list.selectionModel.select(0);
+      return list;
+    },
+    [0x33007AFF],
+    [0x330A84FF],
+  ),
+  _Case(
+    'the list box',
+    () => ListBox<String>(model: ListModel<String>(['One'])),
+    [0xFFFFFFFF, 0xFFC8C8CC],
+    [0xFF1C1C1E, 0xFF3E3E42],
+  ),
+  _Case(
     'the check box',
     () => CheckBox(text: 'Check', isChecked: true),
     [0xFFFFFFFF, 0xFFB0B0B5, 0xFF007AFF, 0xFF000000],

@@ -5,6 +5,7 @@ import 'geometry.dart';
 import 'group_box.dart';
 import 'hyperlink.dart';
 import 'label.dart';
+import 'list_view.dart';
 import 'progress_bar.dart';
 import 'radio_button.dart';
 import 'scroll_bar.dart';
@@ -121,6 +122,34 @@ const aquaLightTheme = Theme(
         ),
         DuiSetter(
           GroupBox.cornerRadiusProperty,
+          5.0,
+        ),
+      ],
+    ),
+    Style<ListView>(
+      setters: [
+        DuiSetter(
+          ListView.selectionColorProperty,
+          StateValue.constant(Color(0x33007AFF)),
+        ),
+      ],
+    ),
+    Style<ListBox>(
+      setters: [
+        DuiSetter(
+          ListBox.backgroundColorProperty,
+          StateValue.constant(Color(0xFFFFFFFF)),
+        ),
+        DuiSetter(
+          ListBox.borderColorProperty,
+          StateValue.constant(Color(0xFFC8C8CC)),
+        ),
+        DuiSetter(
+          ListBox.borderWidthProperty,
+          1.0,
+        ),
+        DuiSetter(
+          ListBox.cornerRadiusProperty,
           5.0,
         ),
       ],
@@ -455,6 +484,34 @@ const aquaDarkTheme = Theme(
         ),
         DuiSetter(
           GroupBox.cornerRadiusProperty,
+          5.0,
+        ),
+      ],
+    ),
+    Style<ListView>(
+      setters: [
+        DuiSetter(
+          ListView.selectionColorProperty,
+          StateValue.constant(Color(0x330A84FF)),
+        ),
+      ],
+    ),
+    Style<ListBox>(
+      setters: [
+        DuiSetter(
+          ListBox.backgroundColorProperty,
+          StateValue.constant(Color(0xFF1C1C1E)),
+        ),
+        DuiSetter(
+          ListBox.borderColorProperty,
+          StateValue.constant(Color(0xFF3E3E42)),
+        ),
+        DuiSetter(
+          ListBox.borderWidthProperty,
+          1.0,
+        ),
+        DuiSetter(
+          ListBox.cornerRadiusProperty,
           5.0,
         ),
       ],

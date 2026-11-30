@@ -1,0 +1,405 @@
+import 'drawing.dart';
+import 'events.dart';
+import 'filter_model.dart';
+import 'focus_decoration.dart';
+import 'geometry.dart';
+import 'items_control.dart';
+import 'list_model.dart';
+import 'properties.dart';
+import 'selection_model.dart';
+import 'state_value.dart';
+import 'ui_element.dart';
+
+/// A list of items that a program can choose from.
+///
+/// The list keeps a chain of models, the way a list of a desktop does: the
+/// model holds the items, the filter model holds the items that pass the
+/// filter, and the selection model holds the items that are chosen. The list
+/// shows the items of the filter model and marks the chosen ones.
+///
+/// The chain looks like this:
+///
+/// ```text
+/// ListView
+///  └── selectionModel — the chosen items
+///       └── filterModel — the visible items
+///            └── model — the items
+/// ```
+///
+/// The selection follows the items: when the model changes, the chosen items
+/// move with the items of the model, and the chosen items that are gone leave
+/// the selection.
+///
+/// The list takes the keyboard focus, the arrows move the choice, Space and
+/// Enter activate the chosen item, and the ring of the focus stands around
+/// the chosen row.
+final class ListView<T> extends ItemsControl<T> {
+  ListView({
+    ListModel<T>? model,
+    FilterModel<T>? filterModel,
+    SelectionModel? selectionModel,
+    void Function(T item)? onItemActivated,
+    super.itemTemplate,
+    super.keySelector,
+    super.spacing,
+    super.padding,
+  })  : _model = model,
+        _filterModel = filterModel,
+        _selectionModel = selectionModel ?? SelectionModel() {
+    _checkSources();
+    _selectionModel.addSelectionChangedListener(_selectionChanged);
+    if (onItemActivated != null) addItemActivatedHandler(onItemActivated);
+    addHandler(UIElement.pointerDown, _pointerDown);
+    addHandler(UIElement.keyDown, _keyDown);
+    _attach();
+  }
+
+  /// The color of the background of the chosen items.
+  static const defaultSelectionColor = StateValue.constant(Color(0x33007AFF));
+
+  /// The color of the background of the chosen items.
+  ///
+  /// The value holds the color of the background in every state of the list,
+  /// so a theme can tell how the chosen items look under the pointer.
+  static const selectionColorProperty =
+      DuiProperty<ListView, StateValue<Color>>(
+    name: 'selectionColor',
+    defaultValue: defaultSelectionColor,
+    affectsPaint: true,
+  );
+
+  ListModel<T>? _model;
+  FilterModel<T>? _filterModel;
+  SelectionModel _selectionModel;
+  final _activationHandlers = <void Function(T item)>[];
+
+  /// The model with the items of the list.
+  ListModel<T>? get model => _model;
+  set model(ListModel<T>? value) {
+    if (identical(_model, value)) return;
+    _model = value;
+    _checkSources();
+    _attach();
+  }
+
+  /// The model with the visible items of the list.
+  ///
+  /// The filter model wraps the model of the list and holds the items that
+  /// pass its filter. Without a filter model the list shows the items of the
+  /// model itself.
+  FilterModel<T>? get filterModel => _filterModel;
+  set filterModel(FilterModel<T>? value) {
+    if (identical(_filterModel, value)) return;
+    _filterModel = value;
+    _checkSources();
+    _attach();
+  }
+
+  /// The model of the chosen items.
+  SelectionModel get selectionModel => _selectionModel;
+  set selectionModel(SelectionModel value) {
+    if (identical(_selectionModel, value)) return;
+    _selectionModel.removeSelectionChangedListener(_selectionChanged);
+    _selectionModel = value;
+    value.addSelectionChangedListener(_selectionChanged);
+    value.source = _source;
+    invalidateMeasure();
+  }
+
+  /// The color of the background of the chosen items.
+  StateValue<Color> get selectionColor => getValue(selectionColorProperty);
+  set selectionColor(StateValue<Color> value) =>
+      setValue(selectionColorProperty, value);
+
+  /// The color of the background of the chosen items that fits the state of
+  /// the list right now.
+  Color get resolvedSelectionColor =>
+      selectionColor.resolve(state) ??
+      defaultSelectionColor.resolve(state) ??
+      const Color(0x33007AFF);
+
+  /// The item that is chosen now.
+  T? get selectedItem {
+    final index = _selectionModel.selectedIndex;
+    if (index < 0) return null;
+    return itemAt(index);
+  }
+
+  /// The item at the index of the list.
+  T? itemAt(int index) {
+    final filter = _filterModel;
+    if (filter != null) {
+      if (index < 0 || index >= filter.count) return null;
+      return filter.itemAt(index);
+    }
+    final model = _model;
+    if (model == null || index < 0 || index >= model.count) return null;
+    return model.itemAt(index);
+  }
+
+  /// Adds a handler that runs when the chosen item is activated.
+  void addItemActivatedHandler(void Function(T item) handler) {
+    _activationHandlers.add(handler);
+  }
+
+  /// Removes a handler that runs when the chosen item is activated.
+  void removeItemActivatedHandler(void Function(T item) handler) {
+    _activationHandlers.remove(handler);
+  }
+
+  /// The model the list shows the items of.
+  SelectionSource? get _source => _filterModel ?? _model;
+
+  void _checkSources() {
+    final model = _model;
+    final filter = _filterModel;
+    if (model != null && filter != null && !identical(filter.source, model)) {
+      throw ArgumentError(
+        'The filter model of the list must wrap the model of the list.',
+      );
+    }
+  }
+
+  void _attach() {
+    _source?.removeItemsChangedListener(_itemsChanged);
+    _selectionModel.source = _source;
+    _source?.addItemsChangedListener(_itemsChanged);
+    _syncItems();
+  }
+
+  void _itemsChanged(ItemsChangedEvent event) => _syncItems();
+
+  /// Shows the items the list has now.
+  void _syncItems() {
+    itemsSource = _visibleItems();
+  }
+
+  List<T> _visibleItems() {
+    final filter = _filterModel;
+    if (filter != null) {
+      return List<T>.of([
+        for (var index = 0; index < filter.count; index++) filter.itemAt(index),
+      ]);
+    }
+    final model = _model;
+    if (model != null) return model.items;
+    return const [];
+  }
+
+  void _selectionChanged(
+    SelectionModel model,
+    List<int> added,
+    List<int> removed,
+  ) {
+    invalidatePaint();
+  }
+
+  void _pointerDown(Object sender, PointerEventArgs args) {
+    if (!isEnabled) return;
+    if (args.button != PointerButton.primary) return;
+    final index = indexAt(args.position);
+    focus();
+    if (index == null) return;
+    _selectionModel.select(index);
+    args.handled = true;
+  }
+
+  void _keyDown(Object sender, KeyEventArgs args) {
+    if (!isEnabled || args.primaryShortcutPressed) return;
+    switch (args.key) {
+      case 'up':
+        _moveSelection(-1);
+      case 'down':
+        _moveSelection(1);
+      case 'home':
+        _selectionModel.selectFirst();
+      case 'end':
+        _selectionModel.selectLast();
+      case 'space':
+      case 'enter':
+        _activate();
+      default:
+        return;
+    }
+    args.handled = true;
+  }
+
+  void _moveSelection(int delta) {
+    if (!_selectionModel.moveSelection(delta)) return;
+    invalidatePaint();
+  }
+
+  void _activate() {
+    final item = selectedItem;
+    if (item == null) return;
+    for (final handler in List<void Function(T item)>.of(_activationHandlers)) {
+      handler(item);
+    }
+  }
+
+  @override
+  Rect get focusRingBounds {
+    final index = _selectionModel.selectedIndex;
+    if (index < 0) return bounds;
+    return elementAt(index)?.bounds ?? bounds;
+  }
+
+  /// The list takes the focus, so a program can walk the items with the
+  /// keyboard.
+  @override
+  bool get isFocusable => true;
+
+  @override
+  String get semanticsValue {
+    final count = _selectionModel.count;
+    if (count == 0) return '';
+    final index = _selectionModel.selectedIndex;
+    if (index < 0) return '0 of $count';
+    return '${index + 1} of $count';
+  }
+
+  @override
+  void renderCore(DrawingContext context) {
+    final color = resolvedSelectionColor;
+    for (final index in _selectionModel.selectedIndexes) {
+      final element = elementAt(index);
+      if (element == null) continue;
+      context.drawRect(element.bounds, Paint(color));
+    }
+    super.renderCore(context);
+    if (isFocused) {
+      drawFocusRing(context, focusRingBounds, color: resolvedFocusRingColor);
+    }
+  }
+}
+
+/// A list of items in a frame.
+///
+/// The list box is a list view with a frame around it and a background of its
+/// own, the way a list of choices looks in a dialog.
+final class ListBox<T> extends ListView<T> {
+  ListBox({
+    super.model,
+    super.filterModel,
+    super.selectionModel,
+    super.onItemActivated,
+    super.itemTemplate,
+    super.keySelector,
+    super.spacing,
+    super.padding,
+  });
+
+  /// The space between the frame of the box and the items.
+  ///
+  /// The items of the box do not lie on the line of the frame, so the text
+  /// stands a little away from it.
+  static const double innerGap = 4;
+
+  /// The color of the background of the box.
+  static const defaultBackgroundColor = StateValue.constant(Color(0xFFFFFFFF));
+
+  /// The color of the frame of the box.
+  static const defaultBorderColor = StateValue.constant(Color(0xFFC8C8CC));
+
+  /// The width of the frame of the box.
+  static const defaultBorderWidth = 1.0;
+
+  /// The radius of the corners of the frame of the box.
+  static const defaultCornerRadius = 5.0;
+
+  /// The background of the box.
+  ///
+  /// The value holds the background in every state of the box, so a theme can
+  /// tell how the box looks under the pointer.
+  static const backgroundColorProperty =
+      DuiProperty<ListBox, StateValue<Color>>(
+    name: 'backgroundColor',
+    defaultValue: defaultBackgroundColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the frame of the box.
+  ///
+  /// The value holds the color of the frame in every state of the box, so a
+  /// theme can tell how the frame looks under the pointer.
+  static const borderColorProperty = DuiProperty<ListBox, StateValue<Color>>(
+    name: 'borderColor',
+    defaultValue: defaultBorderColor,
+    affectsPaint: true,
+  );
+
+  /// The width of the frame of the box.
+  static const borderWidthProperty = DuiProperty<ListBox, double>(
+    name: 'borderWidth',
+    defaultValue: defaultBorderWidth,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The radius of the corners of the frame of the box.
+  static const cornerRadiusProperty = DuiProperty<ListBox, double>(
+    name: 'cornerRadius',
+    defaultValue: defaultCornerRadius,
+    affectsPaint: true,
+  );
+
+  /// The background of the box.
+  StateValue<Color> get backgroundColor => getValue(backgroundColorProperty);
+  set backgroundColor(StateValue<Color> value) =>
+      setValue(backgroundColorProperty, value);
+
+  /// The background of the box that fits the state of the box right now.
+  Color get resolvedBackgroundColor =>
+      backgroundColor.resolve(state) ??
+      defaultBackgroundColor.resolve(state) ??
+      const Color(0xFFFFFFFF);
+
+  /// The color of the frame of the box.
+  StateValue<Color> get borderColor => getValue(borderColorProperty);
+  set borderColor(StateValue<Color> value) =>
+      setValue(borderColorProperty, value);
+
+  /// The color of the frame of the box that fits the state of the box right
+  /// now.
+  Color get resolvedBorderColor =>
+      borderColor.resolve(state) ??
+      defaultBorderColor.resolve(state) ??
+      const Color(0xFFC8C8CC);
+
+  /// The width of the frame of the box.
+  double get borderWidth => getValue(borderWidthProperty);
+  set borderWidth(double value) => setValue(borderWidthProperty, value);
+
+  /// The radius of the corners of the frame of the box.
+  double get cornerRadius => getValue(cornerRadiusProperty);
+  set cornerRadius(double value) => setValue(cornerRadiusProperty, value);
+
+  @override
+  EdgeInsets get effectivePadding => EdgeInsets.only(
+        left: padding.left + borderWidth + innerGap,
+        top: padding.top + borderWidth + innerGap,
+        right: padding.right + borderWidth + innerGap,
+        bottom: padding.bottom + borderWidth + innerGap,
+      );
+
+  @override
+  void renderCore(DrawingContext context) {
+    final radius = cornerRadius;
+    if (radius > 0) {
+      context.drawRoundedRect(
+          bounds, radius, radius, Paint(resolvedBackgroundColor));
+    } else {
+      context.drawRect(bounds, Paint(resolvedBackgroundColor));
+    }
+    final width = borderWidth;
+    if (width > 0) {
+      context.drawRoundedRect(
+        bounds,
+        radius,
+        radius,
+        Paint(resolvedBorderColor, strokeWidth: width),
+      );
+    }
+    super.renderCore(context);
+  }
+}
