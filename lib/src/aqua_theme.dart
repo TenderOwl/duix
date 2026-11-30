@@ -2,6 +2,7 @@ import 'border.dart';
 import 'button.dart';
 import 'checkbox.dart';
 import 'geometry.dart';
+import 'group_box.dart';
 import 'hyperlink.dart';
 import 'label.dart';
 import 'progress_bar.dart';
@@ -101,6 +102,26 @@ const aquaLightTheme = Theme(
             pressed: Color(0xFF005CC8),
             disabled: Color(0xFF8E8E93),
           ),
+        ),
+      ],
+    ),
+    Style<GroupBox>(
+      setters: [
+        DuiSetter(
+          GroupBox.headerColorProperty,
+          StateValue.constant(Color(0xFF000000)),
+        ),
+        DuiSetter(
+          GroupBox.borderColorProperty,
+          StateValue.constant(Color(0xFFC8C8CC)),
+        ),
+        DuiSetter(
+          GroupBox.borderWidthProperty,
+          1.0,
+        ),
+        DuiSetter(
+          GroupBox.cornerRadiusProperty,
+          5.0,
         ),
       ],
     ),
@@ -415,6 +436,26 @@ const aquaDarkTheme = Theme(
             pressed: Color(0xFF5CACFF),
             disabled: Color(0xFF8E8E93),
           ),
+        ),
+      ],
+    ),
+    Style<GroupBox>(
+      setters: [
+        DuiSetter(
+          GroupBox.headerColorProperty,
+          StateValue.constant(Color(0xFFFFFFFF)),
+        ),
+        DuiSetter(
+          GroupBox.borderColorProperty,
+          StateValue.constant(Color(0xFF3D3D3F)),
+        ),
+        DuiSetter(
+          GroupBox.borderWidthProperty,
+          1.0,
+        ),
+        DuiSetter(
+          GroupBox.cornerRadiusProperty,
+          5.0,
         ),
       ],
     ),

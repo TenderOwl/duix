@@ -21,6 +21,7 @@ export 'src/focus_decoration.dart' show FocusRingShape;
 export 'src/focus_manager.dart';
 export 'src/geometry.dart';
 export 'src/grid.dart';
+export 'src/group_box.dart';
 export 'src/headless_text_layout.dart';
 export 'src/hyperlink.dart';
 export 'src/image.dart';

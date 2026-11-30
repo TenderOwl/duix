@@ -37,6 +37,12 @@ final _cases = <_Case>[
     [0xFF8E8E93],
   ),
   _Case(
+    'the group box',
+    () => GroupBox(header: 'Group', content: Label(text: 'One')),
+    [0xFFC8C8CC, 0xFF000000],
+    [0xFF3D3D3F, 0xFFFFFFFF],
+  ),
+  _Case(
     'the check box',
     () => CheckBox(text: 'Check', isChecked: true),
     [0xFFFFFFFF, 0xFFB0B0B5, 0xFF007AFF, 0xFF000000],
@@ -179,6 +185,7 @@ int? _colorOf(DrawCommand command) {
   if (command is DrawRectCommand) return command.paint.color.value;
   if (command is DrawRoundedRectCommand) return command.paint.color.value;
   if (command is DrawLineCommand) return command.paint.color.value;
+  if (command is DrawPathCommand) return command.paint.color.value;
   if (command is DrawPathCommand) return command.paint.color.value;
   if (command is DrawImageCommand) return command.paint.color.value;
   if (command is DrawTextCommand) return command.color.value;

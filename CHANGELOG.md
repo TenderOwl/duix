@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- A container with a title around its content is a control now: `GroupBox`
+  draws a frame around the content and breaks the top edge of the frame
+  under the title, the way a group of settings is drawn on Mac OS X. The
+  color of the title and the color of the frame are properties that hold
+  the color of every state of the control, and the ready Aqua themes give
+  the frame the rounded corners of their own style.
 - A link is a control now: `Hyperlink` shows a text that works as a link.
   It takes the focus, is activated by a click or by Space and Enter, and
   underlines its text below the baseline. The color of the text is a
