@@ -334,6 +334,11 @@ def build_distribution(staging: Path, output: Path, version: str) -> dict:
         if source.exists():
             shutil.copy2(source, output / name)
 
+    # The README links the guides of the toolkit, so they have to travel with
+    # the package: a link to a file that is not there is a broken link.
+    if (ROOT / "doc").exists():
+        shutil.copytree(ROOT / "doc", output / "doc")
+
     # The published package must not keep the "do not publish" marker.
     pubspec = (ROOT / "pubspec.yaml").read_text(encoding="utf-8")
     pubspec = re.sub(r"^publish_to:.*\n", "", pubspec, flags=re.MULTILINE)
