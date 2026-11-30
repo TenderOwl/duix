@@ -4,13 +4,13 @@ import 'colors.dart';
 import 'drawing.dart';
 import 'events.dart';
 import 'geometry.dart';
-import 'headless_text_layout.dart';
 import 'observable.dart';
 import 'properties.dart';
 import 'semantics.dart';
 import 'state_value.dart';
 import 'templated_control.dart';
 import 'text_layout.dart';
+import 'text_rendering.dart';
 import 'ui_element.dart';
 
 /// The core of the controls that can be checked.
@@ -18,7 +18,7 @@ import 'ui_element.dart';
 /// A check box and a radio button share the state, the label of the control
 /// and the way the user changes the state. They differ in the mark they draw
 /// and in the group they belong to, so those parts stay in the subclasses.
-abstract class CheckableControl extends TemplatedControl {
+abstract class CheckableControl extends TemplatedControl with TextRendering {
   CheckableControl({
     super.templateProperty,
     required DuiProperty<dynamic, bool> isCheckedProperty,
@@ -73,14 +73,11 @@ abstract class CheckableControl extends TemplatedControl {
   /// The color of the text of a label that rests.
   static const defaultColor = StateValue.constant(Colors.black);
 
-  static const _headlessFactory = HeadlessTextLayoutFactory();
-
   final DuiProperty<dynamic, bool> _isCheckedProperty;
   final DuiProperty<dynamic, String> _textProperty;
   final DuiProperty<dynamic, double> _fontSizeProperty;
   final DuiProperty<dynamic, StateValue<Color>> _colorProperty;
   final _changedHandlers = <void Function(bool value)>[];
-  final CachedTextLayout _layout = CachedTextLayout();
 
   /// Whether the control is checked.
   bool get isChecked => getValue<bool>(_isCheckedProperty);
@@ -268,12 +265,12 @@ abstract class CheckableControl extends TemplatedControl {
 
   @override
   void onUnmounted() {
-    _layout.dispose();
+    releaseTextLayout();
     invalidateMeasure();
   }
 
   @override
-  void onDisposed() => _layout.dispose();
+  void onDisposed() => releaseTextLayout();
 
   /// The width the text of the label is laid out in.
   ///
@@ -287,15 +284,6 @@ abstract class CheckableControl extends TemplatedControl {
   }
 
   TextLayout _layoutFor(double maxWidth) {
-    final host = window;
-    final factory = host?.textLayoutFactory ?? _headlessFactory;
-    final options = TextLayoutOptions(
-      text: text,
-      fontSize: fontSize,
-      maxWidth: maxWidth,
-      scale: host?.displayScale ?? 1,
-      direction: flowDirection,
-    );
-    return _layout.resolve(options, factory);
+    return textLayout(text: text, fontSize: fontSize, maxWidth: maxWidth);
   }
 }

@@ -2,14 +2,13 @@ import 'colors.dart';
 import 'control_template.dart';
 import 'drawing.dart';
 import 'geometry.dart';
-import 'headless_text_layout.dart';
 import 'properties.dart';
 import 'semantics.dart';
 import 'state_value.dart';
 import 'templated_control.dart';
-import 'text_layout.dart';
+import 'text_rendering.dart';
 
-final class Label extends TemplatedControl {
+final class Label extends TemplatedControl with TextRendering {
   Label({
     String text = '',
     double fontSize = 14,
@@ -56,10 +55,7 @@ final class Label extends TemplatedControl {
     affectsPaint: true,
   );
 
-  static const _headlessFactory = HeadlessTextLayoutFactory();
-
   TextAlignment _alignment;
-  final CachedTextLayout _layout = CachedTextLayout();
 
   String get text => getValue(textProperty);
   set text(String value) => setValue(textProperty, value);
@@ -105,13 +101,23 @@ final class Label extends TemplatedControl {
 
   @override
   Size measureContentCore(Size availableSize) {
-    final layout = _layoutFor(availableSize.width);
+    final layout = textLayout(
+      text: text,
+      fontSize: fontSize,
+      maxWidth: availableSize.width,
+      alignment: alignment,
+    );
     return Size(layout.width, layout.height);
   }
 
   @override
   void renderContentCore(DrawingContext context) {
-    final layout = _layoutFor(bounds.width);
+    final layout = textLayout(
+      text: text,
+      fontSize: fontSize,
+      maxWidth: bounds.width,
+      alignment: alignment,
+    );
     layout.draw(
       context,
       Point(bounds.left, bounds.top),
@@ -126,26 +132,10 @@ final class Label extends TemplatedControl {
 
   @override
   void onUnmounted() {
-    _clearTextLayout();
+    releaseTextLayout();
     invalidateMeasure();
   }
 
   @override
-  void onDisposed() => _clearTextLayout();
-
-  TextLayout _layoutFor(double maxWidth) {
-    final host = window;
-    final factory = host?.textLayoutFactory ?? _headlessFactory;
-    final options = TextLayoutOptions(
-      text: text,
-      fontSize: fontSize,
-      maxWidth: maxWidth,
-      scale: host?.displayScale ?? 1,
-      alignment: alignment,
-      direction: flowDirection,
-    );
-    return _layout.resolve(options, factory);
-  }
-
-  void _clearTextLayout() => _layout.dispose();
+  void onDisposed() => releaseTextLayout();
 }

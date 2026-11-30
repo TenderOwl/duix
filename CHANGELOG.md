@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- A link is a control now: `Hyperlink` shows a text that works as a link.
+  It takes the focus, is activated by a click or by Space and Enter, and
+  underlines its text below the baseline. The color of the text is a
+  property that holds the color of every state of the control, so the ready
+  Aqua themes paint the link with the accent color of their own and tell
+  how the link looks under the pointer.
+- The controls that draw a text of their own share one mixin now:
+  `TextRendering` keeps the layout of the text, hands it out again while
+  the text, the size of the font, the direction and the backend stay the
+  same, and releases it when the control leaves the window. `Label`,
+  `Hyperlink` and the checkable controls draw their text this way.
+- The tree of the semantics knows a link now: `SemanticsRole.link` is the
+  role of a link, and the name of the node is the text of the link. The
+  role was added at the end of the enumeration, so the roles that were
+  there before kept their numbers.
+
 ## 0.2.0
 
 - The package holds the documentation of the toolkit now:

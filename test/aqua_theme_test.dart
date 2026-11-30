@@ -25,6 +25,18 @@ final _cases = <_Case>[
     [0xFFFFFFFF],
   ),
   _Case(
+    'the link',
+    () => Hyperlink(text: 'Link'),
+    [0xFF007AFF],
+    [0xFF0A84FF],
+  ),
+  _Case(
+    'the disabled link',
+    () => Hyperlink(text: 'Link')..isEnabled = false,
+    [0xFF8E8E93],
+    [0xFF8E8E93],
+  ),
+  _Case(
     'the check box',
     () => CheckBox(text: 'Check', isChecked: true),
     [0xFFFFFFFF, 0xFFB0B0B5, 0xFF007AFF, 0xFF000000],

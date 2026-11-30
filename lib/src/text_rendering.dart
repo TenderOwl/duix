@@ -1,0 +1,46 @@
+import 'geometry.dart';
+import 'headless_text_layout.dart';
+import 'text_layout.dart';
+import 'ui_element.dart';
+
+/// The text of a control that draws the text on its own.
+///
+/// A control that shows a text keeps the layout of that text and hands it out
+/// again as long as the text, the size of the font, the direction and the
+/// backend stay the same. The layout is measured in logical units, and the
+/// backend of the window shapes the text.
+mixin TextRendering on UIElement {
+  static const _headlessFactory = HeadlessTextLayoutFactory();
+
+  final CachedTextLayout _textLayout = CachedTextLayout();
+
+  /// The layout of the text for the given room.
+  ///
+  /// The room is the width the text may take. An infinite width lets the text
+  /// take as much room as it needs, a finite one wraps the text.
+  TextLayout textLayout({
+    required String text,
+    required double fontSize,
+    required double maxWidth,
+    TextAlignment alignment = TextAlignment.start,
+  }) {
+    final host = window;
+    final factory = host?.textLayoutFactory ?? _headlessFactory;
+    final options = TextLayoutOptions(
+      text: text,
+      fontSize: fontSize,
+      maxWidth: maxWidth,
+      scale: host?.displayScale ?? 1,
+      alignment: alignment,
+      direction: flowDirection,
+    );
+    return _textLayout.resolve(options, factory);
+  }
+
+  /// Releases the layout of the text.
+  ///
+  /// A control calls it when it leaves the window and when it is disposed, so
+  /// that the native resources of the layout do not live longer than the
+  /// control itself.
+  void releaseTextLayout() => _textLayout.dispose();
+}

@@ -99,6 +99,42 @@ context.drawLine(from, to, Paint(resolvedBorderColor, strokeWidth: 1));
 A paint without a stroke width fills the shape, a paint with one strokes its
 outline.
 
+### Drawing text
+
+A widget that draws a text of its own mixes `TextRendering` into itself. The
+mixin keeps the layout of the text, hands it out again while the text, the
+size of the font, the direction and the backend stay the same, and releases it
+when the widget leaves the window:
+
+```dart
+final class Caption extends TemplatedControl with TextRendering {
+  @override
+  Size measureContentCore(Size availableSize) {
+    final layout = textLayout(
+      text: text,
+      fontSize: fontSize,
+      maxWidth: availableSize.width,
+    );
+    return Size(layout.width, layout.height);
+  }
+
+  @override
+  void renderContentCore(DrawingContext context) {
+    final layout = textLayout(
+      text: text,
+      fontSize: fontSize,
+      maxWidth: bounds.width,
+    );
+    layout.draw(context, Point(bounds.left, bounds.top), paint: Paint(color));
+  }
+
+  @override
+  void onUnmounted() => releaseTextLayout();
+}
+```
+
+`Label`, `Hyperlink` and the checkable controls draw their text this way.
+
 ## Step 3: the state of the widget
 
 The base class keeps the state up to date and hands it over as a whole:

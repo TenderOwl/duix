@@ -2,6 +2,7 @@ import 'border.dart';
 import 'button.dart';
 import 'checkbox.dart';
 import 'geometry.dart';
+import 'hyperlink.dart';
 import 'label.dart';
 import 'progress_bar.dart';
 import 'radio_button.dart';
@@ -87,6 +88,19 @@ const aquaLightTheme = Theme(
         DuiSetter(
           Label.colorProperty,
           StateValue.constant(Color(0xFF000000)),
+        ),
+      ],
+    ),
+    Style<Hyperlink>(
+      setters: [
+        DuiSetter(
+          Hyperlink.colorProperty,
+          StateValue(
+            normal: Color(0xFF007AFF),
+            hovered: Color(0xFF0064D8),
+            pressed: Color(0xFF005CC8),
+            disabled: Color(0xFF8E8E93),
+          ),
         ),
       ],
     ),
@@ -388,6 +402,19 @@ const aquaDarkTheme = Theme(
         DuiSetter(
           Label.colorProperty,
           StateValue.constant(Color(0xFFFFFFFF)),
+        ),
+      ],
+    ),
+    Style<Hyperlink>(
+      setters: [
+        DuiSetter(
+          Hyperlink.colorProperty,
+          StateValue(
+            normal: Color(0xFF0A84FF),
+            hovered: Color(0xFF49A2FF),
+            pressed: Color(0xFF5CACFF),
+            disabled: Color(0xFF8E8E93),
+          ),
         ),
       ],
     ),
