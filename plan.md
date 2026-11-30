@@ -1485,7 +1485,7 @@ UI-кита этого мало, но порядок работ определя
 
 **Native ABI.** Версия 7: добавлена `dui_window_is_visible()`, которая отдаёт, на экране ли окно. Номер версии живёт теперь в биндингах (`NativeBindings.expectedAbiVersion`), и проверочный скрипт бандла читает его оттуда: до этого шаг Package в CI падал после смены версии.
 
-**Сборка.** Библиотеки для macOS arm64 и Linux x64 пересобраны в CI (native job, прогон 46326942817), Windows x64 собран на этой машине. Дистрибуция собрана `python tools/package.py --dist --version 0.2.0` в `../duix-publish`: три платформы, и рядом с библиотекой на Windows лежит ICU-файл. Каталог документации назван `doc`, а не `docs`: так требует соглашение pub о раскладке пакета.
+**Сборка.** Библиотеки для macOS arm64 и Linux x64 пересобраны в CI (native job, прогон 46326942817), Windows x64 собран на этой машине. Повторный прогон 46448788401 на релизном коммите зелёный на всех трёх платформах: шаг Package больше не падает. Дистрибуция собрана `python tools/package.py --dist --version 0.2.0` в `../duix-publish`: три платформы, и рядом с библиотекой на Windows лежит ICU-файл. Каталог документации назван `doc`, а не `docs`: так требует соглашение pub о раскладке пакета.
 
 **Проверки.** `dart analyze` — без замечаний. `dart test --exclude-tags clipboard,native` — 615 тестов. `dart test --tags native --exclude-tags clipboard` — 60 тестов. Проверка бандла: «dui_native ABI 7 loaded from the bundle, shaped width 93.4». В CI native job собрал библиотеки на трёх платформах, тесты и смоуки прошли на Windows и Linux.
 
