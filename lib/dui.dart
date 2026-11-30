@@ -9,6 +9,7 @@ export 'src/checkable.dart';
 export 'src/checkbox.dart';
 export 'src/clipboard.dart';
 export 'src/colors.dart';
+export 'src/combo_box.dart';
 export 'src/content_control.dart';
 export 'src/control_template.dart';
 export 'src/dock_panel.dart';

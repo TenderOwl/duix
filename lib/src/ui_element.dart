@@ -8,6 +8,7 @@ import 'file_dialog.dart';
 import 'file_reader.dart';
 import 'focus_decoration.dart';
 import 'geometry.dart';
+import 'popup.dart';
 import 'properties.dart';
 import 'semantics.dart';
 import 'size_request.dart';
@@ -21,6 +22,9 @@ abstract interface class WindowHost {
   void requestFrame();
   bool requestFocus(Control control);
   void validateFocus() {}
+
+  /// The layer of the window that holds the open popup.
+  PopupLayer get overlay;
   UIElement? get rootElement => null;
   Control? get focusedElement => null;
   TextLayoutFactory get textLayoutFactory;
@@ -150,6 +154,11 @@ abstract class UIElement extends PropertyOwner {
   bool get isDisposed => _isDisposing || super.isDisposed;
 
   /// Actual control bounds, excluding margin and alignment slot space.
+  ///
+  /// The bounds stand in the coordinates of the window: the layout passes the
+  /// place of every element down the tree, so the place of an element on the
+  /// screen is read from its bounds alone. A popup that belongs to the element
+  /// is placed by these bounds.
   Rect get bounds => _bounds;
 
   /// Size requested during measure, including margin.

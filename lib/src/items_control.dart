@@ -160,9 +160,15 @@ class ItemsControl<T> extends Control {
   }
 
   /// The index of the item under the position, null when there is none.
+  ///
+  /// The place of the item is taken in the coordinates of the window, the same
+  /// coordinates a pointer comes in with, so the item is found where it really
+  /// stands.
   int? indexAt(Point position) {
     for (final container in _containers) {
-      if (container.element.bounds.contains(position)) return container.index;
+      if (container.element.bounds.contains(position)) {
+        return container.index;
+      }
     }
     return null;
   }

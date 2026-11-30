@@ -1,6 +1,7 @@
 import 'border.dart';
 import 'button.dart';
 import 'checkbox.dart';
+import 'combo_box.dart';
 import 'geometry.dart';
 import 'group_box.dart';
 import 'hyperlink.dart';
@@ -151,6 +152,34 @@ const aquaLightTheme = Theme(
         DuiSetter(
           ListBox.cornerRadiusProperty,
           5.0,
+        ),
+      ],
+    ),
+    Style<ComboBox>(
+      setters: [
+        DuiSetter(
+          ComboBox.backgroundProperty,
+          StateValue(
+            normal: Color(0xFFFFFFFF),
+            hovered: Color(0xFFF3F3F7),
+            pressed: Color(0xFFE8E8EE),
+          ),
+        ),
+        DuiSetter(
+          ComboBox.borderColorProperty,
+          StateValue.constant(Color(0xFFC8C8CC)),
+        ),
+        DuiSetter(
+          ComboBox.borderWidthProperty,
+          1.0,
+        ),
+        DuiSetter(
+          ComboBox.cornerRadiusProperty,
+          5.0,
+        ),
+        DuiSetter(
+          ComboBox.colorProperty,
+          StateValue.constant(Color(0xFF000000)),
         ),
       ],
     ),
@@ -513,6 +542,34 @@ const aquaDarkTheme = Theme(
         DuiSetter(
           ListBox.cornerRadiusProperty,
           5.0,
+        ),
+      ],
+    ),
+    Style<ComboBox>(
+      setters: [
+        DuiSetter(
+          ComboBox.backgroundProperty,
+          StateValue(
+            normal: Color(0xFF1C1C1E),
+            hovered: Color(0xFF2B2B2F),
+            pressed: Color(0xFF232327),
+          ),
+        ),
+        DuiSetter(
+          ComboBox.borderColorProperty,
+          StateValue.constant(Color(0xFF3E3E42)),
+        ),
+        DuiSetter(
+          ComboBox.borderWidthProperty,
+          1.0,
+        ),
+        DuiSetter(
+          ComboBox.cornerRadiusProperty,
+          5.0,
+        ),
+        DuiSetter(
+          ComboBox.colorProperty,
+          StateValue.constant(Color(0xFFFFFFFF)),
         ),
       ],
     ),

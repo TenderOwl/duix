@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- A field with a drop-down list is a control now: `ComboBox` shows the chosen
+  item and opens the list of the items in the popup layer of the window. The
+  field keeps the same chain of models as a list: the model holds the items,
+  the filter model holds the visible items and the selection model holds the
+  chosen one. A click, the Space and the Enter keys open the list, the arrows
+  move the choice, a click on an item chooses it and closes the list, and the
+  Escape key puts the choice back and closes the list.
+- The popup layer tells about its closing now: `PopupLayer.addClosedListener()`
+  tells the control that opened the popup that the popup is closed, no matter
+  what closed it: a click outside, the Escape key or the control itself. The
+  window gives its layer through `Window.overlay`.
 - A list of items is a control now: `ListView` shows the items of a model
   and marks the chosen ones. The list keeps a chain of models, the way a
   list of a desktop does: the model holds the items, the filter model

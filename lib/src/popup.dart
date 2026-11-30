@@ -24,6 +24,9 @@ enum PopupPlacement {
   atOwner,
 }
 
+/// Called when a popup closes.
+typedef PopupClosedListener = void Function();
+
 /// The layer of a window that holds the open popup.
 ///
 /// The layer sits above the content of the window: it has its own layout, it
@@ -46,6 +49,7 @@ final class PopupLayer extends Control {
   PopupPlacement _placement = PopupPlacement.below;
   bool _isOpen = false;
   Control? _focusBeforeOpen;
+  final _closedListeners = <PopupClosedListener>[];
 
   /// The content of the popup, if a popup is open.
   UIElement? get content => _content;
@@ -107,6 +111,23 @@ final class PopupLayer extends Control {
     final previous = _focusBeforeOpen;
     _focusBeforeOpen = null;
     if (previous != null && previous.isMounted) previous.focus();
+    for (final listener in List<PopupClosedListener>.of(_closedListeners)) {
+      listener();
+    }
+  }
+
+  /// Adds a listener that hears about the closing of the popup.
+  ///
+  /// A control that opened the popup learns from the listener that the popup
+  /// is closed, no matter what closed it: a click outside, the Escape key or
+  /// the control itself.
+  void addClosedListener(PopupClosedListener listener) {
+    _closedListeners.add(listener);
+  }
+
+  /// Removes a listener that hears about the closing of the popup.
+  void removeClosedListener(PopupClosedListener listener) {
+    _closedListeners.remove(listener);
   }
 
   @override

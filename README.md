@@ -77,11 +77,9 @@ dart run bin/main.dart
 The `example/` folder holds more examples: a counter, a text gallery, a
 TextBox, a TextArea, a CheckBox, a RadioButton, a Switch, a Slider, a
 ProgressBar, a Separator, a Spacer, an Image, a link, a group box, a list, a
-theme, the ready themes
-of the Aqua style, a list of 100 000
-items, a
-ScrollViewer, templates that place the parts of a TextBox and a ScrollViewer,
-dialogs and file panels.
+combo box, a theme, the ready themes of the Aqua style, a list of 100 000
+items, a ScrollViewer, templates that place the parts of a TextBox and a
+ScrollViewer, dialogs and file panels.
 
 ## Themes
 
@@ -152,8 +150,8 @@ the toolkit.
 
 The theme paints every control of the toolkit: the button, the label, the check
 box, the radio button, the switch, the slider, the progress bar, the scroll
-bar, the separator, the border, the text box and the text area. It paints the
-window itself too: a style of a theme reaches the window through
+bar, the separator, the border, the text box, the text area and the combo box.
+It paints the window itself too: a style of a theme reaches the window through
 `Style<Window>` and gives it a background. Every color of a control is a
 property that holds a `StateValue<Color>`, so a theme gives every control its
 own color in every state, and the `resolvedColor` of a control gives the color

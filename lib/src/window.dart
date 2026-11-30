@@ -99,6 +99,7 @@ final class Window extends PropertyOwner implements WindowHost {
   ///
   /// The layer is drawn above the content of the window and takes the clicks
   /// that fall outside of the popup.
+  @override
   final PopupLayer overlay = PopupLayer();
   late final FocusManager focusManager = FocusManager(this);
   Control? _pointerCapture;

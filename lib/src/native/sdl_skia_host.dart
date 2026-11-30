@@ -558,6 +558,7 @@ String _keyName(int keyCode) => switch (keyCode) {
       0x00000008 => 'backspace',
       0x00000009 => 'tab',
       0x0000000D => 'enter',
+      0x0000001B => 'escape',
       0x00000020 => 'space',
       0x00000061 => 'a',
       0x00000063 => 'c',
