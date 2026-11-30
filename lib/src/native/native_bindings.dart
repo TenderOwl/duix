@@ -1020,10 +1020,16 @@ final class NativeBindings {
         windowPresent = library.lookupFunction<_FrameNative, _FrameDart>(
           'dui_window_present',
         ) {
-    if (abiVersion() != 7) {
+    if (abiVersion() != expectedAbiVersion) {
       throw StateError('Unsupported dui_native ABI version: ${abiVersion()}.');
     }
   }
+
+  /// The ABI version that the Dart side expects from the native library.
+  ///
+  /// The version is stated in one place, so the tools that load the library
+  /// and the tests that check it read the same number.
+  static const int expectedAbiVersion = 7;
 
   final _AbiVersionDart abiVersion;
 

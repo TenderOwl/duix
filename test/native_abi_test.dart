@@ -53,7 +53,7 @@ void main() {
   });
 
   test('ABI version is supported', () {
-    expect(bindings.abiVersion(), 7);
+    expect(bindings.abiVersion(), NativeBindings.expectedAbiVersion);
   });
 
   test('host can be created and destroyed repeatedly', () {
