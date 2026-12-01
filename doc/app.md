@@ -1,0 +1,256 @@
+# Building an application
+
+An application of this toolkit is a tree of controls that a window shows, and
+a loop that keeps the window alive while the user works with it. This page
+describes how a program is put together: how it starts, how it keeps its
+state, how it answers the user and how it is checked without a screen.
+
+## The shortest program
+
+`runApp` shows a window, runs the event loop until the user closes the window
+and releases the native host afterwards:
+
+```dart
+import 'package:duix/dui.dart';
+import 'package:duix/native.dart';
+
+Future<void> main() async {
+  final window = Window(
+    title: 'Hello',
+    width: 480,
+    height: 320,
+    content: Label(text: 'Hello', fontSize: 24),
+  );
+  await runApp(window);
+}
+```
+
+The window appears together with the first frame of the application, so it
+never blinks with an empty window.
+
+## The host and the loop
+
+An application that needs the host itself — for the diagnostics, for the
+clipboard or for a second window — creates a `SdlSkiaHost` and keeps it:
+
+```dart
+final host = await SdlSkiaHost.initialize(
+  diagnosticsEnabled: false,
+);
+try {
+  await host.runWindow(window);
+} finally {
+  host.dispose();
+}
+```
+
+The host owns the native library and every window of the process. SDL has one
+global queue of events, so a process holds one host: a second host in the same
+process is refused with a clear message.
+
+`Application` is the same thing with a theme and an orderly shutdown:
+
+```dart
+final application = Application(host: host);
+try {
+  await application.run(window);
+} finally {
+  host.dispose();
+}
+```
+
+A program that draws the frames itself takes the loop apart:
+
+```dart
+while (host.isOpen(window)) {
+  host.pumpEvents();
+  host.presentWindow(window);
+  await Future<void>.delayed(const Duration(milliseconds: 16));
+}
+```
+
+`pumpEvents` takes the events of the system and gives them to the window,
+`presentWindow` draws the frame. `waitForEvent` waits for the next event
+instead of spinning.
+
+## The window
+
+The window holds the tree and the state that belongs to the whole program:
+
+```dart
+final window = Window(
+  title: 'DUI — ListView',
+  width: 560,
+  height: 620,
+  background: Colors.white,
+  content: StackPanel(children: [list]),
+)..theme = aquaLightTheme;
+```
+
+The size of the window is in logical pixels, and the window knows the scale of
+the display it stands on. `resize` changes the size, `updateLayout` measures
+and places the tree again, `close` closes the window.
+
+The window is also the host of the services a program needs: the focus
+manager, the popup layer, the clipboard, the file dialogs and the tree of
+semantics.
+
+```dart
+window.focusManager.focusedElement;
+window.overlay;
+window.semanticsTree;
+```
+
+## The shape of an application
+
+The state of a program lives in `ObservableValue` objects, and the controls
+are bound to them. The program never writes into a control directly:
+
+```dart
+final counter = ObservableValue<int>(0);
+final label = Label(fontSize: 24)
+  ..bind(
+    Label.textProperty,
+    counter.map((value) => 'Clicks: $value').asBinding(),
+  );
+
+Button(
+  content: Label(text: 'Increment', fontSize: 16),
+  onClick: () => counter.value++,
+);
+```
+
+The tree of the window is split into parts that each do one thing, and a
+panel holds them together:
+
+```dart
+Window(
+  content: StackPanel(
+    spacing: 12,
+    padding: const EdgeInsets.all(20),
+    children: [
+      Label(text: 'Settings', fontSize: 24),
+      DockPanel(children: [sidebar, content]),
+      StatusRow(),
+    ],
+  ),
+);
+```
+
+A part of the tree that is built from data gets its data through the data
+context, and the item template of an items control builds one element per
+item:
+
+```dart
+final list = ListView<String>(
+  model: model,
+  itemTemplate: (item) => Label(text: item, fontSize: 15),
+);
+```
+
+`doc/usage.md` describes the properties, the bindings, the events and the
+models of the library in detail.
+
+## What the user does
+
+A control answers the user through handlers. A handler of a button is added by
+the constructor, a handler of anything else by `addHandler`:
+
+```dart
+final button = Button(content: Label(text: 'Go'))
+  ..addClickHandler(() => print('go'));
+
+button.addHandler(UIElement.keyDown, (sender, args) {
+  if (args.key == 'escape') close();
+});
+```
+
+The event comes with the place of the pointer, the button of the pointer, the
+key and the modifiers. A handler that took the event sets `args.handled = true`,
+and the event stops there.
+
+A control that takes the focus says so, and the focus manager moves the focus
+with the Tab key:
+
+```dart
+class SearchField extends TextBox {
+  @override
+  bool get isFocusable => true;
+}
+```
+
+## The clipboard and the file dialogs
+
+The window keeps the clipboard of the system:
+
+```dart
+window.writeClipboardText('hello');
+final text = window.readClipboardText();
+```
+
+The clipboard holds more than plain text. The mime types of the buffer tell
+what it holds, and the formats are read and written by their mime type:
+
+```dart
+window.writeClipboardData({
+  ClipboardMimeTypes.plainText: utf8.encode('hello'),
+});
+final types = window.readClipboardMimeTypes();
+```
+
+A control reaches the clipboard through the window it stands in:
+
+```dart
+element.window?.readClipboardText();
+```
+
+The file dialog of the system opens through the window as well:
+
+```dart
+final path = await window.showOpenFileDialog(
+  title: 'Open a file',
+  filters: [FileDialogFilter(name: 'Text', extensions: ['txt'])],
+);
+```
+
+## Diagnostics
+
+The host collects the numbers of the work of the window: the frames, the
+passes of the layout and the painting, the size of the display and the rate of
+the frames.
+
+```dart
+final diagnostics = host.diagnosticsFor(window);
+print(diagnostics);
+```
+
+`host.nativeHandle(window)` gives the native handle of the window, and
+`host.isOnScreen(window)` tells whether the window stands on the screen.
+
+## Tests without a screen
+
+The window dispatches the events of the user itself, so a test can work with
+a control without a native host:
+
+```dart
+final window = Window(width: 240, height: 200, content: list);
+window.updateLayout();
+window.dispatchPointerDown(Point(10, 25));
+
+expect(list.selectedItem, 'two');
+```
+
+`dispatchKeyDown`, `dispatchPointerMove`, `dispatchPointerUp`,
+`dispatchMouseWheel`, `dispatchTextInput` and `dispatchTextEditing` do the
+same for the rest of the input. The frame is drawn into a
+`RecordingDrawingContext`, which keeps the commands instead of painting them:
+
+```dart
+final renderer = RecordingDrawingContext();
+window.renderFrame(renderer);
+
+final texts = renderer.commands.whereType<DrawTextCommand>();
+```
+
+The example of every widget in `example/` runs in this mode with `--smoke`,
+and it is the way the toolkit checks itself.

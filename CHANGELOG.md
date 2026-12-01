@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The package holds the documentation of the toolkit now: `doc/usage.md`
+  describes how a program uses the library, `doc/app.md` describes how an
+  application is built, `doc/controls.md` lists every widget of the set,
+  `doc/deployment.md` describes where the native library comes from and how a
+  release is put together, and `doc/roadmap.md` tells what is done and what is
+  next.
 - The list and the tree stand on a common contract of signals now: the mixin
   `ItemSignals<T>` holds the signals of a control with items — an item is
   clicked, double-clicked or chosen — and the property `activateOnSingleClick`,

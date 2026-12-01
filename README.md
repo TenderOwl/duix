@@ -181,12 +181,25 @@ items that became visible and the ones that are hidden.
 
 ## Documentation
 
+- [Using the library](doc/usage.md) — the tree of the controls, the
+  properties and their states, the bindings, the events, the focus, the
+  models of the items and the signals of the items.
+- [Building an application](doc/app.md) — the window, the host and the loop,
+  the state of a program, the clipboard, the file dialogs and the tests
+  without a screen.
+- [The widgets of the set](doc/controls.md) — every widget of the toolkit
+  with the properties that matter most.
 - [Writing a new widget](doc/widgets.md) — what a widget consists of:
   the base classes, the properties, the state, the input, the focus, the
   semantics and the templates. The page ends with a whole widget.
 - [Writing a theme](doc/themes.md) — what a theme consists of: the tokens,
   the styles, the order of the styles, the layers of the values and the way
   a theme reaches the controls. The page ends with a whole theme.
+- [Deployment](doc/deployment.md) — where the native library comes from, the
+  release bundle, the publishing, the compiled programs and the continuous
+  integration.
+- [Roadmap](doc/roadmap.md) — what is done, what is next, the known limits
+  and the rules of the work.
 
 ## Where the native library comes from
 

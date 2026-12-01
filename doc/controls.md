@@ -1,0 +1,287 @@
+# The widgets of the set
+
+Every widget of the toolkit is listed here with the properties that matter
+most. The page is a map, not a reference: `doc/usage.md` explains the
+mechanics behind the properties, and the source of a widget holds the full
+list of them.
+
+## The base of the tree
+
+| Widget | What it is |
+|---|---|
+| `UIElement` | The base of everything: the tree, the properties, the data context. |
+| `Control` | A UI element with a state, a focus, the pointer and the keyboard. |
+| `TemplatedControl` | A control whose look may be built by a template. |
+| `ContentControl` | A control with one child. |
+| `Panel` | A control with many children. |
+| `ItemsControl<T>` | A control that shows items of a model. |
+| `VirtualizingStackPanel<T>` | An items control that keeps only the items that are on the screen. |
+| `Spacer` | An element that takes the free room of its panel. |
+
+```dart
+final items = ItemsControl<String>(
+  itemsSource: const ['one', 'two'],
+  itemTemplate: (item) => Label(text: item),
+  spacing: 4,
+);
+```
+
+`ItemsControl` takes `itemsSource`, `itemTemplate`, `keySelector`, `spacing`
+and `padding`, and `rebuildItems()` builds the items again after a change of
+the template. `VirtualizingStackPanel` adds `estimatedItemExtent` — the height
+it assumes for an item it has not measured yet.
+
+`Spacer` asks for the free room of the panel with `isExpanding = true`.
+
+## Text
+
+| Widget | What it is |
+|---|---|
+| `Label` | A text that stands in the tree. |
+| `Hyperlink` | A text that opens another place. |
+
+```dart
+Label(text: 'Hello', fontSize: 14, alignment: TextAlignment.center);
+
+Hyperlink(
+  text: 'tenderowl.com',
+  isUnderlined: true,
+  onClick: () => open('https://tenderowl.com'),
+);
+```
+
+`Label` holds `text`, `fontSize`, `color` and `alignment`. `Hyperlink` holds
+`text`, `fontSize`, `color` and `isUnderlined`; it takes the focus, the click
+and the Space and Enter keys call it.
+
+## Buttons and switches
+
+| Widget | What it is |
+|---|---|
+| `Button` | A button that does something when it is pressed. |
+| `CheckBox` | A box that is checked or not. |
+| `RadioButton<T>` | A button of a group, where one button is checked at a time. |
+| `RadioGroup<T>` | The group that holds the choice of its buttons. |
+| `Switch` | A switch that is on or off. |
+
+```dart
+Button(content: Label(text: 'Go'), onClick: () => go());
+
+CheckBox(text: 'Show the hidden', isChecked: false, onChanged: (value) {});
+
+RadioGroup<String>(
+  selectedValue: 'day',
+  onChanged: (value) {},
+  content: StackPanel(
+    children: [
+      RadioButton<String>(value: 'day', text: 'Day'),
+      RadioButton<String>(value: 'night', text: 'Night'),
+    ],
+  ),
+);
+```
+
+`Button` holds `background`, `cornerRadius`, `borderColor` and `borderWidth`,
+and it calls `onClick` on the click and on the Space and Enter keys. The
+switches share the properties of the base: `isChecked`, `text`, `fontSize`,
+`color` and `onChanged`. `CheckBox` adds the shape of its box:
+`boxFillColor`, `boxBorderColor`, `checkMarkColor`, `boxRadius` and
+`boxBorderWidth`.
+
+`RadioGroup` holds `selectedValue` and `orientation`, and it tells about the
+change of the choice with `addChangedHandler`. The group is a focus scope: the
+arrows walk through its buttons.
+
+## Numbers
+
+| Widget | What it is |
+|---|---|
+| `Slider` | A thumb that picks a number from a range. |
+| `ProgressBar` | A bar that shows how much of a task is done. |
+
+```dart
+Slider(minimum: 0, maximum: 100, value: 40, step: 5, onChanged: (value) {});
+
+ProgressBar(value: 0.4);
+ProgressBar(isIndeterminate: true);
+```
+
+`Slider` holds `minimum`, `maximum`, `value`, `step` and `orientation`, and
+the pointer, the arrows and the Page keys move it. `ProgressBar` holds
+`value`, `isIndeterminate` and `orientation`; the indefinite bar animates
+itself.
+
+## Text input
+
+| Widget | What it is |
+|---|---|
+| `TextBox` | A field with one line of text. |
+| `TextArea` | A field with many lines of text. |
+
+```dart
+TextBox(text: '', fontSize: 14, background: Colors.white);
+
+TextArea(text: '', fontSize: 14);
+```
+
+Both hold the same properties: `text`, `fontSize`, `color`, `background`,
+`selectionColor`, `caretColor`, `compositionColor`,
+`compositionUnderlineColor`, `cornerRadius`, `borderColor` and `borderWidth`.
+They keep the caret, the selection and the composition of the input method,
+and they copy and paste through the clipboard of the window. `TextArea` wraps
+the text and scrolls it.
+
+## Pictures
+
+| Widget | What it is |
+|---|---|
+| `Image` | A picture from a file, from the memory or from a vector. |
+| `Icon` | A small picture. |
+
+```dart
+Image(source: FileImageSource('assets/owl.png'), fit: ImageFit.contain);
+
+Image(source: SvgImageSource('<svg .../>'));
+
+Icon(source: FileImageSource('assets/owl.png'), size: 16);
+```
+
+The source of a picture is one of `DecodedImageSource`, `PngImageSource`,
+`FileImageSource` and `SvgImageSource`. `Image` holds `source`, `fit`,
+`opacity` and `name`. `Icon` holds `size` instead of `fit`.
+
+## Lists and the choice
+
+| Widget | What it is |
+|---|---|
+| `ListView<T>` | A list of items with a choice. |
+| `ListBox<T>` | The same list in a frame. |
+| `ComboBox<T>` | A field that opens a list of the items. |
+| `TreeView<T>` | A tree of the nodes, with a choice. |
+| `Menu` / `MenuItem` | A list of the points of a choice. |
+| `PopupMenu` | A menu that opens in the popup layer of the window. |
+| `ContextMenu` | A menu that belongs to an element. |
+
+```dart
+final list = ListView<String>(
+  model: model,
+  filterModel: filter,
+  onItemActivated: (item) => open(item),
+  itemTemplate: (item) => Label(text: item),
+);
+
+final tree = TreeView<String>(
+  nodes: [root],
+  nodeTemplate: (node) => Label(text: node.value),
+  onItemExpanded: (node) => print('opened ${node.value}'),
+);
+
+final menu = Menu(items: [
+  MenuItem(text: 'Open', hotkey: 'Ctrl+O', onClick: (item) {}),
+  MenuItem(text: 'Autosave', isCheckable: true, isChecked: true),
+  MenuItem(isSeparator: true),
+  MenuItem(text: 'Quit', onClick: (item) => quit()),
+]);
+```
+
+The list keeps the chain of models — the model of the items, the model of the
+filter and the model of the choice. The list takes the focus, the arrows move
+the choice, Space and Enter choose the chosen item, and a double click
+chooses the item under the pointer.
+
+The tree shows the visible nodes of the tree. A node with children stands out
+with a marker: the marker and the right arrow open the node, the left arrow
+closes it or goes to its parent, the space bar opens and closes it, and Enter
+chooses it.
+
+The menu keeps the focus: the arrows and the Home and End keys walk through
+the items and skip the separators, and Enter chooses the item that stands
+out. `PopupMenu` opens a menu under an element or at the point of the pointer,
+and `ContextMenu` belongs to an element and opens on the secondary button of
+the pointer.
+
+The models of the list and the tree:
+
+| Model | What it is |
+|---|---|
+| `ListModel<T>` | The data of a list and the changes of its items. |
+| `FilterModel<T>` | The items of a model that pass a rule. |
+| `SelectionModel` | The chosen items of a model. |
+| `ObservableCollection<T>` | A list that tells about its changes. |
+
+## Layout
+
+| Widget | What it is |
+|---|---|
+| `StackPanel` | A panel that puts its children one under another. |
+| `DockPanel` | A panel that puts its children against its edges. |
+| `Grid` | A panel of rows and columns. |
+| `ScrollViewer` | An area that scrolls its content. |
+| `ScrollBar` | A bar with a thumb. |
+| `Border` | A frame around one child. |
+| `GroupBox` | A frame around one child with a header. |
+| `Separator` | A line between two parts of a layout. |
+
+```dart
+StackPanel(
+  orientation: Orientation.vertical,
+  spacing: 12,
+  padding: const EdgeInsets.all(24),
+  children: [header, body],
+);
+
+final sidebar = Label(text: 'Menu');
+DockPanel.setDock(sidebar, Dock.left);
+
+DockPanel(children: [sidebar, content]);
+
+Grid(
+  columns: [ColumnDefinition(width: GridLength.star())],
+  rows: [RowDefinition(height: GridLength.pixel(120))],
+  children: [content],
+);
+
+ScrollViewer(
+  content: longContent,
+  verticalScrollBarVisibility: ScrollBarVisibility.auto,
+);
+```
+
+`StackPanel` divides the free room between the children that ask for it with
+`isExpanding`. `DockPanel` puts a child against an edge with
+`DockPanel.setDock` and lets the last child take the rest. `Grid` measures
+its rows and columns with `GridLength.auto`, `GridLength.pixel` and
+`GridLength.star`.
+
+`Border` holds `color`, `padding`, `cornerRadius`, `borderColor` and
+`borderWidth`. `GroupBox` holds `header`, `headerFontSize`, `headerColor`,
+`borderColor`, `borderWidth`, `cornerRadius` and `padding`. `Separator` holds
+`orientation`, `thickness` and `color`.
+
+## The window and the services
+
+| Widget | What it is |
+|---|---|
+| `Window` | The window of the program and the host of its tree. |
+| `Application` | The host, the theme and the orderly shutdown. |
+| `FileDialog` / `FileDialogFilter` | The dialog of the system and its filters. |
+| `Theme` / `Style` / `DuiSetter` | The look of the whole tree. |
+| `SemanticsTree` | The description of the program for assistive technologies. |
+
+```dart
+final window = Window(
+  title: 'DUI',
+  width: 800,
+  height: 600,
+  content: content,
+)..theme = aquaLightTheme;
+```
+
+`doc/app.md` describes the window, the host and the services of the program in
+detail, and `doc/themes.md` describes the theme.
+
+## What is not done yet
+
+The set has no `TabControl`, no `DataGrid`, no `WrapPanel`, no `Canvas`, no
+`RichText`, no `Tooltip`, no `Dialog` and no `SaveFileDialog` yet. The
+roadmap of the project is in [roadmap.md](roadmap.md).

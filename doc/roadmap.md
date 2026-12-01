@@ -1,0 +1,173 @@
+# Roadmap
+
+The toolkit grows in layers: the subsystems come first, then the widgets that
+stand on them. The order is not a list of widgets — it is a list of
+subsystems, because a widget cannot be built before the subsystem under it
+exists.
+
+The detailed plan of the project, the journal of the work and the list of the
+known technical debt live in `plan.md`, which is written in Russian. This page
+is the short version of it for the reader of the package.
+
+## Where the project is
+
+Layers 0 and 1 are closed, and layer 2 is nearly closed: the set has a list,
+a tree, a menu and a field with a drop-down list. The next widgets are the
+tabs with their headers and the table with its columns.
+
+The set of widgets is in [controls.md](controls.md), the mechanics of the
+library are in [usage.md](usage.md).
+
+## What is done
+
+### Layer 0 — the subsystems
+
+- **Graphics.** The drawing context fills and strokes rectangles and rounded
+  rectangles, draws lines and paths, draws text with a real shaped paragraph
+  of Skia, draws pictures and clips. A paint holds the color, the width of the
+  stroke, the transparency, the mode of blending and the shadow.
+- **The popup layer.** `PopupLayer` and `Window.overlay` — a layer above the
+  content of the window with its own layout and its own clip. It takes the
+  clicks outside of itself, closes on the Escape key and gives the focus back
+  to its owner.
+- **Templates.** Every widget that draws its own look has a template
+  property, and the template creates one persistent subtree for the control.
+  A control may also offer named parts: the text of a text box, the scroll
+  bars of a scrollable area. The content of a control never leaves it.
+- **`ScrollBar` as a widget of its own.** The scroll viewer is built on two of
+  them.
+- **The model of the choice.** `SelectionModel` holds the chosen items, the
+  current item and the anchor of a range, and it follows the model of the
+  items.
+- **The direction of the layout.** `FlowDirection` is an inherited property of
+  the tree, the alignment is logical, and the native layer lays the paragraph
+  out in the direction of the text.
+- **The tree of semantics** and the bridge of Windows UI Automation.
+- **The native ABI**, the reproducible release bundle and the continuous
+  integration on three systems.
+
+### Theming
+
+The theming took eight steps and is closed: a value that depends on the state
+of a control, a theme of styles and tokens, the inheritance of themes along
+the tree, the visual properties on the state of every widget, the shape of the
+button, the fields, the frame and the check box, and two ready themes in the
+style of Mac OS X.
+
+### Layer 1 — the widgets of input
+
+`Label`, `TextBox`, `TextArea`, `CheckBox`, `RadioButton` with its group,
+`Switch`, `Slider`, `ProgressBar`, `Separator`, `Spacer`, `Image` and `Icon`,
+the vector picture of SVG, `Hyperlink` and `GroupBox`.
+
+### Layer 2 — the lists and the choice
+
+- `ListView` and `ListBox` — the chain of the models, the way a list of a
+  desktop does it: the model of the items, the model of the filter and the
+  model of the choice.
+- `ComboBox` — a field that opens the list of the items in the popup layer.
+- `Menu`, `PopupMenu` and `ContextMenu` — the menu of the window.
+- `TreeView` — the nodes of a tree with the marker of a node that has
+  children.
+- **The signals of the items.** The list and the tree stand on one contract:
+  an item is clicked, double-clicked or chosen, and the tree tells apart when
+  a node stands open and when it is closed. The models tell about their items
+  one by one too.
+
+## What is next
+
+### The rest of layer 2
+
+| Widget | What it is |
+|---|---|
+| `TabControl` | Tabs with their headers and the content of the chosen tab. |
+| `DataGrid` | A table with columns, sorting and a choice. The heaviest part of the layer. |
+
+### Layer 3 — the layout
+
+| Widget | What it is |
+|---|---|
+| `WrapPanel` | The rows of a panel that wrap. |
+| `Canvas` | The absolute place of the children. |
+| `UniformGrid` | The equal cells of a grid. |
+| `Splitter` | A border that is dragged. |
+| `Expander` | An area that opens. |
+| `RenderTransform` | The scale, the turn and the move of an element. It needs the transformation in the native drawing too. |
+
+### Layer 4 — the text and the data entry
+
+| Widget | What it is |
+|---|---|
+| `RichText` | A text with spans: bold, italic, color, links. |
+| `SelectableLabel` | A label with a selection and a copy. |
+| `PasswordBox` | A field that hides its text. |
+| `SearchField` | A field of a search with a button that clears it. |
+| `NumberField` | A number with the arrows beside it. |
+| `DatePicker` and `TimePicker` | The calendar and the time in a popup window. |
+| `ColorPicker` | The choice of a color in a popup window. |
+| `SaveFileDialog` | The saving of a file — the opening of a file is done. |
+| `AutoCompleteBox` | A field with the suggestions in a popup window. |
+
+### Layer 5 — the look and the windows
+
+| Widget | What it is |
+|---|---|
+| `Tooltip` | A hint that comes after a delay. |
+| `Card` and `Surface` | A rounded container with a shadow. |
+| `Badge` and `Chip` | The small marks. |
+| `Dialog` and `MessageBox` | A modal dialog above the window of the program. |
+| `MenuBar` | The menu of the program with its hotkeys. |
+| `StatusBar` | The line of the state at the bottom of the window. |
+| `Toast` and `Notification` | A short message in the corner of the window. |
+| Child windows | Today a process holds one window. |
+
+### The subsystems that are still missing
+
+| Subsystem | What it is |
+|---|---|
+| `Command` | An action with `canExecute` and `execute`, so a button, an item of a menu and a hotkey behave the same way, and a registry of the hotkeys that settles the conflicts. The menu of the program needs it. |
+| `UndoStack` | The undo and the redo of the changes. `TextBox` and `TextArea` need it: without it a change of the text cannot be taken back. |
+| `Cursor` | The shape of the pointer: the I-beam in a field of text, the arrows of a splitter, the hand over a link. |
+| Drag and drop | The moving of the data between the elements. The events are in the native part, the model of the source, the target and the format is not. |
+| The bridges of macOS and Linux | NSAccessibility and AT-SPI. They need machines of their own. |
+
+## The known limits
+
+- The list in the popup layer does not scroll: a long list is cut by the edge
+  of the window.
+- The menu has no submenus, and the menu of the program does not exist yet.
+- The tree does not move its nodes with the pointer and does not draw the
+  lines of the levels; it does not scroll either.
+- The free room is divided by `StackPanel` alone: a grid gives the rest to
+  its tracks, not to its children.
+- The check box has two states; the third one — the indeterminate one — is
+  not done.
+- The focus of a group of radio buttons stands on the first button and not on
+  the marked one.
+- The undo of a field of text does not work yet, because the stack of undo is
+  not done.
+- The vector picture does not support the even-odd rule of the fill, the
+  patterns of the stroke, the text, the gradients, the filters and the clip
+  path.
+- The toolkit has no resources of its own: the pictures and the styles lie
+  next to the program.
+- The bridges of accessibility are done for Windows only, and the Windows
+  bridge does not yet give the state of a check box, of a radio button, of a
+  switch and of a slider.
+- There is no GPU backend: the rendering goes through the CPU of Skia.
+
+## The rules of the work
+
+- One small vertical step per working session, and a separate commit for
+  every step.
+- The project stays compilable after every step.
+- A change of the native ABI touches the header, the C++, the Dart types,
+  the lookup and the call at once, and the native library is built again.
+- Every new feature comes with a minimal test or a smoke example.
+- A refactoring of the property system is not mixed with a new widget.
+
+## The full plan
+
+`plan.md` holds the plan of every layer with the state of every item, the
+journal of the work and the known technical debt. It is written in Russian,
+and it is the source of truth for the work on the toolkit.

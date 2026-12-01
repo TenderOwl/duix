@@ -1,0 +1,307 @@
+# Using the library
+
+The toolkit is a tree of controls that a program builds once and keeps. The
+tree is measured, arranged and drawn by the window, and the user works with it
+through the keyboard and the pointer.
+
+This page is the map of the library: what a control is, how a program sets its
+values, how the user talks to it and where the pieces of a bigger program
+live. The pages next to it go deeper: [controls.md](controls.md) lists every
+widget of the set, [app.md](app.md) describes how an application is built,
+[widgets.md](widgets.md) explains how to write a widget of your own and
+[themes.md](themes.md) how to write a theme.
+
+## The tree of controls
+
+Every element of the tree is a `UIElement`. It knows its parent, its size
+request, its place on the screen and the data that belongs to it. The classes
+under it add the abilities a widget needs:
+
+```text
+UIElement            — the tree, the properties, the data context
+└── Control          — the state, the focus, the pointer and the keyboard
+    ├── TemplatedControl — a control that draws itself through a template
+    │   ├── ContentControl — a control with one child
+    │   └── Panel         — a control with many children
+    └── Spacer, ItemsControl, TextEditor, ...
+```
+
+A program builds the tree by handing one element to another. The parent
+measures the child, gives it a place and draws it:
+
+```dart
+final window = Window(
+  content: StackPanel(
+    spacing: 12,
+    padding: const EdgeInsets.all(24),
+    children: [
+      Label(text: 'Hello', fontSize: 28),
+      Button(content: Label(text: 'Go'), onClick: () => print('go')),
+    ],
+  ),
+);
+```
+
+The coordinates of an element are the coordinates of the window, so a hit test
+and a pointer event use the same numbers. `bounds` is the place of the element
+on the screen, `allocatedSize` is the size it got, `desiredSize` is the size it
+asked for.
+
+## Properties
+
+A property is a piece of the state of a control that a program, a theme or a
+style can set. Every control declares its properties as `DuiProperty`
+constants, and the control reads and writes them through the property system:
+
+```dart
+final label = Label(text: 'Hello')
+  ..fontSize = 20
+  ..color = Colors.black;
+```
+
+The values of a property live in layers: the default of the property, the
+value that the theme of the parent gives, the value of the style of the
+control, the value that a binding brings and the value that the program set.
+The value that the program set wins, and the theme of the window wins over
+the theme of the application. `getValueSource` tells which layer a value
+comes from.
+
+### The states of a control
+
+A control is in a state at every moment: it is enabled or not, the pointer is
+over it or not, the pointer is pressed on it or not, it has the focus or not.
+`WidgetState` gathers the flags into one value:
+
+```dart
+final state = WidgetState(
+  enabled: isEnabled,
+  hovered: isPointerOver,
+  pressed: isPressed,
+  focused: isFocused,
+);
+```
+
+A visual property holds a `StateValue` — a value for every state of the
+control. A state without a value of its own falls back to the resting one:
+
+```dart
+Button(
+  background: StateValue(
+    normal: const Color(0xFF3584E4),
+    hovered: const Color(0xFF4A94E8),
+    pressed: const Color(0xFF2A73C4),
+  ),
+);
+```
+
+`resolvedBackground` gives the color of the state the control is in right now.
+
+### Themes
+
+A theme paints a whole tree at once. It holds named tokens and styles, and a
+style sets the properties of the controls of one kind:
+
+```dart
+const darkTheme = Theme(
+  name: 'dark',
+  styles: [
+    Style<Button>(
+      setters: [
+        DuiSetter(Button.backgroundProperty, StateValue.constant(Color(0xFF1E1E1E))),
+      ],
+    ),
+  ],
+);
+```
+
+A theme of a window wins over a theme of the application, and a theme of an
+element wins over a theme of its parent. `doc/themes.md` describes the whole
+mechanism.
+
+## Binding
+
+A program keeps its state in an `ObservableValue` and binds a control to it.
+The control follows the value without the program touching the control again:
+
+```dart
+final counter = ObservableValue<int>(0);
+final label = Label()
+  ..bind(Label.textProperty, counter.map((value) => 'Clicks: $value').asBinding());
+```
+
+`bind` takes a property and a binding. A binding reads the value and, when
+the property may be written, writes it back:
+
+```dart
+counter.addListener(() {
+  slider.value = counter.value.toDouble();
+});
+```
+
+`BindingMode.oneWay` is the default. `BindingMode.twoWay` writes the value of
+the control back into the binding when the program changes the control, and the
+program changes the control when the user works with it:
+
+```dart
+searchBox.bind(TextBox.textProperty, search.asBinding(), mode: BindingMode.twoWay);
+```
+
+## Events
+
+The user talks to the tree through routed events. A control subscribes to the
+events it needs:
+
+```dart
+addHandler(UIElement.pointerDown, _pointerDown);
+addHandler(UIElement.keyDown, _keyDown);
+```
+
+The events of the pointer are `previewPointerDown`, `pointerDown`,
+`pointerMove`, `pointerUp` and `mouseWheel`. The events of the keyboard are
+`keyDown`, `textInput` and `textEditing`. The preview events run before the
+others and on the way down the tree, so a control can take a look at an event
+before it reaches its target. A handler that took the event sets
+`args.handled = true`.
+
+`PointerEventArgs` tells where the pointer is, which button it holds and how
+many clicks in a row it made at that place:
+
+```dart
+void _pointerDown(Object sender, PointerEventArgs args) {
+  if (args.button != PointerButton.primary) return;
+  if (args.clickCount > 1) {
+    // The second click of a pair.
+  }
+}
+```
+
+The window counts the clicks: `Window.doubleClickInterval` (400 ms) and
+`Window.doubleClickDistance` (4 pixels) say what makes a pair.
+
+## Focus and the keyboard
+
+A control that can take the focus says so with `isFocusable`. The focus
+manager of the window moves the focus with the Tab key and with the arrows,
+when the control is a focus scope.
+
+```dart
+list.focus();
+```
+
+The focus ring of a control stands around the part of the control that takes
+the focus — the chosen row of a list, the thumb of a slider. A control sets
+`focusRingBounds` and `defaultFocusRingShape` to say where the ring stands.
+
+## Items, models and the choice
+
+A control that shows items takes them from a model. The model holds the data
+and tells about its changes, so the control redraws itself when the data
+changes:
+
+```dart
+final model = ListModel<String>(['one', 'two']);
+final list = ListView<String>(model: model);
+```
+
+The chain of models is the one of a list of a desktop:
+
+```text
+ListView
+└── selectionModel — the chosen items
+    └── filterModel — the visible items
+        └── model — the items
+```
+
+- `ListModel<T>` holds the items. It tells about a change of the whole list
+  and, apart from that, about every item that comes into it and every item
+  that leaves it.
+- `FilterModel<T>` wraps a model and hides the items that do not pass its
+  rule. It translates the number of a visible item into the number of the item
+  of the model and back, and it tells which items became visible and which
+  are hidden now.
+- `SelectionModel` holds the chosen items. It follows the model of the items:
+  when the items move, the chosen items move with them, and the items that
+  are gone leave the choice.
+
+The `ObservableCollection<T>` is a list that tells about its changes too, and
+an items control takes it as the source of its items.
+
+## The signals of the items
+
+A control with items tells about what happens with them, the way a desktop
+toolkit does. The mixin `ItemSignals<T>` holds the signals of such a control:
+an item is clicked, double-clicked or chosen.
+
+```dart
+final list = ListView<String>(
+  model: model,
+  onItemClicked: (item) => print('clicked $item'),
+  onItemDoubleClicked: (item) => print('double clicked $item'),
+  onItemActivated: (item) => open(item),
+);
+```
+
+A click chooses an item, the second click of a pair tells about the double
+click and chooses the item, and a pair chooses the item once — with
+`activateOnSingleClick` and without it alike. The property
+`activateOnSingleClick` moves the choice to a single click:
+
+```dart
+list.activateOnSingleClick = true;
+```
+
+The tree stands on the same contract and tells apart when a node stands open
+and when it is closed.
+
+## Semantics
+
+The tree of semantics describes the program for assistive technologies. A
+control says what it is with `semanticsRole`, how it is called with
+`semanticsName`, what its state is with `semanticsState` and where it stands
+with the bounds of the element.
+
+```dart
+final tree = SemanticsTree.fromElement(element);
+final node = tree.nodeFor(element);
+```
+
+The window sends the tree to the native layer, and the bridge of Windows UI
+Automation reads it. The macOS and Linux bridges are not done yet — they need
+machines of their own.
+
+## Templates
+
+A control that draws itself may draw through a template instead. The template
+creates one persistent subtree for the control, so a program can change the
+look of a control without changing its class:
+
+```dart
+final button = Button(content: Label(text: 'Go'))
+  ..template = ControlTemplate<Button>((control) => _MyButtonTemplate());
+```
+
+A control without a template draws its own content. `templateRoot` is the
+subtree the current template created, and `hasTemplate` tells whether there is
+one at all.
+
+A control may also offer named parts. A part is a piece of the control that
+the template places: the text of a text box, the scroll bars of a scrollable
+area. The control keeps the part and draws its content, so a template never
+takes the content away — it only decides where the part sits. A part that no
+template places stays with the control.
+
+`doc/widgets.md` describes the whole mechanism of a template and of the named
+parts of a control.
+
+## The data context
+
+Every element holds a `dataContext`. The child of an element inherits the data
+context of its parent, so a part of the tree can be bound to the data of the
+row it stands in:
+
+```dart
+row.dataContext = item;
+```
+
+`effectiveDataContext` gives the data that the element itself reads — its own
+data context, or the one it inherits.

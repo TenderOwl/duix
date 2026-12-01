@@ -1,0 +1,190 @@
+# Deployment
+
+The package consists of two parts: the Dart part (`package:duix`) and the
+native library `dui_native`, which draws the windows through Skia. The native
+library is already built for the supported platforms and ships inside the
+package, so a program that depends on the package never builds Skia itself.
+
+This page describes how the library is found on a user machine, how it is
+built from source, how a release bundle is put together and how a program that
+is compiled to an executable is shipped.
+
+## Where the library comes from
+
+The lookup order of `dui_native`:
+
+1. An explicit path — the `libraryPath` argument of
+   `SdlSkiaHost.initialize` or the `DUI_NATIVE_LIBRARY` environment variable.
+2. Inside the installed package: `native/bin/<platform>-<architecture>/`,
+   where the platform is `windows`, `macos` or `linux` and the architecture
+   is `x64` or `arm64`. This is the path that works for an application
+   started from source.
+3. Next to the executable of the application.
+
+`NativeBindings.libraryPath` reports the path the library was actually loaded
+from, which is the first thing to look at when the loading fails.
+
+On Windows the bundle keeps the native library and the ICU data file
+together, because the ICU loader looks for `icudtl.dat` next to the library
+or next to the executable. On Linux and macOS Skia links the ICU data into
+the library, so the file is not part of the bundle there.
+
+## Adding the package to a program
+
+```bash
+dart create myapp && cd myapp
+dart pub add duix
+```
+
+The program imports the two libraries of the package:
+
+```dart
+import 'package:duix/dui.dart';
+import 'package:duix/native.dart';
+```
+
+`package:duix/dui.dart` holds the tree of the controls, the models and the
+themes. `package:duix/native.dart` holds the host, the bindings of the
+native library and `runApp`.
+
+## Building the native library from source
+
+This is only needed for the development of the package itself: Skia and SDL3
+are built from source, which takes about half an hour and a lot of disk space.
+
+```bash
+python tools/bootstrap_native.py
+```
+
+The script fetches the pinned versions of the dependencies, builds them and
+builds the library into `native/build/bin`. It needs Visual Studio with the
+C++ workload (Windows), clang and GTK 4.10+ (Linux), or Xcode (macOS).
+
+The other modes of the script are handy while working on the toolkit:
+
+```bash
+python tools/bootstrap_native.py --check      # check the tools without building
+python tools/bootstrap_native.py --run       # build and run the counter example
+python tools/bootstrap_native.py --smoke     # build and run the smoke example
+python tools/bootstrap_native.py --repair    # rebuild the library without the dependencies
+```
+
+If Dart is not in `PATH`, the path to it is given with `--dart`.
+
+## The release bundle
+
+The packaging script installs the library with the CMake install rules,
+reports the runtime dependencies of the library, builds a reproducible
+archive and checks that a program loads the library from the bundle:
+
+```bash
+python tools/package.py
+```
+
+The script catches a private dependency before a release and not on a user
+machine. A dependency is private when it is not part of the operating system
+and has to be shipped next to the library: on Linux only the libraries of the
+build tree of the project count as private, on macOS the libraries with an
+`@rpath` and on Windows the DLLs that are not in `System32`.
+
+The distribution folder is what gets published:
+
+```bash
+python tools/package.py --dist
+```
+
+It places the built library in `build/dist/<platform>-<architecture>/` and
+assembles the package folder in `../duix-publish` with the sources,
+`bin/setup_native.dart` and the native libraries of every platform that is
+present in the staging folder. The library of another platform is brought in
+from another machine — the artifact of the native job of the CI holds it.
+
+The other flags of the script:
+
+| Flag | What it does |
+|---|---|
+| `--check-only` | Only the runtime dependencies of the library. |
+| `--no-verify` | Skips the check that loads the library from the bundle. |
+| `--skip-install` | Builds the bundle from the build directory, without the install rules. |
+| `--version <v>` | The version of the package in the bundle. |
+| `--staging <dir>` | The folder of the built libraries. |
+| `--dist-output <dir>` | The folder of the package that gets published. |
+
+The publishing folder lives outside the repository on purpose: pub hides
+everything that the ignore rules of the repository exclude.
+
+## Publishing
+
+```bash
+dart pub publish --directory ../duix-publish
+```
+
+The version of the package lives in `pubspec.yaml`. A release bumps it and
+adds the changes to `CHANGELOG.md`.
+
+## A compiled program
+
+A compiled executable keeps no package configuration, so it cannot find the
+library on its own. Copy the library next to it:
+
+```bash
+dart compile exe bin/main.dart -o myapp.exe
+dart run duix:setup_native .
+./myapp.exe
+```
+
+`setup_native` takes the library and the ICU data file from the installed
+package and puts them into the given directory — the current one by default.
+In an AOT build the package configuration is not available, so the library
+cannot be found by itself.
+
+## The continuous integration
+
+The workflow `.github/workflows/ci.yml` has two jobs.
+
+The Dart job runs on every push and every pull request and needs no native
+dependencies: it checks the formatting, the analyzer and the tests on
+Windows, macOS and Linux.
+
+```bash
+dart format --output=none --set-exit-if-changed lib example test
+dart analyze
+dart test --exclude-tags clipboard,native
+```
+
+The native job compiles SDL3 and Skia from source, which is far too heavy for
+a hosted runner to do on every push, so it runs on demand and on a weekly
+schedule and reports its result without blocking a pull request. It builds
+the library on Windows, Linux and macOS, runs the native tests and the smoke
+example, assembles the distribution folder and publishes the built library of
+every platform as an artifact.
+
+The clipboard tests stay excluded there: a runner has no user session that
+owns the system clipboard. On Linux the window based checks run under a
+virtual display, and on macOS they are skipped — the runner has no window
+server.
+
+## The platforms
+
+| Platform | Architecture | State |
+|---|---|---|
+| Windows | x64 | built and verified |
+| Windows | arm64 | not built |
+| macOS | arm64 | built and verified |
+| macOS | x64 | not built |
+| Linux | x64 | built and verified |
+| Linux | arm64 | not built |
+
+The built library depends on the system libraries only, so there are no extra
+dependencies to install. The import table is checked by the packaging script.
+
+## The limits of the deployment
+
+- A process holds one native host: SDL has a single global event queue, and
+  the host owns every window of the application.
+- The native ABI is version 7. A change of the ABI means a new build of the
+  library for every platform, so the version of the ABI grows only when the
+  boundary between the Dart part and the native part really changes.
+- There is no GPU backend yet: the rendering goes through the CPU of Skia.
+- The bridges of accessibility are done for Windows only. The bridges of
+  macOS and Linux need machines of their own.
