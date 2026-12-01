@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- A menu is a control now: `Menu` shows the items of a choice one under
+  another. An item of the menu carries a text, the text of the hotkey and the
+  mark of its state, and a separator tells the groups of the items apart. The
+  menu keeps the focus: the arrows and the Home and End keys walk through the
+  items and skip the separators and the items that cannot be used, and Enter
+  and Space choose the item that stands out.
+- The menu can be shown in the popup layer of the window: `PopupMenu` opens a
+  menu under an element or at the point of the pointer, and `ContextMenu`
+  belongs to an element and opens on the secondary button of the pointer. The
+  menu closes when an item is chosen, when the pointer clicks outside of it
+  and when the Escape key closes the popup.
+- The mixin that lays out the text of a control got named layouts:
+  `TextRendering.namedTextLayout()` keeps the layout of a text that stands
+  beside the main text of the control apart from it, so a control that shows a
+  label and a hotkey lays both of them out.
+- The tree of the semantics knows a menu now: `SemanticsRole.menu` is the role
+  of a menu and `SemanticsRole.menuItem` is the role of a row of a menu. Both
+  roles were added at the end of the enumeration, so the roles that were there
+  before kept their numbers.
 - A field with a drop-down list is a control now: `ComboBox` shows the chosen
   item and opens the list of the items in the popup layer of the window. The
   field keeps the same chain of models as a list: the model holds the items,

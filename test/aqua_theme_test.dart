@@ -65,6 +65,12 @@ final _cases = <_Case>[
     [0xFF1C1C1E, 0xFF3E3E42],
   ),
   _Case(
+    'the menu',
+    () => Menu(items: [MenuItem(text: 'One')]),
+    [0xFFFFFFFF, 0xFFC8C8CC, 0xFF000000],
+    [0xFF1C1C1E, 0xFF3E3E42, 0xFFFFFFFF],
+  ),
+  _Case(
     'the check box',
     () => CheckBox(text: 'Check', isChecked: true),
     [0xFFFFFFFF, 0xFFB0B0B5, 0xFF007AFF, 0xFF000000],

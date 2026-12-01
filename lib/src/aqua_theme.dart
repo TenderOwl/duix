@@ -7,6 +7,7 @@ import 'group_box.dart';
 import 'hyperlink.dart';
 import 'label.dart';
 import 'list_view.dart';
+import 'menu.dart';
 import 'progress_bar.dart';
 import 'radio_button.dart';
 import 'scroll_bar.dart';
@@ -180,6 +181,42 @@ const aquaLightTheme = Theme(
         DuiSetter(
           ComboBox.colorProperty,
           StateValue.constant(Color(0xFF000000)),
+        ),
+      ],
+    ),
+    Style<Menu>(
+      setters: [
+        DuiSetter(
+          Menu.backgroundProperty,
+          StateValue.constant(Color(0xFFFFFFFF)),
+        ),
+        DuiSetter(
+          Menu.borderColorProperty,
+          StateValue.constant(Color(0xFFC8C8CC)),
+        ),
+        DuiSetter(
+          Menu.borderWidthProperty,
+          1.0,
+        ),
+        DuiSetter(
+          Menu.cornerRadiusProperty,
+          5.0,
+        ),
+      ],
+    ),
+    Style<MenuItem>(
+      setters: [
+        DuiSetter(
+          MenuItem.colorProperty,
+          StateValue.constant(Color(0xFF000000)),
+        ),
+        DuiSetter(
+          MenuItem.highlightColorProperty,
+          StateValue.constant(Color(0x33007AFF)),
+        ),
+        DuiSetter(
+          MenuItem.separatorColorProperty,
+          Color(0xFFC8C8CC),
         ),
       ],
     ),
@@ -570,6 +607,42 @@ const aquaDarkTheme = Theme(
         DuiSetter(
           ComboBox.colorProperty,
           StateValue.constant(Color(0xFFFFFFFF)),
+        ),
+      ],
+    ),
+    Style<Menu>(
+      setters: [
+        DuiSetter(
+          Menu.backgroundProperty,
+          StateValue.constant(Color(0xFF1C1C1E)),
+        ),
+        DuiSetter(
+          Menu.borderColorProperty,
+          StateValue.constant(Color(0xFF3E3E42)),
+        ),
+        DuiSetter(
+          Menu.borderWidthProperty,
+          1.0,
+        ),
+        DuiSetter(
+          Menu.cornerRadiusProperty,
+          5.0,
+        ),
+      ],
+    ),
+    Style<MenuItem>(
+      setters: [
+        DuiSetter(
+          MenuItem.colorProperty,
+          StateValue.constant(Color(0xFFFFFFFF)),
+        ),
+        DuiSetter(
+          MenuItem.highlightColorProperty,
+          StateValue.constant(Color(0x330A84FF)),
+        ),
+        DuiSetter(
+          MenuItem.separatorColorProperty,
+          Color(0xFF3E3E42),
         ),
       ],
     ),

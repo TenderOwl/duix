@@ -47,6 +47,20 @@ enum SemanticsRole {
   /// crosses the native ABI: the numbers of the roles that are already in the
   /// tree must not change.
   link,
+
+  /// The element is a menu with the items of a choice.
+  ///
+  /// The role stands at the end of the enum, because the index of a role
+  /// crosses the native ABI: the numbers of the roles that are already in the
+  /// tree must not change.
+  menu,
+
+  /// The element is a row of a menu.
+  ///
+  /// The role stands at the end of the enum, because the index of a role
+  /// crosses the native ABI: the numbers of the roles that are already in the
+  /// tree must not change.
+  menuItem,
 }
 
 /// The state of an element for assistive technologies.

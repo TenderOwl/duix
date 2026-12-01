@@ -13,6 +13,7 @@ mixin TextRendering on UIElement {
   static const _headlessFactory = HeadlessTextLayoutFactory();
 
   final CachedTextLayout _textLayout = CachedTextLayout();
+  final _namedLayouts = <String, CachedTextLayout>{};
 
   /// The layout of the text for the given room.
   ///
@@ -37,10 +38,42 @@ mixin TextRendering on UIElement {
     return _textLayout.resolve(options, factory);
   }
 
+  /// The layout of a text that stands beside the main text of the control.
+  ///
+  /// The layout of a named text is kept apart from the layout of the main
+  /// text, so the texts of a control do not throw the layout of each other
+  /// away. A control that shows a label and a hotkey lays both of them out.
+  TextLayout namedTextLayout({
+    required String name,
+    required String text,
+    required double fontSize,
+    required double maxWidth,
+    TextAlignment alignment = TextAlignment.start,
+  }) {
+    final host = window;
+    final factory = host?.textLayoutFactory ?? _headlessFactory;
+    final options = TextLayoutOptions(
+      text: text,
+      fontSize: fontSize,
+      maxWidth: maxWidth,
+      scale: host?.displayScale ?? 1,
+      alignment: alignment,
+      direction: flowDirection,
+    );
+    final cache = _namedLayouts.putIfAbsent(name, CachedTextLayout.new);
+    return cache.resolve(options, factory);
+  }
+
   /// Releases the layout of the text.
   ///
   /// A control calls it when it leaves the window and when it is disposed, so
   /// that the native resources of the layout do not live longer than the
   /// control itself.
-  void releaseTextLayout() => _textLayout.dispose();
+  void releaseTextLayout() {
+    _textLayout.dispose();
+    for (final cache in _namedLayouts.values) {
+      cache.dispose();
+    }
+    _namedLayouts.clear();
+  }
 }
