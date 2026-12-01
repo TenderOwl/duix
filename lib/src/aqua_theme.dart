@@ -19,6 +19,7 @@ import 'switch.dart';
 import 'text_area.dart';
 import 'text_box.dart';
 import 'theme.dart';
+import 'tree_view.dart';
 import 'ui_element.dart';
 import 'window.dart';
 
@@ -217,6 +218,18 @@ const aquaLightTheme = Theme(
         DuiSetter(
           MenuItem.separatorColorProperty,
           Color(0xFFC8C8CC),
+        ),
+      ],
+    ),
+    Style<TreeView>(
+      setters: [
+        DuiSetter(
+          TreeView.selectionColorProperty,
+          StateValue.constant(Color(0x33007AFF)),
+        ),
+        DuiSetter(
+          TreeView.markerColorProperty,
+          StateValue.constant(Color(0xFF000000)),
         ),
       ],
     ),
@@ -643,6 +656,18 @@ const aquaDarkTheme = Theme(
         DuiSetter(
           MenuItem.separatorColorProperty,
           Color(0xFF3E3E42),
+        ),
+      ],
+    ),
+    Style<TreeView>(
+      setters: [
+        DuiSetter(
+          TreeView.selectionColorProperty,
+          StateValue.constant(Color(0x330A84FF)),
+        ),
+        DuiSetter(
+          TreeView.markerColorProperty,
+          StateValue.constant(Color(0xFFFFFFFF)),
         ),
       ],
     ),

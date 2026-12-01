@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- A tree is a control now: `TreeView` shows the nodes of a tree and opens the
+  nodes with children. A node of the tree (`TreeNode`) holds a value and its
+  children and knows its own level, so the tree tells the level of every node
+  without walking the tree again. A node with children stands out with a
+  marker: the marker opens the node and closes it again. The tree keeps the
+  focus: the arrows walk through the visible nodes, the right arrow opens a
+  node, the left arrow closes it or goes to its parent, the space bar opens
+  and closes the node that stands out, and Enter chooses it.
+- The items of an items control can be built again:
+  `ItemsControl.rebuildItems()` throws the items away and builds them anew,
+  so a change of the template of the items reaches the tree of the control.
 - A menu is a control now: `Menu` shows the items of a choice one under
   another. An item of the menu carries a text, the text of the hotkey and the
   mark of its state, and a separator tells the groups of the items apart. The

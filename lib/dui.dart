@@ -59,6 +59,8 @@ export 'src/switch.dart';
 export 'src/template_part.dart';
 export 'src/templated_control.dart';
 export 'src/theme.dart';
+export 'src/tree_node.dart';
+export 'src/tree_view.dart';
 export 'src/label.dart';
 export 'src/text_area.dart';
 export 'src/text_box.dart';

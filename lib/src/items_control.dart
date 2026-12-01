@@ -186,6 +186,16 @@ class ItemsControl<T> extends Control {
     _reconcileAll();
   }
 
+  /// Builds the items of the control again.
+  ///
+  /// The method throws the items away and builds them anew, so a change of
+  /// the template of the items reaches the tree of the control.
+  void rebuildItems() {
+    _checkNotDisposed();
+    _removeAllContainers();
+    _reconcileAll();
+  }
+
   @override
   Iterable<UIElement> get logicalChildren =>
       _containers.map((container) => container.element);
