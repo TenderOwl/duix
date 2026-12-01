@@ -25,11 +25,19 @@ final class PointerEventArgs extends RoutedEventArgs {
     required this.pointerId,
     required this.position,
     this.button = PointerButton.primary,
+    this.clickCount = 1,
   });
 
   final int pointerId;
   final Point position;
   final PointerButton button;
+
+  /// How many clicks in a row the pointer made at this place.
+  ///
+  /// The first click of a pair counts as one and the second as two, so a
+  /// control can tell a double click from a single click. The count grows
+  /// while the clicks keep coming at the same place.
+  final int clickCount;
 }
 
 enum PointerButton { primary, secondary, middle }

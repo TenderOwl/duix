@@ -161,6 +161,35 @@ ListView
 model and the selection model and keeps them together. The selection follows
 the items, so the chosen items move when the items of the model move.
 
+### Signals
+
+A widget with items tells about what happens with them, the way a desktop
+toolkit does. The mixin `ItemSignals<T>` holds the signals of such a widget:
+an item is clicked, double-clicked or chosen.
+
+```dart
+final class PictureList extends ItemsControl<Picture>
+    with ItemSignals<Picture> {
+  @override
+  bool get activateOnSingleClick => getValue(activateOnSingleClickProperty);
+  @override
+  set activateOnSingleClick(bool value) =>
+      setValue(activateOnSingleClickProperty, value);
+
+  void _pointerDown(Object sender, PointerEventArgs args) {
+    final index = indexAt(args.position);
+    if (index == null) return;
+    emitItemPress(itemsSource.elementAt(index), args.clickCount);
+  }
+}
+```
+
+`emitItemPress` tells the click of the first press of a pair, the double click
+of the second one and chooses the item by the press that completes the choice:
+the first one when `activateOnSingleClick` is on and the second one when it is
+off. The number of the clicks comes in `PointerEventArgs.clickCount` — the
+window counts them, so the widget does not measure the time itself.
+
 ## Step 3: the state of the widget
 
 The base class keeps the state up to date and hands it over as a whole:

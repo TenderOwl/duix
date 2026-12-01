@@ -38,10 +38,14 @@ Future<void> main(List<String> args) async {
 
     final activated = ObservableValue<String>('nothing');
     final chosen = ObservableValue<String>('nothing');
+    final clicked = ObservableValue<String>('nothing');
+    final doubleClicked = ObservableValue<String>('nothing');
     final list = ListView<String>(
       model: model,
       filterModel: filter,
       onItemActivated: (item) => activated.value = item,
+      onItemClicked: (item) => clicked.value = item,
+      onItemDoubleClicked: (item) => doubleClicked.value = item,
       itemTemplate: (item) => Label(text: item, fontSize: 15),
     );
     list.selectionModel.addSelectionChangedListener((model, added, removed) {
@@ -90,6 +94,18 @@ Future<void> main(List<String> args) async {
               Label.textProperty,
               activated.map((value) => 'Activated: $value').asBinding(),
             ),
+          Label(fontSize: 14)
+            ..bind(
+              Label.textProperty,
+              clicked.map((value) => 'Clicked: $value').asBinding(),
+            ),
+          Label(fontSize: 14)
+            ..bind(
+              Label.textProperty,
+              doubleClicked
+                  .map((value) => 'Double clicked: $value')
+                  .asBinding(),
+            ),
         ],
       ),
     )..theme = aquaLightTheme;
@@ -116,6 +132,20 @@ Future<void> main(List<String> args) async {
       );
       if (list.selectionModel.selectedIndex != 0) {
         throw StateError('The click did not choose the item under it.');
+      }
+      if (clicked.value != 'Themes') {
+        throw StateError('The click did not tell the item under it.');
+      }
+
+      // A double click chooses the item under the pointer.
+      window.dispatchPointerDown(
+        Point(list.bounds.left + 10, list.bounds.top + 5),
+      );
+      if (doubleClicked.value != 'Themes') {
+        throw StateError('The double click did not tell the item under it.');
+      }
+      if (activated.value != 'Themes') {
+        throw StateError('The double click did not choose the item.');
       }
 
       // The arrows move the choice.

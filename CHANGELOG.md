@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- The list and the tree stand on a common contract of signals now: the mixin
+  `ItemSignals<T>` holds the signals of a control with items — an item is
+  clicked, double-clicked or chosen — and the property `activateOnSingleClick`,
+  which moves the choice to a single click. The list and the tree use the same
+  contract, so a program tunes the behavior of both in the same way.
+- The window counts the clicks now: `Window.doubleClickInterval` (400 ms) and
+  `Window.doubleClickDistance` (4 pixels) say what makes a pair, and the number
+  of the clicks comes in `PointerEventArgs.clickCount`. A click chooses an item
+  and tells about it, the second click of a pair tells about the double click
+  and chooses the item, and a pair chooses the item once — with
+  `activateOnSingleClick` and without it alike. The marker of a node opens the
+  node and does not choose it.
+- The tree tells when a node stands open and when it is closed.
+- The models tell about their items one by one: `ListModel` tells the items
+  that come into it and the items that leave it, and `FilterModel` tells the
+  items that became visible and the ones that are hidden.
 - A tree is a control now: `TreeView` shows the nodes of a tree and opens the
   nodes with children. A node of the tree (`TreeNode`) holds a value and its
   children and knows its own level, so the tree tells the level of every node

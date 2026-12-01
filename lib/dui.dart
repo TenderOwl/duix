@@ -27,6 +27,7 @@ export 'src/group_box.dart';
 export 'src/headless_text_layout.dart';
 export 'src/hyperlink.dart';
 export 'src/image.dart';
+export 'src/item_signals.dart';
 export 'src/items_control.dart';
 export 'src/list_model.dart';
 export 'src/list_view.dart';

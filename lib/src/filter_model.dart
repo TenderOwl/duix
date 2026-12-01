@@ -3,6 +3,9 @@ import 'list_model.dart';
 /// The rule that tells whether an item is visible.
 typedef ItemFilter<T> = bool Function(T item);
 
+/// Called when an item of the source becomes visible or hidden.
+typedef VisibilityChangedListener<T> = void Function(T item, bool visible);
+
 /// A model that shows the items of another model that pass a filter.
 ///
 /// The filter model is the model of a view: it holds the visible items and
@@ -23,6 +26,7 @@ final class FilterModel<T> implements SelectionSource {
   final _visible = <int>[];
   final _visibleBySource = <int, int>{};
   final _changedListeners = <ItemsChangedListener>[];
+  final _visibilityListeners = <VisibilityChangedListener<T>>[];
 
   /// The rule that tells whether an item is visible.
   ///
@@ -34,6 +38,7 @@ final class FilterModel<T> implements SelectionSource {
     final before = List<int>.of(_visible);
     _rebuild();
     _notifyDifference(before, _visible);
+    _notifyVisibility(before.toSet(), _visible.toSet());
   }
 
   @override
@@ -71,6 +76,19 @@ final class FilterModel<T> implements SelectionSource {
   @override
   void removeItemsChangedListener(ItemsChangedListener listener) {
     _changedListeners.remove(listener);
+  }
+
+  /// Adds a handler that runs when an item becomes visible or hidden.
+  ///
+  /// The handler hears about every item that the filter takes in or lets go,
+  /// so a program can follow the visible items one by one.
+  void addVisibilityChangedHandler(VisibilityChangedListener<T> handler) {
+    _visibilityListeners.add(handler);
+  }
+
+  /// Removes a handler that runs when an item becomes visible or hidden.
+  void removeVisibilityChangedHandler(VisibilityChangedListener<T> handler) {
+    _visibilityListeners.remove(handler);
   }
 
   /// Whether the item passes the filter.
@@ -174,6 +192,30 @@ final class FilterModel<T> implements SelectionSource {
         added: lastNext - start + 1,
       ),
     );
+  }
+
+  /// Tells which items became visible and which became hidden.
+  ///
+  /// The change of the filter moves the items between the two sets, so the
+  /// items that changed are told one by one.
+  void _notifyVisibility(Set<int> before, Set<int> after) {
+    final changed = <int>{};
+    for (final index in before) {
+      if (!after.contains(index)) changed.add(index);
+    }
+    for (final index in after) {
+      if (!before.contains(index)) changed.add(index);
+    }
+    if (changed.isEmpty) return;
+    final ordered = changed.toList()..sort();
+    for (final index in ordered) {
+      final item = source.itemAt(index);
+      final visible = after.contains(index);
+      for (final handler
+          in List<VisibilityChangedListener<T>>.of(_visibilityListeners)) {
+        handler(item, visible);
+      }
+    }
   }
 
   void _notify(ItemsChangedEvent event) {

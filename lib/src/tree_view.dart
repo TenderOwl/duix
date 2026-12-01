@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'drawing.dart';
 import 'events.dart';
 import 'geometry.dart';
+import 'item_signals.dart';
 import 'items_control.dart';
 import 'label.dart';
 import 'list_model.dart';
@@ -23,18 +24,37 @@ import 'ui_element.dart';
 /// The tree keeps the focus: the arrows walk through the visible nodes, the
 /// right arrow opens the node and the left arrow closes it, the space bar
 /// opens and closes the node that stands out, and Enter chooses it.
+///
+/// The tree tells about what happens with the nodes: a node is clicked,
+/// double-clicked or chosen, and a node with children is opened or closed.
+/// The node is chosen by the keyboard and by a double click, the way a
+/// desktop toolkit does it; a program that wants another behavior sets
+/// [activateOnSingleClick] and hears the click and the double click apart.
 final class TreeView<T> extends ItemsControl<TreeNode<T>>
+    with ItemSignals<TreeNode<T>>
     implements SelectionSource {
   TreeView({
     List<TreeNode<T>> nodes = const [],
     ItemTemplate<TreeNode<T>>? nodeTemplate,
     SelectionModel? selectionModel,
+    void Function(TreeNode<T> node)? onItemActivated,
+    void Function(TreeNode<T> node)? onItemClicked,
+    void Function(TreeNode<T> node)? onItemDoubleClicked,
+    void Function(TreeNode<T> node)? onItemExpanded,
+    void Function(TreeNode<T> node)? onItemCollapsed,
   })  : _nodes = List<TreeNode<T>>.of(nodes),
         _nodeTemplate = nodeTemplate,
         _selectionModel = selectionModel ?? SelectionModel() {
     itemTemplate = _rowTemplate;
     _selectionModel.addSelectionChangedListener(_selectionChanged);
     _selectionModel.source = this;
+    if (onItemActivated != null) addItemActivatedHandler(onItemActivated);
+    if (onItemClicked != null) addItemClickedHandler(onItemClicked);
+    if (onItemDoubleClicked != null) {
+      addItemDoubleClickedHandler(onItemDoubleClicked);
+    }
+    if (onItemExpanded != null) addItemExpandedHandler(onItemExpanded);
+    if (onItemCollapsed != null) addItemCollapsedHandler(onItemCollapsed);
     addHandler(UIElement.pointerDown, _pointerDown);
     addHandler(UIElement.keyDown, _keyDown);
     _syncItems();
@@ -75,13 +95,23 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
     affectsPaint: true,
   );
 
+  /// Whether a single click chooses the node.
+  ///
+  /// The property is off by default: a node is chosen by the keyboard or by
+  /// a double click, the way a desktop toolkit does it.
+  static const activateOnSingleClickProperty = DuiProperty<TreeView, bool>(
+    name: 'activateOnSingleClick',
+    defaultValue: false,
+  );
+
   List<TreeNode<T>> _nodes;
   ItemTemplate<TreeNode<T>>? _nodeTemplate;
   SelectionModel _selectionModel;
   final _expanded = <TreeNode<T>>{};
   final _visible = <TreeNode<T>>[];
   final _changedListeners = <ItemsChangedListener>[];
-  final _activatedHandlers = <void Function(TreeNode<T> node)>[];
+  final _expandedHandlers = <void Function(TreeNode<T> node)>[];
+  final _collapsedHandlers = <void Function(TreeNode<T> node)>[];
 
   /// The roots of the tree.
   List<TreeNode<T>> get nodes => List<TreeNode<T>>.unmodifiable(_nodes);
@@ -148,6 +178,16 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
       defaultMarkerColor.resolve(state) ??
       const Color(0xFF000000);
 
+  /// Whether a single click chooses the node.
+  ///
+  /// The property is off by default: a node is chosen by the keyboard or by
+  /// a double click, the way a desktop toolkit does it.
+  @override
+  bool get activateOnSingleClick => getValue(activateOnSingleClickProperty);
+  @override
+  set activateOnSingleClick(bool value) =>
+      setValue(activateOnSingleClickProperty, value);
+
   /// Whether the node stands open.
   bool isExpanded(TreeNode<T> node) => _expanded.contains(node);
 
@@ -155,6 +195,7 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
   void expand(TreeNode<T> node) {
     if (!node.hasChildren || _expanded.contains(node)) return;
     _expanded.add(node);
+    emitItemExpanded(node);
     _syncItems();
   }
 
@@ -162,6 +203,7 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
   void collapse(TreeNode<T> node) {
     if (!_expanded.contains(node)) return;
     _expanded.remove(node);
+    emitItemCollapsed(node);
     _syncItems();
   }
 
@@ -184,25 +226,52 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
 
   /// Closes every node of the tree.
   void collapseAll() {
-    _expanded.clear();
+    for (final node in _expanded.toList().reversed) {
+      _expanded.remove(node);
+      emitItemCollapsed(node);
+    }
     _syncItems();
   }
 
   void _expandAll(TreeNode<T> node) {
     if (!node.hasChildren) return;
-    _expanded.add(node);
+    if (_expanded.add(node)) emitItemExpanded(node);
     for (final child in node.children) {
       _expandAll(child);
     }
   }
 
-  /// Adds a handler that runs when a node is chosen.
-  void addItemActivatedHandler(void Function(TreeNode<T> node) handler) =>
-      _activatedHandlers.add(handler);
+  /// Adds a handler that runs when a node stands open.
+  void addItemExpandedHandler(void Function(TreeNode<T> node) handler) =>
+      _expandedHandlers.add(handler);
 
-  /// Removes a handler that runs when a node is chosen.
-  void removeItemActivatedHandler(void Function(TreeNode<T> node) handler) =>
-      _activatedHandlers.remove(handler);
+  /// Removes a handler that runs when a node stands open.
+  void removeItemExpandedHandler(void Function(TreeNode<T> node) handler) =>
+      _expandedHandlers.remove(handler);
+
+  /// Adds a handler that runs when a node is closed.
+  void addItemCollapsedHandler(void Function(TreeNode<T> node) handler) =>
+      _collapsedHandlers.add(handler);
+
+  /// Removes a handler that runs when a node is closed.
+  void removeItemCollapsedHandler(void Function(TreeNode<T> node) handler) =>
+      _collapsedHandlers.remove(handler);
+
+  /// Tells that a node stands open.
+  void emitItemExpanded(TreeNode<T> node) {
+    for (final handler
+        in List<void Function(TreeNode<T> node)>.of(_expandedHandlers)) {
+      handler(node);
+    }
+  }
+
+  /// Tells that a node is closed.
+  void emitItemCollapsed(TreeNode<T> node) {
+    for (final handler
+        in List<void Function(TreeNode<T> node)>.of(_collapsedHandlers)) {
+      handler(node);
+    }
+  }
 
   /// The tree keeps the focus, so the keyboard walks through its nodes.
   @override
@@ -305,6 +374,9 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
       return;
     }
     _selectionModel.select(index);
+    final node = _visible[index];
+    args.handled = true;
+    emitItemPress(node, args.clickCount);
   }
 
   void _keyDown(Object sender, KeyEventArgs args) {
@@ -367,10 +439,7 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
   void _activateSelected() {
     final node = selectedNode;
     if (node == null) return;
-    for (final handler
-        in List<void Function(TreeNode<T> node)>.of(_activatedHandlers)) {
-      handler(node);
-    }
+    emitItemActivated(node);
   }
 
   @override
@@ -418,7 +487,8 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
     _selectionModel.removeSelectionChangedListener(_selectionChanged);
     _selectionModel.source = null;
     _changedListeners.clear();
-    _activatedHandlers.clear();
+    _expandedHandlers.clear();
+    _collapsedHandlers.clear();
     super.onDisposed();
   }
 }

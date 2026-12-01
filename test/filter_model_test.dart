@@ -122,5 +122,35 @@ void main() {
       expect(events.single.removed, 1);
       expect(events.single.added, 1);
     });
+
+    test('the filter tells the items that became visible and hidden', () {
+      final model = ListModel<String>(['one', 'two']);
+      final filter = FilterModel<String>(model);
+      final changed = <String>[];
+      filter.addVisibilityChangedHandler(
+        (item, visible) => changed.add(visible ? item : 'no $item'),
+      );
+
+      filter.filter = (item) => item == 'two';
+
+      // The item that stayed visible is not told.
+      expect(changed, ['no one']);
+    });
+
+    test('the items that changed are told one by one', () {
+      final model = ListModel<String>(['one', 'two']);
+      final filter = FilterModel<String>(
+        model,
+        filter: (item) => item != 'one',
+      );
+      final changed = <String>[];
+      filter.addVisibilityChangedHandler(
+        (item, visible) => changed.add(item),
+      );
+
+      filter.filter = (item) => item != 'two';
+
+      expect(changed, ['one', 'two']);
+    });
   });
 }

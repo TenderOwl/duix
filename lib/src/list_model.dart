@@ -46,6 +46,12 @@ abstract interface class SelectionSource {
 /// Called when the content of one item of a model changes.
 typedef ItemChangedListener<T> = void Function(int index, T item);
 
+/// Called when an item is put into a model.
+typedef ItemInsertedListener<T> = void Function(int index, T item);
+
+/// Called when an item is taken out of a model.
+typedef ItemRemovedListener<T> = void Function(int index, T item);
+
 /// A model of a list of items.
 ///
 /// The model owns the items and tells about their changes: an item is added,
@@ -58,6 +64,8 @@ final class ListModel<T> implements SelectionSource {
   final List<T> _items;
   final _changedListeners = <ItemsChangedListener>[];
   final _itemChangedListeners = <ItemChangedListener<T>>[];
+  final _itemInsertedListeners = <ItemInsertedListener<T>>[];
+  final _itemRemovedListeners = <ItemRemovedListener<T>>[];
 
   @override
   int get count => _items.length;
@@ -76,6 +84,7 @@ final class ListModel<T> implements SelectionSource {
   /// Adds the item to the end of the model.
   void add(T item) {
     _items.add(item);
+    _notifyInserted(_items.length - 1, item);
     _notify(ItemsChangedEvent(index: _items.length - 1, added: 1));
   }
 
@@ -83,12 +92,14 @@ final class ListModel<T> implements SelectionSource {
   void insert(int index, T item) {
     RangeError.checkValidIndex(index, _items, 'index', _items.length + 1);
     _items.insert(index, item);
+    _notifyInserted(index, item);
     _notify(ItemsChangedEvent(index: index, added: 1));
   }
 
   /// Takes the item at the index out of the model.
   T removeAt(int index) {
     final item = _items.removeAt(index);
+    _notifyRemoved(index, item);
     _notify(ItemsChangedEvent(index: index, removed: 1));
     return item;
   }
@@ -96,7 +107,10 @@ final class ListModel<T> implements SelectionSource {
   /// Puts another item at the index.
   void replace(int index, T item) {
     RangeError.checkValidIndex(index, _items, 'index', _items.length);
+    final old = _items[index];
     _items[index] = item;
+    _notifyRemoved(index, old);
+    _notifyInserted(index, item);
     _notify(ItemsChangedEvent(index: index, removed: 1, added: 1));
   }
 
@@ -104,6 +118,9 @@ final class ListModel<T> implements SelectionSource {
   void clear() {
     if (_items.isEmpty) return;
     final removed = _items.length;
+    for (var index = removed - 1; index >= 0; index--) {
+      _notifyRemoved(index, _items[index]);
+    }
     _items.clear();
     _notify(ItemsChangedEvent(index: 0, removed: removed));
   }
@@ -141,6 +158,44 @@ final class ListModel<T> implements SelectionSource {
   /// items.
   void removeItemChangedListener(ItemChangedListener<T> listener) {
     _itemChangedListeners.remove(listener);
+  }
+
+  /// Adds a handler that runs when an item is put into the model.
+  ///
+  /// The handler hears about every item that comes into the model, so a
+  /// program can follow the model without looking at the change of the whole
+  /// list.
+  void addItemInsertedHandler(ItemInsertedListener<T> handler) {
+    _itemInsertedListeners.add(handler);
+  }
+
+  /// Removes a handler that runs when an item is put into the model.
+  void removeItemInsertedHandler(ItemInsertedListener<T> handler) {
+    _itemInsertedListeners.remove(handler);
+  }
+
+  /// Adds a handler that runs when an item is taken out of the model.
+  void addItemRemovedHandler(ItemRemovedListener<T> handler) {
+    _itemRemovedListeners.add(handler);
+  }
+
+  /// Removes a handler that runs when an item is taken out of the model.
+  void removeItemRemovedHandler(ItemRemovedListener<T> handler) {
+    _itemRemovedListeners.remove(handler);
+  }
+
+  void _notifyInserted(int index, T item) {
+    for (final handler
+        in List<ItemInsertedListener<T>>.of(_itemInsertedListeners)) {
+      handler(index, item);
+    }
+  }
+
+  void _notifyRemoved(int index, T item) {
+    for (final handler
+        in List<ItemRemovedListener<T>>.of(_itemRemovedListeners)) {
+      handler(index, item);
+    }
   }
 
   void _notify(ItemsChangedEvent event) {

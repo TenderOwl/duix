@@ -31,10 +31,14 @@ Future<void> main(List<String> args) async {
     );
 
     final chosen = ObservableValue<String>('nothing');
+    final doubleClicked = ObservableValue<String>('nothing');
+    final opened = ObservableValue<String>('nothing');
 
     final tree = TreeView<String>(
       nodes: [root],
       nodeTemplate: (node) => Label(text: node.value, fontSize: 15),
+      onItemDoubleClicked: (node) => doubleClicked.value = node.value,
+      onItemExpanded: (node) => opened.value = node.value,
     );
     tree.addItemActivatedHandler((node) => chosen.value = node.value);
 
@@ -60,6 +64,18 @@ Future<void> main(List<String> args) async {
             ..bind(
               Label.textProperty,
               chosen.map((value) => 'Chosen: $value').asBinding(),
+            ),
+          Label(fontSize: 14)
+            ..bind(
+              Label.textProperty,
+              doubleClicked
+                  .map((value) => 'Double clicked: $value')
+                  .asBinding(),
+            ),
+          Label(fontSize: 14)
+            ..bind(
+              Label.textProperty,
+              opened.map((value) => 'Opened: $value').asBinding(),
             ),
         ],
       ),
@@ -92,6 +108,9 @@ Future<void> main(List<String> args) async {
       if (tree.visibleNodes.length != 4) {
         throw StateError('The opened node does not show its children.');
       }
+      if (opened.value != 'File system') {
+        throw StateError('The tree did not tell that the node stands open.');
+      }
 
       // The arrows walk through the visible nodes.
       tree.focus();
@@ -115,6 +134,18 @@ Future<void> main(List<String> args) async {
       window.dispatchKeyDown('enter');
       if (chosen.value != 'Documents') {
         throw StateError('The enter key did not choose the node.');
+      }
+
+      // A double click chooses the node under the pointer.
+      final openedRow = tree.elementAt(0)!;
+      final place = Point(openedRow.bounds.right - 4, openedRow.bounds.top + 4);
+      window.dispatchPointerDown(place);
+      window.dispatchPointerDown(place);
+      if (doubleClicked.value != 'File system') {
+        throw StateError('The double click did not tell the node under it.');
+      }
+      if (chosen.value != 'File system') {
+        throw StateError('The double click did not choose the node.');
       }
 
       for (var frame = 0; frame < 3 && host.isOpen(window); frame++) {

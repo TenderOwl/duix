@@ -101,5 +101,61 @@ void main() {
       expect(() => model.itemAt(5), throwsRangeError);
       expect(() => model.removeAt(5), throwsRangeError);
     });
+
+    test('the model tells the items that come into it', () {
+      final model = ListModel<String>(['one']);
+      final inserted = <String>[];
+      model.addItemInsertedHandler((index, item) => inserted.add(item));
+
+      model.add('two');
+      model.insert(0, 'zero');
+
+      expect(inserted, ['two', 'zero']);
+    });
+
+    test('the model tells the items that leave it', () {
+      final model = ListModel<String>(['one', 'two', 'three']);
+      final removed = <String>[];
+      model.addItemRemovedHandler((index, item) => removed.add(item));
+
+      model.removeAt(1);
+
+      expect(removed, ['two']);
+    });
+
+    test('the model tells the items that are replaced', () {
+      final model = ListModel<String>(['one']);
+      final inserted = <String>[];
+      final removed = <String>[];
+      model.addItemInsertedHandler((index, item) => inserted.add(item));
+      model.addItemRemovedHandler((index, item) => removed.add(item));
+
+      model.replace(0, 'two');
+
+      expect(removed, ['one']);
+      expect(inserted, ['two']);
+    });
+
+    test('the model tells every item that leaves it at once', () {
+      final model = ListModel<String>(['one', 'two']);
+      final removed = <String>[];
+      model.addItemRemovedHandler((index, item) => removed.add(item));
+
+      model.clear();
+
+      expect(removed, ['two', 'one']);
+    });
+
+    test('the handler of a signal can be taken away', () {
+      final model = ListModel<String>(['one']);
+      final inserted = <String>[];
+      void handler(int index, String item) => inserted.add(item);
+      model.addItemInsertedHandler(handler);
+
+      model.removeItemInsertedHandler(handler);
+      model.add('two');
+
+      expect(inserted, isEmpty);
+    });
   });
 }

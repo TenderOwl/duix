@@ -84,6 +84,15 @@ final class Window extends PropertyOwner implements WindowHost {
   /// color fits it.
   static const WidgetState _restingState = WidgetState();
 
+  /// The time between two clicks that make a double click.
+  ///
+  /// The clicks that come one after another at the same place make a double
+  /// click, the way a desktop toolkit tells them apart.
+  static const Duration doubleClickInterval = Duration(milliseconds: 400);
+
+  /// The distance between two clicks that make a double click.
+  static const double doubleClickDistance = 4;
+
   String _title;
   Size _logicalSize;
   TextLayoutFactory _textLayoutFactory;
@@ -108,6 +117,8 @@ final class Window extends PropertyOwner implements WindowHost {
   ClipboardHandler? clipboardHandler;
   FileDialogHandler? fileDialogHandler;
   final _scheduler = FrameScheduler();
+  final _clickWatch = Stopwatch()..start();
+  _Click? _lastClick;
   bool _isVisible = false;
 
   String get title => _title;
@@ -433,18 +444,44 @@ final class Window extends PropertyOwner implements WindowHost {
     updateLayout();
     final target = _hitTest(position);
     if (target == null) return;
+    final count = _clickCount(position, button);
     final preview = PointerEventArgs(
       pointerId: 1,
       position: position,
       button: button,
+      clickCount: count,
     )..originalSource = target;
     target.raiseEvent(UIElement.previewPointerDown, preview);
     if (preview.handled) return;
     target.raiseEvent(
       UIElement.pointerDown,
-      PointerEventArgs(pointerId: 1, position: position, button: button)
-        ..originalSource = target,
+      PointerEventArgs(
+        pointerId: 1,
+        position: position,
+        button: button,
+        clickCount: count,
+      )..originalSource = target,
     );
+  }
+
+  /// The number of the click that the pointer makes at the position.
+  ///
+  /// The clicks that come one after another at the same place make a double
+  /// click, so the second click of the pair counts as two.
+  int _clickCount(Point position, PointerButton button) {
+    final now = _clickWatch.elapsedMicroseconds;
+    final last = _lastClick;
+    if (last != null &&
+        last.button == button &&
+        now - last.time <= doubleClickInterval.inMicroseconds &&
+        (last.position.x - position.x).abs() <= doubleClickDistance &&
+        (last.position.y - position.y).abs() <= doubleClickDistance) {
+      final count = last.count + 1;
+      _lastClick = _Click(position, button, now, count);
+      return count;
+    }
+    _lastClick = _Click(position, button, now, 1);
+    return 1;
   }
 
   void dispatchPointerMove(Point position) {
@@ -589,4 +626,18 @@ final class Window extends PropertyOwner implements WindowHost {
     if (overlayTarget != null) return overlayTarget;
     return _content?.hitTest(position);
   }
+}
+
+/// A click that the pointer made.
+final class _Click {
+  const _Click(this.position, this.button, this.time, this.count);
+
+  final Point position;
+  final PointerButton button;
+
+  /// The moment of the click in microseconds of the clock of the window.
+  final int time;
+
+  /// How many clicks in a row the pointer made at the place.
+  final int count;
 }

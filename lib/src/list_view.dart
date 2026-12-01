@@ -3,6 +3,7 @@ import 'events.dart';
 import 'filter_model.dart';
 import 'focus_decoration.dart';
 import 'geometry.dart';
+import 'item_signals.dart';
 import 'items_control.dart';
 import 'list_model.dart';
 import 'properties.dart';
@@ -33,12 +34,20 @@ import 'ui_element.dart';
 /// The list takes the keyboard focus, the arrows move the choice, Space and
 /// Enter activate the chosen item, and the ring of the focus stands around
 /// the chosen row.
-final class ListView<T> extends ItemsControl<T> {
+///
+/// The list tells about what happens with the items: an item is clicked,
+/// double-clicked or chosen. The item is chosen by the keyboard and by a
+/// double click, the way a desktop toolkit does it; a program that wants
+/// another behavior sets [activateOnSingleClick] and hears the click and the
+/// double click apart.
+final class ListView<T> extends ItemsControl<T> with ItemSignals<T> {
   ListView({
     ListModel<T>? model,
     FilterModel<T>? filterModel,
     SelectionModel? selectionModel,
     void Function(T item)? onItemActivated,
+    void Function(T item)? onItemClicked,
+    void Function(T item)? onItemDoubleClicked,
     super.itemTemplate,
     super.keySelector,
     super.spacing,
@@ -49,6 +58,10 @@ final class ListView<T> extends ItemsControl<T> {
     _checkSources();
     _selectionModel.addSelectionChangedListener(_selectionChanged);
     if (onItemActivated != null) addItemActivatedHandler(onItemActivated);
+    if (onItemClicked != null) addItemClickedHandler(onItemClicked);
+    if (onItemDoubleClicked != null) {
+      addItemDoubleClickedHandler(onItemDoubleClicked);
+    }
     addHandler(UIElement.pointerDown, _pointerDown);
     addHandler(UIElement.keyDown, _keyDown);
     _attach();
@@ -68,10 +81,18 @@ final class ListView<T> extends ItemsControl<T> {
     affectsPaint: true,
   );
 
+  /// Whether a single click chooses the item.
+  ///
+  /// The property is off by default: an item is chosen by the keyboard or by
+  /// a double click, the way a desktop toolkit does it.
+  static const activateOnSingleClickProperty = DuiProperty<ListView, bool>(
+    name: 'activateOnSingleClick',
+    defaultValue: false,
+  );
+
   ListModel<T>? _model;
   FilterModel<T>? _filterModel;
   SelectionModel _selectionModel;
-  final _activationHandlers = <void Function(T item)>[];
 
   /// The model with the items of the list.
   ListModel<T>? get model => _model;
@@ -111,6 +132,16 @@ final class ListView<T> extends ItemsControl<T> {
   set selectionColor(StateValue<Color> value) =>
       setValue(selectionColorProperty, value);
 
+  /// Whether a single click chooses the item.
+  ///
+  /// The property is off by default: an item is chosen by the keyboard or by
+  /// a double click, the way a desktop toolkit does it.
+  @override
+  bool get activateOnSingleClick => getValue(activateOnSingleClickProperty);
+  @override
+  set activateOnSingleClick(bool value) =>
+      setValue(activateOnSingleClickProperty, value);
+
   /// The color of the background of the chosen items that fits the state of
   /// the list right now.
   Color get resolvedSelectionColor =>
@@ -135,16 +166,6 @@ final class ListView<T> extends ItemsControl<T> {
     final model = _model;
     if (model == null || index < 0 || index >= model.count) return null;
     return model.itemAt(index);
-  }
-
-  /// Adds a handler that runs when the chosen item is activated.
-  void addItemActivatedHandler(void Function(T item) handler) {
-    _activationHandlers.add(handler);
-  }
-
-  /// Removes a handler that runs when the chosen item is activated.
-  void removeItemActivatedHandler(void Function(T item) handler) {
-    _activationHandlers.remove(handler);
   }
 
   /// The model the list shows the items of.
@@ -201,7 +222,10 @@ final class ListView<T> extends ItemsControl<T> {
     focus();
     if (index == null) return;
     _selectionModel.select(index);
+    final item = itemAt(index);
+    if (item == null) return;
     args.handled = true;
+    emitItemPress(item, args.clickCount);
   }
 
   void _keyDown(Object sender, KeyEventArgs args) {
@@ -232,9 +256,7 @@ final class ListView<T> extends ItemsControl<T> {
   void _activate() {
     final item = selectedItem;
     if (item == null) return;
-    for (final handler in List<void Function(T item)>.of(_activationHandlers)) {
-      handler(item);
-    }
+    emitItemActivated(item);
   }
 
   @override
@@ -283,6 +305,8 @@ final class ListBox<T> extends ListView<T> {
     super.filterModel,
     super.selectionModel,
     super.onItemActivated,
+    super.onItemClicked,
+    super.onItemDoubleClicked,
     super.itemTemplate,
     super.keySelector,
     super.spacing,

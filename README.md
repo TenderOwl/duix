@@ -157,6 +157,28 @@ property that holds a `StateValue<Color>`, so a theme gives every control its
 own color in every state, and the `resolvedColor` of a control gives the color
 of the state the control is in right now.
 
+## Signals
+
+The controls with items tell about what happens with them, the way a desktop
+toolkit does:
+
+```dart
+final list = ListView<String>(
+  model: model,
+  onItemClicked: (item) => print('clicked $item'),
+  onItemDoubleClicked: (item) => print('double clicked $item'),
+  onItemActivated: (item) => open(item),
+);
+```
+
+A click chooses an item, the second click of a pair tells about the double
+click and chooses the item, and a pair chooses the item once. The property
+`activateOnSingleClick` moves the choice to a single click. The tree stands on
+the same contract and tells apart when a node stands open and when it is
+closed. The models tell about their items one by one too: `ListModel` tells the
+items that come into it and the items that leave it, and `FilterModel` tells the
+items that became visible and the ones that are hidden.
+
 ## Documentation
 
 - [Writing a new widget](doc/widgets.md) — what a widget consists of:
