@@ -31,6 +31,7 @@ final class ValueAnimation {
   ValueAnimation({
     this.duration = const Duration(milliseconds: 150),
     this.easing = easeOutCubic,
+    this.tickInterval = defaultTickInterval,
     this.onChanged,
   });
 
@@ -40,11 +41,17 @@ final class ValueAnimation {
   /// The way the animation shapes the time of its run.
   final EasingFunction easing;
 
+  /// The time between two ticks of the animation.
+  ///
+  /// A slow run needs few ticks, so an animation that moves a small part of
+  /// the window does not ask for a frame for every tick.
+  final Duration tickInterval;
+
   /// Called with the new value on every tick of the animation.
   final void Function(double value)? onChanged;
 
   /// The time between two ticks of the animation.
-  static const Duration tickInterval = Duration(milliseconds: 16);
+  static const Duration defaultTickInterval = Duration(milliseconds: 16);
 
   double _value = 0;
   double _start = 0;

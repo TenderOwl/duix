@@ -142,6 +142,12 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   /// The share of the white that the pulse adds to the default button.
   static const double pulseStrength = 0.35;
 
+  /// The time between two ticks of the pulse.
+  ///
+  /// The pulse is a slow glow, so it needs few frames. The window paints the
+  /// part of itself that changed, but a frame is a frame all the same.
+  static const Duration pulseTickInterval = Duration(milliseconds: 33);
+
   /// The look of the body of the button.
   ///
   /// The look says how the theme paints the body of the button: the gradient
@@ -306,6 +312,7 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
     final pulse = ValueAnimation(
       duration: pulseDuration,
       easing: easeInOutPulse,
+      tickInterval: pulseTickInterval,
       onChanged: _onPulse,
     );
     _pulse = pulse;
