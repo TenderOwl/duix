@@ -18,11 +18,11 @@ void main() {
       renderer = RecordingDrawingContext();
       window.renderFrame(renderer);
       final ring = _focusRing(renderer);
-      expect(ring, hasLength(4));
-      _expectRect(ring[0].rect, 0, 0, 120, 2);
-      _expectRect(ring[1].rect, 0, 48, 120, 2);
-      _expectRect(ring[2].rect, 0, 2, 2, 46);
-      _expectRect(ring[3].rect, 118, 2, 2, 46);
+      expect(ring, hasLength(1));
+      _expectRect(ring.single.rect, 1, 1, 118, 48);
+      expect(ring.single.radiusX, 0);
+      expect(ring.single.radiusY, 0);
+      expect(ring.single.strokeWidth, 2);
 
       final other = Button();
       window.content = other;
@@ -43,15 +43,25 @@ void main() {
       final renderer = RecordingDrawingContext();
       window.renderFrame(renderer);
 
-      final ring =
-          renderer.commands.whereType<DrawRoundedRectCommand>().singleWhere(
-                (command) => command.paint.color.value == _focusRingColor,
-              );
+      final ring = _focusRing(renderer).single;
       _expectRect(ring.rect, 1, 1, 118, 48);
-      expect(ring.radiusX, 59);
+      expect(ring.radiusX, 24);
       expect(ring.radiusY, 24);
       expect(ring.strokeWidth, 2);
-      expect(_focusRing(renderer), isEmpty);
+    });
+
+    test('the ring of a button follows the rounded corners of the button',
+        () async {
+      final button = Button(content: Label(text: 'Aqua'), cornerRadius: 8);
+      final window = Window(width: 120, height: 50, content: button);
+      await window.show();
+      button.focus();
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+
+      final ring = _focusRing(renderer).single;
+      expect(ring.radiusX, 8);
+      expect(ring.radiusY, 8);
     });
 
     test('TextBox draws a focus ring together with its caret', () async {
@@ -66,7 +76,7 @@ void main() {
       box.focus();
       renderer = RecordingDrawingContext();
       window.renderFrame(renderer);
-      expect(_focusRing(renderer), hasLength(4));
+      expect(_focusRing(renderer), hasLength(1));
       expect(
         renderer.commands.whereType<DrawRectCommand>().where(
               (command) => command.paint.color.value == 0xFF202020,
@@ -79,12 +89,35 @@ void main() {
       window.renderFrame(renderer);
       expect(_focusRing(renderer), isEmpty);
     });
+
+    test('a control with a glow draws the halo of the focus', () async {
+      final button = Button(content: Label(text: 'Action'));
+      final window = Window(width: 120, height: 50, content: button);
+      await window.show();
+      button.focusRingGlow = 4;
+      button.focus();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+
+      final halo = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .where((command) => command.paint.glow != null)
+          .single;
+      expect(halo.paint.glow?.blurRadius, 4);
+      expect(halo.paint.glow?.color.value, _focusRingColor);
+      // The halo stands outside of the bounds of the control.
+      _expectRect(halo.rect, -1, -1, 122, 52);
+      expect(halo.strokeWidth, 2);
+      // The solid ring gives way to the halo.
+      expect(_focusRing(renderer), isEmpty);
+    });
   });
 }
 
-List<DrawRectCommand> _focusRing(RecordingDrawingContext renderer) =>
+List<DrawRoundedRectCommand> _focusRing(RecordingDrawingContext renderer) =>
     renderer.commands
-        .whereType<DrawRectCommand>()
+        .whereType<DrawRoundedRectCommand>()
         .where((command) => command.paint.color.value == _focusRingColor)
         .toList();
 

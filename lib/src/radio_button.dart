@@ -211,7 +211,7 @@ final class RadioButton<T> extends CheckableControl {
 
   /// The ring of the focus of a radio button is round, like its mark.
   @override
-  FocusRingShape get defaultFocusRingShape => FocusRingShape.capsule;
+  FocusRingShape get defaultFocusRingShape => FocusRingShape.ellipse;
 
   @override
   void renderMark(DrawingContext context, Rect rect) {

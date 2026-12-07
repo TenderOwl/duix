@@ -286,7 +286,7 @@ void main() {
       final ring = slider.focusRingBounds;
       final thumb = slider.thumbRect;
 
-      expect(slider.defaultFocusRingShape, FocusRingShape.capsule);
+      expect(slider.defaultFocusRingShape, FocusRingShape.ellipse);
       expect(ring.left, lessThan(thumb.left));
       expect(ring.right, greaterThan(thumb.right));
       expect(ring.top, lessThan(thumb.top));

@@ -810,6 +810,28 @@ abstract class Control extends UIElement {
     affectsPaint: true,
   );
 
+  /// The width of the ring of the focus.
+  ///
+  /// The width is the thickness of the line of the ring. A theme that draws
+  /// the halo of Mac OS X leaves the line alone and gives the ring a glow
+  /// instead.
+  static const focusRingWidthProperty = DuiProperty<Control, double>(
+    name: 'focusRingWidth',
+    defaultValue: 2,
+    affectsPaint: true,
+  );
+
+  /// The blur of the halo of the focus.
+  ///
+  /// Zero draws the solid ring inside the bounds of the control. A positive
+  /// value draws the halo of Mac OS X around the control: the blurred outline
+  /// of its shape, standing outside of the bounds.
+  static const focusRingGlowProperty = DuiProperty<Control, double>(
+    name: 'focusRingGlow',
+    defaultValue: 0,
+    affectsPaint: true,
+  );
+
   Control() {
     addHandler(UIElement.pointerDown, _handlePointerDown);
     addHandler(UIElement.pointerUp, _handlePointerUp);
@@ -834,6 +856,24 @@ abstract class Control extends UIElement {
   /// A template can choose another shape; the control decides the shape of
   /// its own ring.
   FocusRingShape get defaultFocusRingShape => FocusRingShape.rectangle;
+
+  /// The radius of the corners of the focus ring of the control.
+  ///
+  /// The radius is used by the rounded shape of the ring. A control that
+  /// draws itself with rounded corners answers with the radius of its own
+  /// corners, so the ring follows the shape of the control.
+  double get focusRingRadius => 0;
+
+  /// The width of the ring of the focus.
+  double get focusRingWidth => getValue(focusRingWidthProperty);
+  set focusRingWidth(double value) => setValue(focusRingWidthProperty, value);
+
+  /// The blur of the halo of the focus.
+  ///
+  /// Zero draws the solid ring inside the bounds of the control, a positive
+  /// value draws the halo around it.
+  double get focusRingGlow => getValue(focusRingGlowProperty);
+  set focusRingGlow(double value) => setValue(focusRingGlowProperty, value);
 
   /// The color of the ring of the focus.
   ///

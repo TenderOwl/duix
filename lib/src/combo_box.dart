@@ -2,6 +2,7 @@ import 'control_template.dart';
 import 'drawing.dart';
 import 'events.dart';
 import 'filter_model.dart';
+import 'focus_decoration.dart';
 import 'geometry.dart';
 import 'items_control.dart';
 import 'label.dart';
@@ -234,6 +235,13 @@ final class ComboBox<T> extends TemplatedControl {
   /// The radius of the corners of the frame of the field.
   double get cornerRadius => getValue(cornerRadiusProperty);
   set cornerRadius(double value) => setValue(cornerRadiusProperty, value);
+
+  /// The ring of the focus follows the rounded corners of the field.
+  @override
+  FocusRingShape get defaultFocusRingShape => FocusRingShape.rounded;
+
+  @override
+  double get focusRingRadius => cornerRadius;
 
   /// The color of the text that the combo box draws itself.
   StateValue<Color> get color => getValue(colorProperty);

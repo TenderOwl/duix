@@ -104,6 +104,14 @@ Skia canvas масштабируется через `displayScale`. Backbuffer �
   radio-кнопки кольцо круглое. Базовый `Control` дал для этого хуки
   `focusRingBounds` (где рисуется кольцо) и `defaultFocusRingShape` (какой
   формой); форма из шаблона по-прежнему имеет приоритет;
+- ореол фокуса в стиле Mac OS X: кольцо умеет быть размытым контуром, который
+  стоит снаружи границ контрола, — `Control.focusRingGlowProperty` задаёт
+  размытие, `Control.focusRingWidthProperty` — толщину линии, а хук
+  `focusRingRadius` отдаёт радиус скругления. Формы кольца: `rectangle`,
+  `rounded` (по радиусу контрола), `capsule` и `ellipse`; кнопка, поле,
+  список и флажок берут скругление своё, radio-кнопка и ползунок рисуют
+  круг, переключатель — капсулу; форма из шаблона по-прежнему имеет
+  приоритет;
 - переключатель с анимацией: `Switch` (`lib/src/switch.dart`) — дорожка и
   бегунок, который едет по дорожке при смене состояния, и цвет дорожки,
   который меняется вместе с ним. Состояние `isChecked` живёт в системе
@@ -267,7 +275,9 @@ Skia canvas масштабируется через `displayScale`. Backbuffer �
 - `SDL_EVENT_TEXT_EDITING` проходит через C ABI, Dart FFI и `Window` в focused `TextBox`; composition selection передаётся в UTF-16 offsets;
 - `TextBox` хранит composition text/range отдельно от подтверждённого `TextBuffer`, рисует composition через кэшированный `TextLayout` с подчёркиванием и подсветкой активного диапазона;
 - промежуточная composition не изменяет `text` и two-way binding; подтверждение через text input заменяет selection и обновляет модель;
-- `Button` и `TextBox` рисуют двухпиксельный focus ring внутри своих bounds только при активном focus;
+- `Button` и `TextBox` рисуют focus ring только при активном focus: сплошное
+  кольцо внутри своих bounds по умолчанию, а ореол Mac OS X (размытый
+  контур снаружи) — по свойству `focusRingGlow`;
 - `Button` активируется по Space/Enter через routed key-down и помечает событие обработанным;
 - `KeyEventArgs` содержит physical SDL scancode и layout-dependent logical SDL keycode;
 - `SdlSkiaHost.presentWindow()` пропускает render/present для закрытого, невидимого или не имеющего scheduled frame окна;
@@ -1685,6 +1695,25 @@ UI-кита этого мало, но порядок работ определя
 ---
 
 ## 9. Журнал работ
+
+### 2026-12-07 — этап 2: ореол фокуса в стиле Mac OS X
+
+Кольцо фокуса умеет теперь то, что делает Mac OS X: размытый ореол вокруг
+контрола вместо сплошной линии внутри него.
+
+**Формы.** У `FocusRingShape` теперь четыре формы: `rectangle`, `rounded`
+(радиус берётся у контрола), `capsule` и `ellipse`. Кнопка, поле, список,
+флажок и рамка берут форму и радиус свои, radio-кнопка и бегунок рисуют
+круг, переключатель — капсулу. Форма из шаблона по-прежнему имеет приоритет.
+
+**Ореол.** `Control.focusRingGlowProperty` включает ореол: размытый контур
+формы стоит снаружи границ контрола и не закрывает его рисунок.
+`Control.focusRingWidthProperty` задаёт толщину линии, а хук
+`focusRingRadius` — радиус скругления. Ореол рисует native backend через
+`Paint.glow` из этапа 1.
+
+**Проверки.** `dart analyze` — без замечаний. `dart test --exclude-tags
+clipboard,native` — 763 теста.
 
 ### 2026-12-07 — примитивы рисования: градиент и ореол
 

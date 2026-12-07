@@ -352,7 +352,7 @@ final class Slider extends TemplatedControl {
 
   /// The ring of the focus of a slider is round, like its thumb.
   @override
-  FocusRingShape get defaultFocusRingShape => FocusRingShape.capsule;
+  FocusRingShape get defaultFocusRingShape => FocusRingShape.ellipse;
 
   @override
   String get semanticsValue => _formatValue(value);

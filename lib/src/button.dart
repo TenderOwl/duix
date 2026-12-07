@@ -2,6 +2,7 @@ import 'content_control.dart';
 import 'control_template.dart';
 import 'drawing.dart';
 import 'events.dart';
+import 'focus_decoration.dart';
 import 'geometry.dart';
 import 'properties.dart';
 import 'semantics.dart';
@@ -116,6 +117,13 @@ final class Button extends ContentControl {
   /// The radius of the corners of the button.
   double get cornerRadius => getValue(cornerRadiusProperty);
   set cornerRadius(double value) => setValue(cornerRadiusProperty, value);
+
+  /// The ring of the focus follows the rounded corners of the button.
+  @override
+  FocusRingShape get defaultFocusRingShape => FocusRingShape.rounded;
+
+  @override
+  double get focusRingRadius => cornerRadius;
 
   /// The color of the outline of the button.
   StateValue<Color> get borderColor => getValue(borderColorProperty);

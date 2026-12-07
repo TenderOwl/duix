@@ -1,5 +1,6 @@
 import 'drawing.dart';
 import 'events.dart';
+import 'focus_decoration.dart';
 import 'geometry.dart';
 import 'headless_text_layout.dart';
 import 'observable.dart';
@@ -252,6 +253,13 @@ abstract class TextEditor extends TemplatedControl {
   /// The radius of the corners of the control.
   double get cornerRadius => getValue(_cornerRadiusProperty);
   set cornerRadius(double value) => setValue(_cornerRadiusProperty, value);
+
+  /// The ring of the focus follows the rounded corners of the field.
+  @override
+  FocusRingShape get defaultFocusRingShape => FocusRingShape.rounded;
+
+  @override
+  double get focusRingRadius => cornerRadius;
 
   /// The color of the outline of the control.
   StateValue<Color> get borderColor => getValue(_borderColorProperty);

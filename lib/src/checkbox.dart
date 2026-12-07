@@ -1,6 +1,7 @@
 import 'checkable.dart';
 import 'control_template.dart';
 import 'drawing.dart';
+import 'focus_decoration.dart';
 import 'geometry.dart';
 import 'path.dart';
 import 'properties.dart';
@@ -187,6 +188,13 @@ final class CheckBox extends CheckableControl {
   /// The radius of the corners of the box.
   double get boxRadius => getValue(boxRadiusProperty);
   set boxRadius(double value) => setValue(boxRadiusProperty, value);
+
+  /// The ring of the focus follows the rounded corners of the box.
+  @override
+  FocusRingShape get defaultFocusRingShape => FocusRingShape.rounded;
+
+  @override
+  double get focusRingRadius => boxRadius;
 
   /// The width of the line around the box.
   double get boxBorderWidth => getValue(boxBorderWidthProperty);

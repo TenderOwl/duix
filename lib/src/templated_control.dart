@@ -275,6 +275,9 @@ abstract class TemplatedControl extends Control {
         focusRingBounds,
         color: resolvedFocusRingColor,
         shape: template?.focusRingShape ?? defaultFocusRingShape,
+        radius: focusRingRadius,
+        width: focusRingWidth,
+        glow: focusRingGlow,
       );
     }
   }

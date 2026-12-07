@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The ring of the focus follows the shape of the control now: a button, a
+  field, a list and a check box draw a rounded ring, a radio button and a
+  slider draw a round one, and a switch draws a capsule. A theme can also give
+  the control the halo of Mac OS X: `Control.focusRingGlow` draws the blurred
+  outline of the control around it, outside of its bounds, and
+  `Control.focusRingWidth` sets the width of the line.
 - The paint of a shape carries a gradient and a glow now. `Paint.gradient`
   fills a shape with a linear gradient instead of one color, and `Paint.glow`
   draws a soft halo around its outline, blurred. The native ABI grew to

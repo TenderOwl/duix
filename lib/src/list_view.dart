@@ -290,7 +290,15 @@ final class ListView<T> extends ItemsControl<T> with ItemSignals<T> {
     }
     super.renderCore(context);
     if (isFocused) {
-      drawFocusRing(context, focusRingBounds, color: resolvedFocusRingColor);
+      drawFocusRing(
+        context,
+        focusRingBounds,
+        color: resolvedFocusRingColor,
+        shape: defaultFocusRingShape,
+        radius: focusRingRadius,
+        width: focusRingWidth,
+        glow: focusRingGlow,
+      );
     }
   }
 }

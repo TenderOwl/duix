@@ -227,8 +227,12 @@ int? _colorOf(DrawCommand command) {
 }
 
 List<int> _rectColors(RecordingDrawingContext renderer) => renderer.commands
-    .whereType<DrawRectCommand>()
-    .map((command) => command.paint.color.value)
+    .where((command) =>
+        command is DrawRectCommand || command is DrawRoundedRectCommand)
+    .map((command) =>
+        command is DrawRectCommand
+            ? command.paint.color.value
+            : (command as DrawRoundedRectCommand).paint.color.value)
     .toList();
 
 /// The styles of a theme with the properties of every style.

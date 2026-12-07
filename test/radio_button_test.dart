@@ -299,7 +299,7 @@ void main() {
       final ring = button.focusRingBounds;
       final mark = button.markRect;
 
-      expect(button.defaultFocusRingShape, FocusRingShape.capsule);
+      expect(button.defaultFocusRingShape, FocusRingShape.ellipse);
       expect(ring.left, lessThan(mark.left));
       expect(ring.right, greaterThan(mark.right));
       expect(ring.top, button.bounds.top);
