@@ -20,6 +20,7 @@ import 'state_value.dart';
 import 'switch.dart';
 import 'text_area.dart';
 import 'text_box.dart';
+import 'tree_view.dart';
 import 'ui_element.dart';
 import 'window.dart';
 
@@ -761,6 +762,17 @@ final cssTypes = <CssType>[
         'selection-color',
         ListView.selectionColorProperty,
       ),
+    },
+  ),
+  CssType(
+    names: const ['tree-view'],
+    matches: (element) => element is TreeView,
+    properties: {
+      'selection-color': _cssColor(
+        'selection-color',
+        TreeView.selectionColorProperty,
+      ),
+      'marker-color': _cssColor('marker-color', TreeView.markerColorProperty),
     },
   ),
   CssType(
