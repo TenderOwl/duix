@@ -253,6 +253,15 @@ struct DuiWindow {
   size_t shape_cache_pixels = 0;
   // Whether the window keeps the cached drawings.
   bool cache_enabled = true;
+  // The size of the window of the last live resize.
+  //
+  // A resize comes as two events of the system, and the second one tells the
+  // size that the first one told before, so the size of the last live resize
+  // tells whether the event brings a new size or repeats the known one.
+  double live_resize_content_width = 0;
+  double live_resize_content_height = 0;
+  int live_resize_pixel_width = 0;
+  int live_resize_pixel_height = 0;
 };
 
 struct DuiHost {
@@ -753,6 +762,14 @@ double content_to_window_units(SDL_Window* window, double value) {
   return value * window_display_scale(window) / window_pixel_density(window);
 }
 
+// The window of the host that holds the window of the system.
+DuiWindow* find_window(DuiHost* host, SDL_Window* window) {
+  for (const auto& item : host->windows) {
+    if (item->window == window) return item.get();
+  }
+  return nullptr;
+}
+
 bool SDLCALL live_resize_event_watch(void* user_data, SDL_Event* event) {
   auto* host = static_cast<DuiHost*>(user_data);
   if (!host || !event || !host->live_resize_callback ||
@@ -778,12 +795,37 @@ bool SDLCALL live_resize_event_watch(void* user_data, SDL_Event* event) {
   }
   if (width <= 0 || height <= 0) return true;
 
+  const double content_width = window_units_to_content(window, width);
+  const double content_height = window_units_to_content(window, height);
+  int pixel_width = 0;
+  int pixel_height = 0;
+  SDL_GetWindowSizeInPixels(window, &pixel_width, &pixel_height);
+
+  auto* owner = find_window(host, window);
+  if (owner != nullptr) {
+    // A resize of the window comes as two events of the system: the size of
+    // the window and the size of its pixels. The second event tells the size
+    // that the first event told before, so the window is painted once and not
+    // twice. An expose of the window is always painted, because the system
+    // may have taken the pixels of the window away.
+    const bool same_size =
+        std::abs(owner->live_resize_content_width - content_width) < 0.01 &&
+        std::abs(owner->live_resize_content_height - content_height) < 0.01 &&
+        owner->live_resize_pixel_width == pixel_width &&
+        owner->live_resize_pixel_height == pixel_height;
+    if (same_size && !live_expose) return true;
+    owner->live_resize_content_width = content_width;
+    owner->live_resize_content_height = content_height;
+    owner->live_resize_pixel_width = pixel_width;
+    owner->live_resize_pixel_height = pixel_height;
+  }
+
   host->live_resize_active = true;
   host->live_resize_callback(
       host->live_resize_user_data,
       event->window.windowID,
-      window_units_to_content(window, width),
-      window_units_to_content(window, height));
+      content_width,
+      content_height);
   host->live_resize_active = false;
   return true;
 }

@@ -94,6 +94,43 @@ void main() {
     );
   });
 
+  test('the window paints once on a resize', () async {
+    final window = Window(
+      width: 320,
+      height: 200,
+      content: Label(text: 'Size'),
+    );
+    final loop = host.runWindow(window);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+
+    final painted = window.paintPassCount;
+    host.resizeWindow(window, 400, 260);
+    // The window of the system answers with the new size as an event, so the
+    // window takes the new size when the events are served.
+    final deadline = DateTime.now().add(const Duration(seconds: 5));
+    while ((window.logicalSize.width - 400).abs() > 1 &&
+        DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(
+      (window.logicalSize.width - 400).abs(),
+      lessThanOrEqualTo(1),
+      reason: 'the window took the new size',
+    );
+    // The system sends the new size twice: the size of the window and the
+    // size of its pixels. The window paints once, not twice.
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    final passes = window.paintPassCount - painted;
+    await host.closeWindow(window);
+    await loop;
+
+    expect(
+      passes,
+      equals(1),
+      reason: 'the window paints the frame of the new size once',
+    );
+  });
+
   test('the window paints the region that changed', () async {
     final button = Button(content: Label(text: 'OK'), isDefault: true);
     final label = Label(text: 'Aqua');
