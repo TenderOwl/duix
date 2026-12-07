@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- The package holds the theme of Blueprint now: `blueprintLightTheme` paints the
+  toolkit the way Blueprint 6 paints it — the light gray page, the white cards
+  and fields, the flat buttons with a thin frame and a shadow under them, and
+  the blue of the primary intent for everything that is chosen or filled. The
+  theme is a table of styles of CSS, the palette of the theme is
+  `BlueprintPalette`, and the class of a control names its intent:
+  `intent-primary`, `intent-success`, `intent-warning` and `intent-danger`.
+- The stylesheet of CSS reaches the window now: the type `window` names it, so
+  a theme paints the page of the program with the same table of styles that
+  paints the controls.
+- A rule of CSS may name the ancestors of its target now: the rule
+  `button.intent-primary label` reaches the label that stands inside the button
+  of the class `intent-primary`, so a theme paints the text of a button by the
+  intent of the button. The state of an ancestor cannot be named, because the
+  values of the rules are laid on the controls once.
+- The check box and the radio button take the fill of the checked state now:
+  `CheckBox.boxCheckedFillColor` and `RadioButton.circleCheckedFillColor` paint
+  the box and the circle of the checked control, and the rules of CSS give them
+  the color with `box-checked-fill-color` and `circle-checked-fill-color`.
 - The window keeps the pixels of a shape now. A shape with a gradient, a shadow
   or a glow is expensive to draw, and the window draws it once and puts its
   pixels back at the place of the shape, so a frame does not draw it again.

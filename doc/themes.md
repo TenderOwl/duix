@@ -197,6 +197,25 @@ The selector of a rule names a type of a control, an id or a class:
   are `element.cssClasses` — `addCssClass` and `removeCssClass` change the
   list, and the element takes the look of the rules of that class at once.
 
+The window is a target of the rules as well: the type `window` names it, and
+the rule gives the window the background of the page of the program.
+
+The selector may name the ancestors of the control too. A space between the
+parts of the selector means that the control stands inside the control of the
+first part:
+
+```css
+button.intent-primary label {
+  color: #ffffff;
+}
+```
+
+The rule reaches the label that stands inside the button of the class
+`intent-primary`, so a theme paints the text of a button by the intent of the
+button. The state belongs to the control that the rule reaches: a rule cannot
+name the state of an ancestor, because the values of the rules are laid on the
+controls once, and the state of a control changes every frame.
+
 A rule may name the state of the control: `:hover`, `:pressed`, `:focus` and
 `:disabled`. The value of such a rule goes to the branch of that state in the
 value of the property, and the branch starts from the value of the resting
@@ -226,6 +245,12 @@ A stylesheet writes the properties of the toolkit:
 Every control has its own properties as well: `box-fill-color` and
 `check-mark-color` of a check box, `circle-color` and `dot-color` of a radio
 button, `track-color` and `thumb-color` of a slider and of a switch, and so on.
+
+The fill of the checked control is a property of its own, because the fill of
+the resting control and the fill of the checked one are often two different
+colors: `box-checked-fill-color` of a check box and
+`circle-checked-fill-color` of a radio button. An empty value leaves the
+checked control with the fill of the resting one.
 
 The value of a color is a name, a hexadecimal color of three, four, six or
 eight digits, or the functions `rgb` and `rgba`. The value of a number is a
@@ -444,3 +469,62 @@ control and the shine on it, the halo of Mac OS X around the focused control
 (`Control.focusRingGlow`), the arrows of the scroll bar at one end of it
 (`ScrollBar.showsArrows`) and the pulsing default button of the window
 (`Button.isDefault`).
+
+The package holds the theme of Blueprint as well: `blueprintLightTheme`. It
+lives in `lib/src/blueprint_theme.dart` and is a table of styles of CSS, so the
+whole theme is a piece of text that a program can read and change. The palette
+of the theme is `BlueprintPalette`, and the `blueprintAccentToken` token holds
+the accent color of the theme.
+
+## The theme of Blueprint
+
+The theme of Blueprint paints the toolkit the way Blueprint 6 paints it: the
+light gray page, the white cards and fields, the flat buttons with a thin frame
+and a shadow under them, and the blue of the primary intent for everything that
+is chosen or filled.
+
+The theme is a table of styles of CSS:
+
+```dart
+final blueprintLightTheme = Theme(
+  name: 'blueprint-light',
+  tokens: {blueprintAccentToken: BlueprintPalette.blue3},
+  css: CssStyleSheet.parse(_lightStylesheet),
+);
+```
+
+The class of a control names its intent, and the rules of the class paint the
+control by that intent:
+
+```dart
+final save = Button(content: Label(text: 'Save'))
+  ..addCssClass('intent-primary');
+```
+
+The rules of the intents of the theme are these:
+
+| Class | The button |
+| --- | --- |
+| `intent-primary` | blue, with a white text |
+| `intent-success` | green, with a white text |
+| `intent-warning` | light orange, with a black text |
+| `intent-danger` | red, with a white text |
+
+A button without a class is the button of the default intent: the light fill of
+the palette, the thin frame and the shadow under it.
+
+The colors of Blueprint are mixed with `color-mix` and `oklch`, and the parser
+of the toolkit takes plain colors, so the theme holds the colors that the mixes
+come to. The palette of the theme is the palette of Blueprint 6, so a program
+that draws a control of its own paints it with the colors of the palette:
+
+```dart
+final own = Border(
+  color: BlueprintPalette.white,
+  borderColor: BlueprintPalette.gray1,
+);
+```
+
+The theme paints the colors and the shape of the controls, but the size of a
+control belongs to the control itself: the button of the toolkit keeps its own
+padding, so it is taller than the button of Blueprint.
