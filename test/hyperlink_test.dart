@@ -144,7 +144,7 @@ void main() {
       window.renderFrame(renderer);
 
       final text = renderer.commands.whereType<DrawTextCommand>().single;
-      expect(text.color.value, 0xFF007AFF);
+      expect(text.color.value, 0xFF3B7DD8);
     });
   });
 }

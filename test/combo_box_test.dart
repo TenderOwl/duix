@@ -47,9 +47,9 @@ void main() {
 
       final rects =
           renderer.commands.whereType<DrawRoundedRectCommand>().toList();
-      expect(rects, hasLength(2));
+      expect(rects, hasLength(3));
       expect(rects.first.paint.color.value, 0xFFFFFFFF);
-      expect(rects.last.paint.color.value, 0xFFC8C8CC);
+      expect(rects.last.paint.color.value, 0xFF9A9A9A);
       expect(rects.last.paint.strokeWidth, 1.0);
       expect(renderer.commands.whereType<DrawPathCommand>(), isNotEmpty);
     });

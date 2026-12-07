@@ -177,7 +177,7 @@ void main() {
       expect(rounded.last.paint.strokeWidth, 1.0);
       final rects = renderer.commands.whereType<DrawRectCommand>().toList();
       expect(
-        rects.any((command) => command.paint.color.value == 0x33007AFF),
+        rects.any((command) => command.paint.color.value == 0x4D3B7DD8),
         isTrue,
         reason: 'The item that stands out is marked.',
       );

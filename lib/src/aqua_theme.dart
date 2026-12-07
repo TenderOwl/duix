@@ -2,6 +2,7 @@ import 'border.dart';
 import 'button.dart';
 import 'checkbox.dart';
 import 'combo_box.dart';
+import 'control_look.dart';
 import 'geometry.dart';
 import 'group_box.dart';
 import 'hyperlink.dart';
@@ -29,11 +30,16 @@ import 'window.dart';
 /// with it, so a custom control looks like the controls of the toolkit.
 const aquaAccentToken = ThemeToken<Color>('aqua.accent');
 
-/// The light theme of the Aqua style.
+/// The light theme of the Aqua style — Mac OS X Jaguar.
 ///
-/// The theme paints the whole toolkit the way Mac OS X paints it in the light:
-/// a light gray window, white fields, black text and the blue of the accent
-/// for everything that is chosen or filled.
+/// The theme paints the whole toolkit the way Mac OS X Jaguar painted it in
+/// the light: a light gray window, white fields, black text and the blue of
+/// the accent for everything that is chosen or filled.
+///
+/// Every control that paints a body of its own takes the look of the theme:
+/// the gradient of the fill, the shine on the upper half of the body and the
+/// shadow under it. The ring of the focus is the halo of Mac OS X, and the
+/// scroll bar shows the arrows of Mac OS X.
 ///
 /// The theme paints the colors of the controls. The shapes of the controls
 /// stay with the templates of the toolkit, so a program that wants rounded
@@ -41,7 +47,7 @@ const aquaAccentToken = ThemeToken<Color>('aqua.accent');
 const aquaLightTheme = Theme(
   name: 'aqua-light',
   tokens: {
-    aquaAccentToken: Color(0xFF007AFF),
+    aquaAccentToken: Color(0xFF3B7DD8),
   },
   styles: [
     Style<Window>(
@@ -56,7 +62,15 @@ const aquaLightTheme = Theme(
       setters: [
         DuiSetter(
           Control.focusRingColorProperty,
-          StateValue.constant(Color(0xFF007AFF)),
+          StateValue.constant(Color(0xFF3B7DD8)),
+        ),
+        DuiSetter(
+          Control.focusRingGlowProperty,
+          4.0,
+        ),
+        DuiSetter(
+          Control.focusRingWidthProperty,
+          2.0,
         ),
       ],
     ),
@@ -66,20 +80,62 @@ const aquaLightTheme = Theme(
           Button.backgroundProperty,
           StateValue(
             normal: Color(0xFFE5E5E5),
-            hovered: Color(0xFFDCDCDC),
-            pressed: Color(0xFFCFCFCF),
+            hovered: Color(0xFFEFEFEF),
+            pressed: Color(0xFFD2D2D2),
             disabled: Color(0xFFEFEFEF),
           ),
         ),
         DuiSetter(
+          Button.defaultButtonBackgroundProperty,
+          StateValue(
+            normal: Color(0xFF3B7DD8),
+            hovered: Color(0xFF4C8ADF),
+            pressed: Color(0xFF2E6DC4),
+            disabled: Color(0xFFB4C4DE),
+          ),
+        ),
+        DuiSetter(
+          Button.lookProperty,
+          StateValue(
+            normal: ControlLook(
+              gradientTop: Color(0xFFFDFDFD),
+              gradientBottom: Color(0xFFE0E0E0),
+              gloss: 0.45,
+              shadowColor: Color(0x33000000),
+              shadowBlur: 2,
+              shadowOffsetY: 1,
+            ),
+            hovered: ControlLook(
+              gradientTop: Color(0xFFFFFFFF),
+              gradientBottom: Color(0xFFEAEAEA),
+              gloss: 0.5,
+              shadowColor: Color(0x33000000),
+              shadowBlur: 2,
+              shadowOffsetY: 1,
+            ),
+            pressed: ControlLook(
+              gradientTop: Color(0xFFDCDCDC),
+              gradientBottom: Color(0xFFC8C8C8),
+              gloss: 0.1,
+              shadowColor: Color(0x1F000000),
+              shadowBlur: 1,
+            ),
+            disabled: ControlLook(
+              gradientTop: Color(0xFFF6F6F6),
+              gradientBottom: Color(0xFFECECEC),
+              gloss: 0.1,
+            ),
+          ),
+        ),
+        DuiSetter(
           Button.cornerRadiusProperty,
-          6.0,
+          7.0,
         ),
         DuiSetter(
           Button.borderColorProperty,
           StateValue(
-            normal: Color(0xFFCFCFCF),
-            disabled: Color(0xFFE0E0E0),
+            normal: Color(0xFFB4B4B4),
+            disabled: Color(0xFFD2D2D2),
           ),
         ),
         DuiSetter(
@@ -101,9 +157,9 @@ const aquaLightTheme = Theme(
         DuiSetter(
           Hyperlink.colorProperty,
           StateValue(
-            normal: Color(0xFF007AFF),
-            hovered: Color(0xFF0064D8),
-            pressed: Color(0xFF005CC8),
+            normal: Color(0xFF3B7DD8),
+            hovered: Color(0xFF2E6DC4),
+            pressed: Color(0xFF2A62B4),
             disabled: Color(0xFF8E8E93),
           ),
         ),
@@ -133,7 +189,7 @@ const aquaLightTheme = Theme(
       setters: [
         DuiSetter(
           ListView.selectionColorProperty,
-          StateValue.constant(Color(0x33007AFF)),
+          StateValue.constant(Color(0x333B7DD8)),
         ),
       ],
     ),
@@ -155,6 +211,14 @@ const aquaLightTheme = Theme(
           ListBox.cornerRadiusProperty,
           5.0,
         ),
+        DuiSetter(
+          ListBox.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFFFFFFFF),
+            gradientBottom: Color(0xFFF4F4F4),
+            gloss: 0.15,
+          )),
+        ),
       ],
     ),
     Style<ComboBox>(
@@ -163,13 +227,13 @@ const aquaLightTheme = Theme(
           ComboBox.backgroundProperty,
           StateValue(
             normal: Color(0xFFFFFFFF),
-            hovered: Color(0xFFF3F3F7),
-            pressed: Color(0xFFE8E8EE),
+            hovered: Color(0xFFF7F7F7),
+            pressed: Color(0xFFEFEFEF),
           ),
         ),
         DuiSetter(
           ComboBox.borderColorProperty,
-          StateValue.constant(Color(0xFFC8C8CC)),
+          StateValue.constant(Color(0xFF9A9A9A)),
         ),
         DuiSetter(
           ComboBox.borderWidthProperty,
@@ -177,11 +241,19 @@ const aquaLightTheme = Theme(
         ),
         DuiSetter(
           ComboBox.cornerRadiusProperty,
-          5.0,
+          4.0,
         ),
         DuiSetter(
           ComboBox.colorProperty,
           StateValue.constant(Color(0xFF000000)),
+        ),
+        DuiSetter(
+          ComboBox.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFFFFFFFF),
+            gradientBottom: Color(0xFFF2F2F2),
+            gloss: 0.2,
+          )),
         ),
       ],
     ),
@@ -193,7 +265,7 @@ const aquaLightTheme = Theme(
         ),
         DuiSetter(
           Menu.borderColorProperty,
-          StateValue.constant(Color(0xFFC8C8CC)),
+          StateValue.constant(Color(0xFFB4B4B4)),
         ),
         DuiSetter(
           Menu.borderWidthProperty,
@@ -202,6 +274,17 @@ const aquaLightTheme = Theme(
         DuiSetter(
           Menu.cornerRadiusProperty,
           5.0,
+        ),
+        DuiSetter(
+          Menu.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFFFFFFFF),
+            gradientBottom: Color(0xFFF0F0F0),
+            gloss: 0.15,
+            shadowColor: Color(0x40000000),
+            shadowBlur: 6,
+            shadowOffsetY: 2,
+          )),
         ),
       ],
     ),
@@ -213,7 +296,7 @@ const aquaLightTheme = Theme(
         ),
         DuiSetter(
           MenuItem.highlightColorProperty,
-          StateValue.constant(Color(0x33007AFF)),
+          StateValue.constant(Color(0x4D3B7DD8)),
         ),
         DuiSetter(
           MenuItem.separatorColorProperty,
@@ -225,7 +308,7 @@ const aquaLightTheme = Theme(
       setters: [
         DuiSetter(
           TreeView.selectionColorProperty,
-          StateValue.constant(Color(0x33007AFF)),
+          StateValue.constant(Color(0x333B7DD8)),
         ),
         DuiSetter(
           TreeView.markerColorProperty,
@@ -242,14 +325,14 @@ const aquaLightTheme = Theme(
         DuiSetter(
           CheckBox.boxBorderColorProperty,
           StateValue(
-            normal: Color(0xFFB0B0B5),
+            normal: Color(0xFF8A8A8A),
             disabled: Color(0xFFC8C8CC),
           ),
         ),
         DuiSetter(
           CheckBox.checkMarkColorProperty,
           StateValue(
-            normal: Color(0xFF007AFF),
+            normal: Color(0xFF3B7DD8),
             disabled: Color(0xFFA3A3A8),
           ),
         ),
@@ -259,27 +342,42 @@ const aquaLightTheme = Theme(
         ),
         DuiSetter(
           CheckBox.boxRadiusProperty,
-          4.5,
+          3.0,
         ),
         DuiSetter(
           CheckBox.boxBorderWidthProperty,
           1.0,
+        ),
+        DuiSetter(
+          CheckBox.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFFFFFFFF),
+            gradientBottom: Color(0xFFF4F4F4),
+            gloss: 0.3,
+          )),
         ),
       ],
     ),
     Style<RadioButton<dynamic>>(
       setters: [
         DuiSetter(
+          RadioButton.circleFillColorProperty,
+          StateValue(
+            normal: Color(0xFFFFFFFF),
+            disabled: Color(0xFFC8C8CC),
+          ),
+        ),
+        DuiSetter(
           RadioButton.circleColorProperty,
           StateValue(
-            normal: Color(0xFFB0B0B5),
+            normal: Color(0xFF8A8A8A),
             disabled: Color(0xFFC8C8CC),
           ),
         ),
         DuiSetter(
           RadioButton.dotColorProperty,
           StateValue(
-            normal: Color(0xFF007AFF),
+            normal: Color(0xFF3B7DD8),
             disabled: Color(0xFFA3A3A8),
           ),
         ),
@@ -287,21 +385,29 @@ const aquaLightTheme = Theme(
           RadioButton.colorProperty,
           StateValue.constant(Color(0xFF000000)),
         ),
+        DuiSetter(
+          RadioButton.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFFFFFFFF),
+            gradientBottom: Color(0xFFF0F0F0),
+            gloss: 0.3,
+          )),
+        ),
       ],
     ),
     Style<Switch>(
       setters: [
         DuiSetter(
           Switch.trackOnColorProperty,
-          StateValue.constant(Color(0xFF007AFF)),
+          StateValue.constant(Color(0xFF3B7DD8)),
         ),
         DuiSetter(
           Switch.trackOffColorProperty,
-          StateValue.constant(Color(0xFFE6E6E6)),
+          StateValue.constant(Color(0xFFCCCCCC)),
         ),
         DuiSetter(
           Switch.trackBorderColorProperty,
-          StateValue.constant(Color(0xFFC7C7CC)),
+          StateValue.constant(Color(0xFF9A9A9A)),
         ),
         DuiSetter(
           Switch.thumbColorProperty,
@@ -311,21 +417,43 @@ const aquaLightTheme = Theme(
           Switch.colorProperty,
           StateValue.constant(Color(0xFF000000)),
         ),
+        DuiSetter(
+          Switch.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFFFFFFFF),
+            gradientBottom: Color(0xFFE8E8E8),
+            gloss: 0.4,
+            shadowColor: Color(0x33000000),
+            shadowBlur: 2,
+            shadowOffsetY: 1,
+          )),
+        ),
       ],
     ),
     Style<Slider>(
       setters: [
         DuiSetter(
           Slider.trackColorProperty,
-          StateValue.constant(Color(0xFFD8D8DC)),
+          StateValue.constant(Color(0xFFC4C4C4)),
         ),
         DuiSetter(
           Slider.accentColorProperty,
-          StateValue.constant(Color(0xFF007AFF)),
+          StateValue.constant(Color(0xFF3B7DD8)),
         ),
         DuiSetter(
           Slider.thumbColorProperty,
           StateValue.constant(Color(0xFFFFFFFF)),
+        ),
+        DuiSetter(
+          Slider.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFFFFFFFF),
+            gradientBottom: Color(0xFFE8E8E8),
+            gloss: 0.4,
+            shadowColor: Color(0x33000000),
+            shadowBlur: 2,
+            shadowOffsetY: 1,
+          )),
         ),
       ],
     ),
@@ -337,7 +465,15 @@ const aquaLightTheme = Theme(
         ),
         DuiSetter(
           ProgressBar.accentColorProperty,
-          StateValue.constant(Color(0xFF007AFF)),
+          StateValue.constant(Color(0xFF3B7DD8)),
+        ),
+        DuiSetter(
+          ProgressBar.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFF7FB0F0),
+            gradientBottom: Color(0xFF3B7DD8),
+            gloss: 0.25,
+          )),
         ),
       ],
     ),
@@ -350,9 +486,29 @@ const aquaLightTheme = Theme(
         DuiSetter(
           ScrollBar.thumbColorProperty,
           StateValue(
-            normal: Color(0xFFB4B4B8),
-            hovered: Color(0xFF929296),
+            normal: Color(0xFF3B7DD8),
+            hovered: Color(0xFF5D93DE),
           ),
+        ),
+        DuiSetter(
+          ScrollBar.arrowColorProperty,
+          StateValue.constant(Color(0xFF4A4A4A)),
+        ),
+        DuiSetter(
+          ScrollBar.showsArrowsProperty,
+          true,
+        ),
+        DuiSetter(
+          ScrollBar.thumbRadiusProperty,
+          6.0,
+        ),
+        DuiSetter(
+          ScrollBar.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFF7FB0F0),
+            gradientBottom: Color(0xFF3B7DD8),
+            gloss: 0.25,
+          )),
         ),
       ],
     ),
@@ -376,11 +532,19 @@ const aquaLightTheme = Theme(
         ),
         DuiSetter(
           Border.borderColorProperty,
-          StateValue.constant(Color(0xFFD0D0D0)),
+          StateValue.constant(Color(0xFFC8C8CC)),
         ),
         DuiSetter(
           Border.borderWidthProperty,
           1.0,
+        ),
+        DuiSetter(
+          Border.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFFF5F5F5),
+            gradientBottom: Color(0xFFE8E8E8),
+            gloss: 0.2,
+          )),
         ),
       ],
     ),
@@ -396,7 +560,7 @@ const aquaLightTheme = Theme(
         ),
         DuiSetter(
           TextBox.selectionColorProperty,
-          StateValue.constant(Color(0x40007AFF)),
+          StateValue.constant(Color(0x403B7DD8)),
         ),
         DuiSetter(
           TextBox.caretColorProperty,
@@ -404,23 +568,31 @@ const aquaLightTheme = Theme(
         ),
         DuiSetter(
           TextBox.compositionColorProperty,
-          StateValue.constant(Color(0x59007AFF)),
+          StateValue.constant(Color(0x593B7DD8)),
         ),
         DuiSetter(
           TextBox.compositionUnderlineColorProperty,
-          StateValue.constant(Color(0xFF007AFF)),
+          StateValue.constant(Color(0xFF3B7DD8)),
         ),
         DuiSetter(
           TextBox.cornerRadiusProperty,
-          5.0,
+          4.0,
         ),
         DuiSetter(
           TextBox.borderColorProperty,
-          StateValue.constant(Color(0xFFC7C7CC)),
+          StateValue.constant(Color(0xFF9A9A9A)),
         ),
         DuiSetter(
           TextBox.borderWidthProperty,
           1.0,
+        ),
+        DuiSetter(
+          TextBox.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFFFFFFFF),
+            gradientBottom: Color(0xFFF4F4F4),
+            gloss: 0.15,
+          )),
         ),
       ],
     ),
@@ -436,7 +608,7 @@ const aquaLightTheme = Theme(
         ),
         DuiSetter(
           TextArea.selectionColorProperty,
-          StateValue.constant(Color(0x40007AFF)),
+          StateValue.constant(Color(0x403B7DD8)),
         ),
         DuiSetter(
           TextArea.caretColorProperty,
@@ -444,42 +616,50 @@ const aquaLightTheme = Theme(
         ),
         DuiSetter(
           TextArea.compositionColorProperty,
-          StateValue.constant(Color(0x59007AFF)),
+          StateValue.constant(Color(0x593B7DD8)),
         ),
         DuiSetter(
           TextArea.compositionUnderlineColorProperty,
-          StateValue.constant(Color(0xFF007AFF)),
+          StateValue.constant(Color(0xFF3B7DD8)),
         ),
         DuiSetter(
           TextArea.cornerRadiusProperty,
-          5.0,
+          4.0,
         ),
         DuiSetter(
           TextArea.borderColorProperty,
-          StateValue.constant(Color(0xFFC7C7CC)),
+          StateValue.constant(Color(0xFF9A9A9A)),
         ),
         DuiSetter(
           TextArea.borderWidthProperty,
           1.0,
+        ),
+        DuiSetter(
+          TextArea.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFFFFFFFF),
+            gradientBottom: Color(0xFFF4F4F4),
+            gloss: 0.15,
+          )),
         ),
       ],
     ),
   ],
 );
 
-/// The dark theme of the Aqua style.
+/// The dark theme of the Aqua style — Mac OS X Graphite.
 ///
-/// The theme paints the whole toolkit the way Mac OS X paints it in the dark:
-/// a dark window, dark fields, white text and the blue of the accent for
-/// everything that is chosen or filled.
+/// The theme paints the whole toolkit the way Mac OS X painted it in the
+/// Graphite appearance: the accents of the controls are gray instead of blue,
+/// and the window and the fields are dark.
 ///
-/// The theme paints the colors of the controls. The shapes of the controls
-/// stay with the templates of the toolkit, so a program that wants rounded
-/// corners gives the control a template of its own.
+/// The shapes of the controls are the shapes of the light theme: the gradient
+/// of the fill, the shine on the body, the halo of the focus and the arrows
+/// of the scroll bar.
 const aquaDarkTheme = Theme(
   name: 'aqua-dark',
   tokens: {
-    aquaAccentToken: Color(0xFF0A84FF),
+    aquaAccentToken: Color(0xFF8E8E93),
   },
   styles: [
     Style<Window>(
@@ -494,7 +674,15 @@ const aquaDarkTheme = Theme(
       setters: [
         DuiSetter(
           Control.focusRingColorProperty,
-          StateValue.constant(Color(0xFF0A84FF)),
+          StateValue.constant(Color(0xFF9E9EA4)),
+        ),
+        DuiSetter(
+          Control.focusRingGlowProperty,
+          4.0,
+        ),
+        DuiSetter(
+          Control.focusRingWidthProperty,
+          2.0,
         ),
       ],
     ),
@@ -510,13 +698,55 @@ const aquaDarkTheme = Theme(
           ),
         ),
         DuiSetter(
+          Button.defaultButtonBackgroundProperty,
+          StateValue(
+            normal: Color(0xFF8E8E93),
+            hovered: Color(0xFFA0A0A5),
+            pressed: Color(0xFF7C7C81),
+            disabled: Color(0xFF5A5A5E),
+          ),
+        ),
+        DuiSetter(
+          Button.lookProperty,
+          StateValue(
+            normal: ControlLook(
+              gradientTop: Color(0xFF6E6E72),
+              gradientBottom: Color(0xFF454549),
+              gloss: 0.45,
+              shadowColor: Color(0x66000000),
+              shadowBlur: 2,
+              shadowOffsetY: 1,
+            ),
+            hovered: ControlLook(
+              gradientTop: Color(0xFF7A7A7E),
+              gradientBottom: Color(0xFF505054),
+              gloss: 0.5,
+              shadowColor: Color(0x66000000),
+              shadowBlur: 2,
+              shadowOffsetY: 1,
+            ),
+            pressed: ControlLook(
+              gradientTop: Color(0xFF46464A),
+              gradientBottom: Color(0xFF3A3A3E),
+              gloss: 0.1,
+              shadowColor: Color(0x33000000),
+              shadowBlur: 1,
+            ),
+            disabled: ControlLook(
+              gradientTop: Color(0xFF47474B),
+              gradientBottom: Color(0xFF38383C),
+              gloss: 0.1,
+            ),
+          ),
+        ),
+        DuiSetter(
           Button.cornerRadiusProperty,
-          6.0,
+          7.0,
         ),
         DuiSetter(
           Button.borderColorProperty,
           StateValue(
-            normal: Color(0xFF4A4A4E),
+            normal: Color(0xFF55555A),
             disabled: Color(0xFF3C3C40),
           ),
         ),
@@ -539,10 +769,10 @@ const aquaDarkTheme = Theme(
         DuiSetter(
           Hyperlink.colorProperty,
           StateValue(
-            normal: Color(0xFF0A84FF),
-            hovered: Color(0xFF49A2FF),
-            pressed: Color(0xFF5CACFF),
-            disabled: Color(0xFF8E8E93),
+            normal: Color(0xFF5D8FC9),
+            hovered: Color(0xFF4C7CB4),
+            pressed: Color(0xFF4474A8),
+            disabled: Color(0xFF6E6E73),
           ),
         ),
       ],
@@ -571,7 +801,7 @@ const aquaDarkTheme = Theme(
       setters: [
         DuiSetter(
           ListView.selectionColorProperty,
-          StateValue.constant(Color(0x330A84FF)),
+          StateValue.constant(Color(0x338E8E93)),
         ),
       ],
     ),
@@ -579,11 +809,11 @@ const aquaDarkTheme = Theme(
       setters: [
         DuiSetter(
           ListBox.backgroundColorProperty,
-          StateValue.constant(Color(0xFF1C1C1E)),
+          StateValue.constant(Color(0xFF2C2C2E)),
         ),
         DuiSetter(
           ListBox.borderColorProperty,
-          StateValue.constant(Color(0xFF3E3E42)),
+          StateValue.constant(Color(0xFF55555A)),
         ),
         DuiSetter(
           ListBox.borderWidthProperty,
@@ -593,6 +823,14 @@ const aquaDarkTheme = Theme(
           ListBox.cornerRadiusProperty,
           5.0,
         ),
+        DuiSetter(
+          ListBox.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFF3A3A3C),
+            gradientBottom: Color(0xFF2C2C2E),
+            gloss: 0.15,
+          )),
+        ),
       ],
     ),
     Style<ComboBox>(
@@ -600,14 +838,14 @@ const aquaDarkTheme = Theme(
         DuiSetter(
           ComboBox.backgroundProperty,
           StateValue(
-            normal: Color(0xFF1C1C1E),
-            hovered: Color(0xFF2B2B2F),
-            pressed: Color(0xFF232327),
+            normal: Color(0xFF2C2C2E),
+            hovered: Color(0xFF333336),
+            pressed: Color(0xFF262629),
           ),
         ),
         DuiSetter(
           ComboBox.borderColorProperty,
-          StateValue.constant(Color(0xFF3E3E42)),
+          StateValue.constant(Color(0xFF55555A)),
         ),
         DuiSetter(
           ComboBox.borderWidthProperty,
@@ -615,11 +853,19 @@ const aquaDarkTheme = Theme(
         ),
         DuiSetter(
           ComboBox.cornerRadiusProperty,
-          5.0,
+          4.0,
         ),
         DuiSetter(
           ComboBox.colorProperty,
           StateValue.constant(Color(0xFFFFFFFF)),
+        ),
+        DuiSetter(
+          ComboBox.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFF3A3A3C),
+            gradientBottom: Color(0xFF2C2C2E),
+            gloss: 0.2,
+          )),
         ),
       ],
     ),
@@ -627,11 +873,11 @@ const aquaDarkTheme = Theme(
       setters: [
         DuiSetter(
           Menu.backgroundProperty,
-          StateValue.constant(Color(0xFF1C1C1E)),
+          StateValue.constant(Color(0xFF2C2C2E)),
         ),
         DuiSetter(
           Menu.borderColorProperty,
-          StateValue.constant(Color(0xFF3E3E42)),
+          StateValue.constant(Color(0xFF55555A)),
         ),
         DuiSetter(
           Menu.borderWidthProperty,
@@ -640,6 +886,17 @@ const aquaDarkTheme = Theme(
         DuiSetter(
           Menu.cornerRadiusProperty,
           5.0,
+        ),
+        DuiSetter(
+          Menu.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFF3A3A3C),
+            gradientBottom: Color(0xFF2C2C2E),
+            gloss: 0.15,
+            shadowColor: Color(0x80000000),
+            shadowBlur: 6,
+            shadowOffsetY: 2,
+          )),
         ),
       ],
     ),
@@ -651,11 +908,11 @@ const aquaDarkTheme = Theme(
         ),
         DuiSetter(
           MenuItem.highlightColorProperty,
-          StateValue.constant(Color(0x330A84FF)),
+          StateValue.constant(Color(0x668E8E93)),
         ),
         DuiSetter(
           MenuItem.separatorColorProperty,
-          Color(0xFF3E3E42),
+          Color(0xFF3D3D3F),
         ),
       ],
     ),
@@ -663,7 +920,7 @@ const aquaDarkTheme = Theme(
       setters: [
         DuiSetter(
           TreeView.selectionColorProperty,
-          StateValue.constant(Color(0x330A84FF)),
+          StateValue.constant(Color(0x338E8E93)),
         ),
         DuiSetter(
           TreeView.markerColorProperty,
@@ -675,20 +932,20 @@ const aquaDarkTheme = Theme(
       setters: [
         DuiSetter(
           CheckBox.boxFillColorProperty,
-          StateValue.constant(Color(0xFF1C1C1E)),
+          StateValue.constant(Color(0xFF2C2C2E)),
         ),
         DuiSetter(
           CheckBox.boxBorderColorProperty,
           StateValue(
-            normal: Color(0xFF5E5E63),
+            normal: Color(0xFF6E6E73),
             disabled: Color(0xFF48484C),
           ),
         ),
         DuiSetter(
           CheckBox.checkMarkColorProperty,
           StateValue(
-            normal: Color(0xFF0A84FF),
-            disabled: Color(0xFF6E6E73),
+            normal: Color(0xFF8E8E93),
+            disabled: Color(0xFF5A5A5E),
           ),
         ),
         DuiSetter(
@@ -697,33 +954,56 @@ const aquaDarkTheme = Theme(
         ),
         DuiSetter(
           CheckBox.boxRadiusProperty,
-          4.5,
+          3.0,
         ),
         DuiSetter(
           CheckBox.boxBorderWidthProperty,
           1.0,
+        ),
+        DuiSetter(
+          CheckBox.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFF3A3A3C),
+            gradientBottom: Color(0xFF2C2C2E),
+            gloss: 0.3,
+          )),
         ),
       ],
     ),
     Style<RadioButton<dynamic>>(
       setters: [
         DuiSetter(
+          RadioButton.circleFillColorProperty,
+          StateValue(
+            normal: Color(0xFF2C2C2E),
+            disabled: Color(0xFF3D3D3F),
+          ),
+        ),
+        DuiSetter(
           RadioButton.circleColorProperty,
           StateValue(
-            normal: Color(0xFF5E5E63),
+            normal: Color(0xFF6E6E73),
             disabled: Color(0xFF48484C),
           ),
         ),
         DuiSetter(
           RadioButton.dotColorProperty,
           StateValue(
-            normal: Color(0xFF0A84FF),
-            disabled: Color(0xFF6E6E73),
+            normal: Color(0xFF8E8E93),
+            disabled: Color(0xFF5A5A5E),
           ),
         ),
         DuiSetter(
           RadioButton.colorProperty,
           StateValue.constant(Color(0xFFFFFFFF)),
+        ),
+        DuiSetter(
+          RadioButton.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFF3A3A3C),
+            gradientBottom: Color(0xFF2C2C2E),
+            gloss: 0.3,
+          )),
         ),
       ],
     ),
@@ -731,15 +1011,15 @@ const aquaDarkTheme = Theme(
       setters: [
         DuiSetter(
           Switch.trackOnColorProperty,
-          StateValue.constant(Color(0xFF0A84FF)),
+          StateValue.constant(Color(0xFF8E8E93)),
         ),
         DuiSetter(
           Switch.trackOffColorProperty,
-          StateValue.constant(Color(0xFF39393D)),
+          StateValue.constant(Color(0xFF4A4A4C)),
         ),
         DuiSetter(
           Switch.trackBorderColorProperty,
-          StateValue.constant(Color(0xFF48484C)),
+          StateValue.constant(Color(0xFF6E6E73)),
         ),
         DuiSetter(
           Switch.thumbColorProperty,
@@ -748,6 +1028,17 @@ const aquaDarkTheme = Theme(
         DuiSetter(
           Switch.colorProperty,
           StateValue.constant(Color(0xFFFFFFFF)),
+        ),
+        DuiSetter(
+          Switch.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFFFFFFFF),
+            gradientBottom: Color(0xFFC8C8CC),
+            gloss: 0.4,
+            shadowColor: Color(0x66000000),
+            shadowBlur: 2,
+            shadowOffsetY: 1,
+          )),
         ),
       ],
     ),
@@ -759,11 +1050,22 @@ const aquaDarkTheme = Theme(
         ),
         DuiSetter(
           Slider.accentColorProperty,
-          StateValue.constant(Color(0xFF0A84FF)),
+          StateValue.constant(Color(0xFF8E8E93)),
         ),
         DuiSetter(
           Slider.thumbColorProperty,
           StateValue.constant(Color(0xFFE5E5EA)),
+        ),
+        DuiSetter(
+          Slider.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFFFFFFFF),
+            gradientBottom: Color(0xFFC8C8CC),
+            gloss: 0.4,
+            shadowColor: Color(0x66000000),
+            shadowBlur: 2,
+            shadowOffsetY: 1,
+          )),
         ),
       ],
     ),
@@ -771,11 +1073,19 @@ const aquaDarkTheme = Theme(
       setters: [
         DuiSetter(
           ProgressBar.trackColorProperty,
-          StateValue.constant(Color(0xFF3A3A3C)),
+          StateValue.constant(Color(0xFF2C2C2E)),
         ),
         DuiSetter(
           ProgressBar.accentColorProperty,
-          StateValue.constant(Color(0xFF0A84FF)),
+          StateValue.constant(Color(0xFF8E8E93)),
+        ),
+        DuiSetter(
+          ProgressBar.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFFB0B0B5),
+            gradientBottom: Color(0xFF7A7A7F),
+            gloss: 0.25,
+          )),
         ),
       ],
     ),
@@ -788,9 +1098,29 @@ const aquaDarkTheme = Theme(
         DuiSetter(
           ScrollBar.thumbColorProperty,
           StateValue(
-            normal: Color(0xFF636366),
-            hovered: Color(0xFF8E8E93),
+            normal: Color(0xFF8E8E93),
+            hovered: Color(0xFFA5A5AA),
           ),
+        ),
+        DuiSetter(
+          ScrollBar.arrowColorProperty,
+          StateValue.constant(Color(0xFFB0B0B5)),
+        ),
+        DuiSetter(
+          ScrollBar.showsArrowsProperty,
+          true,
+        ),
+        DuiSetter(
+          ScrollBar.thumbRadiusProperty,
+          6.0,
+        ),
+        DuiSetter(
+          ScrollBar.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFFB0B0B5),
+            gradientBottom: Color(0xFF7A7A7F),
+            gloss: 0.25,
+          )),
         ),
       ],
     ),
@@ -814,11 +1144,19 @@ const aquaDarkTheme = Theme(
         ),
         DuiSetter(
           Border.borderColorProperty,
-          StateValue.constant(Color(0xFF3E3E42)),
+          StateValue.constant(Color(0xFF3D3D3F)),
         ),
         DuiSetter(
           Border.borderWidthProperty,
           1.0,
+        ),
+        DuiSetter(
+          Border.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFF333336),
+            gradientBottom: Color(0xFF242426),
+            gloss: 0.2,
+          )),
         ),
       ],
     ),
@@ -830,11 +1168,11 @@ const aquaDarkTheme = Theme(
         ),
         DuiSetter(
           TextBox.backgroundProperty,
-          StateValue.constant(Color(0xFF1C1C1E)),
+          StateValue.constant(Color(0xFF2C2C2E)),
         ),
         DuiSetter(
           TextBox.selectionColorProperty,
-          StateValue.constant(Color(0x400A84FF)),
+          StateValue.constant(Color(0x408E8E93)),
         ),
         DuiSetter(
           TextBox.caretColorProperty,
@@ -842,23 +1180,31 @@ const aquaDarkTheme = Theme(
         ),
         DuiSetter(
           TextBox.compositionColorProperty,
-          StateValue.constant(Color(0x590A84FF)),
+          StateValue.constant(Color(0x598E8E93)),
         ),
         DuiSetter(
           TextBox.compositionUnderlineColorProperty,
-          StateValue.constant(Color(0xFF0A84FF)),
+          StateValue.constant(Color(0xFF8E8E93)),
         ),
         DuiSetter(
           TextBox.cornerRadiusProperty,
-          5.0,
+          4.0,
         ),
         DuiSetter(
           TextBox.borderColorProperty,
-          StateValue.constant(Color(0xFF48484C)),
+          StateValue.constant(Color(0xFF55555A)),
         ),
         DuiSetter(
           TextBox.borderWidthProperty,
           1.0,
+        ),
+        DuiSetter(
+          TextBox.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFF3A3A3C),
+            gradientBottom: Color(0xFF2C2C2E),
+            gloss: 0.15,
+          )),
         ),
       ],
     ),
@@ -870,11 +1216,11 @@ const aquaDarkTheme = Theme(
         ),
         DuiSetter(
           TextArea.backgroundProperty,
-          StateValue.constant(Color(0xFF1C1C1E)),
+          StateValue.constant(Color(0xFF2C2C2E)),
         ),
         DuiSetter(
           TextArea.selectionColorProperty,
-          StateValue.constant(Color(0x400A84FF)),
+          StateValue.constant(Color(0x408E8E93)),
         ),
         DuiSetter(
           TextArea.caretColorProperty,
@@ -882,23 +1228,31 @@ const aquaDarkTheme = Theme(
         ),
         DuiSetter(
           TextArea.compositionColorProperty,
-          StateValue.constant(Color(0x590A84FF)),
+          StateValue.constant(Color(0x598E8E93)),
         ),
         DuiSetter(
           TextArea.compositionUnderlineColorProperty,
-          StateValue.constant(Color(0xFF0A84FF)),
+          StateValue.constant(Color(0xFF8E8E93)),
         ),
         DuiSetter(
           TextArea.cornerRadiusProperty,
-          5.0,
+          4.0,
         ),
         DuiSetter(
           TextArea.borderColorProperty,
-          StateValue.constant(Color(0xFF48484C)),
+          StateValue.constant(Color(0xFF55555A)),
         ),
         DuiSetter(
           TextArea.borderWidthProperty,
           1.0,
+        ),
+        DuiSetter(
+          TextArea.lookProperty,
+          StateValue.constant(ControlLook(
+            gradientTop: Color(0xFF3A3A3C),
+            gradientBottom: Color(0xFF2C2C2E),
+            gloss: 0.15,
+          )),
         ),
       ],
     ),

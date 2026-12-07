@@ -15,8 +15,8 @@ final _cases = <_Case>[
   _Case(
     'the button',
     () => Button(content: Label(text: 'Button')),
-    [0xFFE5E5E5],
-    [0xFF3E3E42],
+    [0xFFE5E5E5, 0xFFB4B4B4],
+    [0xFF3E3E42, 0xFF55555A],
   ),
   _Case(
     'the label',
@@ -27,14 +27,14 @@ final _cases = <_Case>[
   _Case(
     'the link',
     () => Hyperlink(text: 'Link'),
-    [0xFF007AFF],
-    [0xFF0A84FF],
+    [0xFF3B7DD8],
+    [0xFF5D8FC9],
   ),
   _Case(
     'the disabled link',
     () => Hyperlink(text: 'Link')..isEnabled = false,
     [0xFF8E8E93],
-    [0xFF8E8E93],
+    [0xFF6E6E73],
   ),
   _Case(
     'the group box',
@@ -49,26 +49,26 @@ final _cases = <_Case>[
       list.selectionModel.select(0);
       return list;
     },
-    [0x33007AFF],
-    [0x330A84FF],
+    [0x333B7DD8, 0xFF000000],
+    [0x338E8E93, 0xFFFFFFFF],
   ),
   _Case(
     'the list box',
     () => ListBox<String>(model: ListModel<String>(['One'])),
     [0xFFFFFFFF, 0xFFC8C8CC],
-    [0xFF1C1C1E, 0xFF3E3E42],
+    [0xFF2C2C2E, 0xFF55555A],
   ),
   _Case(
     'the combo box',
     () => ComboBox<String>(model: ListModel<String>(['One'])),
-    [0xFFFFFFFF, 0xFFC8C8CC],
-    [0xFF1C1C1E, 0xFF3E3E42],
+    [0xFFFFFFFF, 0xFF9A9A9A, 0xFF000000],
+    [0xFF2C2C2E, 0xFF55555A, 0xFFFFFFFF],
   ),
   _Case(
     'the menu',
     () => Menu(items: [MenuItem(text: 'One')]),
-    [0xFFFFFFFF, 0xFFC8C8CC, 0xFF000000],
-    [0xFF1C1C1E, 0xFF3E3E42, 0xFFFFFFFF],
+    [0xFFFFFFFF, 0xFFB4B4B4, 0xFF000000],
+    [0xFF2C2C2E, 0xFF55555A, 0xFFFFFFFF],
   ),
   _Case(
     'the tree',
@@ -79,44 +79,44 @@ final _cases = <_Case>[
   _Case(
     'the check box',
     () => CheckBox(text: 'Check', isChecked: true),
-    [0xFFFFFFFF, 0xFFB0B0B5, 0xFF007AFF, 0xFF000000],
-    [0xFF1C1C1E, 0xFF5E5E63, 0xFF0A84FF, 0xFFFFFFFF],
+    [0xFFFFFFFF, 0xFF8A8A8A, 0xFF3B7DD8, 0xFF000000],
+    [0xFF2C2C2E, 0xFF6E6E73, 0xFF8E8E93, 0xFFFFFFFF],
   ),
   _Case(
     'the radio button',
     () => RadioButton<String>(value: 'a', text: 'Radio', isChecked: true),
-    [0xFFB0B0B5, 0xFF007AFF, 0xFF000000],
-    [0xFF5E5E63, 0xFF0A84FF, 0xFFFFFFFF],
+    [0xFFFFFFFF, 0xFF8A8A8A, 0xFF3B7DD8, 0xFF000000],
+    [0xFF2C2C2E, 0xFF6E6E73, 0xFF8E8E93, 0xFFFFFFFF],
   ),
   _Case(
     'the switch that is off',
     () => Switch(text: 'Switch'),
-    [0xFFE6E6E6, 0xFFC7C7CC, 0xFFFFFFFF],
-    [0xFF39393D, 0xFF48484C, 0xFFE5E5EA],
+    [0xFFCCCCCC, 0xFF9A9A9A, 0xFFFFFFFF, 0xFF000000],
+    [0xFF4A4A4C, 0xFF6E6E73, 0xFFE5E5EA, 0xFFFFFFFF],
   ),
   _Case(
     'the switch that is on',
     () => Switch(text: 'Switch', isChecked: true),
-    [0xFF007AFF],
-    [0xFF0A84FF],
+    [0xFF3B7DD8, 0xFFFFFFFF, 0xFF000000],
+    [0xFF8E8E93, 0xFFE5E5EA, 0xFFFFFFFF],
   ),
   _Case(
     'the slider',
     () => Slider(value: 40),
-    [0xFFD8D8DC, 0xFF007AFF, 0xFFFFFFFF],
-    [0xFF3A3A3C, 0xFF0A84FF, 0xFFE5E5EA],
+    [0xFFC4C4C4, 0xFF3B7DD8, 0xFFFFFFFF],
+    [0xFF3A3A3C, 0xFF8E8E93, 0xFFE5E5EA],
   ),
   _Case(
     'the progress bar',
     () => ProgressBar(value: 0.5),
-    [0xFFDCDCDC, 0xFF007AFF],
-    [0xFF3A3A3C, 0xFF0A84FF],
+    [0xFFDCDCDC, 0xFF3B7DD8],
+    [0xFF2C2C2E, 0xFF8E8E93],
   ),
   _Case(
     'the scroll bar',
     () => ScrollBar(minimum: 0, maximum: 100, value: 30),
-    [0xFFEFEFEF, 0xFFB4B4B8],
-    [0xFF2C2C2E, 0xFF636366],
+    [0xFFEFEFEF, 0xFF3B7DD8, 0xFF4A4A4A],
+    [0xFF2C2C2E, 0xFF8E8E93, 0xFFB0B0B5],
   ),
   _Case(
     'the separator',
@@ -134,7 +134,7 @@ final _cases = <_Case>[
     'the field',
     () => TextBox(text: 'Field'),
     [0xFFFFFFFF, 0xFF000000],
-    [0xFF1C1C1E, 0xFFFFFFFF],
+    [0xFF2C2C2E, 0xFFFFFFFF],
   ),
 ];
 
@@ -175,7 +175,7 @@ void main() {
     expect(_shapeOf(aquaDarkTheme), _shapeOf(aquaLightTheme));
   });
 
-  test('the theme paints the ring of the focus', () async {
+  test('the theme paints the halo of the focus', () async {
     final button = Button(content: Label(text: 'Button'));
     final window = Window(width: 200, height: 120, content: button)
       ..theme = aquaLightTheme;
@@ -185,17 +185,52 @@ void main() {
     final renderer = RecordingDrawingContext();
     window.renderFrame(renderer);
 
-    expect(_rectColors(renderer), contains(0xFF007AFF));
+    expect(_glowColors(renderer), contains(0xFF3B7DD8));
+  });
+
+  test('the dark theme paints the halo of the focus', () async {
+    final button = Button(content: Label(text: 'Button'));
+    final window = Window(width: 200, height: 120, content: button)
+      ..theme = aquaDarkTheme;
+    button.focus();
+    await window.show();
+
+    final renderer = RecordingDrawingContext();
+    window.renderFrame(renderer);
+
+    expect(_glowColors(renderer), contains(0xFF9E9EA4));
+  });
+
+  test('the button of the theme takes the gradient of the theme', () async {
+    final button = Button(content: Label(text: 'Button'));
+    final window = Window(width: 200, height: 120, content: button)
+      ..theme = aquaLightTheme;
+    await window.show();
+
+    expect(button.resolvedLook.hasGradient, isTrue);
+  });
+
+  test('the default button paints the color of the theme', () async {
+    final button = Button(content: Label(text: 'Button'), isDefault: true);
+    final window = Window(width: 200, height: 120, content: button)
+      ..theme = aquaLightTheme;
+    await window.show();
+
+    expect(button.resolvedLook.gradientBottom, button.resolvedBackground);
+    expect(
+      button.resolvedLook.gradientTop,
+      isNot(const Color(0xFFFFFFFF)),
+    );
   });
 
   test('the accent token holds the accent of the theme', () {
     expect(
       aquaLightTheme.token<Color>(aquaAccentToken),
-      const Color(0xFF007AFF),
+      const Color(0xFF3B7DD8),
     );
     expect(
       aquaDarkTheme.token<Color>(aquaAccentToken),
-      const Color(0xFF0A84FF),
+      const Color(0xFF8E8E93),
     );
   });
 
@@ -220,19 +255,16 @@ int? _colorOf(DrawCommand command) {
   if (command is DrawRoundedRectCommand) return command.paint.color.value;
   if (command is DrawLineCommand) return command.paint.color.value;
   if (command is DrawPathCommand) return command.paint.color.value;
-  if (command is DrawPathCommand) return command.paint.color.value;
   if (command is DrawImageCommand) return command.paint.color.value;
   if (command is DrawTextCommand) return command.color.value;
   return null;
 }
 
-List<int> _rectColors(RecordingDrawingContext renderer) => renderer.commands
-    .where((command) =>
-        command is DrawRectCommand || command is DrawRoundedRectCommand)
-    .map((command) =>
-        command is DrawRectCommand
-            ? command.paint.color.value
-            : (command as DrawRoundedRectCommand).paint.color.value)
+/// The colors of the halos around the shapes.
+List<int> _glowColors(RecordingDrawingContext renderer) => renderer.commands
+    .whereType<DrawRoundedRectCommand>()
+    .map((command) => command.paint.glow?.color.value)
+    .whereType<int>()
     .toList();
 
 /// The styles of a theme with the properties of every style.

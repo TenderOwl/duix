@@ -253,7 +253,7 @@ void main() {
       expect(renderer.commands.whereType<DrawPathCommand>(), isNotEmpty);
       final rects = renderer.commands.whereType<DrawRectCommand>().toList();
       expect(
-        rects.any((command) => command.paint.color.value == 0x33007AFF),
+        rects.any((command) => command.paint.color.value == 0x333B7DD8),
         isTrue,
         reason: 'The chosen node is marked.',
       );

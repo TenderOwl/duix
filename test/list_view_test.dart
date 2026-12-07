@@ -142,7 +142,7 @@ void main() {
       final rects = renderer.commands.whereType<DrawRectCommand>().toList();
       expect(
         rects.map((command) => command.paint.color.value),
-        contains(0x33007AFF),
+        contains(0x333B7DD8),
       );
     });
 
@@ -183,8 +183,8 @@ void main() {
 
       final rects =
           renderer.commands.whereType<DrawRoundedRectCommand>().toList();
-      // The background of the box and the line around it.
-      expect(rects, hasLength(2));
+      // The background of the box, the shine on it and the line around it.
+      expect(rects, hasLength(3));
       expect(rects.first.paint.color.value, 0xFFFFFFFF);
       expect(rects.last.paint.color.value, 0xFFC8C8CC);
       expect(rects.last.paint.strokeWidth, 1.0);

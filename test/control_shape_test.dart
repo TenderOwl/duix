@@ -90,10 +90,10 @@ void main() {
 
     final rounded =
         renderer.commands.whereType<DrawRoundedRectCommand>().toList();
-    expect(rounded, hasLength(2));
-    expect(rounded.first.radiusX, 6);
+    expect(rounded, hasLength(3));
+    expect(rounded.first.radiusX, 7);
     expect(rounded.last.strokeWidth, 1);
-    expect(rounded.last.paint.color.value, 0xFFCFCFCF);
+    expect(rounded.last.paint.color.value, 0xFFB4B4B4);
   });
 
   test('the dark Aqua theme gives the button the corners and the frame',
@@ -105,10 +105,10 @@ void main() {
 
     final rounded =
         renderer.commands.whereType<DrawRoundedRectCommand>().toList();
-    expect(rounded, hasLength(2));
-    expect(rounded.first.radiusX, 6);
+    expect(rounded, hasLength(3));
+    expect(rounded.first.radiusX, 7);
     expect(rounded.last.strokeWidth, 1);
-    expect(rounded.last.paint.color.value, 0xFF4A4A4E);
+    expect(rounded.last.paint.color.value, 0xFF55555A);
   });
 
   test('the light Aqua theme gives the field the corners and the frame',
@@ -120,10 +120,10 @@ void main() {
 
     final rounded =
         renderer.commands.whereType<DrawRoundedRectCommand>().toList();
-    expect(rounded, hasLength(2));
-    expect(rounded.first.radiusX, 5);
+    expect(rounded, hasLength(3));
+    expect(rounded.first.radiusX, 4);
     expect(rounded.last.strokeWidth, 1);
-    expect(rounded.last.paint.color.value, 0xFFC7C7CC);
+    expect(rounded.last.paint.color.value, 0xFF9A9A9A);
   });
 
   test('the dark Aqua theme gives the field the corners and the frame',
@@ -135,10 +135,10 @@ void main() {
 
     final rounded =
         renderer.commands.whereType<DrawRoundedRectCommand>().toList();
-    expect(rounded, hasLength(2));
-    expect(rounded.first.radiusX, 5);
+    expect(rounded, hasLength(3));
+    expect(rounded.first.radiusX, 4);
     expect(rounded.last.strokeWidth, 1);
-    expect(rounded.last.paint.color.value, 0xFF48484C);
+    expect(rounded.last.paint.color.value, 0xFF55555A);
   });
 
   test('the frame of the button follows the state of the control', () {
@@ -201,10 +201,10 @@ void main() {
 
     final rounded =
         renderer.commands.whereType<DrawRoundedRectCommand>().toList();
-    expect(rounded, hasLength(2));
+    expect(rounded, hasLength(3));
     expect(rounded.first.radiusX, 8);
     expect(rounded.last.strokeWidth, 1);
-    expect(rounded.last.paint.color.value, 0xFFD0D0D0);
+    expect(rounded.last.paint.color.value, 0xFFC8C8CC);
   });
 
   test('the dark Aqua theme gives the frame the corners and the outline',
@@ -216,10 +216,10 @@ void main() {
 
     final rounded =
         renderer.commands.whereType<DrawRoundedRectCommand>().toList();
-    expect(rounded, hasLength(2));
+    expect(rounded, hasLength(3));
     expect(rounded.first.radiusX, 8);
     expect(rounded.last.strokeWidth, 1);
-    expect(rounded.last.paint.color.value, 0xFF3E3E42);
+    expect(rounded.last.paint.color.value, 0xFF3D3D3F);
   });
 
   test('the Aqua theme gives the check box the corners of its style', () async {
@@ -230,8 +230,8 @@ void main() {
 
     final rounded =
         renderer.commands.whereType<DrawRoundedRectCommand>().toList();
-    expect(rounded, hasLength(2));
-    expect(rounded.first.radiusX, 4.5);
+    expect(rounded, hasLength(3));
+    expect(rounded.first.radiusX, 3);
     expect(rounded.last.strokeWidth, 1);
   });
 
@@ -241,7 +241,7 @@ void main() {
 
     expect(frame.cornerRadius, 8);
     expect(frame.borderWidth, 1);
-    expect(checkBox.boxRadius, 4.5);
+    expect(checkBox.boxRadius, 3);
     expect(
       frame.getValueSource(Border.cornerRadiusProperty),
       DuiValueSource.implicit,
@@ -255,7 +255,7 @@ void main() {
   test('the shape of the control comes from the theme', () {
     final button = Button(content: Label(text: 'Go'))..theme = aquaLightTheme;
 
-    expect(button.cornerRadius, 6);
+    expect(button.cornerRadius, 7);
     expect(button.borderWidth, 1);
     expect(
       button.getValueSource(Button.cornerRadiusProperty),
@@ -270,7 +270,7 @@ void main() {
   test('the shape of the field comes from the theme', () {
     final box = TextBox(text: 'Field')..theme = aquaLightTheme;
 
-    expect(box.cornerRadius, 5);
+    expect(box.cornerRadius, 4);
     expect(box.borderWidth, 1);
     expect(
       box.getValueSource(TextBox.cornerRadiusProperty),
