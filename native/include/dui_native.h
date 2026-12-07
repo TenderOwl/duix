@@ -349,6 +349,22 @@ DUI_API int32_t dui_window_set_damage(
     int32_t top,
     int32_t right,
     int32_t bottom);
+/* Reads the pixels of the window into the buffer of the caller. The region
+ * stands in the pixels of the window. Every pixel is a color of 0xAARRGGBB with
+ * the alpha of the color multiplied into the colors of the pixel, and the
+ * buffer holds width * height colors. */
+DUI_API int32_t dui_window_read_pixels(
+    DuiWindow* window,
+    int32_t left,
+    int32_t top,
+    int32_t width,
+    int32_t height,
+    uint32_t* out_pixels);
+/* Whether the window keeps the pixels of the drawings of its shapes. A shape
+ * with a gradient, a shadow or a glow is drawn at once the second time, since
+ * the window puts the pixels of the first drawing back at the place of the
+ * shape. A window that does not keep them draws every shape at every frame. */
+DUI_API int32_t dui_window_set_cache_enabled(DuiWindow* window, int32_t enabled);
 DUI_API int32_t dui_window_push_clip_rect(
     DuiWindow* window,
     double x,

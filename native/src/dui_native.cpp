@@ -52,6 +52,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -100,6 +101,112 @@ struct DuiAccessibleNodeData {
   std::string value;
 };
 
+// The key of a cached drawing.
+//
+// The key holds everything that decides the pixels of the drawing: the shape,
+// the paint and the place of the shape. The place is a part of the key, since
+// the gradient of a paint runs in the coordinates of the window, so a shape
+// that moves draws other pixels.
+struct DuiShapeKey {
+  int32_t kind = 0;
+  int32_t scale = 0;
+  double left = 0;
+  double top = 0;
+  double right = 0;
+  double bottom = 0;
+  double radius_x = 0;
+  double radius_y = 0;
+  uint32_t rgba = 0;
+  double stroke_width = 0;
+  double opacity = 1;
+  int32_t blend_mode = 0;
+  uint32_t shadow_rgba = 0;
+  double shadow_blur = 0;
+  double shadow_dx = 0;
+  double shadow_dy = 0;
+  uint32_t glow_rgba = 0;
+  double glow_blur = 0;
+  double glow_width = 0;
+  int32_t gradient_stop_count = 0;
+  double gradient_x0 = 0;
+  double gradient_y0 = 0;
+  double gradient_x1 = 0;
+  double gradient_y1 = 0;
+  double gradient_positions[DUI_GRADIENT_MAX_STOPS] = {0, 0, 0, 0};
+  uint32_t gradient_colors[DUI_GRADIENT_MAX_STOPS] = {0, 0, 0, 0};
+
+  bool operator==(const DuiShapeKey& other) const {
+    return kind == other.kind && scale == other.scale &&
+      left == other.left && top == other.top &&
+      right == other.right && bottom == other.bottom &&
+      radius_x == other.radius_x && radius_y == other.radius_y &&
+      rgba == other.rgba && stroke_width == other.stroke_width &&
+      opacity == other.opacity && blend_mode == other.blend_mode &&
+      shadow_rgba == other.shadow_rgba &&
+      shadow_blur == other.shadow_blur && shadow_dx == other.shadow_dx &&
+      shadow_dy == other.shadow_dy && glow_rgba == other.glow_rgba &&
+      glow_blur == other.glow_blur && glow_width == other.glow_width &&
+      gradient_stop_count == other.gradient_stop_count &&
+      gradient_x0 == other.gradient_x0 && gradient_y0 == other.gradient_y0 &&
+      gradient_x1 == other.gradient_x1 && gradient_y1 == other.gradient_y1 &&
+      std::memcmp(
+        gradient_positions,
+        other.gradient_positions,
+        sizeof(gradient_positions)) == 0 &&
+      std::memcmp(
+        gradient_colors,
+        other.gradient_colors,
+        sizeof(gradient_colors)) == 0;
+  }
+};
+
+// The hash of the key of a cached drawing.
+struct DuiShapeKeyHash {
+  size_t operator()(const DuiShapeKey& key) const {
+    size_t result = 1469598103934665603ULL;
+    const auto add = [&result](size_t value) {
+      result ^= value + 0x9e3779b9 + (result << 6) + (result >> 2);
+    };
+    add(static_cast<size_t>(key.kind));
+    add(static_cast<size_t>(key.scale));
+    add(std::hash<double>()(key.left));
+    add(std::hash<double>()(key.top));
+    add(std::hash<double>()(key.right));
+    add(std::hash<double>()(key.bottom));
+    add(std::hash<double>()(key.radius_x));
+    add(std::hash<double>()(key.radius_y));
+    add(static_cast<size_t>(key.rgba));
+    add(std::hash<double>()(key.stroke_width));
+    add(std::hash<double>()(key.opacity));
+    add(static_cast<size_t>(key.blend_mode));
+    add(static_cast<size_t>(key.shadow_rgba));
+    add(std::hash<double>()(key.shadow_blur));
+    add(std::hash<double>()(key.shadow_dx));
+    add(std::hash<double>()(key.shadow_dy));
+    add(static_cast<size_t>(key.glow_rgba));
+    add(std::hash<double>()(key.glow_blur));
+    add(std::hash<double>()(key.glow_width));
+    add(static_cast<size_t>(key.gradient_stop_count));
+    add(std::hash<double>()(key.gradient_x0));
+    add(std::hash<double>()(key.gradient_y0));
+    add(std::hash<double>()(key.gradient_x1));
+    add(std::hash<double>()(key.gradient_y1));
+    for (int index = 0; index < DUI_GRADIENT_MAX_STOPS; index++) {
+      add(std::hash<double>()(key.gradient_positions[index]));
+      add(static_cast<size_t>(key.gradient_colors[index]));
+    }
+    return result;
+  }
+};
+
+// A cached drawing of a shape.
+struct DuiCachedShape {
+  sk_sp<SkImage> image;
+  // The place of the image in the window, in the pixels of the window.
+  int32_t left = 0;
+  int32_t top = 0;
+};
+
 struct DuiWindow {
   explicit DuiWindow(DuiHost* owner) : host(owner) {}
 
@@ -128,6 +235,15 @@ struct DuiWindow {
   int32_t damage_top = 0;
   int32_t damage_right = 0;
   int32_t damage_bottom = 0;
+  // The scale of the content of the window, so the cache of the drawings knows
+  // the size of the pixels.
+  double content_scale = 1.0;
+  // The cached drawings of the shapes of the window.
+  std::unordered_map<DuiShapeKey, DuiCachedShape, DuiShapeKeyHash> shape_cache;
+  // The number of the pixels that the cache of the window holds.
+  size_t shape_cache_pixels = 0;
+  // Whether the window keeps the cached drawings.
+  bool cache_enabled = true;
 };
 
 struct DuiHost {
@@ -715,6 +831,9 @@ bool ensure_surface(DuiWindow* window) {
   window->pixel_height = height;
   // The surface is new, so the window holds no pixels of an earlier frame.
   window->damage_full = true;
+  // The cached drawings belong to the old surface.
+  window->shape_cache.clear();
+  window->shape_cache_pixels = 0;
   return true;
 }
 
@@ -788,7 +907,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 9; }
+uint32_t dui_abi_version(void) { return 10; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -1847,6 +1966,13 @@ SdlScope lock;
   }
   const auto scale = static_cast<SkScalar>(
       dui_window_get_content_scale(window));
+  // The cache of the drawings holds the pixels of the old scale, so it starts
+  // over when the window moves to a display with another scale.
+  if (window->content_scale != static_cast<double>(scale)) {
+    window->content_scale = static_cast<double>(scale);
+    window->shape_cache.clear();
+    window->shape_cache_pixels = 0;
+  }
   canvas->scale(scale, scale);
   return 1;
 }
@@ -1877,6 +2003,73 @@ int32_t dui_window_set_damage(
   window->damage_top = top;
   window->damage_right = right;
   window->damage_bottom = bottom;
+  return 1;
+}
+
+int32_t dui_window_read_pixels(
+    DuiWindow* window,
+    int32_t left,
+    int32_t top,
+    int32_t width,
+    int32_t height,
+    uint32_t* out_pixels) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->surface || !out_pixels || width <= 0 || height <= 0) {
+    set_error("Invalid window pixel arguments.");
+    return 0;
+  }
+  if (left < 0) left = 0;
+  if (top < 0) top = 0;
+  if (left + width > window->pixel_width) width = window->pixel_width - left;
+  if (top + height > window->pixel_height) height = window->pixel_height - top;
+  if (width <= 0 || height <= 0) {
+    set_error("The window has no pixels in the region.");
+    return 0;
+  }
+  SkPixmap pixmap;
+  if (!window->surface->peekPixels(&pixmap)) {
+    set_error("Skia could not expose raster pixels.");
+    return 0;
+  }
+  if (pixmap.colorType() != kBGRA_8888_SkColorType) {
+    set_error("The window does not hold the expected pixels.");
+    return 0;
+  }
+  const auto source_pitch = pixmap.rowBytes();
+  const auto* source = static_cast<const unsigned char*>(pixmap.addr()) +
+    static_cast<size_t>(top) * source_pitch + static_cast<size_t>(left) * 4;
+  for (int row = 0; row < height; ++row) {
+    const auto* line = source + static_cast<size_t>(row) * source_pitch;
+    for (int column = 0; column < width; ++column) {
+      // The pixels of the surface are blue, green, red and alpha, and the
+      // alpha is multiplied into the colors.
+      const auto blue = line[static_cast<size_t>(column) * 4];
+      const auto green = line[static_cast<size_t>(column) * 4 + 1];
+      const auto red = line[static_cast<size_t>(column) * 4 + 2];
+      const auto alpha = line[static_cast<size_t>(column) * 4 + 3];
+      out_pixels[static_cast<size_t>(row) * width + column] =
+        (static_cast<uint32_t>(alpha) << 24) |
+        (static_cast<uint32_t>(red) << 16) |
+        (static_cast<uint32_t>(green) << 8) |
+        static_cast<uint32_t>(blue);
+    }
+  }
+  return 1;
+}
+
+int32_t dui_window_set_cache_enabled(DuiWindow* window, int32_t enabled) {
+  SdlScope lock;
+  clear_error();
+  if (!window) {
+    set_error("Invalid window cache arguments.");
+    return 0;
+  }
+  window->cache_enabled = enabled != 0;
+  if (!window->cache_enabled) {
+    window->shape_cache.clear();
+    window->shape_cache_pixels = 0;
+  }
   return 1;
 }
 
@@ -2040,6 +2233,18 @@ bool has_glow(const DuiPaint* paint) {
   return paint->glow_blur > 0 || paint->glow_width > 0;
 }
 
+// The width of the outline of the glow. A glow width of zero takes the stroke
+// width of the paint, and a paint that fills takes a hairline.
+double glow_stroke_width(const DuiPaint* paint) {
+  double width = paint->glow_width;
+  if (!std::isfinite(width) || width <= 0) {
+    width = std::isfinite(paint->stroke_width) && paint->stroke_width > 0
+        ? paint->stroke_width
+        : 1.0;
+  }
+  return width;
+}
+
 // The paint of the glow: the outline of the shape, blurred. A glow width of
 // zero takes the stroke width of the paint, and a paint that fills takes a
 // hairline.
@@ -2047,13 +2252,7 @@ SkPaint make_glow_paint(const DuiPaint* paint) {
   SkPaint result;
   result.setAntiAlias(true);
   result.setStyle(SkPaint::kStroke_Style);
-  double width = paint->glow_width;
-  if (!std::isfinite(width) || width <= 0) {
-    width = std::isfinite(paint->stroke_width) && paint->stroke_width > 0
-        ? paint->stroke_width
-        : 1.0;
-  }
-  result.setStrokeWidth(static_cast<SkScalar>(width));
+  result.setStrokeWidth(static_cast<SkScalar>(glow_stroke_width(paint)));
   result.setStrokeJoin(SkPaint::kRound_Join);
   result.setStrokeCap(SkPaint::kRound_Cap);
   uint8_t alpha = SkColorGetA(paint->glow_rgba);
@@ -2106,8 +2305,235 @@ void draw_with_effects(
     draw(canvas, make_shadow_paint(paint));
     canvas->restore();
   }
-  if (has_glow(paint)) draw(canvas, make_glow_paint(paint));
+  if (has_glow(paint)) {
+    draw(canvas, make_glow_paint(paint));
+  }
   draw(canvas, make_paint(paint));
+}
+
+// The number of the drawings that the cache of a window holds.
+constexpr size_t kShapeCacheEntryLimit = 512;
+// The number of the pixels that the cache of a window may hold.
+constexpr size_t kShapeCachePixelLimit = 4 * 1024 * 1024;
+
+// The space around the shape that the shadow, the glow and the stroke take.
+double shape_margin(const DuiPaint* paint) {
+  double margin = 0;
+  if (has_shadow(paint)) {
+    // The blur of Skia is the standard deviation, the radius of the shadow is
+    // twice it, and the blur spreads over three of them.
+    margin += 3 * (paint->shadow_blur / 2) +
+      std::abs(paint->shadow_dx) + std::abs(paint->shadow_dy);
+  }
+  if (has_glow(paint)) {
+    // The glow is the outline of the shape, blurred.
+    margin += 3 * (paint->glow_blur / 2) + glow_stroke_width(paint) / 2;
+  }
+  if (std::isfinite(paint->stroke_width) && paint->stroke_width > 0) {
+    // The stroke of the shape lies half of its width outside of the shape.
+    margin += paint->stroke_width / 2;
+  }
+  return margin + 2;
+}
+
+// The key of the drawing of a shape.
+DuiShapeKey make_shape_key(
+    const DuiPaint* paint,
+    const SkRect& rect,
+    double radius_x,
+    double radius_y,
+    bool rounded,
+    double scale) {
+  DuiShapeKey key;
+  key.kind = rounded ? 1 : 0;
+  key.scale = static_cast<int32_t>(std::lround(scale * 1000));
+  key.left = rect.left();
+  key.top = rect.top();
+  key.right = rect.right();
+  key.bottom = rect.bottom();
+  key.radius_x = radius_x;
+  key.radius_y = radius_y;
+  if (paint != nullptr) {
+    key.rgba = paint->rgba;
+    key.stroke_width = paint->stroke_width;
+    key.opacity = paint->opacity;
+    key.blend_mode = paint->blend_mode;
+    key.shadow_rgba = paint->shadow_rgba;
+    key.shadow_blur = paint->shadow_blur;
+    key.shadow_dx = paint->shadow_dx;
+    key.shadow_dy = paint->shadow_dy;
+    key.glow_rgba = paint->glow_rgba;
+    key.glow_blur = paint->glow_blur;
+    key.glow_width = paint->glow_width;
+    key.gradient_stop_count = paint->gradient_stop_count;
+    key.gradient_x0 = paint->gradient_x0;
+    key.gradient_y0 = paint->gradient_y0;
+    key.gradient_x1 = paint->gradient_x1;
+    key.gradient_y1 = paint->gradient_y1;
+    for (int index = 0; index < DUI_GRADIENT_MAX_STOPS; index++) {
+      key.gradient_positions[index] = paint->gradient_positions[index];
+      key.gradient_colors[index] = paint->gradient_colors[index];
+    }
+  }
+  return key;
+}
+
+// Renders a shape with its shadow and its glow into an image.
+//
+// The image holds the drawing of the shape, and the place of the image in the
+// window is given back. The shape keeps the part of a pixel that it has in
+// the window, so the drawing of the cache is the same drawing as the drawing
+// of the window. The image is a null image when it does not fit the window,
+// since a drawing that is larger than the window is of no use to the cache.
+sk_sp<SkImage> render_shape_image(
+    const SkImageInfo& base_info,
+    const DuiPaint* paint,
+    const SkRect& rect,
+    double radius_x,
+    double radius_y,
+    bool rounded,
+    double scale,
+    double margin,
+    int32_t pixel_width,
+    int32_t pixel_height,
+    int32_t* out_left,
+    int32_t* out_top) {
+  const auto left_device = rect.left() * scale;
+  const auto top_device = rect.top() * scale;
+  const auto frac_x = left_device - std::floor(left_device);
+  const auto frac_y = top_device - std::floor(top_device);
+  const auto margin_device =
+    static_cast<int32_t>(std::ceil(margin * scale)) + 2;
+  const auto width =
+    static_cast<int32_t>(std::ceil(rect.width() * scale)) +
+    2 * margin_device + 2;
+  const auto height =
+    static_cast<int32_t>(std::ceil(rect.height() * scale)) +
+    2 * margin_device + 2;
+  if (width <= 0 || height <= 0) return nullptr;
+  if (width > pixel_width || height > pixel_height) return nullptr;
+  // The surface of the window is made without a color space, so the drawing of
+  // the cache uses the same color space as the surface of the window.
+  const auto info = SkImageInfo::Make(
+      width,
+      height,
+      base_info.colorType(),
+      base_info.alphaType());
+  auto surface = SkSurfaces::Raster(info);
+  if (!surface) return nullptr;
+  auto canvas = surface->getCanvas();
+  canvas->clear(0x00000000);
+  canvas->scale(static_cast<SkScalar>(scale), static_cast<SkScalar>(scale));
+  canvas->translate(
+      (margin_device + frac_x) / scale - rect.left(),
+      (margin_device + frac_y) / scale - rect.top());
+  draw_with_effects(
+      canvas,
+      paint,
+      [rect, radius_x, radius_y, rounded](SkCanvas* target, const SkPaint& v) {
+        if (rounded) {
+          const auto rrect = SkRRect::MakeRectXY(
+            rect,
+            static_cast<SkScalar>(radius_x),
+            static_cast<SkScalar>(radius_y));
+          target->drawRRect(rrect, v);
+          return;
+        }
+        target->drawRect(rect, v);
+      });
+  *out_left = static_cast<int32_t>(std::floor(left_device)) - margin_device;
+  *out_top = static_cast<int32_t>(std::floor(top_device)) - margin_device;
+  return surface->makeImageSnapshot();
+}
+
+// Draws a rectangle or a rounded rectangle with its shadow and its glow.
+//
+// The drawing of a shape with a gradient, a shadow or a glow is expensive, and
+// the same shape is drawn again and again. The window keeps the pixels of such
+// a drawing and puts them back at the place of the shape, so a frame does not
+// draw the shape again.
+void draw_rect_with_effects(
+    SkCanvas* canvas,
+    DuiWindow* window,
+    const DuiPaint* paint,
+    const SkRect& rect,
+    double radius_x,
+    double radius_y,
+    bool rounded) {
+  const auto draw_shape = [rect, radius_x, radius_y, rounded](
+                               SkCanvas* target, const SkPaint& value) {
+    if (rounded) {
+      const auto rrect = SkRRect::MakeRectXY(
+        rect,
+        static_cast<SkScalar>(radius_x),
+        static_cast<SkScalar>(radius_y));
+      target->drawRRect(rrect, value);
+      return;
+    }
+    target->drawRect(rect, value);
+  };
+  // A blend mode that is not the ordinary one mixes the shape with the pixels
+  // under it, so the shape cannot be drawn onto an empty surface and put back.
+  const auto cacheable = paint != nullptr && paint->blend_mode == 0 &&
+    (has_gradient(paint) || has_shadow(paint) || has_glow(paint));
+  if (!cacheable || window == nullptr || !window->cache_enabled ||
+      window->surface == nullptr) {
+    draw_with_effects(canvas, paint, draw_shape);
+    return;
+  }
+  const auto scale = window->content_scale;
+  const auto margin = shape_margin(paint);
+  const auto key =
+    make_shape_key(paint, rect, radius_x, radius_y, rounded, scale);
+  auto& cache = window->shape_cache;
+  auto found = cache.find(key);
+  if (found == cache.end()) {
+    // The cache does not grow without a bound: a window with many controls and
+    // many themes starts over when the cache is full.
+    if (cache.size() >= kShapeCacheEntryLimit ||
+        window->shape_cache_pixels >= kShapeCachePixelLimit) {
+      cache.clear();
+      window->shape_cache_pixels = 0;
+    }
+    DuiCachedShape cached;
+    const auto image = render_shape_image(
+      window->surface->imageInfo(),
+      paint,
+      rect,
+      radius_x,
+      radius_y,
+      rounded,
+      scale,
+      margin,
+      window->pixel_width,
+      window->pixel_height,
+      &cached.left,
+      &cached.top);
+    if (image == nullptr) {
+      draw_with_effects(canvas, paint, draw_shape);
+      return;
+    }
+    const auto pixels = static_cast<size_t>(image->width()) *
+      static_cast<size_t>(image->height());
+    if (window->shape_cache_pixels + pixels > kShapeCachePixelLimit) {
+      // The drawing does not fit the cache, so the shape is drawn at once.
+      draw_with_effects(canvas, paint, draw_shape);
+      return;
+    }
+    cached.image = image;
+    window->shape_cache_pixels += pixels;
+    found = cache.emplace(key, cached).first;
+  }
+  const auto dst = SkRect::MakeXYWH(
+      found->second.left / scale,
+      found->second.top / scale,
+      found->second.image->width() / scale,
+      found->second.image->height() / scale);
+  canvas->drawImageRect(
+      found->second.image,
+      dst,
+      SkSamplingOptions(SkFilterMode::kNearest, SkMipmapMode::kNone),
+      nullptr);
 }
 
 void dui_draw_rect(
@@ -2120,12 +2546,14 @@ void dui_draw_rect(
   SdlScope lock;
   if (!window || !window->frame_active) return;
   const auto rect = SkRect::MakeXYWH(x, y, width, height);
-  draw_with_effects(
+  draw_rect_with_effects(
       window->surface->getCanvas(),
+      window,
       paint,
-      [rect](SkCanvas* canvas, const SkPaint& value) {
-        canvas->drawRect(rect, value);
-      });
+      rect,
+      0,
+      0,
+      false);
 }
 
 void dui_draw_rounded_rect(
@@ -2140,16 +2568,14 @@ void dui_draw_rounded_rect(
   SdlScope lock;
   if (!window || !window->frame_active) return;
   const auto rect = SkRect::MakeXYWH(x, y, width, height);
-  const auto rounded_rect = SkRRect::MakeRectXY(
-      rect,
-      static_cast<SkScalar>(radius_x),
-      static_cast<SkScalar>(radius_y));
-  draw_with_effects(
+  draw_rect_with_effects(
       window->surface->getCanvas(),
+      window,
       paint,
-      [rounded_rect](SkCanvas* canvas, const SkPaint& value) {
-        canvas->drawRRect(rounded_rect, value);
-      });
+      rect,
+      radius_x,
+      radius_y,
+      true);
 }
 
 void dui_draw_line(

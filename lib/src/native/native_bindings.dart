@@ -672,6 +672,21 @@ typedef _WindowSetDamageNative =
     Int32 Function(Pointer<DuiWindowOpaque>, Int32, Int32, Int32, Int32);
 typedef _WindowSetDamageDart =
     int Function(Pointer<DuiWindowOpaque>, int, int, int, int);
+typedef _WindowReadPixelsNative =
+    Int32 Function(
+      Pointer<DuiWindowOpaque>,
+      Int32,
+      Int32,
+      Int32,
+      Int32,
+      Pointer<Uint32>,
+    );
+typedef _WindowReadPixelsDart =
+    int Function(Pointer<DuiWindowOpaque>, int, int, int, int, Pointer<Uint32>);
+typedef _WindowSetCacheEnabledNative =
+    Int32 Function(Pointer<DuiWindowOpaque>, Int32);
+typedef _WindowSetCacheEnabledDart =
+    int Function(Pointer<DuiWindowOpaque>, int);
 typedef _FrameDart = int Function(Pointer<DuiWindowOpaque>);
 typedef _WindowPushClipDart =
     int Function(Pointer<DuiWindowOpaque>, double, double, double, double);
@@ -918,6 +933,15 @@ final class NativeBindings {
           .lookupFunction<_WindowSetDamageNative, _WindowSetDamageDart>(
             'dui_window_set_damage',
           ),
+      windowReadPixels = library
+          .lookupFunction<_WindowReadPixelsNative, _WindowReadPixelsDart>(
+            'dui_window_read_pixels',
+          ),
+      windowSetCacheEnabled = library
+          .lookupFunction<
+            _WindowSetCacheEnabledNative,
+            _WindowSetCacheEnabledDart
+          >('dui_window_set_cache_enabled'),
       _windowPushClip = library
           .lookupFunction<_WindowPushClipNative, _WindowPushClipDart>(
             'dui_window_push_clip_rect',
@@ -1022,7 +1046,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 9;
+  static const int expectedAbiVersion = 10;
 
   final _AbiVersionDart abiVersion;
 
@@ -1065,6 +1089,8 @@ final class NativeBindings {
   final _WindowTextInputAreaDart windowSetTextInputArea;
   final _FrameDart windowBeginFrame;
   final _WindowSetDamageDart windowSetDamage;
+  final _WindowReadPixelsDart windowReadPixels;
+  final _WindowSetCacheEnabledDart windowSetCacheEnabled;
   final _WindowPushClipDart _windowPushClip;
   final _FrameDart _windowPopClip;
   final _DrawRectDart drawRect;
