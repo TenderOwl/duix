@@ -54,31 +54,9 @@ Future<void> main(List<String> args) async {
     // The scroll bar of the viewer shows the arrows of Mac OS X.
     final scrollViewer = ScrollViewer(
       content: StackPanel(
-        spacing: 4,
-        children: [
-          for (var index = 0; index < 24; index++)
-            Label(text: 'Line ${index + 1} of the list'),
-        ],
-      ),
-    )..minHeight = 200;
-
-    final window = Window(
-      title: 'DUI — Aqua',
-      width: 640,
-      height: 900,
-      content: StackPanel(
         spacing: 12,
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(16),
         children: [
-          Label(text: 'Aqua', fontSize: 28),
-          Label(
-            text: 'The package holds two ready themes in the style of Mac OS X '
-                'Jaguar: a light one and a dark one. The bodies of the '
-                'controls take the gradient and the shine of the theme, the '
-                'focus of a control is a halo around it, the scroll bar '
-                'shows the arrows of Mac OS X, and the default button pulses.',
-            fontSize: 16,
-          ),
           toggle,
           notifications,
           bluetooth,
@@ -89,11 +67,40 @@ Future<void> main(List<String> args) async {
           frame,
           field,
           notes,
-          scrollViewer,
-          defaultButton,
-          status,
         ],
       ),
+    );
+
+    final header = StackPanel(
+      spacing: 6,
+      padding: const EdgeInsets.only(left: 16, top: 16, right: 16, bottom: 8),
+      children: [
+        Label(text: 'Aqua', fontSize: 24),
+        Label(
+          text: 'The package holds two ready themes in the style of Mac OS X '
+              'Jaguar: a light one and a dark one. The button below switches '
+              'between them, and the whole window takes the new look at once.',
+          fontSize: 14,
+        ),
+      ],
+    );
+    DockPanel.setDock(header, Dock.top);
+
+    final footer = StackPanel(
+      spacing: 8,
+      padding: const EdgeInsets.only(left: 16, top: 8, right: 16, bottom: 16),
+      children: [defaultButton, status],
+    );
+    DockPanel.setDock(footer, Dock.bottom);
+
+    // The window keeps its size in logical points, so it is twice as big on a
+    // screen with a scale of two. The size below fits the screen of a laptop
+    // with such a scale.
+    final window = Window(
+      title: 'DUI — Aqua',
+      width: 640,
+      height: 560,
+      content: DockPanel(children: [header, footer, scrollViewer]),
     );
 
     void applyTheme() {
