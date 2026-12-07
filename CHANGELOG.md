@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- The window paints only the part of itself that changed now. A frame repaints
+  the region of the changed control, the pixels outside of that region keep the
+  values of the last frame, and the native backend clears and copies only that
+  region. The whole window is painted when the layout, the theme or the content
+  of the window changes, and while a popup stands open. `UIElement.paintMargin`
+  says how far a control paints outside of its bounds, and the native ABI grew to
+  version 9 for the new call.
+- The pulse of the default button runs at 30 frames a second now
+  (`Button.pulseTickInterval`), and an animation can hold its own step of the
+  ticks (`ValueAnimation.tickInterval`).
+- The native backend keeps a paragraph for every text of the window now, so a
+  window with many texts does not shape them again on every frame.
+
 - The ready themes are the themes of Mac OS X Jaguar now: `aquaLightTheme` paints
   the look of Jaguar and `aquaDarkTheme` the look of Graphite. Both paint the
   whole toolkit — the gradient of the body of a control and the shine on it, the

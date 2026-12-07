@@ -44,6 +44,10 @@ library are in [usage.md](usage.md).
   the tree, the alignment is logical, and the native layer lays the paragraph
   out in the direction of the text.
 - **The tree of semantics** and the bridge of Windows UI Automation.
+- **The damaged region.** A frame repaints only the part of the window that
+  changed: the toolkit keeps the region of the changed control, the pixels outside
+  of it keep the values of the last frame, and the native layer clears and copies
+  only that region.
 - **The native ABI**, the reproducible release bundle and the continuous
   integration on three systems.
 
