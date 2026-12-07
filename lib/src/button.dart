@@ -118,10 +118,10 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   /// and under a pressed pointer.
   static const defaultButtonBackgroundProperty =
       DuiProperty<Button, StateValue<Color>>(
-    name: 'defaultButtonBackground',
-    defaultValue: StateValue.constant(Color(0xFF3584E4)),
-    affectsPaint: true,
-  );
+        name: 'defaultButtonBackground',
+        defaultValue: StateValue.constant(Color(0xFF3584E4)),
+        affectsPaint: true,
+      );
 
   /// The time of one pulse of the default button.
   ///
@@ -184,7 +184,8 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   /// The default button takes the background of the default button of the
   /// theme, and the pulse of the button lightens it.
   Color get resolvedBackground {
-    final normal = background.resolve(state) ??
+    final normal =
+        background.resolve(state) ??
         defaultBackground.resolve(state) ??
         const Color(0xFFE0E0E0);
     if (!isDefault || !state.enabled) return normal;
@@ -360,10 +361,10 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
 
   @override
   SemanticsState get semanticsState => SemanticsState(
-        focused: state.focused,
-        disabled: !state.enabled,
-        pressed: state.pressed,
-      );
+    focused: state.focused,
+    disabled: !state.enabled,
+    pressed: state.pressed,
+  );
 
   @override
   Size measureContentCore(Size availableSize) {
@@ -373,12 +374,14 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
 
   @override
   void arrangeContentCore(Rect finalRect) {
-    content?.arrange(Rect.fromLTWH(
-      finalRect.left + 12,
-      finalRect.top + 6,
-      (finalRect.width - 24).clamp(0, double.infinity),
-      (finalRect.height - 12).clamp(0, double.infinity),
-    ));
+    content?.arrange(
+      Rect.fromLTWH(
+        finalRect.left + 12,
+        finalRect.top + 6,
+        (finalRect.width - 24).clamp(0, double.infinity),
+        (finalRect.height - 12).clamp(0, double.infinity),
+      ),
+    );
   }
 
   @override

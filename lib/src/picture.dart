@@ -28,10 +28,8 @@ final class RasterPicture extends Picture {
   final DrawableImage image;
 
   @override
-  Size naturalSize(double displayScale) => Size(
-        image.width / displayScale,
-        image.height / displayScale,
-      );
+  Size naturalSize(double displayScale) =>
+      Size(image.width / displayScale, image.height / displayScale);
 
   @override
   void draw(DrawingContext context, Rect rect, Paint paint) =>

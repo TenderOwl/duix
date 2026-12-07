@@ -14,12 +14,11 @@ Future<void> main(List<String> args) async {
       diagnosticsEnabled: args.contains('--diagnostics'),
     );
     final volume = ObservableValue<double>(40);
-    final volumeSlider = Slider(minimum: 0, maximum: 100, value: 40)
-      ..bind(
-        Slider.valueProperty,
-        volume.asBinding(),
-        mode: BindingMode.twoWay,
-      );
+    final volumeSlider = Slider(
+      minimum: 0,
+      maximum: 100,
+      value: 40,
+    )..bind(Slider.valueProperty, volume.asBinding(), mode: BindingMode.twoWay);
     final steps = Slider(minimum: 0, maximum: 100, value: 50, step: 10);
     final brightness = Slider(
       minimum: 0,
@@ -35,8 +34,9 @@ Future<void> main(List<String> args) async {
     showState();
     volume.addListener(showState);
 
-    Label caption(String text) => Label(text: text, fontSize: 14)
-      ..verticalAlignment = VerticalAlignment.center;
+    Label caption(String text) =>
+        Label(text: text, fontSize: 14)
+          ..verticalAlignment = VerticalAlignment.center;
 
     final volumeCaption = caption('Volume');
     final stepsCaption = caption('Steps of ten');
@@ -87,7 +87,8 @@ Future<void> main(List<String> args) async {
         children: [
           Label(text: 'Slider', fontSize: 28),
           Label(
-            text: 'The thumb follows the pointer, and the keyboard moves it '
+            text:
+                'The thumb follows the pointer, and the keyboard moves it '
                 'as well: the arrows move it by a step, the page keys by a '
                 'bigger one.',
             fontSize: 16,
@@ -106,16 +107,15 @@ Future<void> main(List<String> args) async {
       // The thumb follows the pointer.
       final thumb = volumeSlider.thumbRect;
       final grab = Point(thumb.left + 2, thumb.top + thumb.height / 2);
-      final quarter = volumeSlider.bounds.left +
+      final quarter =
+          volumeSlider.bounds.left +
           Slider.thumbSize / 2 +
           0.25 * (volumeSlider.trackLength - Slider.thumbSize);
       window.dispatchPointerDown(grab);
       window.dispatchPointerMove(Point(quarter, grab.y));
       window.dispatchPointerUp(Point(quarter, grab.y));
       if ((volume.value - 25).abs() > 0.5) {
-        throw StateError(
-          'The thumb of the slider did not follow the pointer.',
-        );
+        throw StateError('The thumb of the slider did not follow the pointer.');
       }
 
       // The keyboard moves the value of the slider.

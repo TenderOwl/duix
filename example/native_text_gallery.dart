@@ -22,10 +22,7 @@ Future<void> main(List<String> args) async {
         spacing: 9,
         padding: const EdgeInsets.all(24),
         children: [
-          Label(
-            text: 'SkParagraph Unicode and HiDPI gallery',
-            fontSize: 28,
-          ),
+          Label(text: 'SkParagraph Unicode and HiDPI gallery', fontSize: 28),
           Label(
             text:
                 'Every sample uses the same layout for measurement and drawing.',
@@ -38,10 +35,7 @@ Future<void> main(List<String> args) async {
           _sample('CJK', '中文测试　日本語のテスト　한국어 테스트'),
           _sample('Arabic', 'النص العربي للاختبار — ١٢٣٤٥'),
           _sample('Hebrew', 'טקסט בעברית לבדיקה — 12345'),
-          _sample(
-            'Multiline',
-            'First line\nВторая строка\n第三行',
-          ),
+          _sample('Multiline', 'First line\nВторая строка\n第三行'),
           _sample(
             'Empty string',
             '',
@@ -78,7 +72,8 @@ Future<void> main(List<String> args) async {
       }
       if (!host.isOpen(window)) {
         throw StateError(
-            'The native window closed before the gallery smoke ended.');
+          'The native window closed before the gallery smoke ended.',
+        );
       }
       final diagnostics = host.diagnosticsFor(window);
       final renderedFrames = diagnostics?.renderFrameCount;
@@ -97,13 +92,13 @@ Future<void> main(List<String> args) async {
 }
 
 UIElement _sample(String label, String text, {String? note}) => StackPanel(
-      spacing: 2,
-      children: [
-        Label(
-          text: note == null ? label : '$label — $note',
-          fontSize: 12,
-          color: const Color(0xFF555555),
-        ),
-        Label(text: text, fontSize: 20),
-      ],
-    );
+  spacing: 2,
+  children: [
+    Label(
+      text: note == null ? label : '$label — $note',
+      fontSize: 12,
+      color: const Color(0xFF555555),
+    ),
+    Label(text: text, fontSize: 20),
+  ],
+);

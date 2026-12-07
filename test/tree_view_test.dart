@@ -46,8 +46,9 @@ void main() {
 
       window.renderFrame(renderer);
 
-      final texts =
-          renderer.commands.whereType<DrawTextCommand>().map((c) => c.text);
+      final texts = renderer.commands.whereType<DrawTextCommand>().map(
+        (c) => c.text,
+      );
       expect(texts, ['root']);
       expect(tree.visibleNodes, hasLength(1));
     });
@@ -64,8 +65,9 @@ void main() {
       final renderer = RecordingDrawingContext();
       window.renderFrame(renderer);
 
-      final texts =
-          renderer.commands.whereType<DrawTextCommand>().map((c) => c.text);
+      final texts = renderer.commands.whereType<DrawTextCommand>().map(
+        (c) => c.text,
+      );
       expect(texts, ['root', 'child', 'other']);
       expect(tree.visibleNodes, hasLength(3));
     });
@@ -119,23 +121,25 @@ void main() {
       expect(tree.selectedNode?.value, 'other');
     });
 
-    test('the right arrow opens the node and the left arrow closes it',
-        () async {
-      final root = _tree();
-      final tree = TreeView<String>(nodes: [root]);
-      final window = Window(width: 240, height: 200, content: tree);
-      await window.show();
-      window.updateLayout();
-      tree.focus();
-      window.dispatchKeyDown('down');
-      expect(tree.selectedNode?.value, 'root');
+    test(
+      'the right arrow opens the node and the left arrow closes it',
+      () async {
+        final root = _tree();
+        final tree = TreeView<String>(nodes: [root]);
+        final window = Window(width: 240, height: 200, content: tree);
+        await window.show();
+        window.updateLayout();
+        tree.focus();
+        window.dispatchKeyDown('down');
+        expect(tree.selectedNode?.value, 'root');
 
-      window.dispatchKeyDown('right');
-      expect(tree.isExpanded(root), isTrue);
+        window.dispatchKeyDown('right');
+        expect(tree.isExpanded(root), isTrue);
 
-      window.dispatchKeyDown('left');
-      expect(tree.isExpanded(root), isFalse);
-    });
+        window.dispatchKeyDown('left');
+        expect(tree.isExpanded(root), isFalse);
+      },
+    );
 
     test('the left arrow goes to the parent of the node', () async {
       final root = _tree();

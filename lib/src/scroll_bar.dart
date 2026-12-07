@@ -40,8 +40,8 @@ final class ScrollBar extends TemplatedControl
     double value = 0,
     double viewportSize = 0,
     double thickness = defaultThickness,
-  })  : _orientation = orientation,
-        super(templateProperty: templateProperty) {
+  }) : _orientation = orientation,
+       super(templateProperty: templateProperty) {
     setValue(minimumProperty, minimum);
     setValue(maximumProperty, maximum);
     setValue(valueProperty, value);
@@ -68,11 +68,11 @@ final class ScrollBar extends TemplatedControl
 
   static const templateProperty =
       DuiProperty<ScrollBar, ControlTemplate<ScrollBar>?>(
-    name: 'template',
-    defaultValue: null,
-    affectsMeasure: true,
-    affectsPaint: true,
-  );
+        name: 'template',
+        defaultValue: null,
+        affectsMeasure: true,
+        affectsPaint: true,
+      );
 
   /// The template of the scroll bar.
   ///
@@ -402,8 +402,9 @@ final class ScrollBar extends TemplatedControl
   Rect get thumbRect {
     if (!isScrollable) return Rect.zero;
     final track = scrollTrackRect;
-    final length =
-        orientation == Orientation.vertical ? track.height : track.width;
+    final length = orientation == Orientation.vertical
+        ? track.height
+        : track.width;
     if (length <= 0) return Rect.zero;
     final thumbLength = _thumbLength(length);
     final range = maximum - minimum;
@@ -513,26 +514,30 @@ final class ScrollBar extends TemplatedControl
     final halfWidth = arrowTriangleWidth / 2;
     final halfHeight = arrowTriangleHeight / 2;
     return switch (point) {
-      _ArrowPoint.up => Path()
-        ..moveTo(Point(center.x, center.y - halfHeight))
-        ..lineTo(Point(center.x - halfWidth, center.y + halfHeight))
-        ..lineTo(Point(center.x + halfWidth, center.y + halfHeight))
-        ..close(),
-      _ArrowPoint.down => Path()
-        ..moveTo(Point(center.x, center.y + halfHeight))
-        ..lineTo(Point(center.x - halfWidth, center.y - halfHeight))
-        ..lineTo(Point(center.x + halfWidth, center.y - halfHeight))
-        ..close(),
-      _ArrowPoint.left => Path()
-        ..moveTo(Point(center.x - halfWidth, center.y))
-        ..lineTo(Point(center.x + halfWidth, center.y - halfHeight))
-        ..lineTo(Point(center.x + halfWidth, center.y + halfHeight))
-        ..close(),
-      _ArrowPoint.right => Path()
-        ..moveTo(Point(center.x + halfWidth, center.y))
-        ..lineTo(Point(center.x - halfWidth, center.y - halfHeight))
-        ..lineTo(Point(center.x - halfWidth, center.y + halfHeight))
-        ..close(),
+      _ArrowPoint.up =>
+        Path()
+          ..moveTo(Point(center.x, center.y - halfHeight))
+          ..lineTo(Point(center.x - halfWidth, center.y + halfHeight))
+          ..lineTo(Point(center.x + halfWidth, center.y + halfHeight))
+          ..close(),
+      _ArrowPoint.down =>
+        Path()
+          ..moveTo(Point(center.x, center.y + halfHeight))
+          ..lineTo(Point(center.x - halfWidth, center.y - halfHeight))
+          ..lineTo(Point(center.x + halfWidth, center.y - halfHeight))
+          ..close(),
+      _ArrowPoint.left =>
+        Path()
+          ..moveTo(Point(center.x - halfWidth, center.y))
+          ..lineTo(Point(center.x + halfWidth, center.y - halfHeight))
+          ..lineTo(Point(center.x + halfWidth, center.y + halfHeight))
+          ..close(),
+      _ArrowPoint.right =>
+        Path()
+          ..moveTo(Point(center.x + halfWidth, center.y))
+          ..lineTo(Point(center.x - halfWidth, center.y - halfHeight))
+          ..lineTo(Point(center.x - halfWidth, center.y + halfHeight))
+          ..close(),
     };
   }
 
@@ -569,8 +574,8 @@ final class ScrollBar extends TemplatedControl
     final isBefore = orientation == Orientation.vertical
         ? args.position.y < thumb.top
         : isRightToLeft
-            ? args.position.x > thumb.right
-            : args.position.x < thumb.left;
+        ? args.position.x > thumb.right
+        : args.position.x < thumb.left;
     _setValue(isBefore ? value - page : value + page);
     args.handled = true;
   }

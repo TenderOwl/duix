@@ -69,11 +69,7 @@ abstract interface class WindowHost {
   bool hasPointerCapture(Control control) => false;
   void startTextInput(Control control) {}
   void stopTextInput(Control control) {}
-  void updateTextInputArea(
-    Control control,
-    Rect area,
-    double cursorX,
-  ) {}
+  void updateTextInputArea(Control control, Rect area, double cursorX) {}
   String? readClipboardText() => null;
   bool writeClipboardText(String text) => false;
   bool hasClipboardData(String mimeType) => false;
@@ -85,8 +81,7 @@ abstract interface class WindowHost {
     String? title,
     String? initialDirectory,
     List<FileDialogFilter> filters = const [],
-  }) =>
-      Future<String?>.value();
+  }) => Future<String?>.value();
 }
 
 abstract class UIElement extends PropertyOwner {
@@ -246,23 +241,13 @@ abstract class UIElement extends PropertyOwner {
   double get minWidth => _minWidth;
   set minWidth(double value) {
     _validateMinimum(value, _maxWidth, 'minWidth');
-    _setLayoutValue(
-      'minWidth',
-      _minWidth,
-      value,
-      (value) => _minWidth = value,
-    );
+    _setLayoutValue('minWidth', _minWidth, value, (value) => _minWidth = value);
   }
 
   double get maxWidth => _maxWidth;
   set maxWidth(double value) {
     _validateMaximum(value, _minWidth, 'maxWidth');
-    _setLayoutValue(
-      'maxWidth',
-      _maxWidth,
-      value,
-      (value) => _maxWidth = value,
-    );
+    _setLayoutValue('maxWidth', _maxWidth, value, (value) => _maxWidth = value);
   }
 
   double get minHeight => _minHeight;
@@ -293,19 +278,17 @@ abstract class UIElement extends PropertyOwner {
       value.left,
       value.top,
       value.right,
-      value.bottom
+      value.bottom,
     ]) {
       if (component < 0 || !component.isFinite) {
         throw ArgumentError.value(
-            value, 'margin', 'Must be finite and non-negative.');
+          value,
+          'margin',
+          'Must be finite and non-negative.',
+        );
       }
     }
-    _setLayoutValue(
-      'margin',
-      _margin,
-      value,
-      (value) => _margin = value,
-    );
+    _setLayoutValue('margin', _margin, value, (value) => _margin = value);
   }
 
   HorizontalAlignment get horizontalAlignment => _horizontalAlignment;
@@ -540,7 +523,10 @@ abstract class UIElement extends PropertyOwner {
         finalRect.width < 0 ||
         finalRect.height < 0) {
       throw ArgumentError.value(
-          finalRect, 'finalRect', 'Must be finite and non-negative.');
+        finalRect,
+        'finalRect',
+        'Must be finite and non-negative.',
+      );
     }
 
     final contentRect = finalRect.deflate(margin);
@@ -551,13 +537,13 @@ abstract class UIElement extends PropertyOwner {
     var width = horizontalAlignment == HorizontalAlignment.stretch
         ? contentRect.width
         : (desiredContent.width < contentRect.width
-            ? desiredContent.width
-            : contentRect.width);
+              ? desiredContent.width
+              : contentRect.width);
     var height = verticalAlignment == VerticalAlignment.stretch
         ? contentRect.height
         : (desiredContent.height < contentRect.height
-            ? desiredContent.height
-            : contentRect.height);
+              ? desiredContent.height
+              : contentRect.height);
     // The element keeps its minimum size as long as the slot has room for
     // it: an element that cannot work below that size is not squeezed
     // below it.
@@ -668,18 +654,16 @@ abstract class UIElement extends PropertyOwner {
     _handlers[event]?.remove(handler);
   }
 
-  void raiseEvent<T extends RoutedEventArgs>(
-    RoutedEvent<T> event,
-    T args,
-  ) {
+  void raiseEvent<T extends RoutedEventArgs>(RoutedEvent<T> event, T args) {
     final path = <UIElement>[];
     UIElement? current = this;
     while (current != null) {
       path.add(current);
       current = current._logicalParent;
     }
-    final route =
-        event.strategy == RoutingStrategy.tunnel ? path.reversed : path;
+    final route = event.strategy == RoutingStrategy.tunnel
+        ? path.reversed
+        : path;
     args.originalSource ??= this;
 
     for (final element in route) {
@@ -920,9 +904,8 @@ abstract class UIElement extends PropertyOwner {
   /// A widget that cannot work below a certain size overrides this and
   /// reports a minimum: the layout keeps that space for the element, as long
   /// as it has enough.
-  SizeRequest measureRequest(Size availableSize) => SizeRequest.natural(
-        measureCore(availableSize),
-      );
+  SizeRequest measureRequest(Size availableSize) =>
+      SizeRequest.natural(measureCore(availableSize));
 
   void arrangeCore(Rect finalRect) {}
   void renderCore(DrawingContext context) {}
@@ -1056,11 +1039,11 @@ abstract class Control extends UIElement {
   /// template or a style reacts to one value instead of to a set of separate
   /// properties.
   WidgetState get state => WidgetState(
-        enabled: isEnabled,
-        hovered: isPointerOver,
-        pressed: isPressed,
-        focused: isFocused,
-      );
+    enabled: isEnabled,
+    hovered: isPointerOver,
+    pressed: isPressed,
+    focused: isFocused,
+  );
 
   /// Whether the control takes the press state of the pointer.
   ///
@@ -1112,8 +1095,6 @@ abstract class Control extends UIElement {
   }
 
   @override
-  SemanticsState get semanticsState => SemanticsState(
-        focused: state.focused,
-        disabled: !state.enabled,
-      );
+  SemanticsState get semanticsState =>
+      SemanticsState(focused: state.focused, disabled: !state.enabled);
 }

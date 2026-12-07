@@ -108,14 +108,7 @@ Future<void> main(List<String> args) async {
       ],
       columnSpacing: 16,
       rowSpacing: 8,
-      children: [
-        contain,
-        cover,
-        fill,
-        fromFile,
-        fromSvgFile,
-        ...captionLabels,
-      ],
+      children: [contain, cover, fill, fromFile, fromSvgFile, ...captionLabels],
     );
 
     application = Application(host: host);
@@ -129,7 +122,8 @@ Future<void> main(List<String> args) async {
         children: [
           Label(text: 'Image', fontSize: 28),
           Label(
-            text: 'A picture comes from the bytes of a PNG, from a picture '
+            text:
+                'A picture comes from the bytes of a PNG, from a picture '
                 'that is already decoded or from a file on the disk. A vector '
                 'picture keeps its sharpness at every size. The fit decides '
                 'how the picture fills its box.',
@@ -161,24 +155,30 @@ Future<void> main(List<String> args) async {
 
       // The file with the picture is read by the window, so the control
       // shows nothing until the file is read.
-      for (var attempt = 0;
-          attempt < 100 &&
-              (fromFile.picture == null || fromSvgFile.picture == null);
-          attempt++) {
+      for (
+        var attempt = 0;
+        attempt < 100 &&
+            (fromFile.picture == null || fromSvgFile.picture == null);
+        attempt++
+      ) {
         host.pumpEvents();
         await Future<void>.delayed(const Duration(milliseconds: 10));
         window.updateLayout();
       }
       if (fromFile.error != null) {
-        throw StateError('The file with the picture was not read: '
-            '${fromFile.error}');
+        throw StateError(
+          'The file with the picture was not read: '
+          '${fromFile.error}',
+        );
       }
       if (fromFile.picture == null) {
         throw StateError('The file with the picture was not read in time.');
       }
       if (fromSvgFile.error != null) {
-        throw StateError('The file with the vector picture was not read: '
-            '${fromSvgFile.error}');
+        throw StateError(
+          'The file with the vector picture was not read: '
+          '${fromSvgFile.error}',
+        );
       }
       if (fromSvgFile.picture == null) {
         throw StateError(
@@ -195,7 +195,8 @@ Future<void> main(List<String> args) async {
       if (rect.left <= contain.bounds.left ||
           rect.right >= contain.bounds.right) {
         throw StateError(
-            'The picture does not stand in the middle of its box.');
+          'The picture does not stand in the middle of its box.',
+        );
       }
 
       // The icon is a small picture in a square.

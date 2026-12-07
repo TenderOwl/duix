@@ -15,10 +15,8 @@ abstract class RoutedEventArgs {
   bool handled = false;
 }
 
-typedef RoutedEventHandler<T extends RoutedEventArgs> = void Function(
-  Object sender,
-  T args,
-);
+typedef RoutedEventHandler<T extends RoutedEventArgs> =
+    void Function(Object sender, T args);
 
 final class PointerEventArgs extends RoutedEventArgs {
   PointerEventArgs({

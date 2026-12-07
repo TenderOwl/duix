@@ -10,12 +10,7 @@ abstract interface class DrawingContext {
   void pushClipRect(Rect rect);
   void popClip();
   void drawRect(Rect rect, Paint paint);
-  void drawRoundedRect(
-    Rect rect,
-    double radiusX,
-    double radiusY,
-    Paint paint,
-  );
+  void drawRoundedRect(Rect rect, double radiusX, double radiusY, Paint paint);
 
   /// Draws a straight line from [from] to [to].
   void drawLine(Point from, Point to, Paint paint);

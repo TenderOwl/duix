@@ -257,7 +257,8 @@ class Image extends TemplatedControl {
     );
     // A picture that is bigger than the box is cut off at the edges of the
     // box, so the control never draws outside of itself.
-    final isClipped = rect.left < box.left ||
+    final isClipped =
+        rect.left < box.left ||
         rect.top < box.top ||
         rect.right > box.right ||
         rect.bottom > box.bottom;
@@ -326,7 +327,9 @@ class Image extends TemplatedControl {
   Picture? _pictureFromBytes(Object source, Uint8List bytes) {
     if (_isMarkup(bytes)) {
       return _vectorPictureFor(
-          source, utf8.decode(bytes, allowMalformed: true));
+        source,
+        utf8.decode(bytes, allowMalformed: true),
+      );
     }
     return _decode(source, bytes);
   }
@@ -498,17 +501,15 @@ class Image extends TemplatedControl {
     return Size(natural.width * scale, natural.height * scale);
   }
 
-  double _fitScale(Size natural, Size box) => math.min(
-        box.width / natural.width,
-        box.height / natural.height,
-      );
+  double _fitScale(Size natural, Size box) =>
+      math.min(box.width / natural.width, box.height / natural.height);
 
   Rect _centered(Size size, Rect box) => Rect.fromLTWH(
-        box.left + (box.width - size.width) / 2,
-        box.top + (box.height - size.height) / 2,
-        size.width,
-        size.height,
-      );
+    box.left + (box.width - size.width) / 2,
+    box.top + (box.height - size.height) / 2,
+    size.width,
+    size.height,
+  );
 }
 
 /// A small picture.

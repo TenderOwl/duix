@@ -50,6 +50,7 @@ final class WidgetState {
   int get hashCode => Object.hash(enabled, hovered, pressed, focused);
 
   @override
-  String toString() => 'WidgetState(enabled: $enabled, hovered: $hovered, '
+  String toString() =>
+      'WidgetState(enabled: $enabled, hovered: $hovered, '
       'pressed: $pressed, focused: $focused)';
 }

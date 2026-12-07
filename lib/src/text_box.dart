@@ -29,27 +29,27 @@ final class TextBox extends TextEditor with ControlLookMixin<TextBox> {
     super.borderColor,
     super.borderWidth,
   }) : super(
-          textProperty: textProperty,
-          fontSizeProperty: fontSizeProperty,
-          colorProperty: colorProperty,
-          backgroundProperty: backgroundProperty,
-          selectionColorProperty: selectionColorProperty,
-          caretColorProperty: caretColorProperty,
-          compositionColorProperty: compositionColorProperty,
-          compositionUnderlineColorProperty: compositionUnderlineColorProperty,
-          cornerRadiusProperty: cornerRadiusProperty,
-          borderColorProperty: borderColorProperty,
-          borderWidthProperty: borderWidthProperty,
-          templateProperty: templateProperty,
-        );
+         textProperty: textProperty,
+         fontSizeProperty: fontSizeProperty,
+         colorProperty: colorProperty,
+         backgroundProperty: backgroundProperty,
+         selectionColorProperty: selectionColorProperty,
+         caretColorProperty: caretColorProperty,
+         compositionColorProperty: compositionColorProperty,
+         compositionUnderlineColorProperty: compositionUnderlineColorProperty,
+         cornerRadiusProperty: cornerRadiusProperty,
+         borderColorProperty: borderColorProperty,
+         borderWidthProperty: borderWidthProperty,
+         templateProperty: templateProperty,
+       );
 
   static const templateProperty =
       DuiProperty<TextBox, ControlTemplate<TextBox>?>(
-    name: 'template',
-    defaultValue: null,
-    affectsMeasure: true,
-    affectsPaint: true,
-  );
+        name: 'template',
+        defaultValue: null,
+        affectsMeasure: true,
+        affectsPaint: true,
+      );
 
   static const textProperty = DuiProperty<TextBox, String>(
     name: 'text',
@@ -98,18 +98,18 @@ final class TextBox extends TextEditor with ControlLookMixin<TextBox> {
   /// The color of the text that the input method composes.
   static const compositionColorProperty =
       DuiProperty<TextBox, StateValue<Color>>(
-    name: 'compositionColor',
-    defaultValue: TextEditor.defaultCompositionColor,
-    affectsPaint: true,
-  );
+        name: 'compositionColor',
+        defaultValue: TextEditor.defaultCompositionColor,
+        affectsPaint: true,
+      );
 
   /// The color of the underline under the composed text.
   static const compositionUnderlineColorProperty =
       DuiProperty<TextBox, StateValue<Color>>(
-    name: 'compositionUnderlineColor',
-    defaultValue: TextEditor.defaultCompositionUnderlineColor,
-    affectsPaint: true,
-  );
+        name: 'compositionUnderlineColor',
+        defaultValue: TextEditor.defaultCompositionUnderlineColor,
+        affectsPaint: true,
+      );
 
   /// The radius of the corners of the field.
   ///
@@ -179,7 +179,8 @@ final class TextBox extends TextEditor with ControlLookMixin<TextBox> {
     var targetOffset = caretOffset;
     if (hasComposition) {
       final active = compositionSelection;
-      targetOffset = selection.start +
+      targetOffset =
+          selection.start +
           (active == null ? compositionText.length : active.end);
     }
     final resolved = layout ?? layoutForRender(displayText);
@@ -195,8 +196,9 @@ final class TextBox extends TextEditor with ControlLookMixin<TextBox> {
       nextOffset = caretX - viewport + 1;
     }
     final contentWidth = textWidth > caretX ? textWidth : caretX.toDouble();
-    final maximumOffset =
-        contentWidth > viewport ? contentWidth - viewport + 1 : 0.0;
+    final maximumOffset = contentWidth > viewport
+        ? contentWidth - viewport + 1
+        : 0.0;
     _horizontalScrollOffset = nextOffset.clamp(0.0, maximumOffset);
   }
 
@@ -216,7 +218,7 @@ final class TextBox extends TextEditor with ControlLookMixin<TextBox> {
 
   @override
   SizeRequest measureRequest(Size availableSize) => SizeRequest(
-        minimum: const Size(_minimumWidth, _minimumHeight),
-        natural: measureCore(availableSize),
-      );
+    minimum: const Size(_minimumWidth, _minimumHeight),
+    natural: measureCore(availableSize),
+  );
 }

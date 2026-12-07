@@ -48,24 +48,27 @@ mixin ItemSignals<T> on UIElement {
 
   /// Tells that an item is chosen.
   void emitItemActivated(T item) {
-    for (final handler
-        in List<void Function(T item)>.of(_itemActivatedHandlers)) {
+    for (final handler in List<void Function(T item)>.of(
+      _itemActivatedHandlers,
+    )) {
       handler(item);
     }
   }
 
   /// Tells that an item is clicked.
   void emitItemClicked(T item) {
-    for (final handler
-        in List<void Function(T item)>.of(_itemClickedHandlers)) {
+    for (final handler in List<void Function(T item)>.of(
+      _itemClickedHandlers,
+    )) {
       handler(item);
     }
   }
 
   /// Tells that an item is double-clicked.
   void emitItemDoubleClicked(T item) {
-    for (final handler
-        in List<void Function(T item)>.of(_itemDoubleClickedHandlers)) {
+    for (final handler in List<void Function(T item)>.of(
+      _itemDoubleClickedHandlers,
+    )) {
       handler(item);
     }
   }

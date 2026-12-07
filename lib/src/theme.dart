@@ -68,9 +68,9 @@ final class Theme {
   /// The styles of the parents come first, so a style of the theme itself
   /// covers the style of a parent that sets the same property.
   List<Style<dynamic>> get allStyles => <Style<dynamic>>[
-        ...?parent?.allStyles,
-        ...styles,
-      ];
+    ...?parent?.allStyles,
+    ...styles,
+  ];
 
   /// The rules of the stylesheet of the theme and of the themes it continues.
   ///

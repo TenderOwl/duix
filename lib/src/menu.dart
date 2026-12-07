@@ -144,10 +144,10 @@ final class MenuItem extends TemplatedControl with TextRendering {
   /// The value holds the color of the background in every state of the row.
   static const highlightColorProperty =
       DuiProperty<MenuItem, StateValue<Color>>(
-    name: 'highlightColor',
-    defaultValue: defaultHighlightColor,
-    affectsPaint: true,
-  );
+        name: 'highlightColor',
+        defaultValue: defaultHighlightColor,
+        affectsPaint: true,
+      );
 
   /// The color of the line of a separator.
   static const separatorColorProperty = DuiProperty<MenuItem, Color>(
@@ -162,11 +162,11 @@ final class MenuItem extends TemplatedControl with TextRendering {
   /// The template of the row.
   static const templateProperty =
       DuiProperty<MenuItem, ControlTemplate<MenuItem>?>(
-    name: 'template',
-    defaultValue: null,
-    affectsMeasure: true,
-    affectsPaint: true,
-  );
+        name: 'template',
+        defaultValue: null,
+        affectsMeasure: true,
+        affectsPaint: true,
+      );
 
   /// The text of the row.
   String get text => getValue<String>(textProperty);
@@ -250,8 +250,9 @@ final class MenuItem extends TemplatedControl with TextRendering {
   void activate() {
     if (isSeparator || !isEnabled) return;
     if (isCheckable) isChecked = !isChecked;
-    for (final handler
-        in List<void Function(MenuItem item)>.of(_clickHandlers)) {
+    for (final handler in List<void Function(MenuItem item)>.of(
+      _clickHandlers,
+    )) {
       handler(this);
     }
   }
@@ -269,10 +270,10 @@ final class MenuItem extends TemplatedControl with TextRendering {
 
   @override
   SemanticsState get semanticsState => SemanticsState(
-        focused: false,
-        disabled: !isEnabled,
-        checked: isCheckable && isChecked,
-      );
+    focused: false,
+    disabled: !isEnabled,
+    checked: isCheckable && isChecked,
+  );
 
   @override
   Size measureContentCore(Size availableSize) {
@@ -282,7 +283,8 @@ final class MenuItem extends TemplatedControl with TextRendering {
     final textLayout = _textLayoutFor(text);
     final hotkeyLayout = _hotkeyLayoutFor(hotkey);
     final hotkeyWidth = hotkey.isEmpty ? 0.0 : hotkeyLayout.width;
-    final width = itemPadding * 2 +
+    final width =
+        itemPadding * 2 +
         checkWidth +
         textLayout.width +
         (hotkeyWidth > 0 ? hotkeyGap + hotkeyWidth : 0);
@@ -325,10 +327,7 @@ final class MenuItem extends TemplatedControl with TextRendering {
   /// Draws the mark of the state of the item.
   void _renderCheck(DrawingContext context) {
     final rect = checkRect;
-    context.drawPath(
-      _checkMark(rect),
-      Paint(resolvedColor, strokeWidth: 2),
-    );
+    context.drawPath(_checkMark(rect), Paint(resolvedColor, strokeWidth: 2));
   }
 
   /// The room the mark of the state of the item takes.
@@ -342,15 +341,9 @@ final class MenuItem extends TemplatedControl with TextRendering {
   /// The path of the mark of the state of the item.
   Path _checkMark(Rect box) {
     return Path()
-      ..moveTo(
-        Point(box.left + box.width * 0.24, box.top + box.height * 0.52),
-      )
-      ..lineTo(
-        Point(box.left + box.width * 0.44, box.top + box.height * 0.72),
-      )
-      ..lineTo(
-        Point(box.left + box.width * 0.78, box.top + box.height * 0.28),
-      );
+      ..moveTo(Point(box.left + box.width * 0.24, box.top + box.height * 0.52))
+      ..lineTo(Point(box.left + box.width * 0.44, box.top + box.height * 0.72))
+      ..lineTo(Point(box.left + box.width * 0.78, box.top + box.height * 0.28));
   }
 
   /// Draws the line of a separator.
@@ -363,18 +356,15 @@ final class MenuItem extends TemplatedControl with TextRendering {
     );
   }
 
-  TextLayout _textLayoutFor(String value) => textLayout(
-        text: value,
-        fontSize: fontSize,
-        maxWidth: double.infinity,
-      );
+  TextLayout _textLayoutFor(String value) =>
+      textLayout(text: value, fontSize: fontSize, maxWidth: double.infinity);
 
   TextLayout _hotkeyLayoutFor(String value) => namedTextLayout(
-        name: 'hotkey',
-        text: value,
-        fontSize: fontSize,
-        maxWidth: double.infinity,
-      );
+    name: 'hotkey',
+    text: value,
+    fontSize: fontSize,
+    maxWidth: double.infinity,
+  );
 
   @override
   void onUnmounted() {
@@ -398,9 +388,7 @@ typedef MenuClosedHandler = void Function();
 /// keyboard. The item that stands out is the item under the pointer or the
 /// item that the keyboard came to.
 final class Menu extends TemplatedControl with ControlLookMixin<Menu> {
-  Menu({
-    Iterable<MenuItem> items = const [],
-  }) {
+  Menu({Iterable<MenuItem> items = const []}) {
     for (final item in items) {
       add(item);
     }
@@ -542,8 +530,9 @@ final class Menu extends TemplatedControl with ControlLookMixin<Menu> {
   /// The item under the pointer and the item that the keyboard came to stand
   /// out. An item that cannot be used and a separator never stand out.
   void highlight(MenuItem? item) {
-    final next =
-        item != null && item.isEnabled && !item.isSeparator ? item : null;
+    final next = item != null && item.isEnabled && !item.isSeparator
+        ? item
+        : null;
     if (identical(_highlighted, next)) return;
     _highlighted?.isHighlighted = false;
     _highlighted = next;
@@ -645,8 +634,9 @@ final class Menu extends TemplatedControl with ControlLookMixin<Menu> {
   void _moveHighlight(int delta) {
     if (_items.isEmpty) return;
     final current = _highlighted;
-    var index =
-        current == null ? (delta > 0 ? -1 : 0) : _items.indexOf(current);
+    var index = current == null
+        ? (delta > 0 ? -1 : 0)
+        : _items.indexOf(current);
     for (var step = 0; step < _items.length; step++) {
       index = (index + delta) % _items.length;
       if (index < 0) index += _items.length;
@@ -662,7 +652,9 @@ final class Menu extends TemplatedControl with ControlLookMixin<Menu> {
     final indexes = fromStart
         ? List<int>.generate(_items.length, (index) => index)
         : List<int>.generate(
-            _items.length, (index) => _items.length - 1 - index);
+            _items.length,
+            (index) => _items.length - 1 - index,
+          );
     for (final index in indexes) {
       final item = _items[index];
       if (item.isSeparator || !item.isEnabled) continue;
@@ -681,8 +673,9 @@ final class Menu extends TemplatedControl with ControlLookMixin<Menu> {
   void _activate(MenuItem item) {
     if (item.isSeparator || !item.isEnabled) return;
     item.activate();
-    for (final handler
-        in List<MenuItemActivatedHandler>.of(_activatedHandlers)) {
+    for (final handler in List<MenuItemActivatedHandler>.of(
+      _activatedHandlers,
+    )) {
       handler(item);
     }
     close();
@@ -755,11 +748,11 @@ final class Menu extends TemplatedControl with ControlLookMixin<Menu> {
 
   /// The room between the frame of the menu and its items.
   EdgeInsets get _innerPadding => EdgeInsets.only(
-        left: borderWidth + innerGap,
-        top: borderWidth + innerGap,
-        right: borderWidth + innerGap,
-        bottom: borderWidth + innerGap,
-      );
+    left: borderWidth + innerGap,
+    top: borderWidth + innerGap,
+    right: borderWidth + innerGap,
+    bottom: borderWidth + innerGap,
+  );
 }
 
 /// The items of a menu.
@@ -786,9 +779,7 @@ final class _MenuItems extends ListBase<MenuItem> {
       return;
     }
     if (newLength == _items.length) return;
-    throw UnsupportedError(
-      'Add items explicitly instead of extending length.',
-    );
+    throw UnsupportedError('Add items explicitly instead of extending length.');
   }
 
   @override

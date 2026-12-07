@@ -10,11 +10,13 @@ void main() {
   });
 
   test('the button with a radius is drawn as a rounded rect', () async {
-    final renderer =
-        await _render(Button(content: Label(text: 'Go'), cornerRadius: 6));
+    final renderer = await _render(
+      Button(content: Label(text: 'Go'), cornerRadius: 6),
+    );
 
-    final rounded =
-        renderer.commands.whereType<DrawRoundedRectCommand>().toList();
+    final rounded = renderer.commands
+        .whereType<DrawRoundedRectCommand>()
+        .toList();
     expect(rounded, hasLength(1));
     expect(rounded.single.radiusX, 6);
     expect(rounded.single.radiusY, 6);
@@ -31,8 +33,9 @@ void main() {
       ),
     );
 
-    final rounded =
-        renderer.commands.whereType<DrawRoundedRectCommand>().toList();
+    final rounded = renderer.commands
+        .whereType<DrawRoundedRectCommand>()
+        .toList();
     expect(rounded, hasLength(2));
     expect(rounded.last.strokeWidth, 2);
     expect(rounded.last.paint.color.value, 0xFFB0B0B5);
@@ -55,8 +58,9 @@ void main() {
       ),
     );
 
-    final rounded =
-        renderer.commands.whereType<DrawRoundedRectCommand>().toList();
+    final rounded = renderer.commands
+        .whereType<DrawRoundedRectCommand>()
+        .toList();
     expect(rounded, hasLength(2));
     expect(rounded.first.radiusX, 5);
     expect(rounded.first.strokeWidth, 0);
@@ -74,72 +78,85 @@ void main() {
       ),
     );
 
-    final rounded =
-        renderer.commands.whereType<DrawRoundedRectCommand>().toList();
+    final rounded = renderer.commands
+        .whereType<DrawRoundedRectCommand>()
+        .toList();
     expect(rounded, hasLength(2));
     expect(rounded.first.radiusX, 5);
     expect(rounded.last.strokeWidth, 1);
   });
 
-  test('the light Aqua theme gives the button the corners and the frame',
-      () async {
-    final renderer = await _render(
-      Button(content: Label(text: 'Go')),
-      theme: aquaLightTheme,
-    );
+  test(
+    'the light Aqua theme gives the button the corners and the frame',
+    () async {
+      final renderer = await _render(
+        Button(content: Label(text: 'Go')),
+        theme: aquaLightTheme,
+      );
 
-    final rounded =
-        renderer.commands.whereType<DrawRoundedRectCommand>().toList();
-    expect(rounded, hasLength(3));
-    expect(rounded.first.radiusX, 7);
-    expect(rounded.last.strokeWidth, 1);
-    expect(rounded.last.paint.color.value, 0xFFB4B4B4);
-  });
+      final rounded = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .toList();
+      expect(rounded, hasLength(3));
+      expect(rounded.first.radiusX, 7);
+      expect(rounded.last.strokeWidth, 1);
+      expect(rounded.last.paint.color.value, 0xFFB4B4B4);
+    },
+  );
 
-  test('the dark Aqua theme gives the button the corners and the frame',
-      () async {
-    final renderer = await _render(
-      Button(content: Label(text: 'Go')),
-      theme: aquaDarkTheme,
-    );
+  test(
+    'the dark Aqua theme gives the button the corners and the frame',
+    () async {
+      final renderer = await _render(
+        Button(content: Label(text: 'Go')),
+        theme: aquaDarkTheme,
+      );
 
-    final rounded =
-        renderer.commands.whereType<DrawRoundedRectCommand>().toList();
-    expect(rounded, hasLength(3));
-    expect(rounded.first.radiusX, 7);
-    expect(rounded.last.strokeWidth, 1);
-    expect(rounded.last.paint.color.value, 0xFF55555A);
-  });
+      final rounded = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .toList();
+      expect(rounded, hasLength(3));
+      expect(rounded.first.radiusX, 7);
+      expect(rounded.last.strokeWidth, 1);
+      expect(rounded.last.paint.color.value, 0xFF55555A);
+    },
+  );
 
-  test('the light Aqua theme gives the field the corners and the frame',
-      () async {
-    final renderer = await _render(
-      TextBox(text: 'Field'),
-      theme: aquaLightTheme,
-    );
+  test(
+    'the light Aqua theme gives the field the corners and the frame',
+    () async {
+      final renderer = await _render(
+        TextBox(text: 'Field'),
+        theme: aquaLightTheme,
+      );
 
-    final rounded =
-        renderer.commands.whereType<DrawRoundedRectCommand>().toList();
-    expect(rounded, hasLength(3));
-    expect(rounded.first.radiusX, 4);
-    expect(rounded.last.strokeWidth, 1);
-    expect(rounded.last.paint.color.value, 0xFF9A9A9A);
-  });
+      final rounded = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .toList();
+      expect(rounded, hasLength(3));
+      expect(rounded.first.radiusX, 4);
+      expect(rounded.last.strokeWidth, 1);
+      expect(rounded.last.paint.color.value, 0xFF9A9A9A);
+    },
+  );
 
-  test('the dark Aqua theme gives the field the corners and the frame',
-      () async {
-    final renderer = await _render(
-      TextBox(text: 'Field'),
-      theme: aquaDarkTheme,
-    );
+  test(
+    'the dark Aqua theme gives the field the corners and the frame',
+    () async {
+      final renderer = await _render(
+        TextBox(text: 'Field'),
+        theme: aquaDarkTheme,
+      );
 
-    final rounded =
-        renderer.commands.whereType<DrawRoundedRectCommand>().toList();
-    expect(rounded, hasLength(3));
-    expect(rounded.first.radiusX, 4);
-    expect(rounded.last.strokeWidth, 1);
-    expect(rounded.last.paint.color.value, 0xFF55555A);
-  });
+      final rounded = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .toList();
+      expect(rounded, hasLength(3));
+      expect(rounded.first.radiusX, 4);
+      expect(rounded.last.strokeWidth, 1);
+      expect(rounded.last.paint.color.value, 0xFF55555A);
+    },
+  );
 
   test('the frame of the button follows the state of the control', () {
     final button = Button(content: Label(text: 'Go'))
@@ -171,8 +188,9 @@ void main() {
       ),
     );
 
-    final rounded =
-        renderer.commands.whereType<DrawRoundedRectCommand>().toList();
+    final rounded = renderer.commands
+        .whereType<DrawRoundedRectCommand>()
+        .toList();
     expect(rounded, hasLength(2));
     expect(rounded.first.radiusX, 8);
     expect(rounded.first.strokeWidth, 0);
@@ -185,42 +203,49 @@ void main() {
       CheckBox(text: 'Check', isChecked: true, boxRadius: 4.5),
     );
 
-    final rounded =
-        renderer.commands.whereType<DrawRoundedRectCommand>().toList();
+    final rounded = renderer.commands
+        .whereType<DrawRoundedRectCommand>()
+        .toList();
     expect(rounded, hasLength(2));
     expect(rounded.first.radiusX, 4.5);
     expect(rounded.last.radiusX, 4.5);
   });
 
-  test('the light Aqua theme gives the frame the corners and the outline',
-      () async {
-    final renderer = await _render(
-      Border(content: Label(text: 'Frame')),
-      theme: aquaLightTheme,
-    );
+  test(
+    'the light Aqua theme gives the frame the corners and the outline',
+    () async {
+      final renderer = await _render(
+        Border(content: Label(text: 'Frame')),
+        theme: aquaLightTheme,
+      );
 
-    final rounded =
-        renderer.commands.whereType<DrawRoundedRectCommand>().toList();
-    expect(rounded, hasLength(3));
-    expect(rounded.first.radiusX, 8);
-    expect(rounded.last.strokeWidth, 1);
-    expect(rounded.last.paint.color.value, 0xFFC8C8CC);
-  });
+      final rounded = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .toList();
+      expect(rounded, hasLength(3));
+      expect(rounded.first.radiusX, 8);
+      expect(rounded.last.strokeWidth, 1);
+      expect(rounded.last.paint.color.value, 0xFFC8C8CC);
+    },
+  );
 
-  test('the dark Aqua theme gives the frame the corners and the outline',
-      () async {
-    final renderer = await _render(
-      Border(content: Label(text: 'Frame')),
-      theme: aquaDarkTheme,
-    );
+  test(
+    'the dark Aqua theme gives the frame the corners and the outline',
+    () async {
+      final renderer = await _render(
+        Border(content: Label(text: 'Frame')),
+        theme: aquaDarkTheme,
+      );
 
-    final rounded =
-        renderer.commands.whereType<DrawRoundedRectCommand>().toList();
-    expect(rounded, hasLength(3));
-    expect(rounded.first.radiusX, 8);
-    expect(rounded.last.strokeWidth, 1);
-    expect(rounded.last.paint.color.value, 0xFF3D3D3F);
-  });
+      final rounded = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .toList();
+      expect(rounded, hasLength(3));
+      expect(rounded.first.radiusX, 8);
+      expect(rounded.last.strokeWidth, 1);
+      expect(rounded.last.paint.color.value, 0xFF3D3D3F);
+    },
+  );
 
   test('the Aqua theme gives the check box the corners of its style', () async {
     final renderer = await _render(
@@ -228,8 +253,9 @@ void main() {
       theme: aquaLightTheme,
     );
 
-    final rounded =
-        renderer.commands.whereType<DrawRoundedRectCommand>().toList();
+    final rounded = renderer.commands
+        .whereType<DrawRoundedRectCommand>()
+        .toList();
     expect(rounded, hasLength(3));
     expect(rounded.first.radiusX, 3);
     expect(rounded.last.strokeWidth, 1);

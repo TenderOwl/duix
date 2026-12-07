@@ -2,34 +2,38 @@ import 'package:duix/dui.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('data context is inherited recursively and updates notify descendants',
-      () {
-    final leaf = Label();
-    final branch = StackPanel(children: [leaf]);
-    final root = StackPanel(children: [branch]);
-    final first = _ViewModel('first');
-    final second = _ViewModel('second');
-    final changes = <String>[];
-    leaf.addPropertyListener((event) {
-      if (identical(event.property, UIElement.dataContextProperty)) {
-        changes.add('${(event.oldValue as _ViewModel?)?.name}->'
-            '${(event.newValue as _ViewModel?)?.name}');
-      }
-    });
+  test(
+    'data context is inherited recursively and updates notify descendants',
+    () {
+      final leaf = Label();
+      final branch = StackPanel(children: [leaf]);
+      final root = StackPanel(children: [branch]);
+      final first = _ViewModel('first');
+      final second = _ViewModel('second');
+      final changes = <String>[];
+      leaf.addPropertyListener((event) {
+        if (identical(event.property, UIElement.dataContextProperty)) {
+          changes.add(
+            '${(event.oldValue as _ViewModel?)?.name}->'
+            '${(event.newValue as _ViewModel?)?.name}',
+          );
+        }
+      });
 
-    root.dataContext = first;
+      root.dataContext = first;
 
-    expect(leaf.dataContext, same(first));
-    expect(leaf.effectiveDataContext, same(first));
-    expect(
-      leaf.getValueSource(UIElement.dataContextProperty),
-      DuiValueSource.inherited,
-    );
+      expect(leaf.dataContext, same(first));
+      expect(leaf.effectiveDataContext, same(first));
+      expect(
+        leaf.getValueSource(UIElement.dataContextProperty),
+        DuiValueSource.inherited,
+      );
 
-    root.dataContext = second;
-    expect(leaf.dataContext, same(second));
-    expect(changes, ['null->first', 'first->second']);
-  });
+      root.dataContext = second;
+      expect(leaf.dataContext, same(second));
+      expect(changes, ['null->first', 'first->second']);
+    },
+  );
 
   test('local context masks inherited updates until cleared', () {
     final child = Label();
@@ -105,19 +109,21 @@ void main() {
     );
   });
 
-  test('item context overrides the items control and flows to item children',
-      () {
-    final child = Label();
-    final itemRoot = StackPanel(children: [child]);
-    final control = ItemsControl<String>(
-      itemsSource: ['item'],
-      itemTemplate: (_) => itemRoot,
-    )..dataContext = 'ancestor';
+  test(
+    'item context overrides the items control and flows to item children',
+    () {
+      final child = Label();
+      final itemRoot = StackPanel(children: [child]);
+      final control = ItemsControl<String>(
+        itemsSource: ['item'],
+        itemTemplate: (_) => itemRoot,
+      )..dataContext = 'ancestor';
 
-    expect(itemRoot.dataContext, 'item');
-    expect(child.dataContext, 'item');
-    expect(control.dataContext, 'ancestor');
-  });
+      expect(itemRoot.dataContext, 'item');
+      expect(child.dataContext, 'item');
+      expect(control.dataContext, 'ancestor');
+    },
+  );
 }
 
 final class _ViewModel {

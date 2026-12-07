@@ -24,11 +24,11 @@ final class StateValue<T> {
 
   /// A value that is the same in every state.
   const StateValue.constant(T value)
-      : normal = value,
-        hovered = null,
-        pressed = null,
-        focused = null,
-        disabled = null;
+    : normal = value,
+      hovered = null,
+      pressed = null,
+      focused = null,
+      disabled = null;
 
   /// The value of a control that rests.
   final T? normal;
@@ -75,12 +75,12 @@ final class StateValue<T> {
   /// Every state that has no value of its own takes the value of the same
   /// state of the fallback.
   StateValue<T> withFallback(StateValue<T> fallback) => StateValue<T>(
-        normal: normal ?? fallback.normal,
-        hovered: hovered ?? fallback.hovered,
-        pressed: pressed ?? fallback.pressed,
-        focused: focused ?? fallback.focused,
-        disabled: disabled ?? fallback.disabled,
-      );
+    normal: normal ?? fallback.normal,
+    hovered: hovered ?? fallback.hovered,
+    pressed: pressed ?? fallback.pressed,
+    focused: focused ?? fallback.focused,
+    disabled: disabled ?? fallback.disabled,
+  );
 
   /// The same value with the given states replaced.
   StateValue<T> copyWith({
@@ -112,6 +112,7 @@ final class StateValue<T> {
   int get hashCode => Object.hash(normal, hovered, pressed, focused, disabled);
 
   @override
-  String toString() => 'StateValue(normal: $normal, hovered: $hovered, '
+  String toString() =>
+      'StateValue(normal: $normal, hovered: $hovered, '
       'pressed: $pressed, focused: $focused, disabled: $disabled)';
 }

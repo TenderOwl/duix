@@ -98,17 +98,14 @@ final class _SvgParser {
     final size = Size(width ?? 0, height ?? 0);
     var matrix = _Matrix.identity;
     if (viewBox != null) {
-      matrix =
-          _viewBoxMatrix(viewBox, size, root.attribute('preserveAspectRatio'));
+      matrix = _viewBoxMatrix(
+        viewBox,
+        size,
+        root.attribute('preserveAspectRatio'),
+      );
     }
     final shapes = <SvgShape>[];
-    _walk(
-      root,
-      matrix,
-      _Style.initial(),
-      shapes,
-      _collectIds(document),
-    );
+    _walk(root, matrix, _Style.initial(), shapes, _collectIds(document));
     return SvgPicture(shapes, size);
   }
 
@@ -136,8 +133,9 @@ final class _SvgParser {
         case 'pattern':
           continue;
       }
-      final childMatrix =
-          matrix.multiply(_parseTransform(child.attribute('transform')));
+      final childMatrix = matrix.multiply(
+        _parseTransform(child.attribute('transform')),
+      );
       final childStyle = _styleFor(child, style);
       final path = _pathFor(child, ids);
       if (path != null) {
@@ -189,10 +187,7 @@ final class _SvgParser {
     final transformed = _transformPath(path, matrix);
     final fill = fillColor == null
         ? null
-        : Paint(
-            fillColor,
-            opacity: style.opacity * style.fillOpacity,
-          );
+        : Paint(fillColor, opacity: style.opacity * style.fillOpacity);
     final stroke = strokeColor == null
         ? null
         : Paint(
@@ -325,8 +320,9 @@ final class _SvgParser {
   /// The style of an element with the style of its parent.
   _Style _styleFor(_Element element, _Style inherited) {
     final attributes = element.attributes;
-    var fill =
-        attributes.containsKey('fill') ? attributes['fill'] : inherited.fill;
+    var fill = attributes.containsKey('fill')
+        ? attributes['fill']
+        : inherited.fill;
     var stroke = attributes.containsKey('stroke')
         ? attributes['stroke']
         : inherited.stroke;
@@ -341,7 +337,7 @@ final class _SvgParser {
         : inherited.strokeOpacity;
     var color = attributes.containsKey('color')
         ? _parseColorValue(attributes['color'], inherited.color) ??
-            inherited.color
+              inherited.color
         : inherited.color;
     // The opacity of an element is not inherited, but the opacity of the
     // groups above it still dims the shape.
@@ -388,8 +384,9 @@ final class _SvgParser {
   _Matrix _viewBoxMatrix(_ViewBox viewBox, Size size, String? preserve) {
     if (viewBox.width <= 0 || viewBox.height <= 0) return _Matrix.identity;
     final parts = (preserve ?? '').trim().split(RegExp(r'\s+'));
-    final align =
-        parts.isNotEmpty && parts.first.isNotEmpty ? parts.first : 'xMidYMid';
+    final align = parts.isNotEmpty && parts.first.isNotEmpty
+        ? parts.first
+        : 'xMidYMid';
     final slice = parts.length > 1 && parts[1] == 'slice';
     var xShare = 0.5;
     var yShare = 0.5;
@@ -407,14 +404,17 @@ final class _SvgParser {
     var factorX = scaleX;
     var factorY = scaleY;
     if (align != 'none') {
-      final factor =
-          slice ? math.max(scaleX, scaleY) : math.min(scaleX, scaleY);
+      final factor = slice
+          ? math.max(scaleX, scaleY)
+          : math.min(scaleX, scaleY);
       factorX = factor;
       factorY = factor;
     }
-    final offsetX = (size.width - viewBox.width * factorX) * xShare -
+    final offsetX =
+        (size.width - viewBox.width * factorX) * xShare -
         viewBox.minX * factorX;
-    final offsetY = (size.height - viewBox.height * factorY) * yShare -
+    final offsetY =
+        (size.height - viewBox.height * factorY) * yShare -
         viewBox.minY * factorY;
     return _Matrix(factorX, 0, 0, factorY, offsetX, offsetY);
   }
@@ -429,50 +429,51 @@ final class _SvgParser {
       final numbers = _numbers(match.group(2)!);
       final matrix = switch (name) {
         'translate' => _Matrix(
-            1,
-            0,
-            0,
-            1,
-            numbers.isNotEmpty ? numbers[0] : 0.0,
-            numbers.length > 1 ? numbers[1] : 0.0,
-          ),
+          1,
+          0,
+          0,
+          1,
+          numbers.isNotEmpty ? numbers[0] : 0.0,
+          numbers.length > 1 ? numbers[1] : 0.0,
+        ),
         'scale' => _Matrix(
-            numbers.isNotEmpty ? numbers[0] : 1.0,
-            0,
-            0,
-            numbers.length > 1
-                ? numbers[1]
-                : (numbers.isNotEmpty ? numbers[0] : 1.0),
-            0,
-            0,
-          ),
+          numbers.isNotEmpty ? numbers[0] : 1.0,
+          0,
+          0,
+          numbers.length > 1
+              ? numbers[1]
+              : (numbers.isNotEmpty ? numbers[0] : 1.0),
+          0,
+          0,
+        ),
         'rotate' => _rotation(numbers),
         'skewx' => _Matrix(
-            1,
-            0,
-            math.tan((numbers.isNotEmpty ? numbers[0] : 0.0) * math.pi / 180),
-            1,
-            0,
-            0,
-          ),
+          1,
+          0,
+          math.tan((numbers.isNotEmpty ? numbers[0] : 0.0) * math.pi / 180),
+          1,
+          0,
+          0,
+        ),
         'skewy' => _Matrix(
-            1,
-            math.tan((numbers.isNotEmpty ? numbers[0] : 0.0) * math.pi / 180),
-            0,
-            1,
-            0,
-            0,
-          ),
-        'matrix' => numbers.length >= 6
-            ? _Matrix(
-                numbers[0],
-                numbers[1],
-                numbers[2],
-                numbers[3],
-                numbers[4],
-                numbers[5],
-              )
-            : _Matrix.identity,
+          1,
+          math.tan((numbers.isNotEmpty ? numbers[0] : 0.0) * math.pi / 180),
+          0,
+          1,
+          0,
+          0,
+        ),
+        'matrix' =>
+          numbers.length >= 6
+              ? _Matrix(
+                  numbers[0],
+                  numbers[1],
+                  numbers[2],
+                  numbers[3],
+                  numbers[4],
+                  numbers[5],
+                )
+              : _Matrix.identity,
         _ => _Matrix.identity,
       };
       result = result.multiply(matrix);
@@ -533,8 +534,9 @@ final class _SvgParser {
   /// The numbers of a text.
   List<double> _numbers(String text) {
     final result = <double>[];
-    for (final match in RegExp(r'[-+]?[0-9]*\.?[0-9]+(?:[eE][-+]?[0-9]+)?')
-        .allMatches(text)) {
+    for (final match in RegExp(
+      r'[-+]?[0-9]*\.?[0-9]+(?:[eE][-+]?[0-9]+)?',
+    ).allMatches(text)) {
       final value = double.tryParse(match.group(0)!);
       if (value != null) result.add(value);
     }
@@ -668,33 +670,32 @@ final class _SvgParser {
   /// The text of an attribute with its entities.
   String _decodeEntities(String text) {
     if (!text.contains('&')) return text;
-    return text.replaceAllMapped(
-      RegExp(r'&(#x?[0-9A-Fa-f]+|[A-Za-z]+);'),
-      (match) {
-        final name = match.group(1)!;
-        switch (name) {
-          case 'amp':
-            return '&';
-          case 'lt':
-            return '<';
-          case 'gt':
-            return '>';
-          case 'quot':
-            return '"';
-          case 'apos':
-            return "'";
-        }
-        if (name.startsWith('#')) {
-          final hex = name.length > 1 && (name[1] == 'x' || name[1] == 'X');
-          final code = hex
-              ? int.tryParse(name.substring(2), radix: 16)
-              : int.tryParse(name.substring(1));
-          if (code == null) return match.group(0)!;
-          return String.fromCharCode(code);
-        }
-        return match.group(0)!;
-      },
-    );
+    return text.replaceAllMapped(RegExp(r'&(#x?[0-9A-Fa-f]+|[A-Za-z]+);'), (
+      match,
+    ) {
+      final name = match.group(1)!;
+      switch (name) {
+        case 'amp':
+          return '&';
+        case 'lt':
+          return '<';
+        case 'gt':
+          return '>';
+        case 'quot':
+          return '"';
+        case 'apos':
+          return "'";
+      }
+      if (name.startsWith('#')) {
+        final hex = name.length > 1 && (name[1] == 'x' || name[1] == 'X');
+        final code = hex
+            ? int.tryParse(name.substring(2), radix: 16)
+            : int.tryParse(name.substring(1));
+        if (code == null) return match.group(0)!;
+        return String.fromCharCode(code);
+      }
+      return match.group(0)!;
+    });
   }
 
   /// The elements of the markup that other elements can use.
@@ -753,14 +754,14 @@ final class _Style {
   });
 
   factory _Style.initial() => _Style(
-        fill: 'black',
-        stroke: null,
-        strokeWidth: 1,
-        fillOpacity: 1,
-        strokeOpacity: 1,
-        opacity: 1,
-        color: const Color(0xFF000000),
-      );
+    fill: 'black',
+    stroke: null,
+    strokeWidth: 1,
+    fillOpacity: 1,
+    strokeOpacity: 1,
+    opacity: 1,
+    color: const Color(0xFF000000),
+  );
 
   final String? fill;
   final String? stroke;
@@ -786,8 +787,9 @@ Color? _parseColorValue(String? value, Color currentColor) {
       final red = int.parse(digits[0], radix: 16) * 17;
       final green = int.parse(digits[1], radix: 16) * 17;
       final blue = int.parse(digits[2], radix: 16) * 17;
-      final alpha =
-          digits.length == 4 ? int.parse(digits[3], radix: 16) * 17 : 255;
+      final alpha = digits.length == 4
+          ? int.parse(digits[3], radix: 16) * 17
+          : 255;
       return Color((alpha << 24) | (red << 16) | (green << 8) | blue);
     }
     if (digits.length == 6 || digits.length == 8) {
@@ -851,13 +853,13 @@ final class _Matrix {
 
   /// The transform that applies this one and then the other one.
   _Matrix multiply(_Matrix other) => _Matrix(
-        other.a * a + other.c * b,
-        other.b * a + other.d * b,
-        other.a * c + other.c * d,
-        other.b * c + other.d * d,
-        other.a * e + other.c * f + other.e,
-        other.b * e + other.d * f + other.f,
-      );
+    other.a * a + other.c * b,
+    other.b * a + other.d * b,
+    other.a * c + other.c * d,
+    other.b * c + other.d * d,
+    other.a * e + other.c * f + other.e,
+    other.b * e + other.d * f + other.f,
+  );
 }
 
 /// Reads the path of an SVG shape.
@@ -926,8 +928,9 @@ final class _PathBuilder {
       final x = _readNumber();
       final y = _readNumber();
       if (x == null || y == null) break;
-      final point =
-          relative ? Point(_current.x + x, _current.y + y) : Point(x, y);
+      final point = relative
+          ? Point(_current.x + x, _current.y + y)
+          : Point(x, y);
       if (isFirst) {
         path.moveTo(matrix.map(point.x, point.y));
         _start = point;
@@ -946,8 +949,9 @@ final class _PathBuilder {
       final x = _readNumber();
       final y = _readNumber();
       if (x == null || y == null) break;
-      final point =
-          relative ? Point(_current.x + x, _current.y + y) : Point(x, y);
+      final point = relative
+          ? Point(_current.x + x, _current.y + y)
+          : Point(x, y);
       path.lineTo(matrix.map(point.x, point.y));
       _current = point;
     }
@@ -959,8 +963,9 @@ final class _PathBuilder {
     while (true) {
       final x = _readNumber();
       if (x == null) break;
-      final point =
-          relative ? Point(_current.x + x, _current.y) : Point(x, _current.y);
+      final point = relative
+          ? Point(_current.x + x, _current.y)
+          : Point(x, _current.y);
       path.lineTo(matrix.map(point.x, point.y));
       _current = point;
     }
@@ -972,8 +977,9 @@ final class _PathBuilder {
     while (true) {
       final y = _readNumber();
       if (y == null) break;
-      final point =
-          relative ? Point(_current.x, _current.y + y) : Point(_current.x, y);
+      final point = relative
+          ? Point(_current.x, _current.y + y)
+          : Point(_current.x, y);
       path.lineTo(matrix.map(point.x, point.y));
       _current = point;
     }
@@ -997,12 +1003,15 @@ final class _PathBuilder {
           y == null) {
         break;
       }
-      final control1 =
-          relative ? Point(_current.x + x1, _current.y + y1) : Point(x1, y1);
-      final control2 =
-          relative ? Point(_current.x + x2, _current.y + y2) : Point(x2, y2);
-      final end =
-          relative ? Point(_current.x + x, _current.y + y) : Point(x, y);
+      final control1 = relative
+          ? Point(_current.x + x1, _current.y + y1)
+          : Point(x1, y1);
+      final control2 = relative
+          ? Point(_current.x + x2, _current.y + y2)
+          : Point(x2, y2);
+      final end = relative
+          ? Point(_current.x + x, _current.y + y)
+          : Point(x, y);
       path.cubicTo(
         matrix.map(control1.x, control1.y),
         matrix.map(control2.x, control2.y),
@@ -1025,10 +1034,12 @@ final class _PathBuilder {
       final control1 = last == null
           ? _current
           : Point(2 * _current.x - last.x, 2 * _current.y - last.y);
-      final control2 =
-          relative ? Point(_current.x + x2, _current.y + y2) : Point(x2, y2);
-      final end =
-          relative ? Point(_current.x + x, _current.y + y) : Point(x, y);
+      final control2 = relative
+          ? Point(_current.x + x2, _current.y + y2)
+          : Point(x2, y2);
+      final end = relative
+          ? Point(_current.x + x, _current.y + y)
+          : Point(x, y);
       path.cubicTo(
         matrix.map(control1.x, control1.y),
         matrix.map(control2.x, control2.y),
@@ -1047,14 +1058,13 @@ final class _PathBuilder {
       final x = _readNumber();
       final y = _readNumber();
       if (x1 == null || y1 == null || x == null || y == null) break;
-      final control =
-          relative ? Point(_current.x + x1, _current.y + y1) : Point(x1, y1);
-      final end =
-          relative ? Point(_current.x + x, _current.y + y) : Point(x, y);
-      path.quadTo(
-        matrix.map(control.x, control.y),
-        matrix.map(end.x, end.y),
-      );
+      final control = relative
+          ? Point(_current.x + x1, _current.y + y1)
+          : Point(x1, y1);
+      final end = relative
+          ? Point(_current.x + x, _current.y + y)
+          : Point(x, y);
+      path.quadTo(matrix.map(control.x, control.y), matrix.map(end.x, end.y));
       _current = end;
       _lastQuadControl = control;
       _lastCubicControl = null;
@@ -1070,12 +1080,10 @@ final class _PathBuilder {
       final control = last == null
           ? _current
           : Point(2 * _current.x - last.x, 2 * _current.y - last.y);
-      final end =
-          relative ? Point(_current.x + x, _current.y + y) : Point(x, y);
-      path.quadTo(
-        matrix.map(control.x, control.y),
-        matrix.map(end.x, end.y),
-      );
+      final end = relative
+          ? Point(_current.x + x, _current.y + y)
+          : Point(x, y);
+      path.quadTo(matrix.map(control.x, control.y), matrix.map(end.x, end.y));
       _current = end;
       _lastQuadControl = control;
       _lastCubicControl = null;
@@ -1100,8 +1108,9 @@ final class _PathBuilder {
           y == null) {
         break;
       }
-      final end =
-          relative ? Point(_current.x + x, _current.y + y) : Point(x, y);
+      final end = relative
+          ? Point(_current.x + x, _current.y + y)
+          : Point(x, y);
       _addArc(
         matrix.map(_current.x, _current.y),
         matrix.map(end.x, end.y),

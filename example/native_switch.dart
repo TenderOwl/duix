@@ -14,10 +14,8 @@ Future<void> main(List<String> args) async {
       diagnosticsEnabled: args.contains('--diagnostics'),
     );
     final notifications = ObservableValue<bool>(true);
-    final wifi = Switch(
-      text: 'Wi-Fi',
-      isChecked: true,
-    )..bind(
+    final wifi = Switch(text: 'Wi-Fi', isChecked: true)
+      ..bind(
         Switch.isCheckedProperty,
         notifications.asBinding(),
         mode: BindingMode.twoWay,
@@ -26,7 +24,8 @@ Future<void> main(List<String> args) async {
     final airplane = Switch(text: 'Airplane mode')..isEnabled = false;
     final state = Label(fontSize: 14, color: const Color(0xFF555555));
     void showState() {
-      state.text = 'The model of the binding holds '
+      state.text =
+          'The model of the binding holds '
           '${notifications.value ? 'true' : 'false'}.';
     }
 
@@ -44,7 +43,8 @@ Future<void> main(List<String> args) async {
         children: [
           Label(text: 'Switch', fontSize: 28),
           Label(
-            text: 'A click turns the switch, and the space bar does the same '
+            text:
+                'A click turns the switch, and the space bar does the same '
                 'for a focused switch. The thumb slides to its new place.',
             fontSize: 16,
             color: const Color(0xFF555555),

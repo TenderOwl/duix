@@ -3,40 +3,42 @@ import 'package:test/test.dart';
 
 void main() {
   group('FocusManager', () {
-    test('moves focus between mounted controls and preserves the public API',
-        () {
-      final first = Button();
-      final second = TextBox();
-      final window = Window(
-        content: StackPanel(children: [first, second]),
-      );
+    test(
+      'moves focus between mounted controls and preserves the public API',
+      () {
+        final first = Button();
+        final second = TextBox();
+        final window = Window(content: StackPanel(children: [first, second]));
 
-      expect(first.focus(), isTrue);
-      expect(window.focusedElement, same(first));
-      expect(window.focusManager.focusedElement, same(first));
-      expect(first.isFocused, isTrue);
+        expect(first.focus(), isTrue);
+        expect(window.focusedElement, same(first));
+        expect(window.focusManager.focusedElement, same(first));
+        expect(first.isFocused, isTrue);
 
-      expect(second.focus(), isTrue);
-      expect(window.focusedElement, same(second));
-      expect(first.isFocused, isFalse);
-      expect(second.isFocused, isTrue);
-    });
+        expect(second.focus(), isTrue);
+        expect(window.focusedElement, same(second));
+        expect(first.isFocused, isFalse);
+        expect(second.isFocused, isTrue);
+      },
+    );
 
-    test('rejects non-focusable, disabled, invisible and unmounted controls',
-        () {
-      final disabled = Button()..isEnabled = false;
-      final invisible = Button()..isVisible = false;
-      final text = Label(text: 'not focusable');
-      final window = Window(
-        content: StackPanel(children: [disabled, invisible, text]),
-      );
+    test(
+      'rejects non-focusable, disabled, invisible and unmounted controls',
+      () {
+        final disabled = Button()..isEnabled = false;
+        final invisible = Button()..isVisible = false;
+        final text = Label(text: 'not focusable');
+        final window = Window(
+          content: StackPanel(children: [disabled, invisible, text]),
+        );
 
-      expect(disabled.focus(), isFalse);
-      expect(invisible.focus(), isFalse);
-      expect(text.focus(), isFalse);
-      expect(Button().focus(), isFalse);
-      expect(window.focusedElement, isNull);
-    });
+        expect(disabled.focus(), isFalse);
+        expect(invisible.focus(), isFalse);
+        expect(text.focus(), isFalse);
+        expect(Button().focus(), isFalse);
+        expect(window.focusedElement, isNull);
+      },
+    );
 
     test('clears focus when the focused control unmounts', () {
       final box = TextBox();

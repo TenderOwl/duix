@@ -275,21 +275,23 @@ void main() {
       expect(bar.thumbRect.left, closeTo(0, 0.0001));
     });
 
-    test('a click before the thumb of a right to left bar lowers the value',
-        () {
-      final bar = ScrollBar(
-        orientation: Orientation.horizontal,
-        maximum: 100,
-        value: 50,
-        viewportSize: 50,
-      )..flowDirection = FlowDirection.rightToLeft;
-      final window = Window(width: 200, height: 40, content: bar);
-      window.updateLayout();
+    test(
+      'a click before the thumb of a right to left bar lowers the value',
+      () {
+        final bar = ScrollBar(
+          orientation: Orientation.horizontal,
+          maximum: 100,
+          value: 50,
+          viewportSize: 50,
+        )..flowDirection = FlowDirection.rightToLeft;
+        final window = Window(width: 200, height: 40, content: bar);
+        window.updateLayout();
 
-      window.dispatchPointerDown(const Point(180, 20));
+        window.dispatchPointerDown(const Point(180, 20));
 
-      expect(bar.value, 0);
-    });
+        expect(bar.value, 0);
+      },
+    );
 
     test('the vertical bar of a right to left viewer stands on the left', () {
       final content = _FixedControl(const Size(100, 400));

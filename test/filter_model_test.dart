@@ -144,9 +144,7 @@ void main() {
         filter: (item) => item != 'one',
       );
       final changed = <String>[];
-      filter.addVisibilityChangedHandler(
-        (item, visible) => changed.add(item),
-      );
+      filter.addVisibilityChangedHandler((item, visible) => changed.add(item));
 
       filter.filter = (item) => item != 'two';
 

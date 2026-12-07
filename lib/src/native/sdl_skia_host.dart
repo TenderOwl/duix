@@ -97,8 +97,7 @@ final class NativeWindowDiagnostics {
 Duration eventWaitTime({
   required bool frameScheduled,
   required Duration timeout,
-}) =>
-    frameScheduled ? Duration.zero : timeout;
+}) => frameScheduled ? Duration.zero : timeout;
 
 final class SdlSkiaHost
     implements
@@ -107,7 +106,7 @@ final class SdlSkiaHost
         ClipboardHandler,
         FileDialogHandler {
   SdlSkiaHost._(this.bindings, {required this.diagnosticsEnabled})
-      : _host = bindings.hostCreate() {
+    : _host = bindings.hostCreate() {
     if (_host == nullptr) {
       throw StateError('Could not create SDL host: ${bindings.lastError}');
     }
@@ -307,7 +306,8 @@ final class SdlSkiaHost
         ) ==
         0) {
       throw StateError(
-          'Could not set SDL text input area: ${bindings.lastError}');
+        'Could not set SDL text input area: ${bindings.lastError}',
+      );
     }
   }
 
@@ -409,7 +409,9 @@ final class SdlSkiaHost
       bindings.windowGetContentScale(session.pointer),
     );
     bindings.windowSetBackground(
-        session.pointer, window.resolvedBackground.value);
+      session.pointer,
+      window.resolvedBackground.value,
+    );
     _setDamage(session.pointer, window);
     if (bindings.windowBeginFrame(session.pointer) == 0) {
       throw StateError('Could not begin native frame: ${bindings.lastError}');
@@ -425,7 +427,8 @@ final class SdlSkiaHost
     } finally {
       if (bindings.windowPresent(session.pointer) == 0) {
         throw StateError(
-            'Could not present native frame: ${bindings.lastError}');
+          'Could not present native frame: ${bindings.lastError}',
+        );
       }
       session.presentCount++;
     }
@@ -589,32 +592,32 @@ final class SdlSkiaHost
 }
 
 PointerButton _pointerButton(int button) => switch (button) {
-      2 => PointerButton.middle,
-      3 => PointerButton.secondary,
-      _ => PointerButton.primary,
-    };
+  2 => PointerButton.middle,
+  3 => PointerButton.secondary,
+  _ => PointerButton.primary,
+};
 
 String _keyName(int keyCode) => switch (keyCode) {
-      0x00000008 => 'backspace',
-      0x00000009 => 'tab',
-      0x0000000D => 'enter',
-      0x0000001B => 'escape',
-      0x00000020 => 'space',
-      0x00000061 => 'a',
-      0x00000063 => 'c',
-      0x00000076 => 'v',
-      0x00000078 => 'x',
-      0x0000007F => 'delete',
-      0x4000004A => 'home',
-      0x4000004B => 'pageup',
-      0x4000004D => 'end',
-      0x4000004E => 'pagedown',
-      0x4000004F => 'right',
-      0x40000050 => 'left',
-      0x40000051 => 'down',
-      0x40000052 => 'up',
-      _ => keyCode.toString(),
-    };
+  0x00000008 => 'backspace',
+  0x00000009 => 'tab',
+  0x0000000D => 'enter',
+  0x0000001B => 'escape',
+  0x00000020 => 'space',
+  0x00000061 => 'a',
+  0x00000063 => 'c',
+  0x00000076 => 'v',
+  0x00000078 => 'x',
+  0x0000007F => 'delete',
+  0x4000004A => 'home',
+  0x4000004B => 'pageup',
+  0x4000004D => 'end',
+  0x4000004E => 'pagedown',
+  0x4000004F => 'right',
+  0x40000050 => 'left',
+  0x40000051 => 'down',
+  0x40000052 => 'up',
+  _ => keyCode.toString(),
+};
 
 final class NativeDrawingContext implements NativeTextDrawingContext {
   NativeDrawingContext(this.bindings, this.window);
@@ -625,13 +628,7 @@ final class NativeDrawingContext implements NativeTextDrawingContext {
 
   @override
   void pushClipRect(Rect rect) {
-    bindings.pushClipRect(
-      window,
-      rect.left,
-      rect.top,
-      rect.width,
-      rect.height,
-    );
+    bindings.pushClipRect(window, rect.left, rect.top, rect.width, rect.height);
   }
 
   @override
@@ -656,12 +653,7 @@ final class NativeDrawingContext implements NativeTextDrawingContext {
   }
 
   @override
-  void drawRoundedRect(
-    Rect rect,
-    double radiusX,
-    double radiusY,
-    Paint paint,
-  ) {
+  void drawRoundedRect(Rect rect, double radiusX, double radiusY, Paint paint) {
     final nativePaint = calloc<DuiPaintStruct>();
     try {
       _fillPaint(nativePaint.ref, paint);
@@ -685,14 +677,7 @@ final class NativeDrawingContext implements NativeTextDrawingContext {
     final nativePaint = calloc<DuiPaintStruct>();
     try {
       _fillPaint(nativePaint.ref, paint);
-      bindings.drawLine(
-        window,
-        from.x,
-        from.y,
-        to.x,
-        to.y,
-        nativePaint,
-      );
+      bindings.drawLine(window, from.x, from.y, to.x, to.y, nativePaint);
     } finally {
       calloc.free(nativePaint);
     }

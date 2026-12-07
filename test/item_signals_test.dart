@@ -183,51 +183,55 @@ void main() {
       expect(activated, ['root']);
     });
 
-    test('the tree tells when a node stands open and when it is closed',
-        () async {
-      final root = node();
-      final expanded = <String>[];
-      final collapsed = <String>[];
-      final tree = TreeView<String>(
-        nodes: [root],
-        onItemExpanded: (n) => expanded.add(n.value),
-        onItemCollapsed: (n) => collapsed.add(n.value),
-      );
-      final window = Window(width: 240, height: 200, content: tree);
-      await window.show();
-      window.updateLayout();
+    test(
+      'the tree tells when a node stands open and when it is closed',
+      () async {
+        final root = node();
+        final expanded = <String>[];
+        final collapsed = <String>[];
+        final tree = TreeView<String>(
+          nodes: [root],
+          onItemExpanded: (n) => expanded.add(n.value),
+          onItemCollapsed: (n) => collapsed.add(n.value),
+        );
+        final window = Window(width: 240, height: 200, content: tree);
+        await window.show();
+        window.updateLayout();
 
-      tree.expand(root);
-      expect(expanded, ['root']);
-      expect(collapsed, isEmpty);
+        tree.expand(root);
+        expect(expanded, ['root']);
+        expect(collapsed, isEmpty);
 
-      tree.collapse(root);
-      expect(expanded, ['root']);
-      expect(collapsed, ['root']);
-    });
+        tree.collapse(root);
+        expect(expanded, ['root']);
+        expect(collapsed, ['root']);
+      },
+    );
 
-    test('the tree tells when every node stands open and when it is closed',
-        () async {
-      final root = node();
-      final child = root.children.first;
-      final expanded = <String>[];
-      final collapsed = <String>[];
-      final tree = TreeView<String>(
-        nodes: [root],
-        onItemExpanded: (n) => expanded.add(n.value),
-        onItemCollapsed: (n) => collapsed.add(n.value),
-      );
-      final window = Window(width: 240, height: 200, content: tree);
-      await window.show();
-      window.updateLayout();
+    test(
+      'the tree tells when every node stands open and when it is closed',
+      () async {
+        final root = node();
+        final child = root.children.first;
+        final expanded = <String>[];
+        final collapsed = <String>[];
+        final tree = TreeView<String>(
+          nodes: [root],
+          onItemExpanded: (n) => expanded.add(n.value),
+          onItemCollapsed: (n) => collapsed.add(n.value),
+        );
+        final window = Window(width: 240, height: 200, content: tree);
+        await window.show();
+        window.updateLayout();
 
-      tree.expandAll();
-      expect(expanded, ['root']);
+        tree.expandAll();
+        expect(expanded, ['root']);
 
-      tree.collapseAll();
-      expect(collapsed, ['root']);
-      expect(child.parent, same(root));
-    });
+        tree.collapseAll();
+        expect(collapsed, ['root']);
+        expect(child.parent, same(root));
+      },
+    );
 
     test('the marker of the node does not choose it', () async {
       final root = node();
@@ -246,8 +250,10 @@ void main() {
         TreeView.markerSize,
         TreeView.markerSize,
       );
-      final place =
-          Point(marker.left + marker.width / 2, marker.top + marker.height / 2);
+      final place = Point(
+        marker.left + marker.width / 2,
+        marker.top + marker.height / 2,
+      );
 
       window.dispatchPointerDown(place);
 

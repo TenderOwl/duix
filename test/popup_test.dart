@@ -4,8 +4,11 @@ import 'package:test/test.dart';
 void main() {
   group('popup layer', () {
     test('a popup is placed below the area that opened it', () async {
-      final window =
-          Window(width: 200, height: 200, content: Label(text: 'Base'));
+      final window = Window(
+        width: 200,
+        height: 200,
+        content: Label(text: 'Base'),
+      );
       await window.show();
 
       window.overlay.open(
@@ -19,8 +22,11 @@ void main() {
     });
 
     test('a popup follows the placement', () async {
-      final window =
-          Window(width: 200, height: 200, content: Label(text: 'Base'));
+      final window = Window(
+        width: 200,
+        height: 200,
+        content: Label(text: 'Base'),
+      );
       await window.show();
       const owner = Rect.fromLTWH(10, 40, 50, 20);
 
@@ -59,8 +65,11 @@ void main() {
     });
 
     test('a popup that does not fit below opens above', () async {
-      final window =
-          Window(width: 200, height: 200, content: Label(text: 'Base'));
+      final window = Window(
+        width: 200,
+        height: 200,
+        content: Label(text: 'Base'),
+      );
       await window.show();
 
       window.overlay.open(
@@ -74,9 +83,10 @@ void main() {
 
     test('the popup is drawn above the content of the window', () async {
       final window = Window(
-          width: 200,
-          height: 200,
-          content: _FixedControl(const Size(200, 200)));
+        width: 200,
+        height: 200,
+        content: _FixedControl(const Size(200, 200)),
+      );
       await window.show();
       window.overlay.open(
         _FixedControl(const Size(40, 20)),
@@ -86,41 +96,44 @@ void main() {
 
       window.renderFrame(renderer);
 
-      final rectangles =
-          renderer.commands.whereType<DrawRectCommand>().toList();
+      final rectangles = renderer.commands
+          .whereType<DrawRectCommand>()
+          .toList();
       expect(rectangles.length, 2);
       expect(rectangles.first.rect, const Rect.fromLTWH(0, 0, 200, 200));
       expect(rectangles.last.rect, const Rect.fromLTWH(10, 30, 40, 20));
     });
 
     test(
-        'a click outside of the popup closes it and does not reach the content',
-        () async {
-      var clicks = 0;
-      final content = _FixedControl(
-        const Size(200, 200),
-        onPointerDown: () => clicks++,
-      );
-      final window = Window(width: 200, height: 200, content: content);
-      await window.show();
-      window.overlay.open(
-        _FixedControl(const Size(40, 20)),
-        ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
-      );
-      window.updateLayout();
+      'a click outside of the popup closes it and does not reach the content',
+      () async {
+        var clicks = 0;
+        final content = _FixedControl(
+          const Size(200, 200),
+          onPointerDown: () => clicks++,
+        );
+        final window = Window(width: 200, height: 200, content: content);
+        await window.show();
+        window.overlay.open(
+          _FixedControl(const Size(40, 20)),
+          ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+        );
+        window.updateLayout();
 
-      window.dispatchPointerDown(const Point(150, 150));
+        window.dispatchPointerDown(const Point(150, 150));
 
-      expect(window.overlay.isOpen, isFalse);
-      expect(clicks, 0);
-    });
+        expect(window.overlay.isOpen, isFalse);
+        expect(clicks, 0);
+      },
+    );
 
     test('a click inside of the popup reaches the popup', () async {
       var clicks = 0;
       final window = Window(
-          width: 200,
-          height: 200,
-          content: _FixedControl(const Size(200, 200)));
+        width: 200,
+        height: 200,
+        content: _FixedControl(const Size(200, 200)),
+      );
       await window.show();
       window.overlay.open(
         _FixedControl(const Size(40, 20), onPointerDown: () => clicks++),
@@ -158,8 +171,10 @@ void main() {
       final window = Window(
         width: 200,
         height: 200,
-        content:
-            _FixedControl(const Size(200, 200), onPointerDown: () => clicks++),
+        content: _FixedControl(
+          const Size(200, 200),
+          onPointerDown: () => clicks++,
+        ),
       );
       await window.show();
 

@@ -36,11 +36,11 @@ final class Separator extends TemplatedControl {
 
   static const templateProperty =
       DuiProperty<Separator, ControlTemplate<Separator>?>(
-    name: 'template',
-    defaultValue: null,
-    affectsMeasure: true,
-    affectsPaint: true,
-  );
+        name: 'template',
+        defaultValue: null,
+        affectsMeasure: true,
+        affectsPaint: true,
+      );
 
   /// The direction of the line of the separator.
   static const orientationProperty = DuiProperty<Separator, Orientation>(
@@ -119,12 +119,14 @@ final class Separator extends TemplatedControl {
   Size measureContentCore(Size availableSize) {
     final thickness = this.thickness;
     if (orientation == Orientation.vertical) {
-      final length =
-          availableSize.height.isFinite ? availableSize.height : thickness;
+      final length = availableSize.height.isFinite
+          ? availableSize.height
+          : thickness;
       return Size(thickness, length);
     }
-    final length =
-        availableSize.width.isFinite ? availableSize.width : thickness;
+    final length = availableSize.width.isFinite
+        ? availableSize.width
+        : thickness;
     return Size(length, thickness);
   }
 

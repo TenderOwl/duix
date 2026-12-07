@@ -2,52 +2,54 @@ import 'package:duix/dui.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('scheduler coalesces invalidations and separates layout from paint',
-      () async {
-    final text = Label(text: 'Initial');
-    final window = Window(width: 200, height: 100, content: text);
-    var wakeUps = 0;
-    window.setFrameRequestHandler(() => wakeUps++);
-    await window.show();
-    final renderer = RecordingDrawingContext();
+  test(
+    'scheduler coalesces invalidations and separates layout from paint',
+    () async {
+      final text = Label(text: 'Initial');
+      final window = Window(width: 200, height: 100, content: text);
+      var wakeUps = 0;
+      window.setFrameRequestHandler(() => wakeUps++);
+      await window.show();
+      final renderer = RecordingDrawingContext();
 
-    window.renderFrame(renderer);
-    expect(
-      (
-        window.scheduledFrameCount,
-        window.layoutPassCount,
-        window.paintPassCount,
-        wakeUps
-      ),
-      (1, 1, 1, 1),
-    );
+      window.renderFrame(renderer);
+      expect(
+        (
+          window.scheduledFrameCount,
+          window.layoutPassCount,
+          window.paintPassCount,
+          wakeUps,
+        ),
+        (1, 1, 1, 1),
+      );
 
-    text.text = 'First';
-    text.text = 'Second';
-    text.color = const StateValue.constant(Color(0xFF123456));
-    window.requestFrame();
-    expect(window.frameScheduled, isTrue);
-    expect(window.scheduledFrameCount, 2);
-    expect(wakeUps, 2);
+      text.text = 'First';
+      text.text = 'Second';
+      text.color = const StateValue.constant(Color(0xFF123456));
+      window.requestFrame();
+      expect(window.frameScheduled, isTrue);
+      expect(window.scheduledFrameCount, 2);
+      expect(wakeUps, 2);
 
-    window.renderFrame(renderer);
-    expect(
-      (
-        window.scheduledFrameCount,
-        window.layoutPassCount,
-        window.paintPassCount
-      ),
-      (2, 2, 2),
-    );
-    expect(text.text, 'Second');
-    expect(window.frameScheduled, isFalse);
+      window.renderFrame(renderer);
+      expect(
+        (
+          window.scheduledFrameCount,
+          window.layoutPassCount,
+          window.paintPassCount,
+        ),
+        (2, 2, 2),
+      );
+      expect(text.text, 'Second');
+      expect(window.frameScheduled, isFalse);
 
-    renderer.commands.clear();
-    window.renderFrame(renderer);
-    expect(renderer.commands, isEmpty);
-    expect(window.layoutPassCount, 2);
-    expect(window.paintPassCount, 2);
-  });
+      renderer.commands.clear();
+      window.renderFrame(renderer);
+      expect(renderer.commands, isEmpty);
+      expect(window.layoutPassCount, 2);
+      expect(window.paintPassCount, 2);
+    },
+  );
 
   test('invalidate during paint preserves the next scheduled frame', () async {
     final text = Label(text: 'Initial');

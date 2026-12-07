@@ -66,7 +66,8 @@ Future<void> main(List<String> args) async {
         children: [
           Label(text: 'Menu', fontSize: 28),
           Label(
-            text: 'The menu of the button opens in the popup layer of the '
+            text:
+                'The menu of the button opens in the popup layer of the '
                 'window. The arrows walk through the items, Enter chooses the '
                 'item that stands out, and Escape closes the menu.',
             fontSize: 14,
@@ -75,11 +76,10 @@ Future<void> main(List<String> args) async {
           button,
           Label(text: 'Context menu', fontSize: 16),
           target,
-          Label(fontSize: 14)
-            ..bind(
-              Label.textProperty,
-              chosen.map((value) => 'Chosen: $value').asBinding(),
-            ),
+          Label(fontSize: 14)..bind(
+            Label.textProperty,
+            chosen.map((value) => 'Chosen: $value').asBinding(),
+          ),
         ],
       ),
     )..theme = aquaLightTheme;

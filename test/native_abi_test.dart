@@ -127,9 +127,7 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 10));
       }
       if (callbackCount == 0 && resizeEvents == 0) {
-        markTestSkipped(
-          'The window system did not deliver a resize event.',
-        );
+        markTestSkipped('The window system did not deliver a resize event.');
         return;
       }
       expect(
@@ -153,10 +151,14 @@ void main() {
       final resizedMetrics = using(
         (arena) => bindings.windowMetrics(window, arena),
       );
-      expect(resizedMetrics.physicalWidth,
-          greaterThan(initialMetrics.physicalWidth));
-      expect(resizedMetrics.physicalHeight,
-          greaterThan(initialMetrics.physicalHeight));
+      expect(
+        resizedMetrics.physicalWidth,
+        greaterThan(initialMetrics.physicalWidth),
+      );
+      expect(
+        resizedMetrics.physicalHeight,
+        greaterThan(initialMetrics.physicalHeight),
+      );
       expect(frameResults, everyElement(1), reason: bindings.lastError);
       expect(bindings.hostSetLiveResizeCallback(nullptr, nullptr, nullptr), 0);
     } finally {
@@ -194,10 +196,7 @@ void main() {
         ),
       ),
     );
-    expect(
-      () => bindings.popClip(nullptr),
-      throwsA(isA<StateError>()),
-    );
+    expect(() => bindings.popClip(nullptr), throwsA(isA<StateError>()));
     expect(bindings.windowPresent(nullptr), 0);
     expect(bindings.lastError, contains('No active frame'));
 
@@ -241,11 +240,7 @@ void main() {
           text.length,
         );
 
-        final caret = bindings.textLayoutCaretRect(
-          layout,
-          text.length,
-          arena,
-        );
+        final caret = bindings.textLayoutCaretRect(layout, text.length, arena);
         expect(caret.left, greaterThanOrEqualTo(0));
         expect(caret.height, greaterThan(0));
 
@@ -312,24 +307,18 @@ void main() {
           scale: 1,
           arena: arena,
         );
-        expect(bindings.windowBeginFrame(window), 1,
-            reason: bindings.lastError);
+        expect(
+          bindings.windowBeginFrame(window),
+          1,
+          reason: bindings.lastError,
+        );
         bindings.pushClipRect(window, 4, 4, 40, 24);
         final fill = _paint(0x5580CFFF);
         final stroke = _paint(0x880087DB, strokeWidth: 2);
         final line = _paint(0xFF00FF00, strokeWidth: 3);
         try {
           bindings.drawRect(window, 0, 0, 160, 80, fill);
-          bindings.drawRoundedRect(
-            window,
-            4,
-            4,
-            80,
-            32,
-            16,
-            16,
-            stroke,
-          );
+          bindings.drawRoundedRect(window, 4, 4, 80, 32, 16, 16, stroke);
           bindings.drawLine(window, 4, 40, 84, 40, line);
         } finally {
           calloc.free(fill);
@@ -360,8 +349,11 @@ void main() {
         window = bindings.windowCreate(host, title, 160, 80);
         expect(window, isNot(nullptr), reason: bindings.lastError);
         if (window == nullptr) return;
-        expect(bindings.windowBeginFrame(window), 1,
-            reason: bindings.lastError);
+        expect(
+          bindings.windowBeginFrame(window),
+          1,
+          reason: bindings.lastError,
+        );
 
         final scale = bindings.windowGetContentScale(window);
         expect(scale, greaterThan(0));
@@ -410,8 +402,11 @@ void main() {
         window = bindings.windowCreate(host, title, 160, 80);
         expect(window, isNot(nullptr), reason: bindings.lastError);
         if (window == nullptr) return;
-        expect(bindings.windowBeginFrame(window), 1,
-            reason: bindings.lastError);
+        expect(
+          bindings.windowBeginFrame(window),
+          1,
+          reason: bindings.lastError,
+        );
 
         for (final alignment in [0, 1, 2]) {
           for (final text in texts) {
@@ -438,15 +433,8 @@ void main() {
 
   test('Label uses native measurement, wrapping and drawing', () async {
     final host = await SdlSkiaHost.initialize();
-    final text = Label(
-      text: 'Native measurement',
-      fontSize: 16,
-    );
-    final window = Window(
-      width: 320,
-      height: 200,
-      content: text,
-    );
+    final text = Label(text: 'Native measurement', fontSize: 16);
+    final window = Window(width: 320, height: 200, content: text);
     try {
       await host.showWindow(window);
       final initialHeight = text.desiredSize.height;
@@ -526,86 +514,88 @@ void main() {
     }
   });
 
-  test('diagnostics FPS follows presented frames without extra rendering',
-      () async {
-    final host = await SdlSkiaHost.initialize(diagnosticsEnabled: true);
-    final text = Label(text: 'Initial');
-    final window = Window(width: 320, height: 200, content: text);
-    try {
-      await host.showWindow(window);
-      var diagnostics = host.diagnosticsFor(window)!;
-      expect(diagnostics.presentCount, 1);
-      expect(diagnostics.framesPerSecond, isNull);
+  test(
+    'diagnostics FPS follows presented frames without extra rendering',
+    () async {
+      final host = await SdlSkiaHost.initialize(diagnosticsEnabled: true);
+      final text = Label(text: 'Initial');
+      final window = Window(width: 320, height: 200, content: text);
+      try {
+        await host.showWindow(window);
+        var diagnostics = host.diagnosticsFor(window)!;
+        expect(diagnostics.presentCount, 1);
+        expect(diagnostics.framesPerSecond, isNull);
 
-      await Future<void>.delayed(const Duration(milliseconds: 550));
-      host.presentWindow(window);
-      diagnostics = host.diagnosticsFor(window)!;
-      expect(diagnostics.presentCount, 1);
-      expect(diagnostics.framesPerSecond, isNull);
-
-      text.text = 'Changed';
-      host.presentWindow(window);
-      diagnostics = host.diagnosticsFor(window)!;
-      expect(diagnostics.presentCount, 2);
-      expect(diagnostics.framesPerSecond, greaterThan(0));
-
-      final sampledFps = diagnostics.framesPerSecond;
-      host.presentWindow(window);
-      diagnostics = host.diagnosticsFor(window)!;
-      expect(diagnostics.presentCount, 2);
-      expect(diagnostics.framesPerSecond, sampledFps);
-    } finally {
-      await host.closeWindow(window);
-      host.dispose();
-    }
-  });
-
-  test('async Dart invalidation wakes the scheduler and renders one frame',
-      () async {
-    final host = await SdlSkiaHost.initialize(diagnosticsEnabled: true);
-    final text = Label(text: 'Initial');
-    final window = Window(width: 320, height: 200, content: text);
-    try {
-      await host.showWindow(window);
-      host.pumpEvents();
-      host.presentWindow(window);
-      var diagnostics = host.diagnosticsFor(window)!;
-      final scheduledBaseline = diagnostics.scheduledFrameCount;
-      final layoutBaseline = diagnostics.layoutPassCount;
-      final paintBaseline = diagnostics.paintPassCount;
-      final presentBaseline = diagnostics.presentCount;
-
-      Timer(const Duration(milliseconds: 10), () => text.text = 'Async');
-      // The timer needs real time to fire, so the loop waits for the clock
-      // instead of counting iterations: on a platform without a window
-      // manager the event wait returns at once, and a count of iterations
-      // would finish before the timer is due.
-      final deadline = DateTime.now().add(const Duration(seconds: 5));
-      while (text.text == 'Initial' && DateTime.now().isBefore(deadline)) {
-        host.waitForEvent(
-          window,
-          timeout: const Duration(milliseconds: 2),
-        );
+        await Future<void>.delayed(const Duration(milliseconds: 550));
         host.presentWindow(window);
-        await Future<void>.delayed(const Duration(milliseconds: 5));
-      }
-      final frameDeadline = DateTime.now().add(const Duration(seconds: 5));
-      while (window.frameScheduled && DateTime.now().isBefore(frameDeadline)) {
-        host.presentWindow(window);
-        await Future<void>.delayed(const Duration(milliseconds: 5));
-      }
+        diagnostics = host.diagnosticsFor(window)!;
+        expect(diagnostics.presentCount, 1);
+        expect(diagnostics.framesPerSecond, isNull);
 
-      expect(text.text, 'Async');
-      diagnostics = host.diagnosticsFor(window)!;
-      expect(diagnostics.scheduledFrameCount, scheduledBaseline + 1);
-      expect(diagnostics.layoutPassCount, layoutBaseline + 1);
-      expect(diagnostics.paintPassCount, paintBaseline + 1);
-      expect(diagnostics.presentCount, presentBaseline + 1);
-    } finally {
-      await host.closeWindow(window);
-      host.dispose();
-    }
-  });
+        text.text = 'Changed';
+        host.presentWindow(window);
+        diagnostics = host.diagnosticsFor(window)!;
+        expect(diagnostics.presentCount, 2);
+        expect(diagnostics.framesPerSecond, greaterThan(0));
+
+        final sampledFps = diagnostics.framesPerSecond;
+        host.presentWindow(window);
+        diagnostics = host.diagnosticsFor(window)!;
+        expect(diagnostics.presentCount, 2);
+        expect(diagnostics.framesPerSecond, sampledFps);
+      } finally {
+        await host.closeWindow(window);
+        host.dispose();
+      }
+    },
+  );
+
+  test(
+    'async Dart invalidation wakes the scheduler and renders one frame',
+    () async {
+      final host = await SdlSkiaHost.initialize(diagnosticsEnabled: true);
+      final text = Label(text: 'Initial');
+      final window = Window(width: 320, height: 200, content: text);
+      try {
+        await host.showWindow(window);
+        host.pumpEvents();
+        host.presentWindow(window);
+        var diagnostics = host.diagnosticsFor(window)!;
+        final scheduledBaseline = diagnostics.scheduledFrameCount;
+        final layoutBaseline = diagnostics.layoutPassCount;
+        final paintBaseline = diagnostics.paintPassCount;
+        final presentBaseline = diagnostics.presentCount;
+
+        Timer(const Duration(milliseconds: 10), () => text.text = 'Async');
+        // The timer needs real time to fire, so the loop waits for the clock
+        // instead of counting iterations: on a platform without a window
+        // manager the event wait returns at once, and a count of iterations
+        // would finish before the timer is due.
+        final deadline = DateTime.now().add(const Duration(seconds: 5));
+        while (text.text == 'Initial' && DateTime.now().isBefore(deadline)) {
+          host.waitForEvent(window, timeout: const Duration(milliseconds: 2));
+          host.presentWindow(window);
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+        final frameDeadline = DateTime.now().add(const Duration(seconds: 5));
+        while (window.frameScheduled &&
+            DateTime.now().isBefore(frameDeadline)) {
+          host.presentWindow(window);
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+
+        expect(text.text, 'Async');
+        diagnostics = host.diagnosticsFor(window)!;
+        expect(diagnostics.scheduledFrameCount, scheduledBaseline + 1);
+        expect(diagnostics.layoutPassCount, layoutBaseline + 1);
+        expect(diagnostics.paintPassCount, paintBaseline + 1);
+        expect(diagnostics.presentCount, presentBaseline + 1);
+      } finally {
+        await host.closeWindow(window);
+        host.dispose();
+      }
+    },
+  );
 
   test('text input ABI rejects null handles and invalid areas', () {
     expect(bindings.windowStartTextInput(nullptr), 0);
@@ -628,16 +618,22 @@ void main() {
         expect(window, isNot(nullptr), reason: bindings.lastError);
         if (window == nullptr) return;
         expect(bindings.windowTextInputActive(window), 0);
-        expect(bindings.windowStartTextInput(window), 1,
-            reason: bindings.lastError);
+        expect(
+          bindings.windowStartTextInput(window),
+          1,
+          reason: bindings.lastError,
+        );
         expect(bindings.windowTextInputActive(window), 1);
         expect(
           bindings.windowSetTextInputArea(window, 8, 7, 120, 20, 24),
           1,
           reason: bindings.lastError,
         );
-        expect(bindings.windowStopTextInput(window), 1,
-            reason: bindings.lastError);
+        expect(
+          bindings.windowStopTextInput(window),
+          1,
+          reason: bindings.lastError,
+        );
         expect(bindings.windowTextInputActive(window), 0);
       });
     } finally {
@@ -650,9 +646,7 @@ void main() {
     final host = await SdlSkiaHost.initialize();
     final box = TextBox(text: 'abc');
     final button = Button();
-    final window = Window(
-      content: StackPanel(children: [box, button]),
-    );
+    final window = Window(content: StackPanel(children: [box, button]));
     try {
       await host.showWindow(window);
       expect(host.isTextInputActive(window), isFalse);
@@ -714,8 +708,10 @@ void main() {
       expect(bindings.hasClipboardData('image/png'), isFalse);
       expect(utf8.decode(bindings.readClipboardData('text/plain')!), text);
       expect(utf8.decode(bindings.readClipboardData('text/html')!), html);
-      expect(utf8.decode(bindings.readClipboardData('application/xhtml+xml')!),
-          html);
+      expect(
+        utf8.decode(bindings.readClipboardData('application/xhtml+xml')!),
+        html,
+      );
       expect(bindings.readClipboardData('application/x-duix-binary'), binary);
       expect(bindings.readClipboardData('application/x-duix-empty'), isEmpty);
       expect(bindings.readClipboardData('image/png'), isNull);
@@ -728,10 +724,7 @@ void main() {
       expect(bindings.hasClipboardData('text/html'), isTrue);
       expect(utf8.decode(bindings.readClipboardData('text/html')!), html);
 
-      expect(
-        bindings.writeClipboardData({'text/html': const <int>[]}),
-        isTrue,
-      );
+      expect(bindings.writeClipboardData({'text/html': const <int>[]}), isTrue);
       expect(bindings.hasClipboardData('text/html'), isTrue);
       expect(bindings.readClipboardData('text/html'), isEmpty);
     } finally {
@@ -776,35 +769,38 @@ void main() {
     }
   }, tags: _nativeClipboardTag);
 
-  test('native backend works through the public Window clipboard API',
-      () async {
-    final host = await SdlSkiaHost.initialize();
-    final window = Window()..clipboardHandler = host;
-    final previous = _capturePublicClipboard(host);
-    const text = 'Public API: кириллица, 😀';
-    const html = '<em>Public API: кириллица, 😀</em>';
-    try {
-      expect(
-        window.writeClipboardData(<String, List<int>>{
-          ClipboardMimeTypes.plainText: utf8.encode(text),
-          ClipboardMimeTypes.html: utf8.encode(html),
-        }),
-        isTrue,
-      );
-      expect(window.hasClipboardData(ClipboardMimeTypes.html), isTrue);
-      expect(
-        utf8.decode(window.readClipboardData(ClipboardMimeTypes.html)!),
-        html,
-      );
-      expect(window.readClipboardText(), text);
-    } finally {
+  test(
+    'native backend works through the public Window clipboard API',
+    () async {
+      final host = await SdlSkiaHost.initialize();
+      final window = Window()..clipboardHandler = host;
+      final previous = _capturePublicClipboard(host);
+      const text = 'Public API: кириллица, 😀';
+      const html = '<em>Public API: кириллица, 😀</em>';
       try {
-        _restorePublicClipboard(host, previous);
+        expect(
+          window.writeClipboardData(<String, List<int>>{
+            ClipboardMimeTypes.plainText: utf8.encode(text),
+            ClipboardMimeTypes.html: utf8.encode(html),
+          }),
+          isTrue,
+        );
+        expect(window.hasClipboardData(ClipboardMimeTypes.html), isTrue);
+        expect(
+          utf8.decode(window.readClipboardData(ClipboardMimeTypes.html)!),
+          html,
+        );
+        expect(window.readClipboardText(), text);
       } finally {
-        host.dispose();
+        try {
+          _restorePublicClipboard(host, previous);
+        } finally {
+          host.dispose();
+        }
       }
-    }
-  }, tags: _nativeClipboardTag);
+    },
+    tags: _nativeClipboardTag,
+  );
 
   test('null destruction arguments are ignored', () {
     expect(() => bindings.hostDestroy(nullptr), returnsNormally);
@@ -819,7 +815,8 @@ Map<String, List<int>> _captureNativeClipboard() {
     final data = bindings.readClipboardData(mimeType);
     if (data == null) {
       throw StateError(
-          'Clipboard format disappeared during capture: $mimeType');
+        'Clipboard format disappeared during capture: $mimeType',
+      );
     }
     snapshot[mimeType] = data;
   }
@@ -840,7 +837,8 @@ Map<String, List<int>> _capturePublicClipboard(ClipboardHandler clipboard) {
     final data = clipboard.readClipboardData(mimeType);
     if (data == null) {
       throw StateError(
-          'Clipboard format disappeared during capture: $mimeType');
+        'Clipboard format disappeared during capture: $mimeType',
+      );
     }
     snapshot[mimeType] = data;
   }

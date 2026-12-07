@@ -120,81 +120,89 @@ void main() {
       expect(viewer.templateParts, hasLength(3));
     });
 
-    test('a template places the content and the bars of a scroll viewer',
-        () async {
-      final content = _FixedControl(const Size(400, 300));
-      final viewer = ScrollViewer(content: content);
-      late Grid root;
+    test(
+      'a template places the content and the bars of a scroll viewer',
+      () async {
+        final content = _FixedControl(const Size(400, 300));
+        final viewer = ScrollViewer(content: content);
+        late Grid root;
 
-      viewer.template = ControlTemplate<ScrollViewer>((control) {
-        root = _gridOf(control);
-        return root;
-      });
+        viewer.template = ControlTemplate<ScrollViewer>((control) {
+          root = _gridOf(control);
+          return root;
+        });
 
-      final window = Window(width: 200, height: 100, content: viewer);
-      await window.show();
-      window.updateLayout();
+        final window = Window(width: 200, height: 100, content: viewer);
+        await window.show();
+        window.updateLayout();
 
-      expect(root.logicalParent, same(viewer));
-      expect(viewer.part('content')!.logicalParent, same(root));
-      expect(viewer.horizontalScrollBar.logicalParent, same(root));
-      expect(viewer.verticalScrollBar.logicalParent, same(root));
-      expect(viewer.isHorizontalScrollBarVisible, isTrue);
-      expect(viewer.isVerticalScrollBarVisible, isTrue);
-    });
+        expect(root.logicalParent, same(viewer));
+        expect(viewer.part('content')!.logicalParent, same(root));
+        expect(viewer.horizontalScrollBar.logicalParent, same(root));
+        expect(viewer.verticalScrollBar.logicalParent, same(root));
+        expect(viewer.isHorizontalScrollBarVisible, isTrue);
+        expect(viewer.isVerticalScrollBarVisible, isTrue);
+      },
+    );
 
-    test('the content of a scroll viewer stays clipped in a template',
-        () async {
-      final content = _FixedControl(const Size(400, 300));
-      final viewer = ScrollViewer(content: content);
+    test(
+      'the content of a scroll viewer stays clipped in a template',
+      () async {
+        final content = _FixedControl(const Size(400, 300));
+        final viewer = ScrollViewer(content: content);
 
-      viewer.template = ControlTemplate<ScrollViewer>(_gridOf);
+        viewer.template = ControlTemplate<ScrollViewer>(_gridOf);
 
-      final window = Window(width: 200, height: 100, content: viewer);
-      await window.show();
-      window.updateLayout();
+        final window = Window(width: 200, height: 100, content: viewer);
+        await window.show();
+        window.updateLayout();
 
-      final renderer = RecordingDrawingContext();
-      window.renderFrame(renderer);
-      final clip = renderer.commands.whereType<PushClipRectCommand>().single;
-      expect(clip.rect, viewer.part('content')!.bounds);
-    });
+        final renderer = RecordingDrawingContext();
+        window.renderFrame(renderer);
+        final clip = renderer.commands.whereType<PushClipRectCommand>().single;
+        expect(clip.rect, viewer.part('content')!.bounds);
+      },
+    );
 
-    test('the scroll bars of a template follow the offset of the viewer',
-        () async {
-      final content = _FixedControl(const Size(400, 300));
-      final viewer = ScrollViewer(content: content);
+    test(
+      'the scroll bars of a template follow the offset of the viewer',
+      () async {
+        final content = _FixedControl(const Size(400, 300));
+        final viewer = ScrollViewer(content: content);
 
-      viewer.template = ControlTemplate<ScrollViewer>(_gridOf);
+        viewer.template = ControlTemplate<ScrollViewer>(_gridOf);
 
-      final window = Window(width: 200, height: 100, content: viewer);
-      await window.show();
-      window.updateLayout();
+        final window = Window(width: 200, height: 100, content: viewer);
+        await window.show();
+        window.updateLayout();
 
-      viewer.scrollTo(vertical: 48);
-      window.updateLayout();
+        viewer.scrollTo(vertical: 48);
+        window.updateLayout();
 
-      expect(viewer.verticalOffset, 48);
-      expect(viewer.verticalScrollBar.value, 48);
-      expect(content.bounds.top, viewer.part('content')!.bounds.top - 48);
-    });
+        expect(viewer.verticalOffset, 48);
+        expect(viewer.verticalScrollBar.value, 48);
+        expect(content.bounds.top, viewer.part('content')!.bounds.top - 48);
+      },
+    );
 
-    test('the content of a scroll viewer stays when the template is removed',
-        () async {
-      final content = _FixedControl(const Size(400, 300));
-      final viewer = ScrollViewer(content: content);
-      viewer.template = ControlTemplate<ScrollViewer>(_gridOf);
+    test(
+      'the content of a scroll viewer stays when the template is removed',
+      () async {
+        final content = _FixedControl(const Size(400, 300));
+        final viewer = ScrollViewer(content: content);
+        viewer.template = ControlTemplate<ScrollViewer>(_gridOf);
 
-      final window = Window(width: 200, height: 100, content: viewer);
-      await window.show();
+        final window = Window(width: 200, height: 100, content: viewer);
+        await window.show();
 
-      viewer.template = null;
-      window.updateLayout();
+        viewer.template = null;
+        window.updateLayout();
 
-      expect(viewer.content, same(content));
-      expect(content.isDisposed, isFalse);
-      expect(viewer.part('content')!.logicalParent, same(viewer));
-    });
+        expect(viewer.content, same(content));
+        expect(content.isDisposed, isFalse);
+        expect(viewer.part('content')!.logicalParent, same(viewer));
+      },
+    );
   });
 }
 
@@ -214,7 +222,8 @@ Grid _gridOf(ScrollViewer control) {
     columns: [
       ColumnDefinition(width: GridLength.star()),
       ColumnDefinition(
-          width: GridLength.pixel(ScrollViewer.scrollBarThickness)),
+        width: GridLength.pixel(ScrollViewer.scrollBarThickness),
+      ),
     ],
     rows: [
       RowDefinition(height: GridLength.star()),

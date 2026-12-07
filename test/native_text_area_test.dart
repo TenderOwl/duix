@@ -22,7 +22,8 @@ void main() {
       'one two three four five six seven eight nine ten eleven twelve';
 
   /// A text that takes more lines than the area of the test can show.
-  const veryLongText = 'one two three four five six seven eight '
+  const veryLongText =
+      'one two three four five six seven eight '
       'one two three four five six seven eight '
       'one two three four five six seven eight '
       'one two three four five six seven eight '
@@ -64,8 +65,11 @@ void main() {
         arena: arena,
       );
       final first = bindings.textLayoutCaretRect(layout, 0, arena);
-      final last =
-          bindings.textLayoutCaretRect(layout, longText.length - 1, arena);
+      final last = bindings.textLayoutCaretRect(
+        layout,
+        longText.length - 1,
+        arena,
+      );
       final hit = bindings.textLayoutHitTest(layout, 10, 40, arena);
       bindings.textLayoutDestroy(layout);
 

@@ -51,9 +51,11 @@ Future<void> main(List<String> args) async {
       window.updateLayout();
       var middleIndex = -1;
       UIElement? middleContainer;
-      for (var index = panel.firstVisibleIndex;
-          index <= panel.lastVisibleIndex;
-          index++) {
+      for (
+        var index = panel.firstVisibleIndex;
+        index <= panel.lastVisibleIndex;
+        index++
+      ) {
         final candidate = panel.elementAt(index)!;
         if (candidate.bounds.bottom > scrollViewer.viewportRect.top &&
             candidate.bounds.top < scrollViewer.viewportRect.bottom) {

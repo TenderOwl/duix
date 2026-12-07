@@ -151,10 +151,10 @@ void main() {
 
       expect(tree.nodeFor(control)!.role, SemanticsRole.list);
       expect(tree.nodeFor(control)!.children, hasLength(2));
-      expect(
-        tree.nodeFor(control)!.children.map((node) => node.name),
-        ['a', 'b'],
-      );
+      expect(tree.nodeFor(control)!.children.map((node) => node.name), [
+        'a',
+        'b',
+      ]);
     });
 
     test('an empty window has an empty tree', () {

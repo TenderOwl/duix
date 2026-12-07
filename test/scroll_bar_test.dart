@@ -32,26 +32,28 @@ void main() {
       expect(bar.thumbRect, Rect.zero);
     });
 
-    test('the thumb can be dragged and the value follows the pointer',
-        () async {
-      final bar = ScrollBar(minimum: 0, maximum: 50, viewportSize: 50);
-      final window = Window(width: 200, height: 100, content: bar);
-      await window.show();
-      window.updateLayout();
-      final thumb = bar.thumbRect;
-      final start = Point(thumb.left + 5, thumb.top + 10);
+    test(
+      'the thumb can be dragged and the value follows the pointer',
+      () async {
+        final bar = ScrollBar(minimum: 0, maximum: 50, viewportSize: 50);
+        final window = Window(width: 200, height: 100, content: bar);
+        await window.show();
+        window.updateLayout();
+        final thumb = bar.thumbRect;
+        final start = Point(thumb.left + 5, thumb.top + 10);
 
-      window.dispatchPointerDown(start);
-      expect(window.hasPointerCapture(bar), isTrue);
-      window.dispatchPointerMove(Point(start.x, start.y + 25));
-      expect(bar.value, closeTo(25, 0.001));
-      window.dispatchPointerMove(Point(start.x, start.y + 1000));
-      expect(bar.value, 50);
-      window.dispatchPointerMove(Point(start.x, start.y - 1000));
-      expect(bar.value, 0);
-      window.dispatchPointerUp(const Point(0, 0));
-      expect(window.hasPointerCapture(bar), isFalse);
-    });
+        window.dispatchPointerDown(start);
+        expect(window.hasPointerCapture(bar), isTrue);
+        window.dispatchPointerMove(Point(start.x, start.y + 25));
+        expect(bar.value, closeTo(25, 0.001));
+        window.dispatchPointerMove(Point(start.x, start.y + 1000));
+        expect(bar.value, 50);
+        window.dispatchPointerMove(Point(start.x, start.y - 1000));
+        expect(bar.value, 0);
+        window.dispatchPointerUp(const Point(0, 0));
+        expect(window.hasPointerCapture(bar), isFalse);
+      },
+    );
 
     test('a click on the track scrolls by one page', () async {
       final bar = ScrollBar(minimum: 0, maximum: 50, viewportSize: 50);
@@ -88,8 +90,9 @@ void main() {
 
       window.renderFrame(renderer);
 
-      final rectangles =
-          renderer.commands.whereType<DrawRectCommand>().toList();
+      final rectangles = renderer.commands
+          .whereType<DrawRectCommand>()
+          .toList();
       expect(rectangles.length, 2);
       expect(rectangles.first.paint.color.value, 0xFFF0F0F0);
       expect(rectangles.last.paint.color.value, 0xFFA0A0A0);
@@ -97,14 +100,15 @@ void main() {
     });
 
     test('a horizontal bar measures the other way', () async {
-      final bar = ScrollBar(
-        orientation: Orientation.horizontal,
-        minimum: 0,
-        maximum: 50,
-        viewportSize: 50,
-      )
-        ..horizontalAlignment = HorizontalAlignment.left
-        ..verticalAlignment = VerticalAlignment.top;
+      final bar =
+          ScrollBar(
+              orientation: Orientation.horizontal,
+              minimum: 0,
+              maximum: 50,
+              viewportSize: 50,
+            )
+            ..horizontalAlignment = HorizontalAlignment.left
+            ..verticalAlignment = VerticalAlignment.top;
       final window = Window(width: 200, height: 100, content: bar);
       await window.show();
       window.updateLayout();
@@ -132,15 +136,16 @@ void main() {
     });
 
     test('the arrows of a horizontal bar stand at the right end', () async {
-      final bar = ScrollBar(
-        orientation: Orientation.horizontal,
-        minimum: 0,
-        maximum: 50,
-        viewportSize: 50,
-      )
-        ..showsArrows = true
-        ..horizontalAlignment = HorizontalAlignment.left
-        ..verticalAlignment = VerticalAlignment.top;
+      final bar =
+          ScrollBar(
+              orientation: Orientation.horizontal,
+              minimum: 0,
+              maximum: 50,
+              viewportSize: 50,
+            )
+            ..showsArrows = true
+            ..horizontalAlignment = HorizontalAlignment.left
+            ..verticalAlignment = VerticalAlignment.top;
       final window = Window(width: 200, height: 100, content: bar);
       await window.show();
       window.updateLayout();

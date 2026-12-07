@@ -132,8 +132,9 @@ final class ListModel<T> implements SelectionSource {
   void notifyItemChanged(int index) {
     RangeError.checkValidIndex(index, _items, 'index', _items.length);
     final item = _items[index];
-    for (final listener
-        in List<ItemChangedListener<T>>.of(_itemChangedListeners)) {
+    for (final listener in List<ItemChangedListener<T>>.of(
+      _itemChangedListeners,
+    )) {
       listener(index, item);
     }
   }
@@ -185,15 +186,17 @@ final class ListModel<T> implements SelectionSource {
   }
 
   void _notifyInserted(int index, T item) {
-    for (final handler
-        in List<ItemInsertedListener<T>>.of(_itemInsertedListeners)) {
+    for (final handler in List<ItemInsertedListener<T>>.of(
+      _itemInsertedListeners,
+    )) {
       handler(index, item);
     }
   }
 
   void _notifyRemoved(int index, T item) {
-    for (final handler
-        in List<ItemRemovedListener<T>>.of(_itemRemovedListeners)) {
+    for (final handler in List<ItemRemovedListener<T>>.of(
+      _itemRemovedListeners,
+    )) {
       handler(index, item);
     }
   }

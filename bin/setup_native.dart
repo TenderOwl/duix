@@ -50,7 +50,8 @@ Future<void> main(List<String> arguments) async {
   for (final file in source.listSync()) {
     if (file is! File) continue;
     file.copySync(
-        '${target.path}${Platform.pathSeparator}${file.uri.pathSegments.last}');
+      '${target.path}${Platform.pathSeparator}${file.uri.pathSegments.last}',
+    );
     stdout.writeln('Copied ${file.uri.pathSegments.last} to ${target.path}');
     copied++;
   }

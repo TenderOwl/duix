@@ -6,11 +6,8 @@ import 'list_model.dart';
 enum SelectionMode { single, multiple }
 
 /// Called when the selection of a model changes.
-typedef SelectionChangedListener = void Function(
-  SelectionModel model,
-  List<int> added,
-  List<int> removed,
-);
+typedef SelectionChangedListener =
+    void Function(SelectionModel model, List<int> added, List<int> removed);
 
 /// The selection of a list of items.
 ///
@@ -70,8 +67,9 @@ final class SelectionModel {
     if (_currentIndex >= value) {
       // The current item is gone, so the selection falls back to the last
       // item that is still there.
-      _currentIndex =
-          _selected.isEmpty ? -1 : _selected.reduce((a, b) => a > b ? a : b);
+      _currentIndex = _selected.isEmpty
+          ? -1
+          : _selected.reduce((a, b) => a > b ? a : b);
     }
     if (_anchorIndex != null && _anchorIndex! >= value) _anchorIndex = null;
     if (removed.isNotEmpty) _notify(removed: removed);
@@ -258,8 +256,9 @@ final class SelectionModel {
         removedIndexes.add(index);
         continue;
       }
-      final moved =
-          index >= event.index + event.removed ? index + shift : index;
+      final moved = index >= event.index + event.removed
+          ? index + shift
+          : index;
       if (moved != index) {
         removedIndexes.add(index);
         addedIndexes.add(moved);
@@ -294,8 +293,9 @@ final class SelectionModel {
       removedIndexes.add(index);
     }
     if (_currentIndex >= _count) {
-      _currentIndex =
-          _selected.isEmpty ? -1 : _selected.reduce((a, b) => a > b ? a : b);
+      _currentIndex = _selected.isEmpty
+          ? -1
+          : _selected.reduce((a, b) => a > b ? a : b);
     }
     if (_anchorIndex != null && _anchorIndex! >= _count) _anchorIndex = null;
 

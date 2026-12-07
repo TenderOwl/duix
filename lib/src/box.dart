@@ -28,9 +28,9 @@ final class Box extends Panel {
     EdgeInsets margins = EdgeInsets.zero,
     bool isFocusScope = false,
     Iterable<UIElement> children = const [],
-  })  : _orientation = orientation,
-        _spacing = _validateSpacing(spacing),
-        _homogeneous = homogeneous {
+  }) : _orientation = orientation,
+       _spacing = _validateSpacing(spacing),
+       _homogeneous = homogeneous {
     this.isFocusScope = isFocusScope;
     margin = margins;
     this.children.addAll(children);
@@ -150,8 +150,9 @@ final class Box extends Panel {
   @override
   Size measureCore(Size availableSize) {
     final horizontal = _orientation == Orientation.horizontal;
-    final crossAvailable =
-        horizontal ? availableSize.height : availableSize.width;
+    final crossAvailable = horizontal
+        ? availableSize.height
+        : availableSize.width;
     var mainExtent = 0.0;
     var largestMain = 0.0;
     var crossExtent = 0.0;
@@ -159,9 +160,11 @@ final class Box extends Panel {
 
     for (final child in children) {
       if (!child.isVisible) continue;
-      final size = child.measure(horizontal
-          ? Size(double.infinity, crossAvailable)
-          : Size(crossAvailable, double.infinity));
+      final size = child.measure(
+        horizontal
+            ? Size(double.infinity, crossAvailable)
+            : Size(crossAvailable, double.infinity),
+      );
       visibleCount++;
       final main = horizontal ? size.width : size.height;
       final cross = horizontal ? size.height : size.width;
@@ -214,12 +217,11 @@ final class Box extends Panel {
       if (!child.isVisible) continue;
       final size = child.desiredSize;
       final naturalMain = horizontal ? size.width : size.height;
-      final main = (_homogeneous ? largestMain : naturalMain) +
+      final main =
+          (_homogeneous ? largestMain : naturalMain) +
           (child.isExpanding ? share : 0.0);
       if (!horizontal) {
-        child.arrange(
-          Rect.fromLTWH(crossStart, offset, crossExtent, main),
-        );
+        child.arrange(Rect.fromLTWH(crossStart, offset, crossExtent, main));
         offset += main + _spacing;
       } else if (reversed) {
         child.arrange(
@@ -227,9 +229,7 @@ final class Box extends Panel {
         );
         offset -= main + _spacing;
       } else {
-        child.arrange(
-          Rect.fromLTWH(offset, crossStart, main, crossExtent),
-        );
+        child.arrange(Rect.fromLTWH(offset, crossStart, main, crossExtent));
         offset += main + _spacing;
       }
     }
@@ -256,13 +256,12 @@ final class Box extends Panel {
     double? top,
     double? right,
     double? bottom,
-  }) =>
-      EdgeInsets.only(
-        left: left ?? margin.left,
-        top: top ?? margin.top,
-        right: right ?? margin.right,
-        bottom: bottom ?? margin.bottom,
-      );
+  }) => EdgeInsets.only(
+    left: left ?? margin.left,
+    top: top ?? margin.top,
+    right: right ?? margin.right,
+    bottom: bottom ?? margin.bottom,
+  );
 
   static double _validateSpacing(double value) {
     if (value < 0 || !value.isFinite) {

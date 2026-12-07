@@ -124,17 +124,17 @@ final class SemanticsState {
 
   @override
   int get hashCode => Object.hash(
-        focused,
-        disabled,
-        readOnly,
-        editable,
-        multiline,
-        selected,
-        checked,
-        indeterminate,
-        expanded,
-        pressed,
-      );
+    focused,
+    disabled,
+    readOnly,
+    editable,
+    multiline,
+    selected,
+    checked,
+    indeterminate,
+    expanded,
+    pressed,
+  );
 }
 
 /// A snapshot of one element for assistive technologies.
@@ -188,7 +188,8 @@ final class SemanticsNode {
       selectionStart != selectionEnd;
 
   @override
-  String toString() => 'SemanticsNode(${role.name}, name: "$name", '
+  String toString() =>
+      'SemanticsNode(${role.name}, name: "$name", '
       'value: "$value", children: ${children.length})';
 }
 
@@ -207,16 +208,16 @@ final class SemanticsTree {
 
   /// Builds an empty tree.
   factory SemanticsTree.empty() => SemanticsTree._(
-        SemanticsNode(
-          element: _NullElement.instance,
-          role: SemanticsRole.none,
-          name: '',
-          value: '',
-          state: const SemanticsState(),
-          bounds: Rect.zero,
-          children: const [],
-        ),
-      );
+    SemanticsNode(
+      element: _NullElement.instance,
+      role: SemanticsRole.none,
+      name: '',
+      value: '',
+      state: const SemanticsState(),
+      bounds: Rect.zero,
+      children: const [],
+    ),
+  );
 
   /// The root node of the tree.
   final SemanticsNode root;

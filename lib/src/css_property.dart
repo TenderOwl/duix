@@ -291,27 +291,29 @@ Color _parseHexColor(String digits, String text) {
   String pair(String pair) => pair * 2;
   switch (digits.length) {
     case 3:
-      final color = channel(pair(digits[0])) << 16 |
+      final color =
+          channel(pair(digits[0])) << 16 |
           channel(pair(digits[1])) << 8 |
           channel(pair(digits[2]));
       return Color(0xFF000000 | color);
     case 4:
-      final color = channel(pair(digits[0])) << 16 |
+      final color =
+          channel(pair(digits[0])) << 16 |
           channel(pair(digits[1])) << 8 |
           channel(pair(digits[2]));
       return Color((channel(pair(digits[3])) << 24) | color);
     case 6:
-      final color = channel(digits.substring(0, 2)) << 16 |
+      final color =
+          channel(digits.substring(0, 2)) << 16 |
           channel(digits.substring(2, 4)) << 8 |
           channel(digits.substring(4, 6));
       return Color(0xFF000000 | color);
     case 8:
-      final color = channel(digits.substring(0, 2)) << 16 |
+      final color =
+          channel(digits.substring(0, 2)) << 16 |
           channel(digits.substring(2, 4)) << 8 |
           channel(digits.substring(4, 6));
-      return Color(
-        (channel(digits.substring(6, 8)) << 24) | color,
-      );
+      return Color((channel(digits.substring(6, 8)) << 24) | color);
     default:
       throw FormatException('Not a color: $text');
   }
@@ -528,10 +530,14 @@ final cssTypes = <CssType>[
     names: const ['control'],
     matches: (element) => element is Control,
     properties: {
-      'focus-ring-color':
-          _cssColor('focus-ring-color', Control.focusRingColorProperty),
-      'focus-ring-width':
-          _cssNumber('focus-ring-width', Control.focusRingWidthProperty),
+      'focus-ring-color': _cssColor(
+        'focus-ring-color',
+        Control.focusRingColorProperty,
+      ),
+      'focus-ring-width': _cssNumber(
+        'focus-ring-width',
+        Control.focusRingWidthProperty,
+      ),
     },
   ),
   CssType(
@@ -560,15 +566,23 @@ final cssTypes = <CssType>[
     properties: {
       'color': _cssColor('color', CheckBox.colorProperty),
       'font-size': _cssNumber('font-size', CheckBox.fontSizeProperty),
-      'box-fill-color':
-          _cssColor('box-fill-color', CheckBox.boxFillColorProperty),
-      'box-border-color':
-          _cssColor('box-border-color', CheckBox.boxBorderColorProperty),
-      'check-mark-color':
-          _cssColor('check-mark-color', CheckBox.checkMarkColorProperty),
+      'box-fill-color': _cssColor(
+        'box-fill-color',
+        CheckBox.boxFillColorProperty,
+      ),
+      'box-border-color': _cssColor(
+        'box-border-color',
+        CheckBox.boxBorderColorProperty,
+      ),
+      'check-mark-color': _cssColor(
+        'check-mark-color',
+        CheckBox.checkMarkColorProperty,
+      ),
       'box-radius': _cssNumber('box-radius', CheckBox.boxRadiusProperty),
-      'box-border-width':
-          _cssNumber('box-border-width', CheckBox.boxBorderWidthProperty),
+      'box-border-width': _cssNumber(
+        'box-border-width',
+        CheckBox.boxBorderWidthProperty,
+      ),
       'look': _cssLook('look', CheckBox.lookProperty),
     },
   ),
@@ -578,10 +592,14 @@ final cssTypes = <CssType>[
     properties: {
       'color': _cssColor('color', RadioButton.colorProperty),
       'font-size': _cssNumber('font-size', RadioButton.fontSizeProperty),
-      'circle-fill-color':
-          _cssColor('circle-fill-color', RadioButton.circleFillColorProperty),
-      'circle-color':
-          _cssColor('circle-color', RadioButton.circleColorProperty),
+      'circle-fill-color': _cssColor(
+        'circle-fill-color',
+        RadioButton.circleFillColorProperty,
+      ),
+      'circle-color': _cssColor(
+        'circle-color',
+        RadioButton.circleColorProperty,
+      ),
       'dot-color': _cssColor('dot-color', RadioButton.dotColorProperty),
       'look': _cssLook('look', RadioButton.lookProperty),
     },
@@ -592,10 +610,14 @@ final cssTypes = <CssType>[
     properties: {
       'color': _cssColor('color', Switch.colorProperty),
       'font-size': _cssNumber('font-size', Switch.fontSizeProperty),
-      'track-on-color':
-          _cssColor('track-on-color', Switch.trackOnColorProperty),
-      'track-off-color':
-          _cssColor('track-off-color', Switch.trackOffColorProperty),
+      'track-on-color': _cssColor(
+        'track-on-color',
+        Switch.trackOnColorProperty,
+      ),
+      'track-off-color': _cssColor(
+        'track-off-color',
+        Switch.trackOffColorProperty,
+      ),
       'thumb-color': _cssColor('thumb-color', Switch.thumbColorProperty),
       'look': _cssLook('look', Switch.lookProperty),
     },
@@ -615,8 +637,10 @@ final cssTypes = <CssType>[
     matches: (element) => element is ProgressBar,
     properties: {
       'track-color': _cssColor('track-color', ProgressBar.trackColorProperty),
-      'accent-color':
-          _cssColor('accent-color', ProgressBar.accentColorProperty),
+      'accent-color': _cssColor(
+        'accent-color',
+        ProgressBar.accentColorProperty,
+      ),
       'look': _cssLook('look', ProgressBar.lookProperty),
     },
   ),
@@ -646,13 +670,17 @@ final cssTypes = <CssType>[
     properties: {
       'color': _cssColor('color', TextBox.colorProperty),
       'background': _cssColor('background', TextBox.backgroundProperty),
-      'selection-color':
-          _cssColor('selection-color', TextBox.selectionColorProperty),
+      'selection-color': _cssColor(
+        'selection-color',
+        TextBox.selectionColorProperty,
+      ),
       'caret-color': _cssColor('caret-color', TextBox.caretColorProperty),
       'border-color': _cssColor('border-color', TextBox.borderColorProperty),
       'border-width': _cssNumber('border-width', TextBox.borderWidthProperty),
-      'border-radius':
-          _cssNumber('border-radius', TextBox.cornerRadiusProperty),
+      'border-radius': _cssNumber(
+        'border-radius',
+        TextBox.cornerRadiusProperty,
+      ),
       'font-size': _cssNumber('font-size', TextBox.fontSizeProperty),
       'look': _cssLook('look', TextBox.lookProperty),
     },
@@ -663,13 +691,17 @@ final cssTypes = <CssType>[
     properties: {
       'color': _cssColor('color', TextArea.colorProperty),
       'background': _cssColor('background', TextArea.backgroundProperty),
-      'selection-color':
-          _cssColor('selection-color', TextArea.selectionColorProperty),
+      'selection-color': _cssColor(
+        'selection-color',
+        TextArea.selectionColorProperty,
+      ),
       'caret-color': _cssColor('caret-color', TextArea.caretColorProperty),
       'border-color': _cssColor('border-color', TextArea.borderColorProperty),
       'border-width': _cssNumber('border-width', TextArea.borderWidthProperty),
-      'border-radius':
-          _cssNumber('border-radius', TextArea.cornerRadiusProperty),
+      'border-radius': _cssNumber(
+        'border-radius',
+        TextArea.cornerRadiusProperty,
+      ),
       'font-size': _cssNumber('font-size', TextArea.fontSizeProperty),
       'look': _cssLook('look', TextArea.lookProperty),
     },
@@ -682,8 +714,10 @@ final cssTypes = <CssType>[
       'background': _cssColor('background', ComboBox.backgroundProperty),
       'border-color': _cssColor('border-color', ComboBox.borderColorProperty),
       'border-width': _cssNumber('border-width', ComboBox.borderWidthProperty),
-      'border-radius':
-          _cssNumber('border-radius', ComboBox.cornerRadiusProperty),
+      'border-radius': _cssNumber(
+        'border-radius',
+        ComboBox.cornerRadiusProperty,
+      ),
       'font-size': _cssNumber('font-size', ComboBox.fontSizeProperty),
       'look': _cssLook('look', ComboBox.lookProperty),
     },
@@ -695,8 +729,10 @@ final cssTypes = <CssType>[
       'background': _cssColor('background', ListBox.backgroundColorProperty),
       'border-color': _cssColor('border-color', ListBox.borderColorProperty),
       'border-width': _cssNumber('border-width', ListBox.borderWidthProperty),
-      'border-radius':
-          _cssNumber('border-radius', ListBox.cornerRadiusProperty),
+      'border-radius': _cssNumber(
+        'border-radius',
+        ListBox.cornerRadiusProperty,
+      ),
       'look': _cssLook('look', ListBox.lookProperty),
     },
   ),
@@ -704,8 +740,10 @@ final cssTypes = <CssType>[
     names: const ['list-view'],
     matches: (element) => element is ListView,
     properties: {
-      'selection-color':
-          _cssColor('selection-color', ListView.selectionColorProperty),
+      'selection-color': _cssColor(
+        'selection-color',
+        ListView.selectionColorProperty,
+      ),
     },
   ),
   CssType(
@@ -725,10 +763,14 @@ final cssTypes = <CssType>[
     properties: {
       'color': _cssColor('color', MenuItem.colorProperty),
       'font-size': _cssNumber('font-size', MenuItem.fontSizeProperty),
-      'highlight-color':
-          _cssColor('highlight-color', MenuItem.highlightColorProperty),
-      'separator-color':
-          _cssPlainColor('separator-color', MenuItem.separatorColorProperty),
+      'highlight-color': _cssColor(
+        'highlight-color',
+        MenuItem.highlightColorProperty,
+      ),
+      'separator-color': _cssPlainColor(
+        'separator-color',
+        MenuItem.separatorColorProperty,
+      ),
     },
   ),
   CssType(
@@ -736,12 +778,16 @@ final cssTypes = <CssType>[
     matches: (element) => element is GroupBox,
     properties: {
       'header-color': _cssColor('header-color', GroupBox.headerColorProperty),
-      'header-font-size':
-          _cssNumber('header-font-size', GroupBox.headerFontSizeProperty),
+      'header-font-size': _cssNumber(
+        'header-font-size',
+        GroupBox.headerFontSizeProperty,
+      ),
       'border-color': _cssColor('border-color', GroupBox.borderColorProperty),
       'border-width': _cssNumber('border-width', GroupBox.borderWidthProperty),
-      'border-radius':
-          _cssNumber('border-radius', GroupBox.cornerRadiusProperty),
+      'border-radius': _cssNumber(
+        'border-radius',
+        GroupBox.cornerRadiusProperty,
+      ),
       'padding': _cssInsets('padding', GroupBox.paddingProperty),
     },
   ),
@@ -751,8 +797,10 @@ final cssTypes = <CssType>[
     properties: {
       'color': _cssColor('color', Hyperlink.colorProperty),
       'font-size': _cssNumber('font-size', Hyperlink.fontSizeProperty),
-      'is-underlined':
-          _cssFlag('is-underlined', Hyperlink.isUnderlinedProperty),
+      'is-underlined': _cssFlag(
+        'is-underlined',
+        Hyperlink.isUnderlinedProperty,
+      ),
     },
   ),
   CssType(
@@ -770,63 +818,57 @@ final cssTypes = <CssType>[
 CssStateProperty<T, Color> _cssColor<T>(
   String name,
   DuiProperty<T, StateValue<Color>> property,
-) =>
-    CssStateProperty<T, Color>(
-      name: name,
-      property: property,
-      parse: parseCssColor,
-    );
+) => CssStateProperty<T, Color>(
+  name: name,
+  property: property,
+  parse: parseCssColor,
+);
 
 CssValueProperty<T, Color> _cssPlainColor<T>(
   String name,
   DuiProperty<T, Color> property,
-) =>
-    CssValueProperty<T, Color>(
-      name: name,
-      property: property,
-      parse: parseCssColor,
-    );
+) => CssValueProperty<T, Color>(
+  name: name,
+  property: property,
+  parse: parseCssColor,
+);
 
 CssValueProperty<T, double> _cssNumber<T>(
   String name,
   DuiProperty<T, double> property,
-) =>
-    CssValueProperty<T, double>(
-      name: name,
-      property: property,
-      parse: parseCssNumber,
-    );
+) => CssValueProperty<T, double>(
+  name: name,
+  property: property,
+  parse: parseCssNumber,
+);
 
 CssValueProperty<T, bool> _cssFlag<T>(
   String name,
   DuiProperty<T, bool> property,
-) =>
-    CssValueProperty<T, bool>(
-      name: name,
-      property: property,
-      parse: parseCssFlag,
-    );
+) => CssValueProperty<T, bool>(
+  name: name,
+  property: property,
+  parse: parseCssFlag,
+);
 
 CssValueProperty<T, EdgeInsets> _cssInsets<T>(
   String name,
   DuiProperty<T, EdgeInsets> property,
-) =>
-    CssValueProperty<T, EdgeInsets>(
-      name: name,
-      property: property,
-      parse: parseCssInsets,
-    );
+) => CssValueProperty<T, EdgeInsets>(
+  name: name,
+  property: property,
+  parse: parseCssInsets,
+);
 
 CssStateProperty<T, ControlLook> _cssLook<T>(
   String name,
   DuiProperty<T, StateValue<ControlLook>> property,
-) =>
-    CssStateProperty<T, ControlLook>(
-      name: name,
-      property: property,
-      parse: parseCssLook,
-      merge: (current, parsed) => (parsed as CssLook).mergeInto(current),
-    );
+) => CssStateProperty<T, ControlLook>(
+  name: name,
+  property: property,
+  parse: parseCssLook,
+  merge: (current, parsed) => (parsed as CssLook).mergeInto(current),
+);
 
 /// Parses the insets of CSS.
 ///

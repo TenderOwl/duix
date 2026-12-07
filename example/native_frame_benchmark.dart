@@ -14,10 +14,7 @@ Future<void> main() async {
     title: 'DUI — frame benchmark',
     width: 480,
     height: 160,
-    content: StackPanel(
-      padding: const EdgeInsets.all(20),
-      children: [text],
-    ),
+    content: StackPanel(padding: const EdgeInsets.all(20), children: [text]),
   );
 
   try {
@@ -81,7 +78,8 @@ Future<void> main() async {
     final finalDiagnostics = host.diagnosticsFor(window)!;
     final totalCpu100ns = _elapsedCpu100ns(cpuStart, _ProcessCpuSample.read());
     latenciesMicroseconds.sort();
-    final averageLatency = latenciesMicroseconds.reduce((a, b) => a + b) /
+    final averageLatency =
+        latenciesMicroseconds.reduce((a, b) => a + b) /
         latenciesMicroseconds.length;
     final medianLatency =
         latenciesMicroseconds[latenciesMicroseconds.length ~/ 2];
@@ -137,25 +135,25 @@ final class _ProcessCpuSample {
   static _ProcessCpuSample? read() {
     if (!Platform.isWindows) return null;
     final kernel32 = DynamicLibrary.open('kernel32.dll');
-    final getCurrentProcess =
-        kernel32.lookupFunction<IntPtr Function(), int Function()>(
-      'GetCurrentProcess',
-    );
-    final getProcessTimes = kernel32.lookupFunction<
-        Int32 Function(
-          IntPtr,
-          Pointer<Uint64>,
-          Pointer<Uint64>,
-          Pointer<Uint64>,
-          Pointer<Uint64>,
-        ),
-        int Function(
-          int,
-          Pointer<Uint64>,
-          Pointer<Uint64>,
-          Pointer<Uint64>,
-          Pointer<Uint64>,
-        )>('GetProcessTimes');
+    final getCurrentProcess = kernel32
+        .lookupFunction<IntPtr Function(), int Function()>('GetCurrentProcess');
+    final getProcessTimes = kernel32
+        .lookupFunction<
+          Int32 Function(
+            IntPtr,
+            Pointer<Uint64>,
+            Pointer<Uint64>,
+            Pointer<Uint64>,
+            Pointer<Uint64>,
+          ),
+          int Function(
+            int,
+            Pointer<Uint64>,
+            Pointer<Uint64>,
+            Pointer<Uint64>,
+            Pointer<Uint64>,
+          )
+        >('GetProcessTimes');
     final creation = calloc<Uint64>();
     final exit = calloc<Uint64>();
     final kernel = calloc<Uint64>();

@@ -38,6 +38,6 @@ final class UnavailableImageFactory implements ImageFactory {
 
   @override
   DrawableImage decodePng(Uint8List bytes) => throw StateError(
-        'The window has no image backend, so it cannot decode a PNG.',
-      );
+    'The window has no image backend, so it cannot decode a PNG.',
+  );
 }

@@ -31,43 +31,44 @@ void main() {
       return window;
     }
 
-    test('the thumb stands at the start of the track at the smallest value',
-        () {
-      final slider = build(minimum: 0, maximum: 100, value: 0);
-      host(slider);
+    test(
+      'the thumb stands at the start of the track at the smallest value',
+      () {
+        final slider = build(minimum: 0, maximum: 100, value: 0);
+        host(slider);
 
-      expect(slider.value, 0);
-      expect(slider.ratio, 0);
-      expect(
-        slider.thumbRect.left,
-        slider.bounds.left + slider.trackRect.left - slider.bounds.left,
-      );
-      expect(slider.thumbRect.left, closeTo(slider.bounds.left, 0.001));
-    });
+        expect(slider.value, 0);
+        expect(slider.ratio, 0);
+        expect(
+          slider.thumbRect.left,
+          slider.bounds.left + slider.trackRect.left - slider.bounds.left,
+        );
+        expect(slider.thumbRect.left, closeTo(slider.bounds.left, 0.001));
+      },
+    );
 
     test('the thumb stands at the end of the track at the largest value', () {
       final slider = build(minimum: 0, maximum: 100, value: 100);
       host(slider);
 
       expect(slider.ratio, 1);
-      expect(
-        slider.thumbRect.right,
-        closeTo(slider.bounds.right, 0.001),
-      );
+      expect(slider.thumbRect.right, closeTo(slider.bounds.right, 0.001));
     });
 
-    test('the value in the middle of the range puts the thumb in the middle',
-        () {
-      final slider = build(minimum: 0, maximum: 100, value: 50);
-      host(slider);
+    test(
+      'the value in the middle of the range puts the thumb in the middle',
+      () {
+        final slider = build(minimum: 0, maximum: 100, value: 50);
+        host(slider);
 
-      final thumb = slider.thumbRect;
-      final center = thumb.left + thumb.width / 2;
-      expect(
-        center,
-        closeTo(slider.bounds.left + slider.trackLength / 2, 0.001),
-      );
-    });
+        final thumb = slider.thumbRect;
+        final center = thumb.left + thumb.width / 2;
+        expect(
+          center,
+          closeTo(slider.bounds.left + slider.trackLength / 2, 0.001),
+        );
+      },
+    );
 
     test('the thumb can be dragged and the value follows the pointer', () {
       final slider = build(minimum: 0, maximum: 100);
@@ -97,7 +98,8 @@ void main() {
       final window = host(slider);
 
       // The centre of the thumb comes to the place of the click.
-      final quarter = slider.bounds.left +
+      final quarter =
+          slider.bounds.left +
           Slider.thumbSize / 2 +
           0.25 * (slider.trackLength - Slider.thumbSize);
       window.dispatchPointerDown(Point(quarter, slider.bounds.top + 9));
@@ -157,8 +159,7 @@ void main() {
       expect(slider.value, 50);
     });
 
-    test(
-        'the arrows move the value by a hundredth of the range without a '
+    test('the arrows move the value by a hundredth of the range without a '
         'step', () {
       final slider = build(minimum: 0, maximum: 100, value: 50);
       final window = host(slider);
@@ -230,10 +231,7 @@ void main() {
         ..flowDirection = FlowDirection.rightToLeft;
       host(slider);
 
-      expect(
-        slider.thumbRect.right,
-        closeTo(slider.bounds.right, 0.001),
-      );
+      expect(slider.thumbRect.right, closeTo(slider.bounds.right, 0.001));
 
       slider.value = 100;
       expect(slider.thumbRect.left, closeTo(slider.bounds.left, 0.001));
@@ -293,25 +291,27 @@ void main() {
       expect(ring.bottom, greaterThan(thumb.bottom));
     });
 
-    test('the control draws the track, the filled part and the thumb',
-        () async {
-      final slider = build(value: 50);
-      final window = Window(
-        width: 200,
-        height: 100,
-        content: StackPanel(children: [slider]),
-      );
-      await window.show();
-      window.updateLayout();
-      final renderer = RecordingDrawingContext();
+    test(
+      'the control draws the track, the filled part and the thumb',
+      () async {
+        final slider = build(value: 50);
+        final window = Window(
+          width: 200,
+          height: 100,
+          content: StackPanel(children: [slider]),
+        );
+        await window.show();
+        window.updateLayout();
+        final renderer = RecordingDrawingContext();
 
-      window.renderFrame(renderer);
+        window.renderFrame(renderer);
 
-      final tracks = renderer.commands.whereType<DrawRoundedRectCommand>();
-      final thumbs = renderer.commands.whereType<DrawPathCommand>();
-      expect(tracks, hasLength(2), reason: 'the track and its filled part');
-      expect(thumbs, hasLength(1), reason: 'the thumb');
-    });
+        final tracks = renderer.commands.whereType<DrawRoundedRectCommand>();
+        final thumbs = renderer.commands.whereType<DrawPathCommand>();
+        expect(tracks, hasLength(2), reason: 'the track and its filled part');
+        expect(thumbs, hasLength(1), reason: 'the thumb');
+      },
+    );
 
     test('a disabled control draws the thumb in gray', () async {
       final slider = build()..isEnabled = false;

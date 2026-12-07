@@ -17,8 +17,9 @@ void main() {
 
       window.renderFrame(renderer);
 
-      final texts =
-          renderer.commands.whereType<DrawTextCommand>().map((c) => c.text);
+      final texts = renderer.commands.whereType<DrawTextCommand>().map(
+        (c) => c.text,
+      );
       expect(texts, containsAll(['Open', 'Save']));
     });
 
@@ -89,27 +90,29 @@ void main() {
       expect(menu.highlightedItem?.text, 'Open');
     });
 
-    test('the walk skips the separators and the items that cannot be used',
-        () async {
-      final menu = Menu(
-        items: [
-          MenuItem(text: 'Open'),
-          MenuItem(isSeparator: true),
-          MenuItem(text: 'Save')..isEnabled = false,
-          MenuItem(text: 'Close'),
-        ],
-      );
-      final window = Window(width: 240, height: 200, content: menu);
-      await window.show();
-      window.updateLayout();
-      menu.focus();
+    test(
+      'the walk skips the separators and the items that cannot be used',
+      () async {
+        final menu = Menu(
+          items: [
+            MenuItem(text: 'Open'),
+            MenuItem(isSeparator: true),
+            MenuItem(text: 'Save')..isEnabled = false,
+            MenuItem(text: 'Close'),
+          ],
+        );
+        final window = Window(width: 240, height: 200, content: menu);
+        await window.show();
+        window.updateLayout();
+        menu.focus();
 
-      window.dispatchKeyDown('down');
-      expect(menu.highlightedItem?.text, 'Open');
+        window.dispatchKeyDown('down');
+        expect(menu.highlightedItem?.text, 'Open');
 
-      window.dispatchKeyDown('down');
-      expect(menu.highlightedItem?.text, 'Close');
-    });
+        window.dispatchKeyDown('down');
+        expect(menu.highlightedItem?.text, 'Close');
+      },
+    );
 
     test('the enter key chooses the item that stands out', () async {
       final chosen = <String>[];
@@ -171,8 +174,9 @@ void main() {
 
       window.renderFrame(renderer);
 
-      final rounded =
-          renderer.commands.whereType<DrawRoundedRectCommand>().toList();
+      final rounded = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .toList();
       expect(rounded.first.paint.color.value, 0xFFFFFFFF);
       expect(rounded.last.paint.strokeWidth, 1.0);
       final rects = renderer.commands.whereType<DrawRectCommand>().toList();
@@ -205,7 +209,9 @@ void main() {
       );
       await window.show();
       window.updateLayout();
-      final popup = PopupMenu(menu: Menu(items: [MenuItem(text: 'Open')]));
+      final popup = PopupMenu(
+        menu: Menu(items: [MenuItem(text: 'Open')]),
+      );
 
       popup.showUnder(button);
       window.updateLayout();
@@ -255,7 +261,9 @@ void main() {
       );
       await window.show();
       window.updateLayout();
-      final popup = PopupMenu(menu: Menu(items: [MenuItem(text: 'Open')]));
+      final popup = PopupMenu(
+        menu: Menu(items: [MenuItem(text: 'Open')]),
+      );
       popup.showUnder(button);
       window.updateLayout();
 
@@ -274,7 +282,9 @@ void main() {
       );
       await window.show();
       window.updateLayout();
-      final popup = PopupMenu(menu: Menu(items: [MenuItem(text: 'Open')]));
+      final popup = PopupMenu(
+        menu: Menu(items: [MenuItem(text: 'Open')]),
+      );
       popup.showUnder(button);
       window.updateLayout();
 
@@ -295,7 +305,9 @@ void main() {
       );
       await window.show();
       window.updateLayout();
-      final context = ContextMenu(menu: Menu(items: [MenuItem(text: 'Copy')]));
+      final context = ContextMenu(
+        menu: Menu(items: [MenuItem(text: 'Copy')]),
+      );
       context.attachTo(label);
 
       window.dispatchPointerDown(
@@ -320,7 +332,9 @@ void main() {
       );
       await window.show();
       window.updateLayout();
-      final context = ContextMenu(menu: Menu(items: [MenuItem(text: 'Copy')]));
+      final context = ContextMenu(
+        menu: Menu(items: [MenuItem(text: 'Copy')]),
+      );
       context.attachTo(label);
 
       window.dispatchPointerDown(Point(10, 10));

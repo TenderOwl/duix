@@ -25,46 +25,48 @@ void main() {
       expect(popIndex, renderer.commands.length - 1);
     });
 
-    test('End, Home and arrow keys scroll a long line to keep caret visible',
-        () async {
-      final box = TextBox(text: 'abcdefghijklmno');
-      final window = Window(width: 80, height: 30, content: box);
-      box.focus();
-      await window.show();
+    test(
+      'End, Home and arrow keys scroll a long line to keep caret visible',
+      () async {
+        final box = TextBox(text: 'abcdefghijklmno');
+        final window = Window(width: 80, height: 30, content: box);
+        box.focus();
+        await window.show();
 
-      var renderer = RecordingDrawingContext();
-      window.renderFrame(renderer);
-      var text = renderer.commands.whereType<DrawTextCommand>().single;
-      var caret = _caret(renderer);
-      expect(text.position.x, lessThan(8));
-      expect(caret.rect.left, inInclusiveRange(8, 72));
+        var renderer = RecordingDrawingContext();
+        window.renderFrame(renderer);
+        var text = renderer.commands.whereType<DrawTextCommand>().single;
+        var caret = _caret(renderer);
+        expect(text.position.x, lessThan(8));
+        expect(caret.rect.left, inInclusiveRange(8, 72));
 
-      window.dispatchKeyDown('home');
-      renderer = RecordingDrawingContext();
-      window.renderFrame(renderer);
-      text = renderer.commands.whereType<DrawTextCommand>().single;
-      caret = _caret(renderer);
-      expect(text.position.x, 8);
-      expect(caret.rect.left, 8);
+        window.dispatchKeyDown('home');
+        renderer = RecordingDrawingContext();
+        window.renderFrame(renderer);
+        text = renderer.commands.whereType<DrawTextCommand>().single;
+        caret = _caret(renderer);
+        expect(text.position.x, 8);
+        expect(caret.rect.left, 8);
 
-      window.dispatchKeyDown('right');
-      renderer = RecordingDrawingContext();
-      window.renderFrame(renderer);
-      expect(
-        renderer.commands.whereType<DrawTextCommand>().single.position.x,
-        8,
-      );
-      expect(_caret(renderer).rect.left, closeTo(16.4, 0.0001));
+        window.dispatchKeyDown('right');
+        renderer = RecordingDrawingContext();
+        window.renderFrame(renderer);
+        expect(
+          renderer.commands.whereType<DrawTextCommand>().single.position.x,
+          8,
+        );
+        expect(_caret(renderer).rect.left, closeTo(16.4, 0.0001));
 
-      window.dispatchKeyDown('end');
-      renderer = RecordingDrawingContext();
-      window.renderFrame(renderer);
-      expect(
-        renderer.commands.whereType<DrawTextCommand>().single.position.x,
-        lessThan(8),
-      );
-      expect(_caret(renderer).rect.left, inInclusiveRange(8, 72));
-    });
+        window.dispatchKeyDown('end');
+        renderer = RecordingDrawingContext();
+        window.renderFrame(renderer);
+        expect(
+          renderer.commands.whereType<DrawTextCommand>().single.position.x,
+          lessThan(8),
+        );
+        expect(_caret(renderer).rect.left, inInclusiveRange(8, 72));
+      },
+    );
 
     test('focused collapsed selection draws a visible caret', () async {
       final box = TextBox(text: 'abcdef')..moveCaret(2);
@@ -103,76 +105,80 @@ void main() {
 
       expect(
         renderer.commands.whereType<DrawRectCommand>().where(
-              (command) => command.paint.color.value == 0xFF202020,
-            ),
+          (command) => command.paint.color.value == 0xFF202020,
+        ),
         isEmpty,
       );
     });
 
-    test('ordinary selection is highlighted before text without a caret',
-        () async {
-      final box = TextBox(text: 'abcdef')
-        ..selection = const TextSelection(baseOffset: 1, extentOffset: 4);
-      final window = Window(width: 120, height: 30, content: box);
-      box.focus();
-      await window.show();
-      final renderer = RecordingDrawingContext();
+    test(
+      'ordinary selection is highlighted before text without a caret',
+      () async {
+        final box = TextBox(text: 'abcdef')
+          ..selection = const TextSelection(baseOffset: 1, extentOffset: 4);
+        final window = Window(width: 120, height: 30, content: box);
+        box.focus();
+        await window.show();
+        final renderer = RecordingDrawingContext();
 
-      window.renderFrame(renderer);
+        window.renderFrame(renderer);
 
-      final selectionIndex = renderer.commands.indexWhere(
-        (command) =>
-            command is DrawRectCommand &&
-            command.paint.color.value == 0x5580CFFF,
-      );
-      expect(selectionIndex, greaterThan(0));
-      final selection = renderer.commands[selectionIndex] as DrawRectCommand;
-      _expectRect(selection.rect, 16.4, 7, 25.2, 18.2);
-      final textIndex = renderer.commands.indexWhere(
-        (command) => command is DrawTextCommand,
-      );
-      expect(selectionIndex, lessThan(textIndex));
-      expect(
-        renderer.commands.whereType<DrawRectCommand>().where(
-              (command) => command.paint.color.value == 0xFF202020,
-            ),
-        isEmpty,
-      );
-    });
+        final selectionIndex = renderer.commands.indexWhere(
+          (command) =>
+              command is DrawRectCommand &&
+              command.paint.color.value == 0x5580CFFF,
+        );
+        expect(selectionIndex, greaterThan(0));
+        final selection = renderer.commands[selectionIndex] as DrawRectCommand;
+        _expectRect(selection.rect, 16.4, 7, 25.2, 18.2);
+        final textIndex = renderer.commands.indexWhere(
+          (command) => command is DrawTextCommand,
+        );
+        expect(selectionIndex, lessThan(textIndex));
+        expect(
+          renderer.commands.whereType<DrawRectCommand>().where(
+            (command) => command.paint.color.value == 0xFF202020,
+          ),
+          isEmpty,
+        );
+      },
+    );
 
-    test('composition keeps its distinct highlight without a normal caret',
-        () async {
-      final box = TextBox(text: 'abcdef')..moveCaret(3);
-      final window = Window(width: 120, height: 30, content: box);
-      box.focus();
-      await window.show();
-      window.dispatchTextEditing(
-        'か😀',
-        compositionStart: 0,
-        compositionLength: 1,
-      );
-      final renderer = RecordingDrawingContext();
+    test(
+      'composition keeps its distinct highlight without a normal caret',
+      () async {
+        final box = TextBox(text: 'abcdef')..moveCaret(3);
+        final window = Window(width: 120, height: 30, content: box);
+        box.focus();
+        await window.show();
+        window.dispatchTextEditing(
+          'か😀',
+          compositionStart: 0,
+          compositionLength: 1,
+        );
+        final renderer = RecordingDrawingContext();
 
-      window.renderFrame(renderer);
+        window.renderFrame(renderer);
 
-      expect(
-        renderer.commands.whereType<DrawRectCommand>().where(
-              (command) => command.paint.color.value == 0x5599CCFF,
-            ),
-        isNotEmpty,
-      );
-      expect(
-        renderer.commands.whereType<DrawRectCommand>().where(
-              (command) => command.paint.color.value == 0xFF202020,
-            ),
-        isEmpty,
-      );
-      final popIndex = renderer.commands.indexWhere(
-        (command) => command is PopClipCommand,
-      );
-      expect(popIndex, greaterThan(0));
-      expect(popIndex, lessThan(renderer.commands.length - 1));
-    });
+        expect(
+          renderer.commands.whereType<DrawRectCommand>().where(
+            (command) => command.paint.color.value == 0x5599CCFF,
+          ),
+          isNotEmpty,
+        );
+        expect(
+          renderer.commands.whereType<DrawRectCommand>().where(
+            (command) => command.paint.color.value == 0xFF202020,
+          ),
+          isEmpty,
+        );
+        final popIndex = renderer.commands.indexWhere(
+          (command) => command is PopClipCommand,
+        );
+        expect(popIndex, greaterThan(0));
+        expect(popIndex, lessThan(renderer.commands.length - 1));
+      },
+    );
   });
 }
 

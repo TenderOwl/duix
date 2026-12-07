@@ -2,19 +2,21 @@ import 'package:duix/dui.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('margin is included in desired size but excluded from actual bounds',
-      () {
-    final label = Label(text: 'aaaa', fontSize: 10)
-      ..margin = const EdgeInsets.symmetric(horizontal: 5, vertical: 3);
+  test(
+    'margin is included in desired size but excluded from actual bounds',
+    () {
+      final label = Label(text: 'aaaa', fontSize: 10)
+        ..margin = const EdgeInsets.symmetric(horizontal: 5, vertical: 3);
 
-    final desired = label.measure(const Size(100, 80));
-    label.arrange(const Rect.fromLTWH(10, 20, 100, 80));
+      final desired = label.measure(const Size(100, 80));
+      label.arrange(const Rect.fromLTWH(10, 20, 100, 80));
 
-    expect(desired, const Size(34, 19));
-    expect(label.desiredSize, const Size(34, 19));
-    expect(label.arrangedSize, const Size(100, 80));
-    expect(label.bounds, const Rect.fromLTWH(15, 23, 90, 74));
-  });
+      expect(desired, const Size(34, 19));
+      expect(label.desiredSize, const Size(34, 19));
+      expect(label.arrangedSize, const Size(100, 80));
+      expect(label.bounds, const Rect.fromLTWH(15, 23, 90, 74));
+    },
+  );
 
   test('stretch fills the slot after subtracting margin', () {
     final label = Label(text: 'a', fontSize: 10)
@@ -81,8 +83,11 @@ void main() {
     expect(label.measure(const Size(10, 100)).width, 30);
 
     label.arrange(const Rect.fromLTWH(0, 0, 10, 30));
-    expect(label.bounds.width, 10,
-        reason: 'Actual bounds stay inside the slot.');
+    expect(
+      label.bounds.width,
+      10,
+      reason: 'Actual bounds stay inside the slot.',
+    );
   });
 
   test('measure cache is invalidated by changed available size', () {
@@ -134,18 +139,13 @@ void main() {
     expect(() => label.minWidth = -1, throwsArgumentError);
     expect(() => label.minWidth = double.infinity, throwsArgumentError);
     expect(() => label.maxWidth = double.nan, throwsArgumentError);
-    expect(
-      () => label.margin = const EdgeInsets.all(-1),
-      throwsArgumentError,
-    );
+    expect(() => label.margin = const EdgeInsets.all(-1), throwsArgumentError);
     expect(
       () => label.measure(const Size(double.nan, 10)),
       throwsArgumentError,
     );
     expect(
-      () => label.arrange(
-        const Rect.fromLTWH(0, 0, double.infinity, 10),
-      ),
+      () => label.arrange(const Rect.fromLTWH(0, 0, double.infinity, 10)),
       throwsArgumentError,
     );
   });

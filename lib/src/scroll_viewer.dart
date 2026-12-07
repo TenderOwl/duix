@@ -28,9 +28,9 @@ final class ScrollViewer extends ContentControl {
     ScrollBarVisibility horizontalScrollBarVisibility =
         ScrollBarVisibility.auto,
     ScrollBarVisibility verticalScrollBarVisibility = ScrollBarVisibility.auto,
-  })  : _horizontalScrollBarVisibility = horizontalScrollBarVisibility,
-        _verticalScrollBarVisibility = verticalScrollBarVisibility,
-        super(content: content, templateProperty: templateProperty) {
+  }) : _horizontalScrollBarVisibility = horizontalScrollBarVisibility,
+       _verticalScrollBarVisibility = verticalScrollBarVisibility,
+       super(content: content, templateProperty: templateProperty) {
     _horizontalBar = ScrollBar(orientation: Orientation.horizontal);
     _verticalBar = ScrollBar(orientation: Orientation.vertical);
     _contentPart = TemplatePart('content', this);
@@ -46,11 +46,11 @@ final class ScrollViewer extends ContentControl {
 
   static const templateProperty =
       DuiProperty<ScrollViewer, ControlTemplate<ScrollViewer>?>(
-    name: 'template',
-    defaultValue: null,
-    affectsMeasure: true,
-    affectsPaint: true,
-  );
+        name: 'template',
+        defaultValue: null,
+        affectsMeasure: true,
+        affectsPaint: true,
+      );
 
   static const scrollBarThickness = ScrollBar.defaultThickness;
   static const wheelScrollDistance = 48.0;
@@ -142,7 +142,10 @@ final class ScrollViewer extends ContentControl {
   bool scrollTo({double? horizontal, double? vertical}) {
     if (horizontal != null && (horizontal.isNaN || horizontal < 0)) {
       throw ArgumentError.value(
-          horizontal, 'horizontal', 'Must be non-negative.');
+        horizontal,
+        'horizontal',
+        'Must be non-negative.',
+      );
     }
     if (vertical != null && (vertical.isNaN || vertical < 0)) {
       throw ArgumentError.value(vertical, 'vertical', 'Must be non-negative.');
@@ -184,10 +187,8 @@ final class ScrollViewer extends ContentControl {
   }
 
   void scrollToStart() => scrollTo(horizontal: 0, vertical: 0);
-  void scrollToEnd() => scrollTo(
-        horizontal: _maxHorizontalOffset,
-        vertical: _maxVerticalOffset,
-      );
+  void scrollToEnd() =>
+      scrollTo(horizontal: _maxHorizontalOffset, vertical: _maxVerticalOffset);
 
   @override
   Iterable<UIElement> get logicalChildren {
@@ -226,7 +227,8 @@ final class ScrollViewer extends ContentControl {
         _subtractBar(availableSize.width, showVertical),
         _subtractBar(availableSize.height, showHorizontal),
       );
-      contentSize = content?.measure(
+      contentSize =
+          content?.measure(
             Size(
               _horizontalScrollBarVisibility == ScrollBarVisibility.disabled
                   ? viewportAvailable.width
@@ -302,12 +304,12 @@ final class ScrollViewer extends ContentControl {
   void _clampOffsets() {
     _horizontalOffset =
         _horizontalScrollBarVisibility == ScrollBarVisibility.disabled
-            ? 0
-            : _horizontalOffset.clamp(0.0, _maxHorizontalOffset);
+        ? 0
+        : _horizontalOffset.clamp(0.0, _maxHorizontalOffset);
     _verticalOffset =
         _verticalScrollBarVisibility == ScrollBarVisibility.disabled
-            ? 0
-            : _verticalOffset.clamp(0.0, _maxVerticalOffset);
+        ? 0
+        : _verticalOffset.clamp(0.0, _maxVerticalOffset);
   }
 
   @override
@@ -373,12 +375,14 @@ final class ScrollViewer extends ContentControl {
     final contentLeft = isRightToLeft
         ? finalRect.right - contentWidth + _horizontalOffset
         : finalRect.left - _horizontalOffset;
-    content?.arrange(Rect.fromLTWH(
-      contentLeft,
-      finalRect.top - _verticalOffset,
-      contentWidth,
-      contentHeight,
-    ));
+    content?.arrange(
+      Rect.fromLTWH(
+        contentLeft,
+        finalRect.top - _verticalOffset,
+        contentWidth,
+        contentHeight,
+      ),
+    );
   }
 
   @override
@@ -526,18 +530,24 @@ final class ScrollViewer extends ContentControl {
     // right.
     final horizontal = isRightToLeft ? -1.0 : 1.0;
     final handled = switch (args.key) {
-      'up' when !args.primaryShortcutPressed =>
-        scrollBy(vertical: -lineScrollDistance),
-      'down' when !args.primaryShortcutPressed =>
-        scrollBy(vertical: lineScrollDistance),
-      'left' when !args.primaryShortcutPressed =>
-        scrollBy(horizontal: -horizontal * lineScrollDistance),
-      'right' when !args.primaryShortcutPressed =>
-        scrollBy(horizontal: horizontal * lineScrollDistance),
-      'pageup' when !args.primaryShortcutPressed =>
-        scrollBy(vertical: -_viewportHeight),
-      'pagedown' when !args.primaryShortcutPressed =>
-        scrollBy(vertical: _viewportHeight),
+      'up' when !args.primaryShortcutPressed => scrollBy(
+        vertical: -lineScrollDistance,
+      ),
+      'down' when !args.primaryShortcutPressed => scrollBy(
+        vertical: lineScrollDistance,
+      ),
+      'left' when !args.primaryShortcutPressed => scrollBy(
+        horizontal: -horizontal * lineScrollDistance,
+      ),
+      'right' when !args.primaryShortcutPressed => scrollBy(
+        horizontal: horizontal * lineScrollDistance,
+      ),
+      'pageup' when !args.primaryShortcutPressed => scrollBy(
+        vertical: -_viewportHeight,
+      ),
+      'pagedown' when !args.primaryShortcutPressed => scrollBy(
+        vertical: _viewportHeight,
+      ),
       'home' => scrollTo(vertical: 0),
       'end' => scrollTo(vertical: _maxVerticalOffset),
       _ => false,

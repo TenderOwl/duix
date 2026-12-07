@@ -8,11 +8,7 @@ void main() {
         ..moveTo(const Point(0, 0))
         ..lineTo(const Point(10, 0))
         ..quadTo(const Point(20, 0), const Point(20, 10))
-        ..cubicTo(
-          const Point(20, 20),
-          const Point(10, 20),
-          const Point(10, 10),
-        )
+        ..cubicTo(const Point(20, 20), const Point(10, 20), const Point(10, 10))
         ..close();
 
       expect(path.isEmpty, isFalse);
@@ -100,8 +96,12 @@ void main() {
         strokeWidth: 2,
         opacity: 0.5,
         blendMode: BlendMode.multiply,
-        shadow:
-            Shadow(Color(0x80000000), blurRadius: 4, offsetX: 1, offsetY: 2),
+        shadow: Shadow(
+          Color(0x80000000),
+          blurRadius: 4,
+          offsetX: 1,
+          offsetY: 2,
+        ),
       );
 
       expect(paint.isStroke, isTrue);

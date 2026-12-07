@@ -42,7 +42,8 @@ Future<void> main(List<String> args) async {
 
       if (!host.isOpen(window)) {
         throw StateError(
-            'The native window closed before the smoke test ended.');
+          'The native window closed before the smoke test ended.',
+        );
       }
       final diagnostics = host.diagnosticsFor(window);
       if (diagnostics != null) print(diagnostics);
@@ -79,10 +80,7 @@ final class _Curve extends Control {
         Point(left + width * 2 / 3, top + 72),
         Point(left + width, top + 12),
       );
-    context.drawPath(
-      path,
-      const Paint(Color(0xFF3584E4), strokeWidth: 3),
-    );
+    context.drawPath(path, const Paint(Color(0xFF3584E4), strokeWidth: 3));
   }
 }
 
@@ -141,10 +139,7 @@ final class _Blend extends Control {
     final width = bounds.width;
     final first = Rect.fromLTWH(left, top + 8, width * 0.6, 40);
     final second = Rect.fromLTWH(left + width * 0.4, top + 8, width * 0.6, 40);
-    context.drawRect(
-      first,
-      const Paint(Color(0xFFFFC107)),
-    );
+    context.drawRect(first, const Paint(Color(0xFFFFC107)));
     context.drawRect(
       second,
       const Paint(

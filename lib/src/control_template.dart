@@ -2,9 +2,8 @@ import 'content_control.dart';
 import 'focus_decoration.dart';
 import 'ui_element.dart';
 
-typedef ControlTemplateFactory<T extends Control> = UIElement Function(
-  T control,
-);
+typedef ControlTemplateFactory<T extends Control> =
+    UIElement Function(T control);
 
 /// Creates one persistent visual subtree for a templated control.
 final class ControlTemplate<T extends Control> {

@@ -23,15 +23,17 @@ Future<void> main(List<String> args) async {
     final loading = ProgressBar(isIndeterminate: true);
     final state = Label(fontSize: 14, color: const Color(0xFF555555));
     void showState() {
-      state.text = 'The model of the binding holds '
+      state.text =
+          'The model of the binding holds '
           '${(download.value * 100).round()} percent.';
     }
 
     showState();
     download.addListener(showState);
 
-    Label caption(String text) => Label(text: text, fontSize: 14)
-      ..verticalAlignment = VerticalAlignment.center;
+    Label caption(String text) =>
+        Label(text: text, fontSize: 14)
+          ..verticalAlignment = VerticalAlignment.center;
 
     final downloadCaption = caption('Downloading');
     final loadingCaption = caption('Loading');
@@ -52,12 +54,7 @@ Future<void> main(List<String> args) async {
       rows: [RowDefinition(), RowDefinition()],
       columnSpacing: 16,
       rowSpacing: 18,
-      children: [
-        downloadCaption,
-        downloadBar,
-        loadingCaption,
-        loading,
-      ],
+      children: [downloadCaption, downloadBar, loadingCaption, loading],
     );
 
     application = Application(host: host);
@@ -71,7 +68,8 @@ Future<void> main(List<String> args) async {
         children: [
           Label(text: 'ProgressBar', fontSize: 28),
           Label(
-            text: 'The bar shows how much of a task is done. A bar in the '
+            text:
+                'The bar shows how much of a task is done. A bar in the '
                 'indeterminate mode does not know the length of the task: its '
                 'segment slides along the track.',
             fontSize: 16,

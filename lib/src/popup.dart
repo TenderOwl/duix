@@ -172,12 +172,7 @@ final class PopupLayer extends Control {
           height,
         );
       case PopupPlacement.right:
-        return Rect.fromLTWH(
-          _ownerArea.right,
-          _ownerArea.top,
-          width,
-          height,
-        );
+        return Rect.fromLTWH(_ownerArea.right, _ownerArea.top, width, height);
       case PopupPlacement.left:
         return Rect.fromLTWH(
           _ownerArea.left - width,
@@ -193,12 +188,7 @@ final class PopupLayer extends Control {
           height,
         );
       case PopupPlacement.atOwner:
-        return Rect.fromLTWH(
-          _ownerArea.left,
-          _ownerArea.top,
-          width,
-          height,
-        );
+        return Rect.fromLTWH(_ownerArea.left, _ownerArea.top, width, height);
     }
   }
 

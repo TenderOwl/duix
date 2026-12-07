@@ -37,7 +37,8 @@ Future<void> main(List<String> args) async {
         children: [
           Label(text: 'TextBox editing', fontSize: 28),
           Label(
-            text: 'Click to place the caret. Drag to select, including '
+            text:
+                'Click to place the caret. Drag to select, including '
                 'outside the field.',
             fontSize: 16,
             color: const Color(0xFF555555),
@@ -70,7 +71,8 @@ Future<void> main(List<String> args) async {
             content: TextBox(),
           ),
           Label(
-            text: 'Selection and caret are visible. IME composition is '
+            text:
+                'Selection and caret are visible. IME composition is '
                 'underlined; long text is clipped to the field.',
             fontSize: 14,
             color: const Color(0xFF555555),
@@ -159,8 +161,5 @@ Future<void> main(List<String> args) async {
   }
 }
 
-Label _fieldLabel(String text) => Label(
-      text: text,
-      fontSize: 14,
-      color: const Color(0xFF555555),
-    );
+Label _fieldLabel(String text) =>
+    Label(text: text, fontSize: 14, color: const Color(0xFF555555));

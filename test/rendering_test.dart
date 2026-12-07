@@ -30,9 +30,9 @@ void main() {
 
     expect(title.text, 'Count: 1');
     expect(
-      renderer.commands
-          .whereType<DrawTextCommand>()
-          .map((command) => command.text),
+      renderer.commands.whereType<DrawTextCommand>().map(
+        (command) => command.text,
+      ),
       containsAll(['Count: 1', 'Increment']),
     );
   });

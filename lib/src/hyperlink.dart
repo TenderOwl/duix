@@ -40,16 +40,17 @@ final class Hyperlink extends TemplatedControl with TextRendering {
   static const Color defaultColor = Color(0xFF0563C1);
 
   /// The color of the text of the link in every state.
-  static const StateValue<Color> defaultStateColor =
-      StateValue.constant(defaultColor);
+  static const StateValue<Color> defaultStateColor = StateValue.constant(
+    defaultColor,
+  );
 
   static const templateProperty =
       DuiProperty<Hyperlink, ControlTemplate<Hyperlink>?>(
-    name: 'template',
-    defaultValue: null,
-    affectsMeasure: true,
-    affectsPaint: true,
-  );
+        name: 'template',
+        defaultValue: null,
+        affectsMeasure: true,
+        affectsPaint: true,
+      );
 
   /// The text of the link.
   static const textProperty = DuiProperty<Hyperlink, String>(
@@ -173,11 +174,7 @@ final class Hyperlink extends TemplatedControl with TextRendering {
   void renderContentCore(DrawingContext context) {
     final layout = _layoutFor(bounds.width);
     final color = resolvedColor;
-    layout.draw(
-      context,
-      Point(bounds.left, bounds.top),
-      paint: Paint(color),
-    );
+    layout.draw(context, Point(bounds.left, bounds.top), paint: Paint(color));
     if (!isUnderlined) return;
     // The line stands a little below the baseline of the text, the way a
     // underline of a text stands.

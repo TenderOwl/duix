@@ -40,7 +40,8 @@ Future<void> main(List<String> args) async {
         children: [
           Label(text: 'GroupBox', fontSize: 28),
           Label(
-            text: 'A container with a title around its content. The title '
+            text:
+                'A container with a title around its content. The title '
                 'stands on the top edge of the frame, and the edge is broken '
                 'under it.',
             fontSize: 15,

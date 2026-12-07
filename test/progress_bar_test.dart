@@ -41,10 +41,7 @@ void main() {
     });
 
     test('the vertical bar fills from the bottom up', () {
-      final bar = ProgressBar(
-        value: 0.5,
-        orientation: Orientation.vertical,
-      );
+      final bar = ProgressBar(value: 0.5, orientation: Orientation.vertical);
       final window = Window(width: 200, height: 100, content: bar);
       window.updateLayout();
 
@@ -93,21 +90,23 @@ void main() {
       expect(bar.isAnimating, isTrue);
     });
 
-    test('the indeterminate bar stops when it turns to the known mode',
-        () async {
-      final bar = ProgressBar(
-        isIndeterminate: true,
-        animationDuration: const Duration(milliseconds: 400),
-      );
-      addTearDown(() => bar.isIndeterminate = false);
-      host(bar);
+    test(
+      'the indeterminate bar stops when it turns to the known mode',
+      () async {
+        final bar = ProgressBar(
+          isIndeterminate: true,
+          animationDuration: const Duration(milliseconds: 400),
+        );
+        addTearDown(() => bar.isIndeterminate = false);
+        host(bar);
 
-      expect(bar.isAnimating, isTrue);
+        expect(bar.isAnimating, isTrue);
 
-      bar.isIndeterminate = false;
+        bar.isIndeterminate = false;
 
-      expect(bar.isAnimating, isFalse);
-    });
+        expect(bar.isAnimating, isFalse);
+      },
+    );
 
     test('the determinate bar does not move on its own', () async {
       final bar = ProgressBar(value: 0.5);
@@ -156,27 +155,29 @@ void main() {
       expect(tracks, hasLength(2), reason: 'the track and its filled part');
     });
 
-    test('the indeterminate bar draws the segment instead of the filled part',
-        () async {
-      final bar = ProgressBar(
-        isIndeterminate: true,
-        animationDuration: const Duration(milliseconds: 400),
-      );
-      addTearDown(() => bar.isIndeterminate = false);
-      final window = Window(
-        width: 200,
-        height: 40,
-        content: StackPanel(children: [bar]),
-      );
-      await window.show();
-      window.updateLayout();
-      final renderer = RecordingDrawingContext();
+    test(
+      'the indeterminate bar draws the segment instead of the filled part',
+      () async {
+        final bar = ProgressBar(
+          isIndeterminate: true,
+          animationDuration: const Duration(milliseconds: 400),
+        );
+        addTearDown(() => bar.isIndeterminate = false);
+        final window = Window(
+          width: 200,
+          height: 40,
+          content: StackPanel(children: [bar]),
+        );
+        await window.show();
+        window.updateLayout();
+        final renderer = RecordingDrawingContext();
 
-      window.renderFrame(renderer);
+        window.renderFrame(renderer);
 
-      final tracks = renderer.commands.whereType<DrawRoundedRectCommand>();
-      expect(tracks, hasLength(2), reason: 'the track and its segment');
-    });
+        final tracks = renderer.commands.whereType<DrawRoundedRectCommand>();
+        expect(tracks, hasLength(2), reason: 'the track and its segment');
+      },
+    );
 
     test('a disabled control draws the filled part in gray', () async {
       final bar = ProgressBar(value: 0.5)..isEnabled = false;
@@ -193,7 +194,9 @@ void main() {
 
       final tracks = renderer.commands.whereType<DrawRoundedRectCommand>();
       expect(
-          tracks.last.paint.color.value, ProgressBar.disabledAccentColor.value);
+        tracks.last.paint.color.value,
+        ProgressBar.disabledAccentColor.value,
+      );
     });
 
     test('the semantics of the control carry the value and the role', () {

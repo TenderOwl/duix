@@ -36,19 +36,19 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
     super.borderColor,
     super.borderWidth,
   }) : super(
-          textProperty: textProperty,
-          fontSizeProperty: fontSizeProperty,
-          colorProperty: colorProperty,
-          backgroundProperty: backgroundProperty,
-          selectionColorProperty: selectionColorProperty,
-          caretColorProperty: caretColorProperty,
-          compositionColorProperty: compositionColorProperty,
-          compositionUnderlineColorProperty: compositionUnderlineColorProperty,
-          cornerRadiusProperty: cornerRadiusProperty,
-          borderColorProperty: borderColorProperty,
-          borderWidthProperty: borderWidthProperty,
-          templateProperty: templateProperty,
-        ) {
+         textProperty: textProperty,
+         fontSizeProperty: fontSizeProperty,
+         colorProperty: colorProperty,
+         backgroundProperty: backgroundProperty,
+         selectionColorProperty: selectionColorProperty,
+         caretColorProperty: caretColorProperty,
+         compositionColorProperty: compositionColorProperty,
+         compositionUnderlineColorProperty: compositionUnderlineColorProperty,
+         cornerRadiusProperty: cornerRadiusProperty,
+         borderColorProperty: borderColorProperty,
+         borderWidthProperty: borderWidthProperty,
+         templateProperty: templateProperty,
+       ) {
     _scrollBar = ScrollBar(orientation: Orientation.vertical);
     registerPart('verticalScrollBar', _scrollBar);
     _scrollBar.addPropertyListener(_scrollBarChanged);
@@ -71,11 +71,11 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
 
   static const templateProperty =
       DuiProperty<TextArea, ControlTemplate<TextArea>?>(
-    name: 'template',
-    defaultValue: null,
-    affectsMeasure: true,
-    affectsPaint: true,
-  );
+        name: 'template',
+        defaultValue: null,
+        affectsMeasure: true,
+        affectsPaint: true,
+      );
 
   static const textProperty = DuiProperty<TextArea, String>(
     name: 'text',
@@ -110,10 +110,10 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
   /// The color of the selected text.
   static const selectionColorProperty =
       DuiProperty<TextArea, StateValue<Color>>(
-    name: 'selectionColor',
-    defaultValue: TextEditor.defaultSelectionColor,
-    affectsPaint: true,
-  );
+        name: 'selectionColor',
+        defaultValue: TextEditor.defaultSelectionColor,
+        affectsPaint: true,
+      );
 
   /// The color of the caret.
   static const caretColorProperty = DuiProperty<TextArea, StateValue<Color>>(
@@ -125,18 +125,18 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
   /// The color of the text that the input method composes.
   static const compositionColorProperty =
       DuiProperty<TextArea, StateValue<Color>>(
-    name: 'compositionColor',
-    defaultValue: TextEditor.defaultCompositionColor,
-    affectsPaint: true,
-  );
+        name: 'compositionColor',
+        defaultValue: TextEditor.defaultCompositionColor,
+        affectsPaint: true,
+      );
 
   /// The color of the underline under the composed text.
   static const compositionUnderlineColorProperty =
       DuiProperty<TextArea, StateValue<Color>>(
-    name: 'compositionUnderlineColor',
-    defaultValue: TextEditor.defaultCompositionUnderlineColor,
-    affectsPaint: true,
-  );
+        name: 'compositionUnderlineColor',
+        defaultValue: TextEditor.defaultCompositionUnderlineColor,
+        affectsPaint: true,
+      );
 
   /// The radius of the corners of the area.
   ///
@@ -264,7 +264,8 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
     var targetOffset = caretOffset;
     if (hasComposition) {
       final active = compositionSelection;
-      targetOffset = selection.start +
+      targetOffset =
+          selection.start +
           (active == null ? compositionText.length : active.end);
     }
     final resolved = layout ?? layoutForRender(displayText);
@@ -294,8 +295,10 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
   void moveCaretToLineEnd({bool extendSelection = false}) {
     final offset = caretOffset;
     final index = text.indexOf('\n', offset);
-    moveCaret(index < 0 ? text.length : index,
-        extendSelection: extendSelection);
+    moveCaret(
+      index < 0 ? text.length : index,
+      extendSelection: extendSelection,
+    );
   }
 
   @override
@@ -324,8 +327,10 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
     final target = layout.hitTest(
       Point(caret.left, caret.top + direction * lineHeight),
     );
-    moveCaret(target.offset.clamp(0, text.length),
-        extendSelection: extendSelection);
+    moveCaret(
+      target.offset.clamp(0, text.length),
+      extendSelection: extendSelection,
+    );
   }
 
   void _mouseWheel(Object sender, MouseWheelEventArgs args) {
@@ -346,8 +351,10 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
     for (var pass = 0; pass < 4; pass++) {
       size = super.measurePart(part, _contentSize(availableSize));
       _contentHeight = size.height;
-      final visible =
-          _needsScrollBar(size.height, _viewportHeightFor(availableSize));
+      final visible = _needsScrollBar(
+        size.height,
+        _viewportHeightFor(availableSize),
+      );
       if (visible == _isScrollBarVisible) break;
       _isScrollBarVisible = visible;
     }
@@ -360,24 +367,19 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
   /// the scroll bar, so the wrapping of the measure is the wrapping that the
   /// render shows.
   Size _contentSize(Size availableSize) => Size(
-        math.max(
-          0,
-          availableSize.width -
-              TextEditor.contentPaddingHorizontal -
-              (_isScrollBarVisible ? scrollBarThickness : 0),
-        ),
-        math.max(
-          0,
-          availableSize.height - TextEditor.contentPaddingVertical,
-        ),
-      );
+    math.max(
+      0,
+      availableSize.width -
+          TextEditor.contentPaddingHorizontal -
+          (_isScrollBarVisible ? scrollBarThickness : 0),
+    ),
+    math.max(0, availableSize.height - TextEditor.contentPaddingVertical),
+  );
 
   /// The height the text is shown in: the height of the area without the
   /// padding of the control.
-  double _viewportHeightFor(Size availableSize) => math.max(
-        0,
-        availableSize.height - TextEditor.contentPaddingVertical,
-      );
+  double _viewportHeightFor(Size availableSize) =>
+      math.max(0, availableSize.height - TextEditor.contentPaddingVertical);
 
   bool _needsScrollBar(double contentHeight, double availableHeight) {
     if (!availableHeight.isFinite) return false;
@@ -441,7 +443,7 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
 
   @override
   SizeRequest measureRequest(Size availableSize) => SizeRequest(
-        minimum: const Size(_minimumWidth, _minimumHeight),
-        natural: measureCore(availableSize),
-      );
+    minimum: const Size(_minimumWidth, _minimumHeight),
+    natural: measureCore(availableSize),
+  );
 }

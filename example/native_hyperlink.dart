@@ -43,7 +43,8 @@ Future<void> main(List<String> args) async {
         children: [
           Label(text: 'Hyperlink', fontSize: 28),
           Label(
-            text: 'A link is a text that reacts to a click, to the pointer '
+            text:
+                'A link is a text that reacts to a click, to the pointer '
                 'and to the keyboard. A theme paints it with the accent '
                 'color of its own.',
             fontSize: 16,

@@ -153,8 +153,7 @@ void main() {
       );
     });
 
-    test(
-        'the track stands at the start of the control and the text next to '
+    test('the track stands at the start of the control and the text next to '
         'it', () {
       final switchControl = Switch(text: 'one');
       final window = Window(width: 200, height: 100, content: switchControl);
@@ -173,37 +172,41 @@ void main() {
       );
     });
 
-    test('the track stands at the end of the control in a right to left tree',
-        () {
-      final switchControl = Switch(text: 'one')
-        ..flowDirection = FlowDirection.rightToLeft;
-      final window = Window(width: 200, height: 100, content: switchControl);
-      window.updateLayout();
+    test(
+      'the track stands at the end of the control in a right to left tree',
+      () {
+        final switchControl = Switch(text: 'one')
+          ..flowDirection = FlowDirection.rightToLeft;
+        final window = Window(width: 200, height: 100, content: switchControl);
+        window.updateLayout();
 
-      expect(
-        switchControl.markRect.right,
-        switchControl.bounds.right - CheckableControl.focusRingPadding,
-      );
-      expect(
-        switchControl.labelRect.right,
-        switchControl.bounds.right -
-            CheckableControl.focusRingPadding -
-            Switch.trackWidth -
-            CheckableControl.gapSize,
-      );
-    });
+        expect(
+          switchControl.markRect.right,
+          switchControl.bounds.right - CheckableControl.focusRingPadding,
+        );
+        expect(
+          switchControl.labelRect.right,
+          switchControl.bounds.right -
+              CheckableControl.focusRingPadding -
+              Switch.trackWidth -
+              CheckableControl.gapSize,
+        );
+      },
+    );
 
-    test('the thumb stands at the start of the track when the switch is off',
-        () {
-      final switchControl = Switch();
-      final window = Window(width: 200, height: 100, content: switchControl);
-      window.updateLayout();
+    test(
+      'the thumb stands at the start of the track when the switch is off',
+      () {
+        final switchControl = Switch();
+        final window = Window(width: 200, height: 100, content: switchControl);
+        window.updateLayout();
 
-      expect(
-        switchControl.thumbRect.left,
-        switchControl.markRect.left + Switch.thumbInset,
-      );
-    });
+        expect(
+          switchControl.thumbRect.left,
+          switchControl.markRect.left + Switch.thumbInset,
+        );
+      },
+    );
 
     test('the thumb stands at the end of the track when the switch is on', () {
       final switchControl = Switch(isChecked: true);
@@ -358,8 +361,9 @@ void main() {
       expect(node.state.checked, isFalse);
 
       switchControl.isChecked = true;
-      final checked =
-          SemanticsTree.fromElement(switchControl).nodeFor(switchControl)!;
+      final checked = SemanticsTree.fromElement(
+        switchControl,
+      ).nodeFor(switchControl)!;
       expect(checked.state.checked, isTrue);
     });
 

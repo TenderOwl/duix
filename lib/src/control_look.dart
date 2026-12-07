@@ -103,15 +103,15 @@ final class ControlLook {
   /// itself. The shine and the shadow of the look stay as they are, so a
   /// control that paints a color of its own keeps the shape of the theme.
   ControlLook withColor(Color color) => ControlLook(
-        gradientTop: Color.lerp(color, const Color(0xFFFFFFFF), 0.3),
-        gradientBottom: color,
-        gloss: gloss,
-        glossColor: glossColor,
-        shadowColor: shadowColor,
-        shadowBlur: shadowBlur,
-        shadowOffsetX: shadowOffsetX,
-        shadowOffsetY: shadowOffsetY,
-      );
+    gradientTop: Color.lerp(color, const Color(0xFFFFFFFF), 0.3),
+    gradientBottom: color,
+    gloss: gloss,
+    glossColor: glossColor,
+    shadowColor: shadowColor,
+    shadowBlur: shadowBlur,
+    shadowOffsetX: shadowOffsetX,
+    shadowOffsetY: shadowOffsetY,
+  );
 
   /// The shadow under the body.
   ///
@@ -147,13 +147,7 @@ void paintControlBody(
   } else {
     context.drawRect(bounds, paint);
   }
-  paintControlGloss(
-    context,
-    bounds,
-    look,
-    radiusX: radiusX,
-    radiusY: radiusY,
-  );
+  paintControlGloss(context, bounds, look, radiusX: radiusX, radiusY: radiusY);
 }
 
 /// The paint of the body of a control.
@@ -183,12 +177,8 @@ Paint controlBodyPaint(
 }
 
 /// The rectangle of the shine on the upper half of the body of a control.
-Rect controlGlossRect(Rect bounds) => Rect.fromLTWH(
-      bounds.left,
-      bounds.top,
-      bounds.width,
-      bounds.height / 2,
-    );
+Rect controlGlossRect(Rect bounds) =>
+    Rect.fromLTWH(bounds.left, bounds.top, bounds.width, bounds.height / 2);
 
 /// The paint of the shine on the body of a control.
 ///
@@ -201,10 +191,7 @@ Paint controlGlossPaint(ControlLook look, Rect bounds) {
     gradient: LinearGradient(
       from: Point(bounds.left, bounds.top),
       to: Point(bounds.left, bounds.bottom),
-      colors: [
-        look.glossColor.withAlpha(alpha),
-        look.glossColor.withAlpha(0),
-      ],
+      colors: [look.glossColor.withAlpha(alpha), look.glossColor.withAlpha(0)],
     ),
   );
 }

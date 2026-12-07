@@ -7,7 +7,10 @@ void main() {
       final model = ListModel<String>(['one', 'two']);
       final combo = ComboBox<String>(model: model);
       final window = Window(
-          width: 240, height: 200, content: StackPanel(children: [combo]));
+        width: 240,
+        height: 200,
+        content: StackPanel(children: [combo]),
+      );
       await window.show();
       window.updateLayout();
 
@@ -24,7 +27,10 @@ void main() {
     test('the field shows the placeholder when nothing is chosen', () async {
       final combo = ComboBox<String>(placeholder: 'Choose');
       final window = Window(
-          width: 240, height: 200, content: StackPanel(children: [combo]));
+        width: 240,
+        height: 200,
+        content: StackPanel(children: [combo]),
+      );
       await window.show();
       window.updateLayout();
       final renderer = RecordingDrawingContext();
@@ -45,8 +51,9 @@ void main() {
 
       window.renderFrame(renderer);
 
-      final rects =
-          renderer.commands.whereType<DrawRoundedRectCommand>().toList();
+      final rects = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .toList();
       expect(rects, hasLength(3));
       expect(rects.first.paint.color.value, 0xFFFFFFFF);
       expect(rects.last.paint.color.value, 0xFF9A9A9A);
@@ -58,7 +65,10 @@ void main() {
       final model = ListModel<String>(['one', 'two']);
       final combo = ComboBox<String>(model: model);
       final window = Window(
-          width: 240, height: 200, content: StackPanel(children: [combo]));
+        width: 240,
+        height: 200,
+        content: StackPanel(children: [combo]),
+      );
       await window.show();
       window.updateLayout();
 
@@ -72,7 +82,10 @@ void main() {
       final model = ListModel<String>(['one', 'two', 'three']);
       final combo = ComboBox<String>(model: model);
       final window = Window(
-          width: 240, height: 200, content: StackPanel(children: [combo]));
+        width: 240,
+        height: 200,
+        content: StackPanel(children: [combo]),
+      );
       await window.show();
       window.updateLayout();
 
@@ -89,7 +102,10 @@ void main() {
       final model = ListModel<String>(['one', 'two']);
       final combo = ComboBox<String>(model: model);
       final window = Window(
-          width: 240, height: 200, content: StackPanel(children: [combo]));
+        width: 240,
+        height: 200,
+        content: StackPanel(children: [combo]),
+      );
       await window.show();
       window.updateLayout();
 
@@ -109,7 +125,10 @@ void main() {
       final model = ListModel<String>(['one', 'two']);
       final combo = ComboBox<String>(model: model);
       final window = Window(
-          width: 240, height: 200, content: StackPanel(children: [combo]));
+        width: 240,
+        height: 200,
+        content: StackPanel(children: [combo]),
+      );
       await window.show();
       window.updateLayout();
       combo.selectionModel.select(0);
@@ -129,7 +148,10 @@ void main() {
       final model = ListModel<String>(['one', 'two']);
       final combo = ComboBox<String>(model: model);
       final window = Window(
-          width: 240, height: 200, content: StackPanel(children: [combo]));
+        width: 240,
+        height: 200,
+        content: StackPanel(children: [combo]),
+      );
       combo.focus();
 
       window.dispatchKeyDown('down');
@@ -145,7 +167,10 @@ void main() {
     test('the space key opens the list', () {
       final combo = ComboBox<String>(model: ListModel<String>(['one']));
       final window = Window(
-          width: 240, height: 200, content: StackPanel(children: [combo]));
+        width: 240,
+        height: 200,
+        content: StackPanel(children: [combo]),
+      );
       combo.focus();
 
       window.dispatchKeyDown('space');
@@ -157,7 +182,10 @@ void main() {
       final model = ListModel<String>(['one', 'two', 'three']);
       final combo = ComboBox<String>(model: model);
       final window = Window(
-          width: 240, height: 200, content: StackPanel(children: [combo]));
+        width: 240,
+        height: 200,
+        content: StackPanel(children: [combo]),
+      );
       window.updateLayout();
       combo.selectionModel.select(2);
 
@@ -180,15 +208,20 @@ void main() {
     test('the list of the popup is not wider than the field needs', () async {
       final combo = ComboBox<String>(model: ListModel<String>(['one']));
       final window = Window(
-          width: 240, height: 200, content: StackPanel(children: [combo]));
+        width: 240,
+        height: 200,
+        content: StackPanel(children: [combo]),
+      );
       await window.show();
       window.updateLayout();
 
       combo.openDropDown();
       window.updateLayout();
 
-      expect(combo.dropDown!.bounds.width,
-          greaterThanOrEqualTo(combo.bounds.width));
+      expect(
+        combo.dropDown!.bounds.width,
+        greaterThanOrEqualTo(combo.bounds.width),
+      );
     });
   });
 }

@@ -46,8 +46,8 @@ Future<void> main(List<String> args) async {
       filter: (item) => item.toLowerCase().contains(search.value.toLowerCase()),
     );
     search.addListener(() {
-      filter.filter =
-          (item) => item.toLowerCase().contains(search.value.toLowerCase());
+      filter.filter = (item) =>
+          item.toLowerCase().contains(search.value.toLowerCase());
     });
     final searchBox = TextBox(text: '')
       ..bind(TextBox.textProperty, search.asBinding());
@@ -69,7 +69,8 @@ Future<void> main(List<String> args) async {
         children: [
           Label(text: 'ComboBox', fontSize: 28),
           Label(
-            text: 'The field shows the chosen item and opens a list of the '
+            text:
+                'The field shows the chosen item and opens a list of the '
                 'items. The list lives in the popup layer of the window, and '
                 'the choice follows the items of the model.',
             fontSize: 14,
@@ -80,11 +81,10 @@ Future<void> main(List<String> args) async {
           Label(text: 'Search and choose', fontSize: 16),
           searchBox,
           filtered,
-          Label(fontSize: 14)
-            ..bind(
-              Label.textProperty,
-              chosen.map((value) => 'Chosen: $value').asBinding(),
-            ),
+          Label(fontSize: 14)..bind(
+            Label.textProperty,
+            chosen.map((value) => 'Chosen: $value').asBinding(),
+          ),
         ],
       ),
     )..theme = aquaLightTheme;
@@ -146,7 +146,8 @@ Future<void> main(List<String> args) async {
       window.updateLayout();
       if (filtered.dropDown!.containerCount != 2) {
         throw StateError(
-            'The filter of the combo box does not hide the items.');
+          'The filter of the combo box does not hide the items.',
+        );
       }
 
       for (var frame = 0; frame < 3 && host.isOpen(window); frame++) {

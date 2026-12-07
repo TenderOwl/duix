@@ -65,8 +65,8 @@ final class FilterModel<T> implements SelectionSource {
 
   /// The visible items.
   List<T> get items => List<T>.unmodifiable([
-        for (final index in _visible) source.itemAt(index),
-      ]);
+    for (final index in _visible) source.itemAt(index),
+  ]);
 
   @override
   void addItemsChangedListener(ItemsChangedListener listener) {
@@ -124,8 +124,8 @@ final class FilterModel<T> implements SelectionSource {
 
     // The visible items that stand before the change stay where they are.
     var visibleBefore = 0;
-    while (
-        visibleBefore < before.length && before[visibleBefore] < event.index) {
+    while (visibleBefore < before.length &&
+        before[visibleBefore] < event.index) {
       visibleBefore++;
     }
     // The visible items that are gone stand right after them.
@@ -147,9 +147,11 @@ final class FilterModel<T> implements SelectionSource {
       }
     }
     final shift = event.added - event.removed;
-    for (var index = visibleBefore + removedVisible;
-        index < before.length;
-        index++) {
+    for (
+      var index = visibleBefore + removedVisible;
+      index < before.length;
+      index++
+    ) {
       next.add(before[index] + shift);
     }
 
@@ -211,8 +213,9 @@ final class FilterModel<T> implements SelectionSource {
     for (final index in ordered) {
       final item = source.itemAt(index);
       final visible = after.contains(index);
-      for (final handler
-          in List<VisibilityChangedListener<T>>.of(_visibilityListeners)) {
+      for (final handler in List<VisibilityChangedListener<T>>.of(
+        _visibilityListeners,
+      )) {
         handler(item, visible);
       }
     }

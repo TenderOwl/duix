@@ -26,10 +26,7 @@ void main() {
       final window = Window(width: 400, height: 100, content: box);
 
       window.dispatchPointerDown(_textPoint(1));
-      window.dispatchPointerUp(
-        _textPoint(1),
-        button: PointerButton.secondary,
-      );
+      window.dispatchPointerUp(_textPoint(1), button: PointerButton.secondary);
       expect(box.hasPointerCapture, isTrue);
 
       window.dispatchPointerMove(_textPoint(4));
@@ -143,10 +140,7 @@ void main() {
         _textPoint(2),
         button: PointerButton.secondary,
       );
-      window.dispatchPointerUp(
-        _textPoint(2),
-        button: PointerButton.secondary,
-      );
+      window.dispatchPointerUp(_textPoint(2), button: PointerButton.secondary);
 
       expect(box.isFocused, isFalse);
       expect(box.selection, const TextSelection.collapsed(4));

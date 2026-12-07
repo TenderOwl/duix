@@ -89,10 +89,14 @@ void main() {
 
       window.dispatchKeyDown('home', shiftPressed: true);
       expect(
-          box.selection, const TextSelection(baseOffset: 2, extentOffset: 0));
+        box.selection,
+        const TextSelection(baseOffset: 2, extentOffset: 0),
+      );
       window.dispatchKeyDown('end', shiftPressed: true);
       expect(
-          box.selection, const TextSelection(baseOffset: 2, extentOffset: 5));
+        box.selection,
+        const TextSelection(baseOffset: 2, extentOffset: 5),
+      );
       window.dispatchKeyDown('home');
       expect(box.selection, const TextSelection.collapsed(0));
     });
@@ -110,7 +114,9 @@ void main() {
       expect(box.caretOffset, 4);
       window.dispatchKeyDown('right', controlPressed: true, shiftPressed: true);
       expect(
-          box.selection, const TextSelection(baseOffset: 4, extentOffset: 12));
+        box.selection,
+        const TextSelection(baseOffset: 4, extentOffset: 12),
+      );
       expect(box.selectedText, 'привет😀');
     });
 
@@ -138,7 +144,9 @@ void main() {
       expect(clipboard.text, 'A😀Б');
       expect(box.text, 'A😀Б');
       expect(
-          box.selection, const TextSelection(baseOffset: 0, extentOffset: 4));
+        box.selection,
+        const TextSelection(baseOffset: 0, extentOffset: 4),
+      );
     });
 
     test('Cut and Paste update text, caret and two-way binding', () {

@@ -2,13 +2,10 @@ import 'observable.dart';
 
 /// A text selection expressed in UTF-16 code unit offsets.
 final class TextSelection {
-  const TextSelection({
-    required this.baseOffset,
-    required this.extentOffset,
-  });
+  const TextSelection({required this.baseOffset, required this.extentOffset});
 
   const TextSelection.collapsed(int offset)
-      : this(baseOffset: offset, extentOffset: offset);
+    : this(baseOffset: offset, extentOffset: offset);
 
   final int baseOffset;
   final int extentOffset;
@@ -34,8 +31,8 @@ final class TextSelection {
 /// Owns editable text and selection independently from layout and rendering.
 final class TextBuffer extends ObservableObject {
   TextBuffer({String text = ''})
-      : _text = text,
-        _selection = TextSelection.collapsed(text.length);
+    : _text = text,
+      _selection = TextSelection.collapsed(text.length);
 
   static const textProperty = 'text';
   static const selectionProperty = 'selection';

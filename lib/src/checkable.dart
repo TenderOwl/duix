@@ -30,10 +30,10 @@ abstract class CheckableControl extends TemplatedControl with TextRendering {
     double fontSize = 14,
     Color color = Colors.black,
     void Function(bool value)? onChanged,
-  })  : _isCheckedProperty = isCheckedProperty,
-        _textProperty = textProperty,
-        _fontSizeProperty = fontSizeProperty,
-        _colorProperty = colorProperty {
+  }) : _isCheckedProperty = isCheckedProperty,
+       _textProperty = textProperty,
+       _fontSizeProperty = fontSizeProperty,
+       _colorProperty = colorProperty {
     setValue(_isCheckedProperty, isChecked);
     setValue(_textProperty, text);
     setValue(_fontSizeProperty, fontSize);
@@ -230,10 +230,10 @@ abstract class CheckableControl extends TemplatedControl with TextRendering {
 
   @override
   SemanticsState get semanticsState => SemanticsState(
-        focused: isFocused,
-        disabled: !isEnabled,
-        checked: isChecked,
-      );
+    focused: isFocused,
+    disabled: !isEnabled,
+    checked: isChecked,
+  );
 
   @override
   Size measureContentCore(Size availableSize) {

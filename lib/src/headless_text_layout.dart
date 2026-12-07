@@ -14,13 +14,13 @@ final class HeadlessTextLayoutFactory implements TextLayoutFactory {
 
 final class HeadlessTextLayout implements TextLayout {
   HeadlessTextLayout._(this.options)
-      : _lines = _wrapLines(
-          options.text,
-          options.maxWidth,
-          options.fontSize * 0.6,
-        ),
-        _lineHeight = options.fontSize * 1.3,
-        _characterWidth = options.fontSize * 0.6 {
+    : _lines = _wrapLines(
+        options.text,
+        options.maxWidth,
+        options.fontSize * 0.6,
+      ),
+      _lineHeight = options.fontSize * 1.3,
+      _characterWidth = options.fontSize * 0.6 {
     if (options.fontSize <= 0 || !options.fontSize.isFinite) {
       throw ArgumentError.value(options.fontSize, 'fontSize');
     }
@@ -88,9 +88,9 @@ final class HeadlessTextLayout implements TextLayout {
 
   /// The width of the longest line, without the limit of the layout.
   double get _textWidth => _lines.fold<double>(
-        0,
-        (maximum, line) => math.max(maximum, line.length * _characterWidth),
-      );
+    0,
+    (maximum, line) => math.max(maximum, line.length * _characterWidth),
+  );
 
   /// The distance between the left edge of the layout and the text.
   ///
@@ -146,14 +146,17 @@ final class HeadlessTextLayout implements TextLayout {
   @override
   TextPosition hitTest(Point position) {
     _checkNotDisposed();
-    final lineIndex =
-        (position.y / _lineHeight).floor().clamp(0, _lines.length - 1);
+    final lineIndex = (position.y / _lineHeight).floor().clamp(
+      0,
+      _lines.length - 1,
+    );
     final line = _lines[lineIndex];
     final column = _characterWidth == 0
         ? 0
-        : ((position.x - _alignmentOffset) / _characterWidth)
-            .round()
-            .clamp(0, line.length);
+        : ((position.x - _alignmentOffset) / _characterWidth).round().clamp(
+            0,
+            line.length,
+          );
     return TextPosition(line.start + column);
   }
 
@@ -188,12 +191,14 @@ final class HeadlessTextLayout implements TextLayout {
       final selectionStart = math.max(start, line.start);
       final selectionEnd = math.min(end, line.end);
       if (selectionStart >= selectionEnd) continue;
-      rects.add(Rect.fromLTWH(
-        (selectionStart - line.start) * _characterWidth + _alignmentOffset,
-        index * _lineHeight,
-        (selectionEnd - selectionStart) * _characterWidth,
-        _lineHeight,
-      ));
+      rects.add(
+        Rect.fromLTWH(
+          (selectionStart - line.start) * _characterWidth + _alignmentOffset,
+          index * _lineHeight,
+          (selectionEnd - selectionStart) * _characterWidth,
+          _lineHeight,
+        ),
+      );
     }
     return List<Rect>.unmodifiable(rects);
   }

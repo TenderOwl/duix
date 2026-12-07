@@ -69,24 +69,29 @@ void main() {
       expect(verticalSize.height, 100);
     });
 
-    test('the thickness and the color of the line are the properties',
-        () async {
-      final separator = Separator(thickness: 4, color: const Color(0xFF112233));
-      final window = Window(
-        width: 200,
-        height: 40,
-        content: StackPanel(children: [separator]),
-      );
-      await window.show();
-      window.updateLayout();
-      final renderer = RecordingDrawingContext();
+    test(
+      'the thickness and the color of the line are the properties',
+      () async {
+        final separator = Separator(
+          thickness: 4,
+          color: const Color(0xFF112233),
+        );
+        final window = Window(
+          width: 200,
+          height: 40,
+          content: StackPanel(children: [separator]),
+        );
+        await window.show();
+        window.updateLayout();
+        final renderer = RecordingDrawingContext();
 
-      window.renderFrame(renderer);
+        window.renderFrame(renderer);
 
-      final line = renderer.commands.whereType<DrawLineCommand>().single;
-      expect(line.strokeWidth, 4);
-      expect(line.paint.color.value, 0xFF112233);
-    });
+        final line = renderer.commands.whereType<DrawLineCommand>().single;
+        expect(line.strokeWidth, 4);
+        expect(line.paint.color.value, 0xFF112233);
+      },
+    );
 
     test('the line follows the changed direction and color', () async {
       final separator = Separator();

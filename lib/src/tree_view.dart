@@ -42,9 +42,9 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
     void Function(TreeNode<T> node)? onItemDoubleClicked,
     void Function(TreeNode<T> node)? onItemExpanded,
     void Function(TreeNode<T> node)? onItemCollapsed,
-  })  : _nodes = List<TreeNode<T>>.of(nodes),
-        _nodeTemplate = nodeTemplate,
-        _selectionModel = selectionModel ?? SelectionModel() {
+  }) : _nodes = List<TreeNode<T>>.of(nodes),
+       _nodeTemplate = nodeTemplate,
+       _selectionModel = selectionModel ?? SelectionModel() {
     itemTemplate = _rowTemplate;
     _selectionModel.addSelectionChangedListener(_selectionChanged);
     _selectionModel.source = this;
@@ -81,10 +81,10 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
   /// can tell how the chosen node looks under the pointer.
   static const selectionColorProperty =
       DuiProperty<TreeView, StateValue<Color>>(
-    name: 'selectionColor',
-    defaultValue: defaultSelectionColor,
-    affectsPaint: true,
-  );
+        name: 'selectionColor',
+        defaultValue: defaultSelectionColor,
+        affectsPaint: true,
+      );
 
   /// The color of the marker of a node with children.
   ///
@@ -259,16 +259,18 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
 
   /// Tells that a node stands open.
   void emitItemExpanded(TreeNode<T> node) {
-    for (final handler
-        in List<void Function(TreeNode<T> node)>.of(_expandedHandlers)) {
+    for (final handler in List<void Function(TreeNode<T> node)>.of(
+      _expandedHandlers,
+    )) {
       handler(node);
     }
   }
 
   /// Tells that a node is closed.
   void emitItemCollapsed(TreeNode<T> node) {
-    for (final handler
-        in List<void Function(TreeNode<T> node)>.of(_collapsedHandlers)) {
+    for (final handler in List<void Function(TreeNode<T> node)>.of(
+      _collapsedHandlers,
+    )) {
       handler(node);
     }
   }
@@ -470,13 +472,15 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
       path
         ..moveTo(Point(rect.left, rect.top + rect.height * 0.2))
         ..lineTo(
-            Point(rect.left + rect.width / 2, rect.bottom - rect.height * 0.2))
+          Point(rect.left + rect.width / 2, rect.bottom - rect.height * 0.2),
+        )
         ..lineTo(Point(rect.right, rect.top + rect.height * 0.2));
     } else {
       path
         ..moveTo(Point(rect.left + rect.width * 0.25, rect.top))
         ..lineTo(
-            Point(rect.left + rect.width * 0.8, rect.top + rect.height / 2))
+          Point(rect.left + rect.width * 0.8, rect.top + rect.height / 2),
+        )
         ..lineTo(Point(rect.left + rect.width * 0.25, rect.bottom));
     }
     return path;

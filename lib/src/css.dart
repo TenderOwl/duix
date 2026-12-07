@@ -147,9 +147,7 @@ final class CssStyleSheet {
         }
         final byState = parts.putIfAbsent(binding, () => {});
         final list = byState.putIfAbsent(rule.selector.state, () => []);
-        list.add(
-          CssValuePart(declaration.value, rule.specificity, rule.order),
-        );
+        list.add(CssValuePart(declaration.value, rule.specificity, rule.order));
       }
     }
     final result = <DuiProperty<dynamic, dynamic>, Object?>{};
@@ -200,7 +198,8 @@ final class CssParser {
       final selector = _readUntil('{');
       if (_position >= _text.length) {
         throw CssException(
-            'The rule "$selector" has no block of declarations.');
+          'The rule "$selector" has no block of declarations.',
+        );
       }
       _position++;
       final body = _readUntil('}');
@@ -269,8 +268,9 @@ final class CssParser {
       if (mark != '#' && mark != '.' && mark != ':') {
         throw CssException('Unexpected "$mark" in the selector "$value".');
       }
-      final nameMatch = RegExp(r'^[a-zA-Z_][a-zA-Z0-9_-]*')
-          .matchAsPrefix(value.substring(position + 1));
+      final nameMatch = RegExp(
+        r'^[a-zA-Z_][a-zA-Z0-9_-]*',
+      ).matchAsPrefix(value.substring(position + 1));
       if (nameMatch == null) {
         throw CssException('The selector "$value" has an empty name.');
       }

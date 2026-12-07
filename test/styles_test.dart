@@ -25,9 +25,7 @@ void main() {
   test('local and binding values mask style setters', () {
     final source = ObservableValue<String>('binding');
     final label = Label(text: 'local')
-      ..style = Style<Label>(
-        setters: [DuiSetter(Label.textProperty, 'style')],
-      );
+      ..style = Style<Label>(setters: [DuiSetter(Label.textProperty, 'style')]);
     expect(label.text, 'local');
 
     label.clearLocalValue(Label.textProperty);
@@ -55,7 +53,9 @@ void main() {
     label.style = null;
     expect(label.text, '');
     expect(
-        label.getValueSource(Label.textProperty), DuiValueSource.defaultValue);
+      label.getValueSource(Label.textProperty),
+      DuiValueSource.defaultValue,
+    );
   });
 
   test('setter rejects an incompatible target type', () {

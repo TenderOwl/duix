@@ -21,8 +21,12 @@ void main() {
     final commands = calloc<DuiPathCommandStruct>(4);
     final paint = calloc<DuiPaintStruct>();
     try {
-      window =
-          bindings.windowCreate(host, 'Graphics ABI'.toNativeUtf8(), 160, 80);
+      window = bindings.windowCreate(
+        host,
+        'Graphics ABI'.toNativeUtf8(),
+        160,
+        80,
+      );
       expect(window, isNot(nullptr), reason: bindings.lastError);
 
       commands[0]
@@ -69,8 +73,12 @@ void main() {
     var window = nullptr.cast<DuiWindowOpaque>();
     final paint = calloc<DuiPaintStruct>();
     try {
-      window =
-          bindings.windowCreate(host, 'Gradient ABI'.toNativeUtf8(), 160, 80);
+      window = bindings.windowCreate(
+        host,
+        'Gradient ABI'.toNativeUtf8(),
+        160,
+        80,
+      );
       expect(window, isNot(nullptr), reason: bindings.lastError);
 
       paint.ref

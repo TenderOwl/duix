@@ -222,8 +222,10 @@ void main() {
     });
 
     test('markup without a picture is rejected', () {
-      expect(() => parseSvg('<html><body>text</body></html>'),
-          throwsFormatException);
+      expect(
+        () => parseSvg('<html><body>text</body></html>'),
+        throwsFormatException,
+      );
     });
 
     test('a broken shape is skipped', () {

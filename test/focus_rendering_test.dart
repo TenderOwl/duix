@@ -50,19 +50,21 @@ void main() {
       expect(ring.strokeWidth, 2);
     });
 
-    test('the ring of a button follows the rounded corners of the button',
-        () async {
-      final button = Button(content: Label(text: 'Aqua'), cornerRadius: 8);
-      final window = Window(width: 120, height: 50, content: button);
-      await window.show();
-      button.focus();
-      final renderer = RecordingDrawingContext();
-      window.renderFrame(renderer);
+    test(
+      'the ring of a button follows the rounded corners of the button',
+      () async {
+        final button = Button(content: Label(text: 'Aqua'), cornerRadius: 8);
+        final window = Window(width: 120, height: 50, content: button);
+        await window.show();
+        button.focus();
+        final renderer = RecordingDrawingContext();
+        window.renderFrame(renderer);
 
-      final ring = _focusRing(renderer).single;
-      expect(ring.radiusX, 8);
-      expect(ring.radiusY, 8);
-    });
+        final ring = _focusRing(renderer).single;
+        expect(ring.radiusX, 8);
+        expect(ring.radiusY, 8);
+      },
+    );
 
     test('TextBox draws a focus ring together with its caret', () async {
       final box = TextBox(text: 'Text');
@@ -79,8 +81,8 @@ void main() {
       expect(_focusRing(renderer), hasLength(1));
       expect(
         renderer.commands.whereType<DrawRectCommand>().where(
-              (command) => command.paint.color.value == 0xFF202020,
-            ),
+          (command) => command.paint.color.value == 0xFF202020,
+        ),
         hasLength(1),
       );
 

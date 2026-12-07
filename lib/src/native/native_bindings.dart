@@ -414,660 +414,605 @@ typedef _LastErrorNative = Pointer<Utf8> Function();
 typedef _ClipboardSetNative = Int32 Function(Pointer<Utf8>);
 typedef _ClipboardGetNative = Pointer<Utf8> Function();
 typedef _ClipboardFreeNative = Void Function(Pointer<Utf8>);
-typedef _ClipboardSetDataNative = Int32 Function(
-  Pointer<Pointer<Utf8>>,
-  Pointer<Pointer<Uint8>>,
-  Pointer<Size>,
-  Size,
-);
+typedef _ClipboardSetDataNative =
+    Int32 Function(
+      Pointer<Pointer<Utf8>>,
+      Pointer<Pointer<Uint8>>,
+      Pointer<Size>,
+      Size,
+    );
 typedef _ClipboardHasDataNative = Int32 Function(Pointer<Utf8>);
-typedef _ClipboardGetDataNative = Pointer<Uint8> Function(
-  Pointer<Utf8>,
-  Pointer<Size>,
-);
+typedef _ClipboardGetDataNative =
+    Pointer<Uint8> Function(Pointer<Utf8>, Pointer<Size>);
 typedef _ClipboardFreeDataNative = Void Function(Pointer<Uint8>);
 typedef _ClipboardClearNative = Int32 Function();
-typedef _ClipboardGetMimeTypesNative = Pointer<Pointer<Utf8>> Function(
-  Pointer<Size>,
-);
-typedef _ClipboardFreeMimeTypesNative = Void Function(
-  Pointer<Pointer<Utf8>>,
-  Size,
-);
+typedef _ClipboardGetMimeTypesNative =
+    Pointer<Pointer<Utf8>> Function(Pointer<Size>);
+typedef _ClipboardFreeMimeTypesNative =
+    Void Function(Pointer<Pointer<Utf8>>, Size);
 typedef _HostCreateNative = Pointer<DuiHostOpaque> Function();
 typedef _HostDestroyNative = Void Function(Pointer<DuiHostOpaque>);
-typedef _HostNextEventNative = Int32 Function(
-  Pointer<DuiHostOpaque>,
-  Pointer<DuiEventStruct>,
-);
-typedef _HostWaitEventNative = Int32 Function(
-  Pointer<DuiHostOpaque>,
-  Pointer<DuiEventStruct>,
-  Int32,
-);
+typedef _HostNextEventNative =
+    Int32 Function(Pointer<DuiHostOpaque>, Pointer<DuiEventStruct>);
+typedef _HostWaitEventNative =
+    Int32 Function(Pointer<DuiHostOpaque>, Pointer<DuiEventStruct>, Int32);
 typedef _HostWakeUpNative = Int32 Function(Pointer<DuiHostOpaque>);
-typedef LiveResizeCallbackNative = Void Function(
-  Pointer<Void>,
-  Uint64,
-  Double,
-  Double,
-);
-typedef LiveResizeCallbackDart = void Function(
-  Pointer<Void>,
-  int,
-  double,
-  double,
-);
-typedef _HostSetLiveResizeCallbackNative = Int32 Function(
-  Pointer<DuiHostOpaque>,
-  Pointer<NativeFunction<LiveResizeCallbackNative>>,
-  Pointer<Void>,
-);
-typedef _HostSetLiveResizeCallbackDart = int Function(
-  Pointer<DuiHostOpaque>,
-  Pointer<NativeFunction<LiveResizeCallbackNative>>,
-  Pointer<Void>,
-);
-typedef _WindowCreateNative = Pointer<DuiWindowOpaque> Function(
-  Pointer<DuiHostOpaque>,
-  Pointer<Utf8>,
-  Int32,
-  Int32,
-);
-typedef _WindowDestroyNative = Void Function(
-  Pointer<DuiHostOpaque>,
-  Pointer<DuiWindowOpaque>,
-);
-typedef _WindowSetSizeNative = Int32 Function(
-  Pointer<DuiWindowOpaque>,
-  Int32,
-  Int32,
-);
+typedef LiveResizeCallbackNative =
+    Void Function(Pointer<Void>, Uint64, Double, Double);
+typedef LiveResizeCallbackDart =
+    void Function(Pointer<Void>, int, double, double);
+typedef _HostSetLiveResizeCallbackNative =
+    Int32 Function(
+      Pointer<DuiHostOpaque>,
+      Pointer<NativeFunction<LiveResizeCallbackNative>>,
+      Pointer<Void>,
+    );
+typedef _HostSetLiveResizeCallbackDart =
+    int Function(
+      Pointer<DuiHostOpaque>,
+      Pointer<NativeFunction<LiveResizeCallbackNative>>,
+      Pointer<Void>,
+    );
+typedef _WindowCreateNative =
+    Pointer<DuiWindowOpaque> Function(
+      Pointer<DuiHostOpaque>,
+      Pointer<Utf8>,
+      Int32,
+      Int32,
+    );
+typedef _WindowDestroyNative =
+    Void Function(Pointer<DuiHostOpaque>, Pointer<DuiWindowOpaque>);
+typedef _WindowSetSizeNative =
+    Int32 Function(Pointer<DuiWindowOpaque>, Int32, Int32);
 typedef _WindowIdNative = Uint64 Function(Pointer<DuiWindowOpaque>);
-typedef _WindowOpenFileDialogNative = Pointer<Utf8> Function(
-  Pointer<DuiWindowOpaque>,
-  Pointer<Utf8>,
-  Pointer<Utf8>,
-  Pointer<DuiFileDialogFilterStruct>,
-  Size,
-);
+typedef _WindowOpenFileDialogNative =
+    Pointer<Utf8> Function(
+      Pointer<DuiWindowOpaque>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<DuiFileDialogFilterStruct>,
+      Size,
+    );
 typedef _FileDialogFreePathNative = Void Function(Pointer<Utf8>);
 typedef _WindowContentScaleNative = Double Function(Pointer<DuiWindowOpaque>);
-typedef _WindowMetricsNative = Int32 Function(
-  Pointer<DuiWindowOpaque>,
-  Pointer<DuiWindowMetricsStruct>,
-);
-typedef _WindowBackgroundNative = Void Function(
-  Pointer<DuiWindowOpaque>,
-  Uint32,
-);
+typedef _WindowMetricsNative =
+    Int32 Function(Pointer<DuiWindowOpaque>, Pointer<DuiWindowMetricsStruct>);
+typedef _WindowBackgroundNative =
+    Void Function(Pointer<DuiWindowOpaque>, Uint32);
 typedef _FrameNative = Int32 Function(Pointer<DuiWindowOpaque>);
-typedef _WindowPushClipNative = Int32 Function(
-  Pointer<DuiWindowOpaque>,
-  Double,
-  Double,
-  Double,
-  Double,
-);
-typedef _DrawRectNative = Void Function(
-  Pointer<DuiWindowOpaque>,
-  Double,
-  Double,
-  Double,
-  Double,
-  Pointer<DuiPaintStruct>,
-);
-typedef _DrawRoundedRectNative = Void Function(
-  Pointer<DuiWindowOpaque>,
-  Double,
-  Double,
-  Double,
-  Double,
-  Double,
-  Double,
-  Pointer<DuiPaintStruct>,
-);
-typedef _DrawLineNative = Void Function(
-  Pointer<DuiWindowOpaque>,
-  Double,
-  Double,
-  Double,
-  Double,
-  Pointer<DuiPaintStruct>,
-);
-typedef _ImageCreateFromPngNative = Pointer<DuiImageOpaque> Function(
-  Pointer<Uint8>,
-  IntPtr,
-);
+typedef _WindowPushClipNative =
+    Int32 Function(Pointer<DuiWindowOpaque>, Double, Double, Double, Double);
+typedef _DrawRectNative =
+    Void Function(
+      Pointer<DuiWindowOpaque>,
+      Double,
+      Double,
+      Double,
+      Double,
+      Pointer<DuiPaintStruct>,
+    );
+typedef _DrawRoundedRectNative =
+    Void Function(
+      Pointer<DuiWindowOpaque>,
+      Double,
+      Double,
+      Double,
+      Double,
+      Double,
+      Double,
+      Pointer<DuiPaintStruct>,
+    );
+typedef _DrawLineNative =
+    Void Function(
+      Pointer<DuiWindowOpaque>,
+      Double,
+      Double,
+      Double,
+      Double,
+      Pointer<DuiPaintStruct>,
+    );
+typedef _ImageCreateFromPngNative =
+    Pointer<DuiImageOpaque> Function(Pointer<Uint8>, IntPtr);
 typedef _ImageDestroyNative = Void Function(Pointer<DuiImageOpaque>);
-typedef _ImageGetSizeNative = Int32 Function(
-  Pointer<DuiImageOpaque>,
-  Pointer<DuiImageSizeStruct>,
-);
-typedef _DrawImageNative = Void Function(
-  Pointer<DuiWindowOpaque>,
-  Pointer<DuiImageOpaque>,
-  Double,
-  Double,
-  Double,
-  Double,
-  Pointer<DuiPaintStruct>,
-);
-typedef _DrawPathNative = Void Function(
-  Pointer<DuiWindowOpaque>,
-  Pointer<DuiPathCommandStruct>,
-  Int32,
-  Pointer<DuiPaintStruct>,
-);
-typedef _SetAccessibilityTreeNative = Int32 Function(
-  Pointer<DuiWindowOpaque>,
-  Pointer<DuiAccessibleNodeStruct>,
-  IntPtr,
-);
-typedef _AccessibilityNodeCountNative = Int32 Function(
-  Pointer<DuiWindowOpaque>,
-);
-typedef _AccessibilityNodeInfoNative = Int32 Function(
-  Pointer<DuiWindowOpaque>,
-  Int32,
-  Pointer<DuiAccessibleNodeInfoStruct>,
-);
-typedef _AccessibilityNodeNameNative = Pointer<Utf8> Function(
-  Pointer<DuiWindowOpaque>,
-  Int32,
-);
-typedef _AccessibilityNodeValueNative = Pointer<Utf8> Function(
-  Pointer<DuiWindowOpaque>,
-  Int32,
-);
-typedef _DrawTextNative = Int32 Function(
-  Pointer<DuiWindowOpaque>,
-  Pointer<Utf8>,
-  Double,
-  Double,
-  Double,
-  Uint32,
-  Int32,
-  Pointer<Double>,
-);
-typedef _TextLayoutCreateNative = Pointer<DuiTextLayoutOpaque> Function(
-  Pointer<DuiTextLayoutOptionsStruct>,
-);
-typedef _TextLayoutDestroyNative = Void Function(
-  Pointer<DuiTextLayoutOpaque>,
-);
-typedef _TextLayoutMeasureNative = Int32 Function(
-  Pointer<DuiTextLayoutOpaque>,
-  Pointer<DuiTextMetricsStruct>,
-);
-typedef _TextLayoutDrawNative = Int32 Function(
-  Pointer<DuiWindowOpaque>,
-  Pointer<DuiTextLayoutOpaque>,
-  Double,
-  Double,
-  Uint32,
-);
-typedef _TextLayoutHitTestNative = Int32 Function(
-  Pointer<DuiTextLayoutOpaque>,
-  Double,
-  Double,
-  Pointer<DuiTextPositionStruct>,
-);
-typedef _TextLayoutCaretRectNative = Int32 Function(
-  Pointer<DuiTextLayoutOpaque>,
-  Uint32,
-  Pointer<DuiRectStruct>,
-);
-typedef _TextLayoutSelectionRectsNative = Int32 Function(
-  Pointer<DuiTextLayoutOpaque>,
-  Uint32,
-  Uint32,
-  Pointer<DuiRectStruct>,
-  Uint32,
-  Pointer<Uint32>,
-);
+typedef _ImageGetSizeNative =
+    Int32 Function(Pointer<DuiImageOpaque>, Pointer<DuiImageSizeStruct>);
+typedef _DrawImageNative =
+    Void Function(
+      Pointer<DuiWindowOpaque>,
+      Pointer<DuiImageOpaque>,
+      Double,
+      Double,
+      Double,
+      Double,
+      Pointer<DuiPaintStruct>,
+    );
+typedef _DrawPathNative =
+    Void Function(
+      Pointer<DuiWindowOpaque>,
+      Pointer<DuiPathCommandStruct>,
+      Int32,
+      Pointer<DuiPaintStruct>,
+    );
+typedef _SetAccessibilityTreeNative =
+    Int32 Function(
+      Pointer<DuiWindowOpaque>,
+      Pointer<DuiAccessibleNodeStruct>,
+      IntPtr,
+    );
+typedef _AccessibilityNodeCountNative =
+    Int32 Function(Pointer<DuiWindowOpaque>);
+typedef _AccessibilityNodeInfoNative =
+    Int32 Function(
+      Pointer<DuiWindowOpaque>,
+      Int32,
+      Pointer<DuiAccessibleNodeInfoStruct>,
+    );
+typedef _AccessibilityNodeNameNative =
+    Pointer<Utf8> Function(Pointer<DuiWindowOpaque>, Int32);
+typedef _AccessibilityNodeValueNative =
+    Pointer<Utf8> Function(Pointer<DuiWindowOpaque>, Int32);
+typedef _DrawTextNative =
+    Int32 Function(
+      Pointer<DuiWindowOpaque>,
+      Pointer<Utf8>,
+      Double,
+      Double,
+      Double,
+      Uint32,
+      Int32,
+      Pointer<Double>,
+    );
+typedef _TextLayoutCreateNative =
+    Pointer<DuiTextLayoutOpaque> Function(Pointer<DuiTextLayoutOptionsStruct>);
+typedef _TextLayoutDestroyNative = Void Function(Pointer<DuiTextLayoutOpaque>);
+typedef _TextLayoutMeasureNative =
+    Int32 Function(Pointer<DuiTextLayoutOpaque>, Pointer<DuiTextMetricsStruct>);
+typedef _TextLayoutDrawNative =
+    Int32 Function(
+      Pointer<DuiWindowOpaque>,
+      Pointer<DuiTextLayoutOpaque>,
+      Double,
+      Double,
+      Uint32,
+    );
+typedef _TextLayoutHitTestNative =
+    Int32 Function(
+      Pointer<DuiTextLayoutOpaque>,
+      Double,
+      Double,
+      Pointer<DuiTextPositionStruct>,
+    );
+typedef _TextLayoutCaretRectNative =
+    Int32 Function(
+      Pointer<DuiTextLayoutOpaque>,
+      Uint32,
+      Pointer<DuiRectStruct>,
+    );
+typedef _TextLayoutSelectionRectsNative =
+    Int32 Function(
+      Pointer<DuiTextLayoutOpaque>,
+      Uint32,
+      Uint32,
+      Pointer<DuiRectStruct>,
+      Uint32,
+      Pointer<Uint32>,
+    );
 
 typedef _AbiVersionDart = int Function();
 typedef _LastErrorDart = Pointer<Utf8> Function();
 typedef _ClipboardSetDart = int Function(Pointer<Utf8>);
 typedef _ClipboardGetDart = Pointer<Utf8> Function();
 typedef _ClipboardFreeDart = void Function(Pointer<Utf8>);
-typedef _ClipboardSetDataDart = int Function(
-  Pointer<Pointer<Utf8>>,
-  Pointer<Pointer<Uint8>>,
-  Pointer<Size>,
-  int,
-);
+typedef _ClipboardSetDataDart =
+    int Function(
+      Pointer<Pointer<Utf8>>,
+      Pointer<Pointer<Uint8>>,
+      Pointer<Size>,
+      int,
+    );
 typedef _ClipboardHasDataDart = int Function(Pointer<Utf8>);
-typedef _ClipboardGetDataDart = Pointer<Uint8> Function(
-  Pointer<Utf8>,
-  Pointer<Size>,
-);
+typedef _ClipboardGetDataDart =
+    Pointer<Uint8> Function(Pointer<Utf8>, Pointer<Size>);
 typedef _ClipboardFreeDataDart = void Function(Pointer<Uint8>);
 typedef _ClipboardClearDart = int Function();
-typedef _ClipboardGetMimeTypesDart = Pointer<Pointer<Utf8>> Function(
-  Pointer<Size>,
-);
-typedef _ClipboardFreeMimeTypesDart = void Function(
-  Pointer<Pointer<Utf8>>,
-  int,
-);
+typedef _ClipboardGetMimeTypesDart =
+    Pointer<Pointer<Utf8>> Function(Pointer<Size>);
+typedef _ClipboardFreeMimeTypesDart =
+    void Function(Pointer<Pointer<Utf8>>, int);
 typedef _HostCreateDart = Pointer<DuiHostOpaque> Function();
 typedef _HostDestroyDart = void Function(Pointer<DuiHostOpaque>);
-typedef _HostNextEventDart = int Function(
-  Pointer<DuiHostOpaque>,
-  Pointer<DuiEventStruct>,
-);
-typedef _HostWaitEventDart = int Function(
-  Pointer<DuiHostOpaque>,
-  Pointer<DuiEventStruct>,
-  int,
-);
+typedef _HostNextEventDart =
+    int Function(Pointer<DuiHostOpaque>, Pointer<DuiEventStruct>);
+typedef _HostWaitEventDart =
+    int Function(Pointer<DuiHostOpaque>, Pointer<DuiEventStruct>, int);
 typedef _HostWakeUpDart = int Function(Pointer<DuiHostOpaque>);
-typedef _WindowCreateDart = Pointer<DuiWindowOpaque> Function(
-  Pointer<DuiHostOpaque>,
-  Pointer<Utf8>,
-  int,
-  int,
-);
-typedef _WindowDestroyDart = void Function(
-  Pointer<DuiHostOpaque>,
-  Pointer<DuiWindowOpaque>,
-);
-typedef _WindowSetSizeDart = int Function(
-  Pointer<DuiWindowOpaque>,
-  int,
-  int,
-);
+typedef _WindowCreateDart =
+    Pointer<DuiWindowOpaque> Function(
+      Pointer<DuiHostOpaque>,
+      Pointer<Utf8>,
+      int,
+      int,
+    );
+typedef _WindowDestroyDart =
+    void Function(Pointer<DuiHostOpaque>, Pointer<DuiWindowOpaque>);
+typedef _WindowSetSizeDart = int Function(Pointer<DuiWindowOpaque>, int, int);
 typedef _WindowIdDart = int Function(Pointer<DuiWindowOpaque>);
-typedef _WindowOpenFileDialogDart = Pointer<Utf8> Function(
-  Pointer<DuiWindowOpaque>,
-  Pointer<Utf8>,
-  Pointer<Utf8>,
-  Pointer<DuiFileDialogFilterStruct>,
-  int,
-);
+typedef _WindowOpenFileDialogDart =
+    Pointer<Utf8> Function(
+      Pointer<DuiWindowOpaque>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<DuiFileDialogFilterStruct>,
+      int,
+    );
 typedef _FileDialogFreePathDart = void Function(Pointer<Utf8>);
 typedef _WindowContentScaleDart = double Function(Pointer<DuiWindowOpaque>);
-typedef _WindowMetricsDart = int Function(
-  Pointer<DuiWindowOpaque>,
-  Pointer<DuiWindowMetricsStruct>,
-);
+typedef _WindowMetricsDart =
+    int Function(Pointer<DuiWindowOpaque>, Pointer<DuiWindowMetricsStruct>);
 typedef _WindowBackgroundDart = void Function(Pointer<DuiWindowOpaque>, int);
-typedef _WindowTextInputAreaNative = Int32 Function(
-  Pointer<DuiWindowOpaque>,
-  Double,
-  Double,
-  Double,
-  Double,
-  Double,
-);
-typedef _WindowTextInputAreaDart = int Function(
-  Pointer<DuiWindowOpaque>,
-  double,
-  double,
-  double,
-  double,
-  double,
-);
-typedef _WindowSetDamageNative = Int32 Function(
-  Pointer<DuiWindowOpaque>,
-  Int32,
-  Int32,
-  Int32,
-  Int32,
-);
-typedef _WindowSetDamageDart = int Function(
-  Pointer<DuiWindowOpaque>,
-  int,
-  int,
-  int,
-  int,
-);
+typedef _WindowTextInputAreaNative =
+    Int32 Function(
+      Pointer<DuiWindowOpaque>,
+      Double,
+      Double,
+      Double,
+      Double,
+      Double,
+    );
+typedef _WindowTextInputAreaDart =
+    int Function(
+      Pointer<DuiWindowOpaque>,
+      double,
+      double,
+      double,
+      double,
+      double,
+    );
+typedef _WindowSetDamageNative =
+    Int32 Function(Pointer<DuiWindowOpaque>, Int32, Int32, Int32, Int32);
+typedef _WindowSetDamageDart =
+    int Function(Pointer<DuiWindowOpaque>, int, int, int, int);
 typedef _FrameDart = int Function(Pointer<DuiWindowOpaque>);
-typedef _WindowPushClipDart = int Function(
-  Pointer<DuiWindowOpaque>,
-  double,
-  double,
-  double,
-  double,
-);
-typedef _DrawRectDart = void Function(
-  Pointer<DuiWindowOpaque>,
-  double,
-  double,
-  double,
-  double,
-  Pointer<DuiPaintStruct>,
-);
-typedef _DrawRoundedRectDart = void Function(
-  Pointer<DuiWindowOpaque>,
-  double,
-  double,
-  double,
-  double,
-  double,
-  double,
-  Pointer<DuiPaintStruct>,
-);
-typedef _DrawLineDart = void Function(
-  Pointer<DuiWindowOpaque>,
-  double,
-  double,
-  double,
-  double,
-  Pointer<DuiPaintStruct>,
-);
-typedef _ImageCreateFromPngDart = Pointer<DuiImageOpaque> Function(
-  Pointer<Uint8>,
-  int,
-);
+typedef _WindowPushClipDart =
+    int Function(Pointer<DuiWindowOpaque>, double, double, double, double);
+typedef _DrawRectDart =
+    void Function(
+      Pointer<DuiWindowOpaque>,
+      double,
+      double,
+      double,
+      double,
+      Pointer<DuiPaintStruct>,
+    );
+typedef _DrawRoundedRectDart =
+    void Function(
+      Pointer<DuiWindowOpaque>,
+      double,
+      double,
+      double,
+      double,
+      double,
+      double,
+      Pointer<DuiPaintStruct>,
+    );
+typedef _DrawLineDart =
+    void Function(
+      Pointer<DuiWindowOpaque>,
+      double,
+      double,
+      double,
+      double,
+      Pointer<DuiPaintStruct>,
+    );
+typedef _ImageCreateFromPngDart =
+    Pointer<DuiImageOpaque> Function(Pointer<Uint8>, int);
 typedef _ImageDestroyDart = void Function(Pointer<DuiImageOpaque>);
-typedef _ImageGetSizeDart = int Function(
-  Pointer<DuiImageOpaque>,
-  Pointer<DuiImageSizeStruct>,
-);
-typedef _DrawImageDart = void Function(
-  Pointer<DuiWindowOpaque>,
-  Pointer<DuiImageOpaque>,
-  double,
-  double,
-  double,
-  double,
-  Pointer<DuiPaintStruct>,
-);
-typedef _DrawPathDart = void Function(
-  Pointer<DuiWindowOpaque>,
-  Pointer<DuiPathCommandStruct>,
-  int,
-  Pointer<DuiPaintStruct>,
-);
-typedef _SetAccessibilityTreeDart = int Function(
-  Pointer<DuiWindowOpaque>,
-  Pointer<DuiAccessibleNodeStruct>,
-  int,
-);
-typedef _AccessibilityNodeCountDart = int Function(
-  Pointer<DuiWindowOpaque>,
-);
-typedef _AccessibilityNodeInfoDart = int Function(
-  Pointer<DuiWindowOpaque>,
-  int,
-  Pointer<DuiAccessibleNodeInfoStruct>,
-);
-typedef _AccessibilityNodeNameDart = Pointer<Utf8> Function(
-  Pointer<DuiWindowOpaque>,
-  int,
-);
-typedef _AccessibilityNodeValueDart = Pointer<Utf8> Function(
-  Pointer<DuiWindowOpaque>,
-  int,
-);
-typedef _DrawTextDart = int Function(
-  Pointer<DuiWindowOpaque>,
-  Pointer<Utf8>,
-  double,
-  double,
-  double,
-  int,
-  int,
-  Pointer<Double>,
-);
-typedef _TextLayoutCreateDart = Pointer<DuiTextLayoutOpaque> Function(
-  Pointer<DuiTextLayoutOptionsStruct>,
-);
-typedef _TextLayoutDestroyDart = void Function(
-  Pointer<DuiTextLayoutOpaque>,
-);
-typedef _TextLayoutMeasureDart = int Function(
-  Pointer<DuiTextLayoutOpaque>,
-  Pointer<DuiTextMetricsStruct>,
-);
-typedef _TextLayoutDrawDart = int Function(
-  Pointer<DuiWindowOpaque>,
-  Pointer<DuiTextLayoutOpaque>,
-  double,
-  double,
-  int,
-);
-typedef _TextLayoutHitTestDart = int Function(
-  Pointer<DuiTextLayoutOpaque>,
-  double,
-  double,
-  Pointer<DuiTextPositionStruct>,
-);
-typedef _TextLayoutCaretRectDart = int Function(
-  Pointer<DuiTextLayoutOpaque>,
-  int,
-  Pointer<DuiRectStruct>,
-);
-typedef _TextLayoutSelectionRectsDart = int Function(
-  Pointer<DuiTextLayoutOpaque>,
-  int,
-  int,
-  Pointer<DuiRectStruct>,
-  int,
-  Pointer<Uint32>,
-);
+typedef _ImageGetSizeDart =
+    int Function(Pointer<DuiImageOpaque>, Pointer<DuiImageSizeStruct>);
+typedef _DrawImageDart =
+    void Function(
+      Pointer<DuiWindowOpaque>,
+      Pointer<DuiImageOpaque>,
+      double,
+      double,
+      double,
+      double,
+      Pointer<DuiPaintStruct>,
+    );
+typedef _DrawPathDart =
+    void Function(
+      Pointer<DuiWindowOpaque>,
+      Pointer<DuiPathCommandStruct>,
+      int,
+      Pointer<DuiPaintStruct>,
+    );
+typedef _SetAccessibilityTreeDart =
+    int Function(
+      Pointer<DuiWindowOpaque>,
+      Pointer<DuiAccessibleNodeStruct>,
+      int,
+    );
+typedef _AccessibilityNodeCountDart = int Function(Pointer<DuiWindowOpaque>);
+typedef _AccessibilityNodeInfoDart =
+    int Function(
+      Pointer<DuiWindowOpaque>,
+      int,
+      Pointer<DuiAccessibleNodeInfoStruct>,
+    );
+typedef _AccessibilityNodeNameDart =
+    Pointer<Utf8> Function(Pointer<DuiWindowOpaque>, int);
+typedef _AccessibilityNodeValueDart =
+    Pointer<Utf8> Function(Pointer<DuiWindowOpaque>, int);
+typedef _DrawTextDart =
+    int Function(
+      Pointer<DuiWindowOpaque>,
+      Pointer<Utf8>,
+      double,
+      double,
+      double,
+      int,
+      int,
+      Pointer<Double>,
+    );
+typedef _TextLayoutCreateDart =
+    Pointer<DuiTextLayoutOpaque> Function(Pointer<DuiTextLayoutOptionsStruct>);
+typedef _TextLayoutDestroyDart = void Function(Pointer<DuiTextLayoutOpaque>);
+typedef _TextLayoutMeasureDart =
+    int Function(Pointer<DuiTextLayoutOpaque>, Pointer<DuiTextMetricsStruct>);
+typedef _TextLayoutDrawDart =
+    int Function(
+      Pointer<DuiWindowOpaque>,
+      Pointer<DuiTextLayoutOpaque>,
+      double,
+      double,
+      int,
+    );
+typedef _TextLayoutHitTestDart =
+    int Function(
+      Pointer<DuiTextLayoutOpaque>,
+      double,
+      double,
+      Pointer<DuiTextPositionStruct>,
+    );
+typedef _TextLayoutCaretRectDart =
+    int Function(Pointer<DuiTextLayoutOpaque>, int, Pointer<DuiRectStruct>);
+typedef _TextLayoutSelectionRectsDart =
+    int Function(
+      Pointer<DuiTextLayoutOpaque>,
+      int,
+      int,
+      Pointer<DuiRectStruct>,
+      int,
+      Pointer<Uint32>,
+    );
 
 final class NativeBindings {
   NativeBindings._(DynamicLibrary library, this.libraryPath)
-      : abiVersion = library.lookupFunction<_AbiVersionNative, _AbiVersionDart>(
-          'dui_abi_version',
-        ),
-        _lastError = library.lookupFunction<_LastErrorNative, _LastErrorDart>(
-          'dui_last_error_message',
-        ),
-        _clipboardSet =
-            library.lookupFunction<_ClipboardSetNative, _ClipboardSetDart>(
-          'dui_clipboard_set_text',
-        ),
-        _clipboardGet =
-            library.lookupFunction<_ClipboardGetNative, _ClipboardGetDart>(
-          'dui_clipboard_get_text',
-        ),
-        _clipboardFree =
-            library.lookupFunction<_ClipboardFreeNative, _ClipboardFreeDart>(
-          'dui_clipboard_free_text',
-        ),
-        _clipboardSetData = library
-            .lookupFunction<_ClipboardSetDataNative, _ClipboardSetDataDart>(
-          'dui_clipboard_set_data',
-        ),
-        _clipboardHasData = library
-            .lookupFunction<_ClipboardHasDataNative, _ClipboardHasDataDart>(
-          'dui_clipboard_has_data',
-        ),
-        _clipboardGetData = library
-            .lookupFunction<_ClipboardGetDataNative, _ClipboardGetDataDart>(
-          'dui_clipboard_get_data',
-        ),
-        _clipboardFreeData = library
-            .lookupFunction<_ClipboardFreeDataNative, _ClipboardFreeDataDart>(
-          'dui_clipboard_free_data',
-        ),
-        _clipboardClear =
-            library.lookupFunction<_ClipboardClearNative, _ClipboardClearDart>(
-          'dui_clipboard_clear',
-        ),
-        _clipboardGetMimeTypes = library.lookupFunction<
-            _ClipboardGetMimeTypesNative, _ClipboardGetMimeTypesDart>(
-          'dui_clipboard_get_mime_types',
-        ),
-        _clipboardFreeMimeTypes = library.lookupFunction<
-            _ClipboardFreeMimeTypesNative, _ClipboardFreeMimeTypesDart>(
-          'dui_clipboard_free_mime_types',
-        ),
-        hostCreate = library.lookupFunction<_HostCreateNative, _HostCreateDart>(
-          'dui_host_create',
-        ),
-        hostDestroy =
-            library.lookupFunction<_HostDestroyNative, _HostDestroyDart>(
-          'dui_host_destroy',
-        ),
-        hostNextEvent =
-            library.lookupFunction<_HostNextEventNative, _HostNextEventDart>(
-          'dui_host_next_event',
-        ),
-        hostWaitEvent =
-            library.lookupFunction<_HostWaitEventNative, _HostWaitEventDart>(
-          'dui_host_wait_event',
-        ),
-        hostWakeUp = library.lookupFunction<_HostWakeUpNative, _HostWakeUpDart>(
-          'dui_host_wake_up',
-        ),
-        hostSetLiveResizeCallback = library.lookupFunction<
-            _HostSetLiveResizeCallbackNative, _HostSetLiveResizeCallbackDart>(
-          'dui_host_set_live_resize_callback',
-        ),
-        windowCreate =
-            library.lookupFunction<_WindowCreateNative, _WindowCreateDart>(
-          'dui_window_create',
-        ),
-        windowDestroy =
-            library.lookupFunction<_WindowDestroyNative, _WindowDestroyDart>(
-          'dui_window_destroy',
-        ),
-        windowSetSize =
-            library.lookupFunction<_WindowSetSizeNative, _WindowSetSizeDart>(
-          'dui_window_set_size',
-        ),
-        windowGetId = library.lookupFunction<_WindowIdNative, _WindowIdDart>(
-          'dui_window_get_id',
-        ),
-        _windowOpenFileDialog = library.lookupFunction<
-            _WindowOpenFileDialogNative, _WindowOpenFileDialogDart>(
-          'dui_window_open_file_dialog',
-        ),
-        _fileDialogFreePath = library
-            .lookupFunction<_FileDialogFreePathNative, _FileDialogFreePathDart>(
-          'dui_file_dialog_free_path',
-        ),
-        windowGetContentScale = library
-            .lookupFunction<_WindowContentScaleNative, _WindowContentScaleDart>(
-          'dui_window_get_content_scale',
-        ),
-        _windowGetMetrics =
-            library.lookupFunction<_WindowMetricsNative, _WindowMetricsDart>(
-          'dui_window_get_metrics',
-        ),
-        windowSetBackground = library
-            .lookupFunction<_WindowBackgroundNative, _WindowBackgroundDart>(
-          'dui_window_set_background',
-        ),
-        windowIsVisible = library.lookupFunction<_FrameNative, _FrameDart>(
-          'dui_window_is_visible',
-        ),
-        windowStartTextInput = library.lookupFunction<_FrameNative, _FrameDart>(
-          'dui_window_start_text_input',
-        ),
-        windowStopTextInput = library.lookupFunction<_FrameNative, _FrameDart>(
-          'dui_window_stop_text_input',
-        ),
-        windowTextInputActive =
-            library.lookupFunction<_FrameNative, _FrameDart>(
-          'dui_window_text_input_active',
-        ),
-        windowSetTextInputArea = library.lookupFunction<
-            _WindowTextInputAreaNative, _WindowTextInputAreaDart>(
-          'dui_window_set_text_input_area',
-        ),
-        windowBeginFrame = library.lookupFunction<_FrameNative, _FrameDart>(
-          'dui_window_begin_frame',
-        ),
-        windowSetDamage = library
-            .lookupFunction<_WindowSetDamageNative, _WindowSetDamageDart>(
-          'dui_window_set_damage',
-        ),
-        _windowPushClip =
-            library.lookupFunction<_WindowPushClipNative, _WindowPushClipDart>(
-          'dui_window_push_clip_rect',
-        ),
-        _windowPopClip = library.lookupFunction<_FrameNative, _FrameDart>(
-          'dui_window_pop_clip',
-        ),
-        drawRect = library.lookupFunction<_DrawRectNative, _DrawRectDart>(
-          'dui_draw_rect',
-        ),
-        drawRoundedRect = library
-            .lookupFunction<_DrawRoundedRectNative, _DrawRoundedRectDart>(
-          'dui_draw_rounded_rect',
-        ),
-        drawLine = library.lookupFunction<_DrawLineNative, _DrawLineDart>(
-          'dui_draw_line',
-        ),
-        _drawPath = library.lookupFunction<_DrawPathNative, _DrawPathDart>(
-          'dui_draw_path',
-        ),
-        _imageCreateFromPng = library
-            .lookupFunction<_ImageCreateFromPngNative, _ImageCreateFromPngDart>(
-          'dui_image_create_from_png',
-        ),
-        _imageDestroy =
-            library.lookupFunction<_ImageDestroyNative, _ImageDestroyDart>(
-          'dui_image_destroy',
-        ),
-        _imageGetSize =
-            library.lookupFunction<_ImageGetSizeNative, _ImageGetSizeDart>(
-          'dui_image_get_size',
-        ),
-        _drawImage = library.lookupFunction<_DrawImageNative, _DrawImageDart>(
-          'dui_draw_image',
-        ),
-        _setAccessibilityTree = library.lookupFunction<
-            _SetAccessibilityTreeNative, _SetAccessibilityTreeDart>(
-          'dui_window_set_accessibility_tree',
-        ),
-        _accessibilityNodeCount = library.lookupFunction<
-            _AccessibilityNodeCountNative, _AccessibilityNodeCountDart>(
-          'dui_window_get_accessibility_node_count',
-        ),
-        _accessibilityNodeInfo = library.lookupFunction<
-            _AccessibilityNodeInfoNative, _AccessibilityNodeInfoDart>(
-          'dui_window_get_accessibility_node_info',
-        ),
-        _accessibilityNodeName = library.lookupFunction<
-            _AccessibilityNodeNameNative, _AccessibilityNodeNameDart>(
-          'dui_window_get_accessibility_node_name',
-        ),
-        _accessibilityNodeValue = library.lookupFunction<
-            _AccessibilityNodeValueNative, _AccessibilityNodeValueDart>(
-          'dui_window_get_accessibility_node_value',
-        ),
-        _drawText = library.lookupFunction<_DrawTextNative, _DrawTextDart>(
-          'dui_draw_text',
-        ),
-        _textLayoutCreate = library
-            .lookupFunction<_TextLayoutCreateNative, _TextLayoutCreateDart>(
-          'dui_text_layout_create',
-        ),
-        textLayoutDestroy = library
-            .lookupFunction<_TextLayoutDestroyNative, _TextLayoutDestroyDart>(
-          'dui_text_layout_destroy',
-        ),
-        _textLayoutMeasure = library
-            .lookupFunction<_TextLayoutMeasureNative, _TextLayoutMeasureDart>(
-          'dui_text_layout_measure',
-        ),
-        _textLayoutDraw =
-            library.lookupFunction<_TextLayoutDrawNative, _TextLayoutDrawDart>(
-          'dui_text_layout_draw',
-        ),
-        _textLayoutHitTest = library
-            .lookupFunction<_TextLayoutHitTestNative, _TextLayoutHitTestDart>(
-          'dui_text_layout_hit_test',
-        ),
-        _textLayoutCaretRect = library.lookupFunction<
-            _TextLayoutCaretRectNative, _TextLayoutCaretRectDart>(
-          'dui_text_layout_caret_rect',
-        ),
-        _textLayoutSelectionRects = library.lookupFunction<
-            _TextLayoutSelectionRectsNative, _TextLayoutSelectionRectsDart>(
-          'dui_text_layout_selection_rects',
-        ),
-        windowPresent = library.lookupFunction<_FrameNative, _FrameDart>(
-          'dui_window_present',
-        ) {
+    : abiVersion = library.lookupFunction<_AbiVersionNative, _AbiVersionDart>(
+        'dui_abi_version',
+      ),
+      _lastError = library.lookupFunction<_LastErrorNative, _LastErrorDart>(
+        'dui_last_error_message',
+      ),
+      _clipboardSet = library
+          .lookupFunction<_ClipboardSetNative, _ClipboardSetDart>(
+            'dui_clipboard_set_text',
+          ),
+      _clipboardGet = library
+          .lookupFunction<_ClipboardGetNative, _ClipboardGetDart>(
+            'dui_clipboard_get_text',
+          ),
+      _clipboardFree = library
+          .lookupFunction<_ClipboardFreeNative, _ClipboardFreeDart>(
+            'dui_clipboard_free_text',
+          ),
+      _clipboardSetData = library
+          .lookupFunction<_ClipboardSetDataNative, _ClipboardSetDataDart>(
+            'dui_clipboard_set_data',
+          ),
+      _clipboardHasData = library
+          .lookupFunction<_ClipboardHasDataNative, _ClipboardHasDataDart>(
+            'dui_clipboard_has_data',
+          ),
+      _clipboardGetData = library
+          .lookupFunction<_ClipboardGetDataNative, _ClipboardGetDataDart>(
+            'dui_clipboard_get_data',
+          ),
+      _clipboardFreeData = library
+          .lookupFunction<_ClipboardFreeDataNative, _ClipboardFreeDataDart>(
+            'dui_clipboard_free_data',
+          ),
+      _clipboardClear = library
+          .lookupFunction<_ClipboardClearNative, _ClipboardClearDart>(
+            'dui_clipboard_clear',
+          ),
+      _clipboardGetMimeTypes = library
+          .lookupFunction<
+            _ClipboardGetMimeTypesNative,
+            _ClipboardGetMimeTypesDart
+          >('dui_clipboard_get_mime_types'),
+      _clipboardFreeMimeTypes = library
+          .lookupFunction<
+            _ClipboardFreeMimeTypesNative,
+            _ClipboardFreeMimeTypesDart
+          >('dui_clipboard_free_mime_types'),
+      hostCreate = library.lookupFunction<_HostCreateNative, _HostCreateDart>(
+        'dui_host_create',
+      ),
+      hostDestroy = library
+          .lookupFunction<_HostDestroyNative, _HostDestroyDart>(
+            'dui_host_destroy',
+          ),
+      hostNextEvent = library
+          .lookupFunction<_HostNextEventNative, _HostNextEventDart>(
+            'dui_host_next_event',
+          ),
+      hostWaitEvent = library
+          .lookupFunction<_HostWaitEventNative, _HostWaitEventDart>(
+            'dui_host_wait_event',
+          ),
+      hostWakeUp = library.lookupFunction<_HostWakeUpNative, _HostWakeUpDart>(
+        'dui_host_wake_up',
+      ),
+      hostSetLiveResizeCallback = library
+          .lookupFunction<
+            _HostSetLiveResizeCallbackNative,
+            _HostSetLiveResizeCallbackDart
+          >('dui_host_set_live_resize_callback'),
+      windowCreate = library
+          .lookupFunction<_WindowCreateNative, _WindowCreateDart>(
+            'dui_window_create',
+          ),
+      windowDestroy = library
+          .lookupFunction<_WindowDestroyNative, _WindowDestroyDart>(
+            'dui_window_destroy',
+          ),
+      windowSetSize = library
+          .lookupFunction<_WindowSetSizeNative, _WindowSetSizeDart>(
+            'dui_window_set_size',
+          ),
+      windowGetId = library.lookupFunction<_WindowIdNative, _WindowIdDart>(
+        'dui_window_get_id',
+      ),
+      _windowOpenFileDialog = library
+          .lookupFunction<
+            _WindowOpenFileDialogNative,
+            _WindowOpenFileDialogDart
+          >('dui_window_open_file_dialog'),
+      _fileDialogFreePath = library
+          .lookupFunction<_FileDialogFreePathNative, _FileDialogFreePathDart>(
+            'dui_file_dialog_free_path',
+          ),
+      windowGetContentScale = library
+          .lookupFunction<_WindowContentScaleNative, _WindowContentScaleDart>(
+            'dui_window_get_content_scale',
+          ),
+      _windowGetMetrics = library
+          .lookupFunction<_WindowMetricsNative, _WindowMetricsDart>(
+            'dui_window_get_metrics',
+          ),
+      windowSetBackground = library
+          .lookupFunction<_WindowBackgroundNative, _WindowBackgroundDart>(
+            'dui_window_set_background',
+          ),
+      windowIsVisible = library.lookupFunction<_FrameNative, _FrameDart>(
+        'dui_window_is_visible',
+      ),
+      windowStartTextInput = library.lookupFunction<_FrameNative, _FrameDart>(
+        'dui_window_start_text_input',
+      ),
+      windowStopTextInput = library.lookupFunction<_FrameNative, _FrameDart>(
+        'dui_window_stop_text_input',
+      ),
+      windowTextInputActive = library.lookupFunction<_FrameNative, _FrameDart>(
+        'dui_window_text_input_active',
+      ),
+      windowSetTextInputArea = library
+          .lookupFunction<_WindowTextInputAreaNative, _WindowTextInputAreaDart>(
+            'dui_window_set_text_input_area',
+          ),
+      windowBeginFrame = library.lookupFunction<_FrameNative, _FrameDart>(
+        'dui_window_begin_frame',
+      ),
+      windowSetDamage = library
+          .lookupFunction<_WindowSetDamageNative, _WindowSetDamageDart>(
+            'dui_window_set_damage',
+          ),
+      _windowPushClip = library
+          .lookupFunction<_WindowPushClipNative, _WindowPushClipDart>(
+            'dui_window_push_clip_rect',
+          ),
+      _windowPopClip = library.lookupFunction<_FrameNative, _FrameDart>(
+        'dui_window_pop_clip',
+      ),
+      drawRect = library.lookupFunction<_DrawRectNative, _DrawRectDart>(
+        'dui_draw_rect',
+      ),
+      drawRoundedRect = library
+          .lookupFunction<_DrawRoundedRectNative, _DrawRoundedRectDart>(
+            'dui_draw_rounded_rect',
+          ),
+      drawLine = library.lookupFunction<_DrawLineNative, _DrawLineDart>(
+        'dui_draw_line',
+      ),
+      _drawPath = library.lookupFunction<_DrawPathNative, _DrawPathDart>(
+        'dui_draw_path',
+      ),
+      _imageCreateFromPng = library
+          .lookupFunction<_ImageCreateFromPngNative, _ImageCreateFromPngDart>(
+            'dui_image_create_from_png',
+          ),
+      _imageDestroy = library
+          .lookupFunction<_ImageDestroyNative, _ImageDestroyDart>(
+            'dui_image_destroy',
+          ),
+      _imageGetSize = library
+          .lookupFunction<_ImageGetSizeNative, _ImageGetSizeDart>(
+            'dui_image_get_size',
+          ),
+      _drawImage = library.lookupFunction<_DrawImageNative, _DrawImageDart>(
+        'dui_draw_image',
+      ),
+      _setAccessibilityTree = library
+          .lookupFunction<
+            _SetAccessibilityTreeNative,
+            _SetAccessibilityTreeDart
+          >('dui_window_set_accessibility_tree'),
+      _accessibilityNodeCount = library
+          .lookupFunction<
+            _AccessibilityNodeCountNative,
+            _AccessibilityNodeCountDart
+          >('dui_window_get_accessibility_node_count'),
+      _accessibilityNodeInfo = library
+          .lookupFunction<
+            _AccessibilityNodeInfoNative,
+            _AccessibilityNodeInfoDart
+          >('dui_window_get_accessibility_node_info'),
+      _accessibilityNodeName = library
+          .lookupFunction<
+            _AccessibilityNodeNameNative,
+            _AccessibilityNodeNameDart
+          >('dui_window_get_accessibility_node_name'),
+      _accessibilityNodeValue = library
+          .lookupFunction<
+            _AccessibilityNodeValueNative,
+            _AccessibilityNodeValueDart
+          >('dui_window_get_accessibility_node_value'),
+      _drawText = library.lookupFunction<_DrawTextNative, _DrawTextDart>(
+        'dui_draw_text',
+      ),
+      _textLayoutCreate = library
+          .lookupFunction<_TextLayoutCreateNative, _TextLayoutCreateDart>(
+            'dui_text_layout_create',
+          ),
+      textLayoutDestroy = library
+          .lookupFunction<_TextLayoutDestroyNative, _TextLayoutDestroyDart>(
+            'dui_text_layout_destroy',
+          ),
+      _textLayoutMeasure = library
+          .lookupFunction<_TextLayoutMeasureNative, _TextLayoutMeasureDart>(
+            'dui_text_layout_measure',
+          ),
+      _textLayoutDraw = library
+          .lookupFunction<_TextLayoutDrawNative, _TextLayoutDrawDart>(
+            'dui_text_layout_draw',
+          ),
+      _textLayoutHitTest = library
+          .lookupFunction<_TextLayoutHitTestNative, _TextLayoutHitTestDart>(
+            'dui_text_layout_hit_test',
+          ),
+      _textLayoutCaretRect = library
+          .lookupFunction<_TextLayoutCaretRectNative, _TextLayoutCaretRectDart>(
+            'dui_text_layout_caret_rect',
+          ),
+      _textLayoutSelectionRects = library
+          .lookupFunction<
+            _TextLayoutSelectionRectsNative,
+            _TextLayoutSelectionRectsDart
+          >('dui_text_layout_selection_rects'),
+      windowPresent = library.lookupFunction<_FrameNative, _FrameDart>(
+        'dui_window_present',
+      ) {
     if (abiVersion() != expectedAbiVersion) {
       throw StateError('Unsupported dui_native ABI version: ${abiVersion()}.');
     }
@@ -1163,8 +1108,9 @@ final class NativeBindings {
           title?.toNativeUtf8(allocator: arena) ?? nullptr;
       final Pointer<Utf8> nativeInitialDirectory =
           initialDirectory?.toNativeUtf8(allocator: arena) ?? nullptr;
-      final Pointer<DuiFileDialogFilterStruct> nativeFilters =
-          filters.isEmpty ? nullptr : arena(filters.length);
+      final Pointer<DuiFileDialogFilterStruct> nativeFilters = filters.isEmpty
+          ? nullptr
+          : arena(filters.length);
       for (var index = 0; index < filters.length; index++) {
         final filter = filters[index];
         if (filter.name.trim().isEmpty || filter.extensions.isEmpty) {
@@ -1174,19 +1120,23 @@ final class NativeBindings {
             'Each filter needs a name and at least one extension.',
           );
         }
-        final spec = filter.extensions.map((extension) {
-          final normalized =
-              extension.startsWith('.') ? extension.substring(1) : extension;
-          if (normalized == '*') return '*.*';
-          if (normalized.isEmpty || normalized.contains(RegExp(r'[*?;/\\]'))) {
-            throw ArgumentError.value(
-              extension,
-              'filters',
-              'Invalid file extension.',
-            );
-          }
-          return '*.$normalized';
-        }).join(';');
+        final spec = filter.extensions
+            .map((extension) {
+              final normalized = extension.startsWith('.')
+                  ? extension.substring(1)
+                  : extension;
+              if (normalized == '*') return '*.*';
+              if (normalized.isEmpty ||
+                  normalized.contains(RegExp(r'[*?;/\\]'))) {
+                throw ArgumentError.value(
+                  extension,
+                  'filters',
+                  'Invalid file extension.',
+                );
+              }
+              return '*.$normalized';
+            })
+            .join(';');
         nativeFilters[index]
           ..nameUtf8 = filter.name.toNativeUtf8(allocator: arena)
           ..specUtf8 = spec.toNativeUtf8(allocator: arena);
@@ -1267,8 +1217,9 @@ final class NativeBindings {
         if (entry.key.isEmpty) {
           throw ArgumentError.value(entry.key, 'formats', 'Empty MIME type.');
         }
-        final bytes =
-            arena<Uint8>(entry.value.isEmpty ? 1 : entry.value.length);
+        final bytes = arena<Uint8>(
+          entry.value.isEmpty ? 1 : entry.value.length,
+        );
         bytes.asTypedList(entry.value.length).setAll(0, entry.value);
         mimeTypes[index] = entry.key.toNativeUtf8(allocator: arena);
         data[index] = bytes;
@@ -1320,10 +1271,12 @@ final class NativeBindings {
         throw StateError('Could not read clipboard MIME types: $lastError');
       }
       try {
-        return List<String>.unmodifiable(List<String>.generate(
-          count.value,
-          (index) => types[index].toDartString(),
-        ));
+        return List<String>.unmodifiable(
+          List<String>.generate(
+            count.value,
+            (index) => types[index].toDartString(),
+          ),
+        );
       } finally {
         _clipboardFreeMimeTypes(types, count.value);
       }
@@ -1331,7 +1284,9 @@ final class NativeBindings {
   }
 
   NativeWindowMetrics windowMetrics(
-      Pointer<DuiWindowOpaque> window, Arena arena) {
+    Pointer<DuiWindowOpaque> window,
+    Arena arena,
+  ) {
     final metrics = arena<DuiWindowMetricsStruct>();
     if (_windowGetMetrics(window, metrics) == 0) {
       throw StateError('Could not read native window metrics: $lastError');
@@ -1403,8 +1358,16 @@ final class NativeBindings {
   ) {
     return using((arena) {
       final width = arena<Double>();
-      final result =
-          _drawText(window, text, x, y, fontSize, color, alignment, width);
+      final result = _drawText(
+        window,
+        text,
+        x,
+        y,
+        fontSize,
+        color,
+        alignment,
+        width,
+      );
       return result == 0 ? -1.0 : width.value;
     });
   }
@@ -1427,8 +1390,9 @@ final class NativeBindings {
     value.textUtf8 = textUtf8;
     value.textLength = utf8.encode(text).length;
     value.fontFamilyUtf8 = familyUtf8 ?? nullptr;
-    value.fontFamilyLength =
-        fontFamily == null ? 0 : utf8.encode(fontFamily).length;
+    value.fontFamilyLength = fontFamily == null
+        ? 0
+        : utf8.encode(fontFamily).length;
     value.fontSize = fontSize;
     value.maxWidth = maxWidth;
     value.scale = scale;
@@ -1511,7 +1475,8 @@ final class NativeBindings {
         ) ==
         0) {
       throw StateError(
-          'Could not count native selection rectangles: $lastError');
+        'Could not count native selection rectangles: $lastError',
+      );
     }
     final requiredCount = count.value;
     if (requiredCount == 0) return const [];
@@ -1526,7 +1491,8 @@ final class NativeBindings {
         ) ==
         0) {
       throw StateError(
-          'Could not read native selection rectangles: $lastError');
+        'Could not read native selection rectangles: $lastError',
+      );
     }
     return List<NativeRect>.generate(
       count.value,
@@ -1536,11 +1502,11 @@ final class NativeBindings {
   }
 
   static NativeRect _nativeRect(DuiRectStruct value) => NativeRect(
-        left: value.left,
-        top: value.top,
-        width: value.width,
-        height: value.height,
-      );
+    left: value.left,
+    top: value.top,
+    width: value.width,
+    height: value.height,
+  );
 
   /// Decodes a PNG image from the given bytes.
   ///
@@ -1557,10 +1523,7 @@ final class NativeBindings {
   }
 
   /// Reads the pixel size of an image.
-  NativeImageSize imageGetSize(
-    Pointer<DuiImageOpaque> image,
-    Arena arena,
-  ) {
+  NativeImageSize imageGetSize(Pointer<DuiImageOpaque> image, Arena arena) {
     final size = arena<DuiImageSizeStruct>();
     if (_imageGetSize(image, size) == 0) {
       throw StateError('Could not read the native image size: $lastError');
@@ -1625,9 +1588,7 @@ final class NativeBindings {
   ) {
     final info = arena<DuiAccessibleNodeInfoStruct>();
     if (_accessibilityNodeInfo(window, index, info) == 0) {
-      throw StateError(
-        'Could not read the accessible node $index: $lastError',
-      );
+      throw StateError('Could not read the accessible node $index: $lastError');
     }
     final value = info.ref;
     return NativeAccessibleNodeInfo(
@@ -1649,8 +1610,7 @@ final class NativeBindings {
   Pointer<Utf8> windowGetAccessibilityNodeName(
     Pointer<DuiWindowOpaque> window,
     int index,
-  ) =>
-      _accessibilityNodeName(window, index);
+  ) => _accessibilityNodeName(window, index);
 
   /// The value of a published accessible node.
   ///
@@ -1658,8 +1618,7 @@ final class NativeBindings {
   Pointer<Utf8> windowGetAccessibilityNodeValue(
     Pointer<DuiWindowOpaque> window,
     int index,
-  ) =>
-      _accessibilityNodeValue(window, index);
+  ) => _accessibilityNodeValue(window, index);
 
   static NativeBindings open({
     String? libraryPath,
@@ -1696,8 +1655,9 @@ final class NativeBindings {
     final directory = await packageDirectory();
     return open(
       libraryPath: libraryPath,
-      additionalCandidates:
-          directory == null ? const [] : packageLibraryCandidates(directory),
+      additionalCandidates: directory == null
+          ? const []
+          : packageLibraryCandidates(directory),
     );
   }
 
@@ -1723,7 +1683,8 @@ final class NativeBindings {
 
   /// The library candidates inside an installed package.
   static List<String> packageLibraryCandidates(String packageDirectory) {
-    final folder = '$packageDirectory${Platform.pathSeparator}native'
+    final folder =
+        '$packageDirectory${Platform.pathSeparator}native'
         '${Platform.pathSeparator}bin${Platform.pathSeparator}$platformKey';
     if (Platform.isWindows) {
       return ['$folder${Platform.pathSeparator}dui_native.dll'];
@@ -1742,15 +1703,14 @@ final class NativeBindings {
     final system = Platform.isWindows
         ? 'windows'
         : Platform.isMacOS
-            ? 'macos'
-            : 'linux';
+        ? 'macos'
+        : 'linux';
     final architecture = switch (Abi.current()) {
       Abi.windowsArm64 ||
       Abi.macosArm64 ||
       Abi.linuxArm64 ||
       Abi.androidArm64 ||
-      Abi.iosArm64 =>
-        'arm64',
+      Abi.iosArm64 => 'arm64',
       _ => 'x64',
     };
     return '$system-$architecture';

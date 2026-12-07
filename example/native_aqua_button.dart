@@ -27,27 +27,28 @@ Future<void> main(List<String> args) async {
           (bool pressed, bool hovered) => pressed
               ? _aquaPressed
               : hovered
-                  ? _aquaHover
-                  : _aquaNormal,
+              ? _aquaHover
+              : _aquaNormal,
         ),
       );
     return aquaSurface;
   }, focusRingShape: FocusRingShape.capsule);
 
-  final button = Button(
-    content: Label(
-      text: 'Продолжить',
-      fontSize: 16,
-      color: Color.white,
-      alignment: TextAlignment.center,
-    ),
-    onClick: () => clicks.value++,
-  )
-    ..style = Style<Button>(
-      name: 'Aqua',
-      setters: [DuiSetter(Button.templateProperty, aquaTemplate)],
-    )
-    ..horizontalAlignment = HorizontalAlignment.center;
+  final button =
+      Button(
+          content: Label(
+            text: 'Продолжить',
+            fontSize: 16,
+            color: Color.white,
+            alignment: TextAlignment.center,
+          ),
+          onClick: () => clicks.value++,
+        )
+        ..style = Style<Button>(
+          name: 'Aqua',
+          setters: [DuiSetter(Button.templateProperty, aquaTemplate)],
+        )
+        ..horizontalAlignment = HorizontalAlignment.center;
   final status = Label(fontSize: 16)
     ..bind(
       Label.textProperty,
@@ -80,13 +81,15 @@ Future<void> main(List<String> args) async {
       content: ContentPresenter(control),
     );
   });
-  final card = Border(
-    color: const Color(0xFFDDDDDD),
-    content: Label(text: 'Карточка с шаблоном'),
-  )..style = Style<Border>(
-      name: 'Aqua card',
-      setters: [DuiSetter(Border.templateProperty, cardTemplate)],
-    );
+  final card =
+      Border(
+          color: const Color(0xFFDDDDDD),
+          content: Label(text: 'Карточка с шаблоном'),
+        )
+        ..style = Style<Border>(
+          name: 'Aqua card',
+          setters: [DuiSetter(Border.templateProperty, cardTemplate)],
+        );
 
   final window = Window(
     title: 'DUI — Aqua Button',
@@ -195,7 +198,11 @@ final class _AquaSurface extends ContentControl {
   void renderContentCore(DrawingContext context) {
     final outerRadius = _capsuleRadius(bounds);
     context.drawRoundedRect(
-        bounds, outerRadius, outerRadius, Paint(_aquaBorder));
+      bounds,
+      outerRadius,
+      outerRadius,
+      Paint(_aquaBorder),
+    );
 
     final highlightRect = bounds.deflate(const EdgeInsets.all(1));
     final highlightRadius = _capsuleRadius(highlightRect);
@@ -239,8 +246,7 @@ Binding<R> _combine2<A, B, R>(
   Binding<A> first,
   Binding<B> second,
   R Function(A first, B second) combine,
-) =>
-    _CombinedBinding<A, B, R>(first, second, combine);
+) => _CombinedBinding<A, B, R>(first, second, combine);
 
 final class _CombinedBinding<A, B, R> implements Binding<R> {
   _CombinedBinding(this.first, this.second, this.combine);

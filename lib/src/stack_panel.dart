@@ -12,9 +12,9 @@ final class StackPanel extends Panel {
     EdgeInsets padding = EdgeInsets.zero,
     bool isFocusScope = false,
     Iterable<UIElement> children = const [],
-  })  : _orientation = orientation,
-        _spacing = spacing,
-        _padding = padding {
+  }) : _orientation = orientation,
+       _spacing = spacing,
+       _padding = padding {
     this.isFocusScope = isFocusScope;
     this.children.addAll(children);
   }
@@ -85,8 +85,9 @@ final class StackPanel extends Panel {
     // A horizontal panel runs from right to left in a tree with the right to
     // left direction, so the first child stands at the right edge.
     final reversed = horizontal && isRightToLeft;
-    var offset =
-        horizontal ? (reversed ? content.right : content.left) : content.top;
+    var offset = horizontal
+        ? (reversed ? content.right : content.left)
+        : content.top;
 
     // The children that expand share the space that is left over.
     final mainExtent = horizontal ? content.width : content.height;
@@ -121,12 +122,14 @@ final class StackPanel extends Panel {
         );
         offset += size.height + extra + spacing;
       } else if (reversed) {
-        child.arrange(Rect.fromLTWH(
-          offset - size.width - extra,
-          content.top,
-          size.width + extra,
-          content.height,
-        ));
+        child.arrange(
+          Rect.fromLTWH(
+            offset - size.width - extra,
+            content.top,
+            size.width + extra,
+            content.height,
+          ),
+        );
         offset -= size.width + extra + spacing;
       } else {
         child.arrange(

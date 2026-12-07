@@ -27,12 +27,12 @@ final class CheckBox extends CheckableControl with ControlLookMixin<CheckBox> {
     double? boxRadius,
     double? boxBorderWidth,
   }) : super(
-          templateProperty: templateProperty,
-          isCheckedProperty: isCheckedProperty,
-          textProperty: textProperty,
-          fontSizeProperty: fontSizeProperty,
-          colorProperty: colorProperty,
-        ) {
+         templateProperty: templateProperty,
+         isCheckedProperty: isCheckedProperty,
+         textProperty: textProperty,
+         fontSizeProperty: fontSizeProperty,
+         colorProperty: colorProperty,
+       ) {
     if (boxRadius != null) setValue(boxRadiusProperty, boxRadius);
     if (boxBorderWidth != null) {
       setValue(boxBorderWidthProperty, boxBorderWidth);
@@ -55,11 +55,11 @@ final class CheckBox extends CheckableControl with ControlLookMixin<CheckBox> {
 
   static const templateProperty =
       DuiProperty<CheckBox, ControlTemplate<CheckBox>?>(
-    name: 'template',
-    defaultValue: null,
-    affectsMeasure: true,
-    affectsPaint: true,
-  );
+        name: 'template',
+        defaultValue: null,
+        affectsMeasure: true,
+        affectsPaint: true,
+      );
 
   /// The state of the box.
   static const isCheckedProperty = DuiProperty<CheckBox, bool>(
@@ -123,18 +123,18 @@ final class CheckBox extends CheckableControl with ControlLookMixin<CheckBox> {
   /// The border of the box of the check box.
   static const boxBorderColorProperty =
       DuiProperty<CheckBox, StateValue<Color>>(
-    name: 'boxBorderColor',
-    defaultValue: defaultBoxBorderColor,
-    affectsPaint: true,
-  );
+        name: 'boxBorderColor',
+        defaultValue: defaultBoxBorderColor,
+        affectsPaint: true,
+      );
 
   /// The check mark of the check box.
   static const checkMarkColorProperty =
       DuiProperty<CheckBox, StateValue<Color>>(
-    name: 'checkMarkColor',
-    defaultValue: defaultCheckMarkColor,
-    affectsPaint: true,
-  );
+        name: 'checkMarkColor',
+        defaultValue: defaultCheckMarkColor,
+        affectsPaint: true,
+      );
 
   /// The radius of the corners of the box.
   ///
@@ -230,10 +230,7 @@ final class CheckBox extends CheckableControl with ControlLookMixin<CheckBox> {
       rect,
       radius,
       radius,
-      Paint(
-        resolvedBoxBorderColor,
-        strokeWidth: boxBorderWidth,
-      ),
+      Paint(resolvedBoxBorderColor, strokeWidth: boxBorderWidth),
     );
     if (!isChecked) return;
     context.drawPath(
@@ -245,14 +242,8 @@ final class CheckBox extends CheckableControl with ControlLookMixin<CheckBox> {
   /// The path of the check mark inside the box.
   Path _checkMark(Rect box) {
     return Path()
-      ..moveTo(
-        Point(box.left + box.width * 0.24, box.top + box.height * 0.52),
-      )
-      ..lineTo(
-        Point(box.left + box.width * 0.44, box.top + box.height * 0.72),
-      )
-      ..lineTo(
-        Point(box.left + box.width * 0.78, box.top + box.height * 0.28),
-      );
+      ..moveTo(Point(box.left + box.width * 0.24, box.top + box.height * 0.52))
+      ..lineTo(Point(box.left + box.width * 0.44, box.top + box.height * 0.72))
+      ..lineTo(Point(box.left + box.width * 0.78, box.top + box.height * 0.28));
   }
 }

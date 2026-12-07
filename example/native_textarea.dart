@@ -6,7 +6,8 @@ import 'package:duix/native.dart';
 /// The text of the field of the example.
 ///
 /// The text is longer than the field, so the field scrolls it.
-const _areaText = 'Retained-mode text editing.\n'
+const _areaText =
+    'Retained-mode text editing.\n'
     'Shift+Enter starts a new line,\n'
     'the arrows walk over the lines.\n'
     'A long text is wrapped into the width of the area, so the text never '
@@ -46,13 +47,15 @@ Future<void> main(List<String> args) async {
         children: [
           Label(text: 'TextArea editing', fontSize: 28),
           Label(
-            text: 'Click to place the caret. Drag to select, including '
+            text:
+                'Click to place the caret. Drag to select, including '
                 'outside the field.',
             fontSize: 16,
             color: const Color(0xFF555555),
           ),
           Label(
-            text: 'Shift+Enter · Up/Down · Home/End · the wheel scrolls '
+            text:
+                'Shift+Enter · Up/Down · Home/End · the wheel scrolls '
                 'the text.',
             fontSize: 16,
           ),
@@ -71,7 +74,8 @@ Future<void> main(List<String> args) async {
               ..maxHeight = 90,
           ),
           Label(
-            text: 'The text is wrapped into the width of the field, and the '
+            text:
+                'The text is wrapped into the width of the field, and the '
                 'field scrolls the text vertically.',
             fontSize: 14,
             color: const Color(0xFF555555),
@@ -154,8 +158,5 @@ Future<void> main(List<String> args) async {
 /// The first line of the text of the field.
 final _firstLine = _areaText.split('\n').first;
 
-Label _fieldLabel(String text) => Label(
-      text: text,
-      fontSize: 14,
-      color: const Color(0xFF555555),
-    );
+Label _fieldLabel(String text) =>
+    Label(text: text, fontSize: 14, color: const Color(0xFF555555));

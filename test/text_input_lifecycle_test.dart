@@ -6,9 +6,8 @@ void main() {
     final handler = _RecordingTextInputHandler();
     final box = TextBox(text: 'abc');
     final button = Button();
-    final window = Window(
-      content: StackPanel(children: [box, button]),
-    )..textInputHandler = handler;
+    final window = Window(content: StackPanel(children: [box, button]))
+      ..textInputHandler = handler;
     await window.show();
 
     box.focus();
@@ -28,19 +27,21 @@ void main() {
     expect(box.isFocused, isFalse);
   });
 
-  test('focus before show starts input when the window becomes visible',
-      () async {
-    final handler = _RecordingTextInputHandler();
-    final box = TextBox();
-    final window = Window(content: box)..textInputHandler = handler;
+  test(
+    'focus before show starts input when the window becomes visible',
+    () async {
+      final handler = _RecordingTextInputHandler();
+      final box = TextBox();
+      final window = Window(content: box)..textInputHandler = handler;
 
-    box.focus();
-    expect(handler.startCount, 0);
+      box.focus();
+      expect(handler.startCount, 0);
 
-    await window.show();
-    expect(handler.startCount, 1);
-    expect(handler.areas, isNotEmpty);
-  });
+      await window.show();
+      expect(handler.startCount, 1);
+      expect(handler.areas, isNotEmpty);
+    },
+  );
 
   test('unmounting a focused TextBox stops input', () async {
     final handler = _RecordingTextInputHandler();

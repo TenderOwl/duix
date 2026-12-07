@@ -8,10 +8,12 @@ void main() {
   group('the look of a control', () {
     test('a button paints its body with the gradient of the look', () async {
       final button = Button(content: Label(text: 'Aqua'), cornerRadius: 6)
-        ..look = StateValue.constant(const ControlLook(
-          gradientTop: _lookGradientTop,
-          gradientBottom: _lookGradientBottom,
-        ));
+        ..look = StateValue.constant(
+          const ControlLook(
+            gradientTop: _lookGradientTop,
+            gradientBottom: _lookGradientBottom,
+          ),
+        );
       final window = Window(width: 120, height: 50, content: button);
       await window.show();
 
@@ -72,11 +74,13 @@ void main() {
 
     test('the shadow of the look falls under the body', () async {
       final button = Button(content: Label(text: 'Aqua'))
-        ..look = StateValue.constant(const ControlLook(
-          shadowColor: Color(0x40000000),
-          shadowBlur: 3,
-          shadowOffsetY: 1,
-        ));
+        ..look = StateValue.constant(
+          const ControlLook(
+            shadowColor: Color(0x40000000),
+            shadowBlur: 3,
+            shadowOffsetY: 1,
+          ),
+        );
       final window = Window(width: 120, height: 50, content: button);
       await window.show();
 
@@ -119,10 +123,12 @@ void main() {
 
     test('a check box takes the look of the theme', () async {
       final box = CheckBox(text: 'Check', isChecked: true)
-        ..look = StateValue.constant(const ControlLook(
-          gradientTop: _lookGradientTop,
-          gradientBottom: _lookGradientBottom,
-        ));
+        ..look = StateValue.constant(
+          const ControlLook(
+            gradientTop: _lookGradientTop,
+            gradientBottom: _lookGradientBottom,
+          ),
+        );
       final window = Window(width: 160, height: 40, content: box);
       await window.show();
 
@@ -133,16 +139,20 @@ void main() {
           .whereType<DrawRoundedRectCommand>()
           .where((command) => command.paint.gradient != null)
           .single;
-      expect(
-          fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+      expect(fill.paint.gradient!.colors, [
+        _lookGradientTop,
+        _lookGradientBottom,
+      ]);
     });
 
     test('a switch takes the look on its thumb', () async {
       final control = Switch(text: 'Switch')
-        ..look = StateValue.constant(const ControlLook(
-          gradientTop: _lookGradientTop,
-          gradientBottom: _lookGradientBottom,
-        ));
+        ..look = StateValue.constant(
+          const ControlLook(
+            gradientTop: _lookGradientTop,
+            gradientBottom: _lookGradientBottom,
+          ),
+        );
       final window = Window(width: 160, height: 40, content: control);
       await window.show();
 
@@ -153,16 +163,20 @@ void main() {
           .whereType<DrawPathCommand>()
           .where((command) => command.paint.gradient != null)
           .single;
-      expect(thumb.paint.gradient!.colors,
-          [_lookGradientTop, _lookGradientBottom]);
+      expect(thumb.paint.gradient!.colors, [
+        _lookGradientTop,
+        _lookGradientBottom,
+      ]);
     });
 
     test('a slider takes the look on its thumb', () async {
       final control = Slider(value: 40)
-        ..look = StateValue.constant(const ControlLook(
-          gradientTop: _lookGradientTop,
-          gradientBottom: _lookGradientBottom,
-        ));
+        ..look = StateValue.constant(
+          const ControlLook(
+            gradientTop: _lookGradientTop,
+            gradientBottom: _lookGradientBottom,
+          ),
+        );
       final window = Window(width: 160, height: 40, content: control);
       await window.show();
 
@@ -173,16 +187,20 @@ void main() {
           .whereType<DrawPathCommand>()
           .where((command) => command.paint.gradient != null)
           .single;
-      expect(thumb.paint.gradient!.colors,
-          [_lookGradientTop, _lookGradientBottom]);
+      expect(thumb.paint.gradient!.colors, [
+        _lookGradientTop,
+        _lookGradientBottom,
+      ]);
     });
 
     test('an indicator takes the look on its filled part', () async {
       final control = ProgressBar(value: 0.5)
-        ..look = StateValue.constant(const ControlLook(
-          gradientTop: _lookGradientTop,
-          gradientBottom: _lookGradientBottom,
-        ));
+        ..look = StateValue.constant(
+          const ControlLook(
+            gradientTop: _lookGradientTop,
+            gradientBottom: _lookGradientBottom,
+          ),
+        );
       final window = Window(width: 160, height: 40, content: control);
       await window.show();
 
@@ -193,16 +211,20 @@ void main() {
           .whereType<DrawRoundedRectCommand>()
           .where((command) => command.paint.gradient != null)
           .single;
-      expect(filled.paint.gradient!.colors,
-          [_lookGradientTop, _lookGradientBottom]);
+      expect(filled.paint.gradient!.colors, [
+        _lookGradientTop,
+        _lookGradientBottom,
+      ]);
     });
 
     test('a frame takes the look on its fill', () async {
       final frame = Border(content: Label(text: 'Frame'))
-        ..look = StateValue.constant(const ControlLook(
-          gradientTop: _lookGradientTop,
-          gradientBottom: _lookGradientBottom,
-        ));
+        ..look = StateValue.constant(
+          const ControlLook(
+            gradientTop: _lookGradientTop,
+            gradientBottom: _lookGradientBottom,
+          ),
+        );
       final window = Window(width: 160, height: 40, content: frame);
       await window.show();
 
@@ -213,16 +235,20 @@ void main() {
           .whereType<DrawRectCommand>()
           .where((command) => command.paint.gradient != null)
           .single;
-      expect(
-          fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+      expect(fill.paint.gradient!.colors, [
+        _lookGradientTop,
+        _lookGradientBottom,
+      ]);
     });
 
     test('a field takes the look on its background', () async {
       final field = TextBox(text: 'Field')
-        ..look = StateValue.constant(const ControlLook(
-          gradientTop: _lookGradientTop,
-          gradientBottom: _lookGradientBottom,
-        ));
+        ..look = StateValue.constant(
+          const ControlLook(
+            gradientTop: _lookGradientTop,
+            gradientBottom: _lookGradientBottom,
+          ),
+        );
       final window = Window(width: 160, height: 40, content: field);
       await window.show();
 
@@ -233,16 +259,20 @@ void main() {
           .whereType<DrawRectCommand>()
           .where((command) => command.paint.gradient != null)
           .single;
-      expect(
-          fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+      expect(fill.paint.gradient!.colors, [
+        _lookGradientTop,
+        _lookGradientBottom,
+      ]);
     });
 
     test('a combo box takes the look on its field', () async {
       final combo = ComboBox<String>(model: ListModel<String>(['One']))
-        ..look = StateValue.constant(const ControlLook(
-          gradientTop: _lookGradientTop,
-          gradientBottom: _lookGradientBottom,
-        ));
+        ..look = StateValue.constant(
+          const ControlLook(
+            gradientTop: _lookGradientTop,
+            gradientBottom: _lookGradientBottom,
+          ),
+        );
       final window = Window(width: 160, height: 40, content: combo);
       await window.show();
 
@@ -253,16 +283,20 @@ void main() {
           .whereType<DrawRoundedRectCommand>()
           .where((command) => command.paint.gradient != null)
           .single;
-      expect(
-          fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+      expect(fill.paint.gradient!.colors, [
+        _lookGradientTop,
+        _lookGradientBottom,
+      ]);
     });
 
     test('a menu takes the look on its panel', () async {
       final menu = Menu(items: [MenuItem(text: 'One')])
-        ..look = StateValue.constant(const ControlLook(
-          gradientTop: _lookGradientTop,
-          gradientBottom: _lookGradientBottom,
-        ));
+        ..look = StateValue.constant(
+          const ControlLook(
+            gradientTop: _lookGradientTop,
+            gradientBottom: _lookGradientBottom,
+          ),
+        );
       final window = Window(width: 160, height: 80, content: menu);
       await window.show();
 
@@ -273,16 +307,20 @@ void main() {
           .whereType<DrawRoundedRectCommand>()
           .where((command) => command.paint.gradient != null)
           .single;
-      expect(
-          fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+      expect(fill.paint.gradient!.colors, [
+        _lookGradientTop,
+        _lookGradientBottom,
+      ]);
     });
 
     test('a list box takes the look on its frame', () async {
       final box = ListBox<String>(model: ListModel<String>(['One']))
-        ..look = StateValue.constant(const ControlLook(
-          gradientTop: _lookGradientTop,
-          gradientBottom: _lookGradientBottom,
-        ));
+        ..look = StateValue.constant(
+          const ControlLook(
+            gradientTop: _lookGradientTop,
+            gradientBottom: _lookGradientBottom,
+          ),
+        );
       final window = Window(width: 160, height: 80, content: box);
       await window.show();
 
@@ -293,41 +331,49 @@ void main() {
           .whereType<DrawRoundedRectCommand>()
           .where((command) => command.paint.gradient != null)
           .single;
-      expect(
-          fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+      expect(fill.paint.gradient!.colors, [
+        _lookGradientTop,
+        _lookGradientBottom,
+      ]);
     });
 
-    test('a radio button fills its circle with the gradient of the look',
-        () async {
-      final radio = RadioButton<String>(
-        value: 'a',
-        text: 'Radio',
-        isChecked: true,
-      )..look = StateValue.constant(const ControlLook(
-          gradientTop: _lookGradientTop,
-          gradientBottom: _lookGradientBottom,
-          gloss: 0.4,
-        ));
-      final window = Window(width: 160, height: 40, content: radio);
-      await window.show();
+    test(
+      'a radio button fills its circle with the gradient of the look',
+      () async {
+        final radio =
+            RadioButton<String>(value: 'a', text: 'Radio', isChecked: true)
+              ..look = StateValue.constant(
+                const ControlLook(
+                  gradientTop: _lookGradientTop,
+                  gradientBottom: _lookGradientBottom,
+                  gloss: 0.4,
+                ),
+              );
+        final window = Window(width: 160, height: 40, content: radio);
+        await window.show();
 
-      final renderer = RecordingDrawingContext();
-      window.renderFrame(renderer);
+        final renderer = RecordingDrawingContext();
+        window.renderFrame(renderer);
 
-      final paths = renderer.commands.whereType<DrawPathCommand>().toList();
-      final ball = paths
-          .where((command) =>
-              command.paint.gradient?.colors.last.value ==
-              _lookGradientBottom.value)
-          .single;
-      expect(ball.paint.gradient!.colors.first.value, _lookGradientTop.value);
-      // The shine of the ball fades from the white of the look to nothing.
-      final shine = paths
-          .where((command) =>
-              command.paint.gradient?.colors.last.value == 0x00FFFFFF)
-          .single;
-      expect(shine.paint.gradient!.colors.first.value, 0x66FFFFFF);
-    });
+        final paths = renderer.commands.whereType<DrawPathCommand>().toList();
+        final ball = paths
+            .where(
+              (command) =>
+                  command.paint.gradient?.colors.last.value ==
+                  _lookGradientBottom.value,
+            )
+            .single;
+        expect(ball.paint.gradient!.colors.first.value, _lookGradientTop.value);
+        // The shine of the ball fades from the white of the look to nothing.
+        final shine = paths
+            .where(
+              (command) =>
+                  command.paint.gradient?.colors.last.value == 0x00FFFFFF,
+            )
+            .single;
+        expect(shine.paint.gradient!.colors.first.value, 0x66FFFFFF);
+      },
+    );
   });
 
   group('the color with another alpha', () {
@@ -344,9 +390,9 @@ void main() {
   });
 }
 
-LinearGradient _gradientOf(RecordingDrawingContext renderer) =>
-    renderer.commands
-        .whereType<DrawRectCommand>()
-        .map((command) => command.paint.gradient)
-        .whereType<LinearGradient>()
-        .single;
+LinearGradient _gradientOf(RecordingDrawingContext renderer) => renderer
+    .commands
+    .whereType<DrawRectCommand>()
+    .map((command) => command.paint.gradient)
+    .whereType<LinearGradient>()
+    .single;

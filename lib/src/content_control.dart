@@ -4,10 +4,8 @@ import 'geometry.dart';
 import 'templated_control.dart';
 import 'ui_element.dart';
 
-typedef ContentChangedListener = void Function(
-  UIElement? oldContent,
-  UIElement? newContent,
-);
+typedef ContentChangedListener =
+    void Function(UIElement? oldContent, UIElement? newContent);
 
 /// A control that holds a single child.
 ///
@@ -15,10 +13,8 @@ typedef ContentChangedListener = void Function(
 /// replaces the visual subtree of the control and presents the content
 /// through a [ContentPresenter].
 abstract class ContentControl extends TemplatedControl {
-  ContentControl({
-    UIElement? content,
-    super.templateProperty,
-  }) : _content = content {
+  ContentControl({UIElement? content, super.templateProperty})
+    : _content = content {
     _content?.attachToParent(this);
   }
 

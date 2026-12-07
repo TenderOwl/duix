@@ -61,8 +61,7 @@ void main() {
     }
   });
 
-  test(
-      'the caret of the first character of a right to left text is at the '
+  test('the caret of the first character of a right to left text is at the '
       'right', () {
     final arena = Arena();
     try {
@@ -84,7 +83,8 @@ void main() {
       expect(
         start.left,
         closeTo(metrics.width, 0.01),
-        reason: 'the caret of the first character is the right edge of the '
+        reason:
+            'the caret of the first character is the right edge of the '
             'text',
       );
     } finally {
@@ -109,7 +109,8 @@ void main() {
       expect(
         box.caretOffset,
         lessThan(2),
-        reason: 'the click at the right edge of the field has to reach the '
+        reason:
+            'the click at the right edge of the field has to reach the '
             'first character of the text',
       );
     } finally {
@@ -134,7 +135,8 @@ void main() {
       expect(
         box.caretOffset,
         greaterThan(2),
-        reason: 'the click at the left edge of the field has to reach the '
+        reason:
+            'the click at the left edge of the field has to reach the '
             'last character of the text, because the text of a Hebrew run is '
             'read from right to left',
       );

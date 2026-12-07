@@ -29,12 +29,12 @@ final class Switch extends CheckableControl with ControlLookMixin<Switch> {
     super.onChanged,
     Duration animationDuration = defaultAnimationDuration,
   }) : super(
-          templateProperty: templateProperty,
-          isCheckedProperty: isCheckedProperty,
-          textProperty: textProperty,
-          fontSizeProperty: fontSizeProperty,
-          colorProperty: colorProperty,
-        ) {
+         templateProperty: templateProperty,
+         isCheckedProperty: isCheckedProperty,
+         textProperty: textProperty,
+         fontSizeProperty: fontSizeProperty,
+         colorProperty: colorProperty,
+       ) {
     _animation = ValueAnimation(
       duration: animationDuration,
       onChanged: _onAnimatedProgress,
@@ -119,10 +119,10 @@ final class Switch extends CheckableControl with ControlLookMixin<Switch> {
   /// The color of the border of the track of the switch.
   static const trackBorderColorProperty =
       DuiProperty<Switch, StateValue<Color>>(
-    name: 'trackBorderColor',
-    defaultValue: defaultTrackBorderColor,
-    affectsPaint: true,
-  );
+        name: 'trackBorderColor',
+        defaultValue: defaultTrackBorderColor,
+        affectsPaint: true,
+      );
 
   /// The color of the thumb of the switch.
   static const thumbColorProperty = DuiProperty<Switch, StateValue<Color>>(
@@ -263,10 +263,7 @@ final class Switch extends CheckableControl with ControlLookMixin<Switch> {
     final travel = isRightToLeft ? 1 - progress : progress;
     final size = math.max(
       0.0,
-      math.min(
-        track.height - 2 * thumbInset,
-        track.width - 2 * thumbInset,
-      ),
+      math.min(track.height - 2 * thumbInset, track.width - 2 * thumbInset),
     );
     final way = math.max(0.0, track.width - size - 2 * thumbInset);
     return Rect.fromLTWH(
@@ -317,7 +314,11 @@ final class Switch extends CheckableControl with ControlLookMixin<Switch> {
         ? Color.lerp(resolvedTrackBorderColor, resolvedTrackOnColor, travel)
         : resolvedTrackBorderColor;
     context.drawRoundedRect(
-        rect, radius, radius, Paint(border, strokeWidth: 1));
+      rect,
+      radius,
+      radius,
+      Paint(border, strokeWidth: 1),
+    );
 
     final thumb = thumbRect;
     paintControlBall(
@@ -325,11 +326,7 @@ final class Switch extends CheckableControl with ControlLookMixin<Switch> {
       thumb,
       resolvedLook,
       resolvedThumbColor,
-      shadow: const Shadow(
-        Color(0x40000000),
-        blurRadius: 2,
-        offsetY: 1,
-      ),
+      shadow: const Shadow(Color(0x40000000), blurRadius: 2, offsetY: 1),
     );
   }
 

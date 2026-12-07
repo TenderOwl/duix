@@ -84,8 +84,10 @@ void main() {
     box.marginTop = 4;
     box.marginLeft = 0;
 
-    expect(box.margins,
-        const EdgeInsets.only(left: 0, top: 4, right: 10, bottom: 10));
+    expect(
+      box.margins,
+      const EdgeInsets.only(left: 0, top: 4, right: 10, bottom: 10),
+    );
     expect(box.margins, box.margin);
     expect(box.marginRight, 10);
     expect(box.marginBottom, 10);
@@ -247,10 +249,7 @@ void main() {
   });
 }
 
-void _layout(
-  Box box, [
-  Size available = const Size(200, 100),
-]) {
+void _layout(Box box, [Size available = const Size(200, 100)]) {
   box.measure(available);
   box.arrange(Rect.fromLTWH(0, 0, available.width, available.height));
 }

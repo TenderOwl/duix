@@ -47,7 +47,9 @@ void main() {
     expect(events[2].addedItems, ['x', 'y']);
     expect(events[2].removedItems, ['c', 'a', 'B']);
     expect(
-        () => events[0].addedItems.add('unexpected'), throwsUnsupportedError);
+      () => events[0].addedItems.add('unexpected'),
+      throwsUnsupportedError,
+    );
   });
 
   test('clear and length truncation emit reset with removed items', () {

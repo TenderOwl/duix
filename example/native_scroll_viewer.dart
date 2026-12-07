@@ -28,10 +28,7 @@ Future<void> main(List<String> args) async {
   );
   DockPanel.setDock(applyButton, Dock.right);
   final statusLabel = Label()
-    ..bind(
-      Label.textProperty,
-      status.map((value) => value).asBinding(),
-    );
+    ..bind(Label.textProperty, status.map((value) => value).asBinding());
   final footer = Border(
     color: const Color(0xFFF4F4F4),
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -79,7 +76,8 @@ Future<void> main(List<String> args) async {
         ],
       ),
       Label(
-        text: 'Длинное пояснение демонстрирует горизонтальный extent: '
+        text:
+            'Длинное пояснение демонстрирует горизонтальный extent: '
             'все элементы окна получают размеры от constraints и layout '
             'контейнеров, без задания абсолютных координат.',
       ),
@@ -160,15 +158,18 @@ Future<void> main(List<String> args) async {
       if (scrollViewer.verticalOffset != maximumOffset) {
         throw StateError('Settings smoke thumb dragging failed.');
       }
-      window
-          .dispatchPointerMove(Point(thumbStart.x, thumbStart.y - travel * 2));
+      window.dispatchPointerMove(
+        Point(thumbStart.x, thumbStart.y - travel * 2),
+      );
       if (scrollViewer.verticalOffset != 0) {
         throw StateError('Settings smoke thumb dragging did not clamp.');
       }
       window.dispatchPointerUp(thumbStart);
 
-      final trackPosition =
-          Point(track.left + track.width / 2, track.bottom - 3);
+      final trackPosition = Point(
+        track.left + track.width / 2,
+        track.bottom - 3,
+      );
       window.dispatchPointerDown(trackPosition);
       window.dispatchPointerUp(trackPosition);
       if (scrollViewer.verticalOffset != scrollViewer.viewportHeight) {
@@ -184,12 +185,14 @@ Future<void> main(List<String> args) async {
       window.dispatchKeyDown('end');
       if (scrollViewer.verticalOffset != maximumOffset) {
         throw StateError(
-            'Settings smoke keyboard scrolling did not reach the end.');
+          'Settings smoke keyboard scrolling did not reach the end.',
+        );
       }
       window.dispatchKeyDown('home');
       if (scrollViewer.verticalOffset != 0) {
         throw StateError(
-            'Settings smoke keyboard scrolling did not reach the start.');
+          'Settings smoke keyboard scrolling did not reach the start.',
+        );
       }
 
       for (var frame = 0; frame < 3 && host.isOpen(window); frame++) {
@@ -215,16 +218,20 @@ UIElement _settingsSection({
     ..margin = const EdgeInsets.only(bottom: 12);
   DockPanel.setDock(heading, Dock.top);
 
-  final applyButton = Button(
-    content: Label(text: 'Применить раздел'),
-    onClick: () => status.value = 'Раздел «$title» применён',
-  )
-    ..horizontalAlignment = HorizontalAlignment.right
-    ..margin = const EdgeInsets.only(top: 12);
+  final applyButton =
+      Button(
+          content: Label(text: 'Применить раздел'),
+          onClick: () => status.value = 'Раздел «$title» применён',
+        )
+        ..horizontalAlignment = HorizontalAlignment.right
+        ..margin = const EdgeInsets.only(top: 12);
   DockPanel.setDock(applyButton, Dock.bottom);
 
   final grid = Grid(
-    columns: [ColumnDefinition(), ColumnDefinition(width: GridLength.star())],
+    columns: [
+      ColumnDefinition(),
+      ColumnDefinition(width: GridLength.star()),
+    ],
     rows: [for (final _ in fields) RowDefinition()],
     columnSpacing: 12,
     rowSpacing: 10,

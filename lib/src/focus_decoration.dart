@@ -91,12 +91,7 @@ void drawFocusRing(
   final sideHeight = bounds.height - thickness * 2;
   if (sideHeight <= 0) return;
   context.drawRect(
-    Rect.fromLTWH(
-      bounds.left,
-      bounds.top + thickness,
-      thickness,
-      sideHeight,
-    ),
+    Rect.fromLTWH(bounds.left, bounds.top + thickness, thickness, sideHeight),
     paint,
   );
   context.drawRect(

@@ -33,12 +33,12 @@ final class RadioButton<T> extends CheckableControl
     super.color,
     super.onChanged,
   }) : super(
-          templateProperty: templateProperty,
-          isCheckedProperty: isCheckedProperty,
-          textProperty: textProperty,
-          fontSizeProperty: fontSizeProperty,
-          colorProperty: colorProperty,
-        ) {
+         templateProperty: templateProperty,
+         isCheckedProperty: isCheckedProperty,
+         textProperty: textProperty,
+         fontSizeProperty: fontSizeProperty,
+         colorProperty: colorProperty,
+       ) {
     setValue(valueProperty, value);
   }
 
@@ -48,22 +48,22 @@ final class RadioButton<T> extends CheckableControl
   /// the shine on it and the shadow under it.
   static const lookProperty =
       DuiProperty<RadioButton<dynamic>, StateValue<ControlLook>>(
-    name: 'look',
-    defaultValue: StateValue.constant(ControlLook()),
-    affectsPaint: true,
-  );
+        name: 'look',
+        defaultValue: StateValue.constant(ControlLook()),
+        affectsPaint: true,
+      );
 
   @override
   DuiProperty<RadioButton<dynamic>, StateValue<ControlLook>>
-      get lookPropertyOf => lookProperty;
+  get lookPropertyOf => lookProperty;
 
   static const templateProperty =
       DuiProperty<RadioButton<dynamic>, ControlTemplate<RadioButton<dynamic>>?>(
-    name: 'template',
-    defaultValue: null,
-    affectsMeasure: true,
-    affectsPaint: true,
-  );
+        name: 'template',
+        defaultValue: null,
+        affectsMeasure: true,
+        affectsPaint: true,
+      );
 
   /// The state of the button.
   static const isCheckedProperty = DuiProperty<RadioButton<dynamic>, bool>(
@@ -101,10 +101,10 @@ final class RadioButton<T> extends CheckableControl
   /// The color of the text of the label.
   static const colorProperty =
       DuiProperty<RadioButton<dynamic>, StateValue<Color>>(
-    name: 'color',
-    defaultValue: CheckableControl.defaultColor,
-    affectsPaint: true,
-  );
+        name: 'color',
+        defaultValue: CheckableControl.defaultColor,
+        affectsPaint: true,
+      );
 
   /// The fill of the circle of a radio button that rests.
   static const defaultCircleFillColor = StateValue<Color>(
@@ -130,26 +130,26 @@ final class RadioButton<T> extends CheckableControl
   /// a theme can tell how the circle of the button looks under the pointer.
   static const circleFillColorProperty =
       DuiProperty<RadioButton<dynamic>, StateValue<Color>>(
-    name: 'circleFillColor',
-    defaultValue: defaultCircleFillColor,
-    affectsPaint: true,
-  );
+        name: 'circleFillColor',
+        defaultValue: defaultCircleFillColor,
+        affectsPaint: true,
+      );
 
   /// The color of the circle of the button.
   static const circleColorProperty =
       DuiProperty<RadioButton<dynamic>, StateValue<Color>>(
-    name: 'circleColor',
-    defaultValue: defaultCircleColor,
-    affectsPaint: true,
-  );
+        name: 'circleColor',
+        defaultValue: defaultCircleColor,
+        affectsPaint: true,
+      );
 
   /// The color of the dot of the button.
   static const dotColorProperty =
       DuiProperty<RadioButton<dynamic>, StateValue<Color>>(
-    name: 'dotColor',
-    defaultValue: defaultDotColor,
-    affectsPaint: true,
-  );
+        name: 'dotColor',
+        defaultValue: defaultDotColor,
+        affectsPaint: true,
+      );
 
   /// The template of the radio button.
   ///
@@ -272,10 +272,7 @@ final class RadioButton<T> extends CheckableControl
       controlBodyPaint(look, resolvedCircleFillColor, bounds: rect),
     );
     if (look.hasGloss) {
-      context.drawPath(
-        _circle(rect, radius),
-        controlGlossPaint(look, rect),
-      );
+      context.drawPath(_circle(rect, radius), controlGlossPaint(look, rect));
     }
     context.drawPath(
       _circle(rect, radius),

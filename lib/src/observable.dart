@@ -2,7 +2,11 @@ typedef VoidListener = void Function();
 
 final class PropertyChangedEvent {
   const PropertyChangedEvent(
-      this.source, this.property, this.oldValue, this.newValue);
+    this.source,
+    this.property,
+    this.oldValue,
+    this.newValue,
+  );
 
   final Object source;
   final Object property;
@@ -68,8 +72,8 @@ class ObservableValue<T> implements ObservableListenable {
 
 final class MappedObservableValue<T, R> extends ObservableValue<R> {
   MappedObservableValue(this.source, R Function(T value) convert)
-      : _convert = convert,
-        super(convert(source.value)) {
+    : _convert = convert,
+      super(convert(source.value)) {
     source.addListener(_sourceChanged);
   }
 

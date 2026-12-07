@@ -188,16 +188,24 @@ void main() {
     window.updateLayout();
 
     for (final child in children) {
-      expect(child.bounds.left * 1.25,
-          closeTo((child.bounds.left * 1.25).round(), 0.000001));
-      expect(child.bounds.width * 1.25,
-          closeTo((child.bounds.width * 1.25).round(), 0.000001));
+      expect(
+        child.bounds.left * 1.25,
+        closeTo((child.bounds.left * 1.25).round(), 0.000001),
+      );
+      expect(
+        child.bounds.width * 1.25,
+        closeTo((child.bounds.width * 1.25).round(), 0.000001),
+      );
       expect(child.bounds.width, closeTo(33.6, 0.000001));
     }
     expect(
-        children[0].bounds.right, closeTo(children[1].bounds.left, 0.000001));
+      children[0].bounds.right,
+      closeTo(children[1].bounds.left, 0.000001),
+    );
     expect(
-        children[1].bounds.right, closeTo(children[2].bounds.left, 0.000001));
+      children[1].bounds.right,
+      closeTo(children[2].bounds.left, 0.000001),
+    );
   });
 
   test('column span includes intermediate tracks and spacing', () {
@@ -336,7 +344,9 @@ void main() {
 
   test('invalid spans and ranges are rejected', () {
     expect(
-        () => Grid.setRowSpan(_FixedElement(Size.zero), 0), throwsRangeError);
+      () => Grid.setRowSpan(_FixedElement(Size.zero), 0),
+      throwsRangeError,
+    );
     expect(
       () => Grid.setColumnSpan(_FixedElement(Size.zero), -1),
       throwsRangeError,
@@ -355,7 +365,9 @@ void main() {
     expect(() => GridLength.star(double.nan), throwsArgumentError);
     expect(() => Grid.setRow(_FixedElement(Size.zero), -1), throwsRangeError);
     expect(
-        () => Grid.setColumn(_FixedElement(Size.zero), -1), throwsRangeError);
+      () => Grid.setColumn(_FixedElement(Size.zero), -1),
+      throwsRangeError,
+    );
     expect(() => Grid(columnSpacing: -1), throwsArgumentError);
 
     final child = _FixedElement(Size.zero);
@@ -365,10 +377,7 @@ void main() {
   });
 }
 
-void _layout(
-  Grid grid, [
-  Size available = const Size(200, 100),
-]) {
+void _layout(Grid grid, [Size available = const Size(200, 100)]) {
   grid.measure(available);
   grid.arrange(Rect.fromLTWH(0, 0, available.width, available.height));
 }

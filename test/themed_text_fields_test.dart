@@ -99,11 +99,7 @@ void main() {
       ..theme = _theme;
     box.focus();
     await window.show();
-    window.dispatchTextEditing(
-      'か',
-      compositionStart: 0,
-      compositionLength: 1,
-    );
+    window.dispatchTextEditing('か', compositionStart: 0, compositionLength: 1);
 
     final renderer = RecordingDrawingContext();
     window.renderFrame(renderer);
@@ -158,22 +154,21 @@ void main() {
     final box = TextBox(text: 'Themed', color: const Color(0xFF010203));
 
     expect(box.resolvedColor.value, 0xFF010203);
-    expect(
-      box.getValueSource(TextBox.colorProperty),
-      DuiValueSource.local,
-    );
+    expect(box.getValueSource(TextBox.colorProperty), DuiValueSource.local);
   });
 
-  test('the default color of the text of a field is the black of the palette',
-      () {
-    final box = TextBox(text: 'Themed');
+  test(
+    'the default color of the text of a field is the black of the palette',
+    () {
+      final box = TextBox(text: 'Themed');
 
-    expect(box.resolvedColor.value, 0xFF000000);
-    expect(
-      box.getValueSource(TextBox.colorProperty),
-      DuiValueSource.defaultValue,
-    );
-  });
+      expect(box.resolvedColor.value, 0xFF000000);
+      expect(
+        box.getValueSource(TextBox.colorProperty),
+        DuiValueSource.defaultValue,
+      );
+    },
+  );
 
   test('the color of the text of a field follows the state of the field', () {
     final box = TextBox(text: 'Themed')
@@ -203,9 +198,7 @@ void main() {
       name: 'wrong',
       styles: [
         Style<TextBox>(
-          setters: [
-            DuiSetter(TextBox.colorProperty, 'not a color'),
-          ],
+          setters: [DuiSetter(TextBox.colorProperty, 'not a color')],
         ),
       ],
     );

@@ -93,18 +93,18 @@ final class ProgressBar extends TemplatedControl
   /// The color of the filled part of the track.
   static const accentColorProperty =
       DuiProperty<ProgressBar, StateValue<Color>>(
-    name: 'accentColor',
-    defaultValue: defaultAccentColor,
-    affectsPaint: true,
-  );
+        name: 'accentColor',
+        defaultValue: defaultAccentColor,
+        affectsPaint: true,
+      );
 
   static const templateProperty =
       DuiProperty<ProgressBar, ControlTemplate<ProgressBar>?>(
-    name: 'template',
-    defaultValue: null,
-    affectsMeasure: true,
-    affectsPaint: true,
-  );
+        name: 'template',
+        defaultValue: null,
+        affectsMeasure: true,
+        affectsPaint: true,
+      );
 
   /// The share of the task that is done, from zero to one.
   static const valueProperty = DuiProperty<ProgressBar, double>(
@@ -252,8 +252,9 @@ final class ProgressBar extends TemplatedControl
       );
     }
     final offset = way * (isRightToLeft ? 1 - _phase : _phase);
-    final left =
-        isRightToLeft ? track.right - segment - offset : track.left + offset;
+    final left = isRightToLeft
+        ? track.right - segment - offset
+        : track.left + offset;
     return Rect.fromLTWH(left, track.top, segment, track.height);
   }
 
@@ -273,12 +274,14 @@ final class ProgressBar extends TemplatedControl
   @override
   Size measureContentCore(Size availableSize) {
     if (orientation == Orientation.vertical) {
-      final length =
-          availableSize.height.isFinite ? availableSize.height : trackThickness;
+      final length = availableSize.height.isFinite
+          ? availableSize.height
+          : trackThickness;
       return Size(trackThickness, length);
     }
-    final length =
-        availableSize.width.isFinite ? availableSize.width : trackThickness;
+    final length = availableSize.width.isFinite
+        ? availableSize.width
+        : trackThickness;
     return Size(length, trackThickness);
   }
 
@@ -287,12 +290,7 @@ final class ProgressBar extends TemplatedControl
     final track = trackRect;
     final radius = track.height / 2;
     final look = resolvedLook;
-    context.drawRoundedRect(
-      track,
-      radius,
-      radius,
-      Paint(resolvedTrackColor),
-    );
+    context.drawRoundedRect(track, radius, radius, Paint(resolvedTrackColor));
 
     if (isIndeterminate) {
       final segment = segmentRect;

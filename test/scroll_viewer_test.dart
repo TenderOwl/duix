@@ -9,8 +9,10 @@ void main() {
 
     window.updateLayout();
 
-    expect(content.lastAvailableSize,
-        const Size(double.infinity, double.infinity));
+    expect(
+      content.lastAvailableSize,
+      const Size(double.infinity, double.infinity),
+    );
     expect(viewer.viewportSize, const Size(188, 88));
     expect(viewer.extentSize, const Size(400, 300));
     expect(viewer.isHorizontalScrollBarVisible, isTrue);
@@ -30,38 +32,40 @@ void main() {
     expect(viewer.isVerticalScrollBarVisible, isFalse);
   });
 
-  test('hidden scrollbars permit scrolling and disabled axes constrain content',
-      () {
-    final hiddenContent = _FixedControl(const Size(400, 300));
-    final hidden = ScrollViewer(
-      content: hiddenContent,
-      horizontalScrollBarVisibility: ScrollBarVisibility.hidden,
-      verticalScrollBarVisibility: ScrollBarVisibility.hidden,
-    );
-    Window(width: 200, height: 100, content: hidden).updateLayout();
-    hidden.scrollTo(horizontal: 50, vertical: 60);
-    hidden.arrange(hidden.bounds);
+  test(
+    'hidden scrollbars permit scrolling and disabled axes constrain content',
+    () {
+      final hiddenContent = _FixedControl(const Size(400, 300));
+      final hidden = ScrollViewer(
+        content: hiddenContent,
+        horizontalScrollBarVisibility: ScrollBarVisibility.hidden,
+        verticalScrollBarVisibility: ScrollBarVisibility.hidden,
+      );
+      Window(width: 200, height: 100, content: hidden).updateLayout();
+      hidden.scrollTo(horizontal: 50, vertical: 60);
+      hidden.arrange(hidden.bounds);
 
-    expect(hidden.viewportSize, const Size(200, 100));
-    expect(hidden.horizontalOffset, 50);
-    expect(hidden.verticalOffset, 60);
-    expect(hidden.isHorizontalScrollBarVisible, isFalse);
-    expect(hidden.isVerticalScrollBarVisible, isFalse);
+      expect(hidden.viewportSize, const Size(200, 100));
+      expect(hidden.horizontalOffset, 50);
+      expect(hidden.verticalOffset, 60);
+      expect(hidden.isHorizontalScrollBarVisible, isFalse);
+      expect(hidden.isVerticalScrollBarVisible, isFalse);
 
-    final disabledContent = _FixedControl(const Size(400, 300));
-    final disabled = ScrollViewer(
-      content: disabledContent,
-      horizontalScrollBarVisibility: ScrollBarVisibility.disabled,
-      verticalScrollBarVisibility: ScrollBarVisibility.disabled,
-    );
-    Window(width: 200, height: 100, content: disabled).updateLayout();
+      final disabledContent = _FixedControl(const Size(400, 300));
+      final disabled = ScrollViewer(
+        content: disabledContent,
+        horizontalScrollBarVisibility: ScrollBarVisibility.disabled,
+        verticalScrollBarVisibility: ScrollBarVisibility.disabled,
+      );
+      Window(width: 200, height: 100, content: disabled).updateLayout();
 
-    expect(disabledContent.lastAvailableSize, const Size(200, 100));
-    expect(disabled.extentSize, const Size(200, 100));
-    expect(disabled.scrollBy(horizontal: 20, vertical: 20), isFalse);
-    expect(disabled.horizontalOffset, 0);
-    expect(disabled.verticalOffset, 0);
-  });
+      expect(disabledContent.lastAvailableSize, const Size(200, 100));
+      expect(disabled.extentSize, const Size(200, 100));
+      expect(disabled.scrollBy(horizontal: 20, vertical: 20), isFalse);
+      expect(disabled.horizontalOffset, 0);
+      expect(disabled.verticalOffset, 0);
+    },
+  );
 
   test('offsets clamp to extent and notify listeners', () {
     final viewer = ScrollViewer(content: _FixedControl(const Size(400, 300)));
@@ -78,15 +82,12 @@ void main() {
     expect(viewer.scrollBy(horizontal: -1000, vertical: -1000), isTrue);
     expect(viewer.horizontalOffset, 0);
     expect(viewer.verticalOffset, 0);
-    expect(
-      changes,
-      [
-        'horizontalOffset',
-        'verticalOffset',
-        'horizontalOffset',
-        'verticalOffset'
-      ],
-    );
+    expect(changes, [
+      'horizontalOffset',
+      'verticalOffset',
+      'horizontalOffset',
+      'verticalOffset',
+    ]);
     expect(() => viewer.scrollTo(horizontal: -1), throwsArgumentError);
     expect(() => viewer.scrollTo(vertical: double.nan), throwsArgumentError);
   });
@@ -154,51 +155,59 @@ void main() {
     expect(window.focusedElement, same(content));
   });
 
-  test('render clips content and draws proportional scrollbar thumbs',
-      () async {
-    final viewer = ScrollViewer(content: _FixedControl(const Size(400, 300)));
-    final window = Window(width: 200, height: 100, content: viewer);
-    await window.show();
-    window.updateLayout();
-    viewer.scrollTo(horizontal: 48, vertical: 48);
-    final renderer = RecordingDrawingContext();
+  test(
+    'render clips content and draws proportional scrollbar thumbs',
+    () async {
+      final viewer = ScrollViewer(content: _FixedControl(const Size(400, 300)));
+      final window = Window(width: 200, height: 100, content: viewer);
+      await window.show();
+      window.updateLayout();
+      viewer.scrollTo(horizontal: 48, vertical: 48);
+      final renderer = RecordingDrawingContext();
 
-    window.renderFrame(renderer);
+      window.renderFrame(renderer);
 
-    final clip = renderer.commands.whereType<PushClipRectCommand>().single;
-    expect(clip.rect, const Rect.fromLTWH(0, 0, 188, 88));
-    // The corner between the scroll bars belongs to the viewer and is drawn
-    // before the content, so the content is found by its own size.
-    final contentRect =
-        renderer.commands.whereType<DrawRectCommand>().firstWhere(
-              (command) =>
-                  command.rect.width == 400 && command.rect.height == 300,
-            );
-    expect(contentRect.rect, const Rect.fromLTWH(-48, -48, 400, 300));
-    expect(
-      renderer.commands
+      final clip = renderer.commands.whereType<PushClipRectCommand>().single;
+      expect(clip.rect, const Rect.fromLTWH(0, 0, 188, 88));
+      // The corner between the scroll bars belongs to the viewer and is drawn
+      // before the content, so the content is found by its own size.
+      final contentRect = renderer.commands
           .whereType<DrawRectCommand>()
-          .map((command) => command.rect),
-      containsAll([viewer.horizontalTrackRect, viewer.verticalTrackRect]),
-    );
-    expect(viewer.verticalThumbRect.height, closeTo(25.813, 0.001));
-    expect(viewer.horizontalThumbRect.width, closeTo(88.36, 0.001));
-  });
+          .firstWhere(
+            (command) =>
+                command.rect.width == 400 && command.rect.height == 300,
+          );
+      expect(contentRect.rect, const Rect.fromLTWH(-48, -48, 400, 300));
+      expect(
+        renderer.commands.whereType<DrawRectCommand>().map(
+          (command) => command.rect,
+        ),
+        containsAll([viewer.horizontalTrackRect, viewer.verticalTrackRect]),
+      );
+      expect(viewer.verticalThumbRect.height, closeTo(25.813, 0.001));
+      expect(viewer.horizontalThumbRect.width, closeTo(88.36, 0.001));
+    },
+  );
 
   test(
-      'hit test excludes content outside viewport and accepts scrollbar tracks',
-      () {
-    final content = _FixedControl(const Size(400, 300));
-    final viewer = ScrollViewer(content: content);
-    Window(width: 200, height: 100, content: viewer).updateLayout();
+    'hit test excludes content outside viewport and accepts scrollbar tracks',
+    () {
+      final content = _FixedControl(const Size(400, 300));
+      final viewer = ScrollViewer(content: content);
+      Window(width: 200, height: 100, content: viewer).updateLayout();
 
-    expect(viewer.hitTest(const Point(10, 10)), same(content));
-    expect(
-        viewer.hitTest(const Point(194, 10)), same(viewer.verticalScrollBar));
-    expect(
-        viewer.hitTest(const Point(10, 94)), same(viewer.horizontalScrollBar));
-    expect(viewer.hitTest(const Point(201, 10)), isNull);
-  });
+      expect(viewer.hitTest(const Point(10, 10)), same(content));
+      expect(
+        viewer.hitTest(const Point(194, 10)),
+        same(viewer.verticalScrollBar),
+      );
+      expect(
+        viewer.hitTest(const Point(10, 94)),
+        same(viewer.horizontalScrollBar),
+      );
+      expect(viewer.hitTest(const Point(201, 10)), isNull);
+    },
+  );
 
   test('scroll thumbs support dragging and clamp both boundaries', () {
     final viewer = ScrollViewer(content: _FixedControl(const Size(400, 300)));
@@ -222,14 +231,18 @@ void main() {
     expect(window.hasPointerCapture(viewer.verticalScrollBar), isFalse);
 
     final horizontalThumb = viewer.horizontalThumbRect;
-    final horizontalStart =
-        Point(horizontalThumb.left + 5, horizontalThumb.top + 2);
+    final horizontalStart = Point(
+      horizontalThumb.left + 5,
+      horizontalThumb.top + 2,
+    );
     window.dispatchPointerDown(horizontalStart);
     window.dispatchPointerMove(
-        Point(horizontalStart.x - 1000, horizontalStart.y));
+      Point(horizontalStart.x - 1000, horizontalStart.y),
+    );
     expect(viewer.horizontalOffset, 0);
     window.dispatchPointerMove(
-        Point(horizontalStart.x + 1000, horizontalStart.y));
+      Point(horizontalStart.x + 1000, horizontalStart.y),
+    );
     expect(viewer.horizontalOffset, 212);
     window.dispatchPointerUp(const Point(-300, 200));
     expect(window.hasPointerCapture(viewer.horizontalScrollBar), isFalse);
@@ -244,8 +257,10 @@ void main() {
     window.updateLayout();
 
     window.dispatchPointerDown(
-      Point(viewer.verticalTrackRect.left + 2,
-          viewer.verticalThumbRect.bottom + 5),
+      Point(
+        viewer.verticalTrackRect.left + 2,
+        viewer.verticalThumbRect.bottom + 5,
+      ),
     );
 
     expect(viewer.verticalOffset, viewer.viewportHeight);
@@ -254,23 +269,25 @@ void main() {
     expect(window.focusedElement, isNull);
   });
 
-  test('layout clamps offsets and hides automatic bars after content shrinks',
-      () {
-    final content = _FixedControl(const Size(400, 300));
-    final viewer = ScrollViewer(content: content);
-    final window = Window(width: 200, height: 100, content: viewer);
-    window.updateLayout();
-    viewer.scrollToEnd();
+  test(
+    'layout clamps offsets and hides automatic bars after content shrinks',
+    () {
+      final content = _FixedControl(const Size(400, 300));
+      final viewer = ScrollViewer(content: content);
+      final window = Window(width: 200, height: 100, content: viewer);
+      window.updateLayout();
+      viewer.scrollToEnd();
 
-    content.size = const Size(100, 50);
-    window.updateLayout();
+      content.size = const Size(100, 50);
+      window.updateLayout();
 
-    expect(viewer.horizontalOffset, 0);
-    expect(viewer.verticalOffset, 0);
-    expect(viewer.isHorizontalScrollBarVisible, isFalse);
-    expect(viewer.isVerticalScrollBarVisible, isFalse);
-    expect(viewer.viewportSize, const Size(200, 100));
-  });
+      expect(viewer.horizontalOffset, 0);
+      expect(viewer.verticalOffset, 0);
+      expect(viewer.isHorizontalScrollBarVisible, isFalse);
+      expect(viewer.isVerticalScrollBarVisible, isFalse);
+      expect(viewer.viewportSize, const Size(200, 100));
+    },
+  );
 }
 
 double contentLeft(ScrollViewer viewer) => viewer.content!.bounds.left;

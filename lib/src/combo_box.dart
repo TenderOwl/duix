@@ -39,11 +39,11 @@ final class ComboBox<T> extends TemplatedControl
     String placeholder = '',
     double fontSize = 14,
     super.templateProperty,
-  })  : _model = model,
-        _filterModel = filterModel,
-        _selectionModel = selectionModel ?? SelectionModel(),
-        _itemTemplate = itemTemplate,
-        _selectedItemTemplate = selectedItemTemplate {
+  }) : _model = model,
+       _filterModel = filterModel,
+       _selectionModel = selectionModel ?? SelectionModel(),
+       _itemTemplate = itemTemplate,
+       _selectedItemTemplate = selectedItemTemplate {
     _checkSources();
     setValue(placeholderProperty, placeholder);
     setValue(fontSizeProperty, fontSize);
@@ -59,10 +59,10 @@ final class ComboBox<T> extends TemplatedControl
   /// the shine on it and the shadow under it.
   static const lookProperty =
       DuiProperty<ComboBox<dynamic>, StateValue<ControlLook>>(
-    name: 'look',
-    defaultValue: StateValue.constant(ControlLook()),
-    affectsPaint: true,
-  );
+        name: 'look',
+        defaultValue: StateValue.constant(ControlLook()),
+        affectsPaint: true,
+      );
 
   @override
   DuiProperty<ComboBox<dynamic>, StateValue<ControlLook>> get lookPropertyOf =>
@@ -71,11 +71,11 @@ final class ComboBox<T> extends TemplatedControl
   /// The template of the combo box.
   static const templateProperty =
       DuiProperty<ComboBox, ControlTemplate<ComboBox>?>(
-    name: 'template',
-    defaultValue: null,
-    affectsMeasure: true,
-    affectsPaint: true,
-  );
+        name: 'template',
+        defaultValue: null,
+        affectsMeasure: true,
+        affectsPaint: true,
+      );
 
   /// The background of the field.
   static const defaultBackground = StateValue.constant(Color(0xFFFFFFFF));
@@ -333,11 +333,7 @@ final class ComboBox<T> extends TemplatedControl
     _isOpen = true;
     _overlay = overlay;
     overlay.addClosedListener(_dropDownClosed);
-    overlay.open(
-      list,
-      ownerArea: bounds,
-      placement: PopupPlacement.below,
-    );
+    overlay.open(list, ownerArea: bounds, placement: PopupPlacement.below);
     // The combo box keeps the focus while the list is open: the keyboard
     // moves the choice, and the list closes when the choice is confirmed.
     focus();

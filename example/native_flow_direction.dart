@@ -75,23 +75,31 @@ Future<void> main(List<String> args) async {
       window.updateLayout();
 
       if (window.flowDirection != FlowDirection.rightToLeft) {
-        throw StateError('The window does not follow the right to left '
-            'direction.');
+        throw StateError(
+          'The window does not follow the right to left '
+          'direction.',
+        );
       }
       final first = buttons.children.first;
       if ((first.bounds.right - buttons.bounds.right).abs() > 0.0001) {
-        throw StateError('The first child of the panel is not at the right '
-            'edge: ${first.bounds} of ${buttons.bounds}.');
+        throw StateError(
+          'The first child of the panel is not at the right '
+          'edge: ${first.bounds} of ${buttons.bounds}.',
+        );
       }
       if (viewer.verticalScrollBar.bounds.left != viewer.bounds.left) {
-        throw StateError('The vertical scroll bar is not on the left: '
-            '${viewer.verticalScrollBar.bounds}.');
+        throw StateError(
+          'The vertical scroll bar is not on the left: '
+          '${viewer.verticalScrollBar.bounds}.',
+        );
       }
       final content = viewer.content;
       if (content != null &&
           (content.bounds.right - viewer.viewportRect.right).abs() > 0.0001) {
-        throw StateError('The content does not start at the right edge: '
-            '${content.bounds} of ${viewer.viewportRect}.');
+        throw StateError(
+          'The content does not start at the right edge: '
+          '${content.bounds} of ${viewer.viewportRect}.',
+        );
       }
       if (field.text.isEmpty) {
         throw StateError('The text of the field was lost.');

@@ -119,8 +119,9 @@ void main() {
     test('the bytes of a PNG are decoded by the backend of the window', () {
       final picture = _FakeImage(40, 30);
       final factory = _FakeFactory(picture);
-      final image =
-          Image(source: PngImageSource(Uint8List.fromList([1, 2, 3])));
+      final image = Image(
+        source: PngImageSource(Uint8List.fromList([1, 2, 3])),
+      );
       final window = Window(
         width: 200,
         height: 100,
@@ -155,8 +156,9 @@ void main() {
     test('the control releases the picture it decoded', () {
       final picture = _FakeImage(40, 30);
       final factory = _FakeFactory(picture);
-      final image =
-          Image(source: PngImageSource(Uint8List.fromList([1, 2, 3])));
+      final image = Image(
+        source: PngImageSource(Uint8List.fromList([1, 2, 3])),
+      );
       final window = Window(
         width: 200,
         height: 100,
@@ -292,10 +294,13 @@ void main() {
     });
 
     test('a picture that cannot be decoded is reported', () {
-      final factory =
-          _FakeFactory(_FakeImage(40, 30), error: StateError('Not a PNG.'));
-      final image =
-          Image(source: PngImageSource(Uint8List.fromList([1, 2, 3])));
+      final factory = _FakeFactory(
+        _FakeImage(40, 30),
+        error: StateError('Not a PNG.'),
+      );
+      final image = Image(
+        source: PngImageSource(Uint8List.fromList([1, 2, 3])),
+      );
       final window = Window(
         width: 200,
         height: 100,

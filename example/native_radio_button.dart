@@ -14,21 +14,22 @@ Future<void> main(List<String> args) async {
       diagnosticsEnabled: args.contains('--diagnostics'),
     );
     final quality = ObservableValue<String>('normal');
-    final group = RadioGroup<String>(
-      selectedValue: 'normal',
-      content: StackPanel(
-        spacing: 8,
-        children: [
-          RadioButton<String>(value: 'low', text: 'Low'),
-          RadioButton<String>(value: 'normal', text: 'Normal'),
-          RadioButton<String>(value: 'high', text: 'High'),
-        ],
-      ),
-    )..bind(
-        RadioGroup.selectedValueProperty,
-        quality.asBinding(),
-        mode: BindingMode.twoWay,
-      );
+    final group =
+        RadioGroup<String>(
+          selectedValue: 'normal',
+          content: StackPanel(
+            spacing: 8,
+            children: [
+              RadioButton<String>(value: 'low', text: 'Low'),
+              RadioButton<String>(value: 'normal', text: 'Normal'),
+              RadioButton<String>(value: 'high', text: 'High'),
+            ],
+          ),
+        )..bind(
+          RadioGroup.selectedValueProperty,
+          quality.asBinding(),
+          mode: BindingMode.twoWay,
+        );
     final state = Label(fontSize: 14, color: const Color(0xFF555555));
     void showState() {
       state.text = 'The model of the binding holds "${quality.value}".';
@@ -48,7 +49,8 @@ Future<void> main(List<String> args) async {
         children: [
           Label(text: 'RadioButton', fontSize: 28),
           Label(
-            text: 'One button of a group is checked at a time. A click checks '
+            text:
+                'One button of a group is checked at a time. A click checks '
                 'a button, and the arrows walk over the buttons of the group.',
             fontSize: 16,
             color: const Color(0xFF555555),
@@ -121,8 +123,5 @@ Future<void> main(List<String> args) async {
   }
 }
 
-Label _fieldLabel(String text) => Label(
-      text: text,
-      fontSize: 14,
-      color: const Color(0xFF555555),
-    );
+Label _fieldLabel(String text) =>
+    Label(text: text, fontSize: 14, color: const Color(0xFF555555));

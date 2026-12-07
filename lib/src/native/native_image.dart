@@ -22,9 +22,7 @@ final class NativeImageFactory implements ImageFactory {
     }
     final handle = bindings.imageCreateFromPng(bytes);
     if (handle == nullptr) {
-      throw StateError(
-        'Could not decode the PNG image: ${bindings.lastError}',
-      );
+      throw StateError('Could not decode the PNG image: ${bindings.lastError}');
     }
     final size = using((arena) => bindings.imageGetSize(handle, arena));
     return NativeImage._(bindings, handle, size.width, size.height);
@@ -33,12 +31,7 @@ final class NativeImageFactory implements ImageFactory {
 
 /// A decoded PNG image of the native backend.
 final class NativeImage implements DrawableImage {
-  NativeImage._(
-    this.bindings,
-    this.handle,
-    this._width,
-    this._height,
-  );
+  NativeImage._(this.bindings, this.handle, this._width, this._height);
 
   final NativeBindings bindings;
 

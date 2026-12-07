@@ -13,15 +13,17 @@ void main() {
       expect(button.resolvedBackground.value, 0xFFE0E0E0);
     });
 
-    test('the default button takes the background of the default button',
-        () async {
-      final button = Button(content: Label(text: 'OK'), isDefault: true);
-      final window = Window(width: 200, height: 80, content: button);
-      await window.show();
+    test(
+      'the default button takes the background of the default button',
+      () async {
+        final button = Button(content: Label(text: 'OK'), isDefault: true);
+        final window = Window(width: 200, height: 80, content: button);
+        await window.show();
 
-      expect(button.isDefault, isTrue);
-      expect(button.resolvedBackground.value, 0xFF3584E4);
-    });
+        expect(button.isDefault, isTrue);
+        expect(button.resolvedBackground.value, 0xFF3584E4);
+      },
+    );
 
     test('the default button paints the color of its own', () async {
       final button = Button(content: Label(text: 'OK'), isDefault: true);
@@ -33,15 +35,17 @@ void main() {
       expect(button.resolvedLook.gradientTop, isNot(button.resolvedBackground));
     });
 
-    test('a button that is not the default one keeps the look of the theme',
-        () async {
-      final button = Button(content: Label(text: 'OK'));
-      final window = Window(width: 200, height: 80, content: button)
-        ..theme = aquaLightTheme;
-      await window.show();
+    test(
+      'a button that is not the default one keeps the look of the theme',
+      () async {
+        final button = Button(content: Label(text: 'OK'));
+        final window = Window(width: 200, height: 80, content: button)
+          ..theme = aquaLightTheme;
+        await window.show();
 
-      expect(button.resolvedLook.hasGradient, isTrue);
-    });
+        expect(button.resolvedLook.hasGradient, isTrue);
+      },
+    );
 
     test('the default button pulses', () async {
       final button = Button(
@@ -115,32 +119,34 @@ void main() {
       expect(clicks, 1);
     });
 
-    test('the Return key takes the focused button and not the default one',
-        () async {
-      var defaultClicks = 0;
-      var clicks = 0;
-      final button = Button(
-        content: Label(text: 'OK'),
-        isDefault: true,
-        onClick: () => defaultClicks++,
-      );
-      final other = Button(
-        content: Label(text: 'Cancel'),
-        onClick: () => clicks++,
-      );
-      final window = Window(
-        width: 240,
-        height: 120,
-        content: StackPanel(children: [button, other]),
-      );
-      await window.show();
-      other.focus();
+    test(
+      'the Return key takes the focused button and not the default one',
+      () async {
+        var defaultClicks = 0;
+        var clicks = 0;
+        final button = Button(
+          content: Label(text: 'OK'),
+          isDefault: true,
+          onClick: () => defaultClicks++,
+        );
+        final other = Button(
+          content: Label(text: 'Cancel'),
+          onClick: () => clicks++,
+        );
+        final window = Window(
+          width: 240,
+          height: 120,
+          content: StackPanel(children: [button, other]),
+        );
+        await window.show();
+        other.focus();
 
-      window.dispatchKeyDown('enter');
+        window.dispatchKeyDown('enter');
 
-      expect(clicks, 1);
-      expect(defaultClicks, 0);
-    });
+        expect(clicks, 1);
+        expect(defaultClicks, 0);
+      },
+    );
   });
 }
 

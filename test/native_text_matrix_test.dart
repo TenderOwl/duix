@@ -23,12 +23,9 @@ void main() {
 
   samples.forEach((name, text) {
     test('$name has valid metrics and editing geometry', () {
-      final layout = factory.create(TextLayoutOptions(
-        text: text,
-        fontSize: 18,
-        maxWidth: 420,
-        scale: 1.25,
-      ));
+      final layout = factory.create(
+        TextLayoutOptions(text: text, fontSize: 18, maxWidth: 420, scale: 1.25),
+      );
       try {
         _expectValidLayout(layout, text, maxWidth: 420);
       } finally {
@@ -39,18 +36,22 @@ void main() {
 
   test('a text that is exactly as wide as its box stays on one line', () {
     const text = 'Badge';
-    final wide = factory.create(const TextLayoutOptions(
-      text: text,
-      fontSize: 14,
-      maxWidth: 1000,
-      scale: 2,
-    ));
-    final tight = factory.create(TextLayoutOptions(
-      text: text,
-      fontSize: 14,
-      maxWidth: wide.width,
-      scale: 2,
-    ));
+    final wide = factory.create(
+      const TextLayoutOptions(
+        text: text,
+        fontSize: 14,
+        maxWidth: 1000,
+        scale: 2,
+      ),
+    );
+    final tight = factory.create(
+      TextLayoutOptions(
+        text: text,
+        fontSize: 14,
+        maxWidth: wide.width,
+        scale: 2,
+      ),
+    );
     try {
       // The width of a line and the width of the box are the same number, so
       // the text must not push its last word onto the next line.
@@ -64,18 +65,22 @@ void main() {
 
   test('multiline text increases height and selection stays in bounds', () {
     const text = 'First line\nВторая строка\n第三行';
-    final single = factory.create(const TextLayoutOptions(
-      text: 'First line',
-      fontSize: 18,
-      maxWidth: 180,
-      scale: 1,
-    ));
-    final multiline = factory.create(const TextLayoutOptions(
-      text: text,
-      fontSize: 18,
-      maxWidth: 180,
-      scale: 1,
-    ));
+    final single = factory.create(
+      const TextLayoutOptions(
+        text: 'First line',
+        fontSize: 18,
+        maxWidth: 180,
+        scale: 1,
+      ),
+    );
+    final multiline = factory.create(
+      const TextLayoutOptions(
+        text: text,
+        fontSize: 18,
+        maxWidth: 180,
+        scale: 1,
+      ),
+    );
     try {
       expect(multiline.height, greaterThan(single.height));
       _expectValidLayout(multiline, text, maxWidth: 180);
@@ -88,12 +93,14 @@ void main() {
 
   test('caret advances and UTF-16 selection ranges match glyphs', () {
     const text = 'A😀B';
-    final layout = factory.create(const TextLayoutOptions(
-      text: text,
-      fontSize: 24,
-      maxWidth: 240,
-      scale: 2,
-    ));
+    final layout = factory.create(
+      const TextLayoutOptions(
+        text: text,
+        fontSize: 24,
+        maxWidth: 240,
+        scale: 2,
+      ),
+    );
     try {
       final carets = [0, 1, 3, 4].map(layout.caretRect).toList();
       for (var index = 1; index < carets.length; index++) {
@@ -118,12 +125,14 @@ void main() {
   });
 
   test('empty string has stable metrics and caret', () {
-    final layout = factory.create(const TextLayoutOptions(
-      text: '',
-      fontSize: 18,
-      maxWidth: 240,
-      scale: 1.5,
-    ));
+    final layout = factory.create(
+      const TextLayoutOptions(
+        text: '',
+        fontSize: 18,
+        maxWidth: 240,
+        scale: 1.5,
+      ),
+    );
     try {
       expect(layout.width, 0);
       expect(layout.height, greaterThanOrEqualTo(0));
@@ -138,18 +147,22 @@ void main() {
 
   test('unbounded width keeps a single line without wrapping', () {
     const text = 'one two three four five';
-    final unbounded = factory.create(const TextLayoutOptions(
-      text: text,
-      fontSize: 18,
-      maxWidth: double.infinity,
-      scale: 1.5,
-    ));
-    final constrained = factory.create(const TextLayoutOptions(
-      text: text,
-      fontSize: 18,
-      maxWidth: 40,
-      scale: 1.5,
-    ));
+    final unbounded = factory.create(
+      const TextLayoutOptions(
+        text: text,
+        fontSize: 18,
+        maxWidth: double.infinity,
+        scale: 1.5,
+      ),
+    );
+    final constrained = factory.create(
+      const TextLayoutOptions(
+        text: text,
+        fontSize: 18,
+        maxWidth: 40,
+        scale: 1.5,
+      ),
+    );
     try {
       expect(unbounded.width, greaterThan(40));
       expect(unbounded.height, lessThan(constrained.height));
@@ -165,12 +178,9 @@ void main() {
       24,
       'Long строка 🚀 中文 with mixed scripts',
     ).join(' ');
-    final layout = factory.create(TextLayoutOptions(
-      text: text,
-      fontSize: 18,
-      maxWidth: 160,
-      scale: 2,
-    ));
+    final layout = factory.create(
+      TextLayoutOptions(text: text, fontSize: 18, maxWidth: 160, scale: 2),
+    );
     try {
       _expectValidLayout(layout, text, maxWidth: 160);
       expect(layout.height, greaterThan(100));
@@ -184,12 +194,14 @@ void main() {
     final layouts = <double, TextLayout>{};
     try {
       for (final scale in [1.0, 1.25, 1.5, 2.0]) {
-        final layout = factory.create(TextLayoutOptions(
-          text: text,
-          fontSize: 18,
-          maxWidth: 300,
-          scale: scale,
-        ));
+        final layout = factory.create(
+          TextLayoutOptions(
+            text: text,
+            fontSize: 18,
+            maxWidth: 300,
+            scale: scale,
+          ),
+        );
         layouts[scale] = layout;
         _expectValidLayout(layout, text, maxWidth: 300);
 

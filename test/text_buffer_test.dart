@@ -45,8 +45,10 @@ void main() {
       expect(() => controller.moveCaret(-1), throwsRangeError);
       expect(() => controller.moveCaret(4), throwsRangeError);
       expect(
-        () => controller.selection =
-            const TextSelection(baseOffset: 0, extentOffset: 4),
+        () => controller.selection = const TextSelection(
+          baseOffset: 0,
+          extentOffset: 4,
+        ),
         throwsRangeError,
       );
       expect(() => controller.replaceRange(2, 1, 'x'), throwsRangeError);

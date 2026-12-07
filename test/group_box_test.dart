@@ -34,7 +34,10 @@ void main() {
     });
 
     test('the frame of the group is broken under the title', () async {
-      final group = GroupBox(header: 'Group', content: Label(text: 'one'));
+      final group = GroupBox(
+        header: 'Group',
+        content: Label(text: 'one'),
+      );
       final window = Window(width: 300, height: 200, content: group);
       await window.show();
       window.updateLayout();
@@ -67,30 +70,38 @@ void main() {
       expect(moves, hasLength(1));
     });
 
-    test('the title of the group stands on the top edge of the frame',
-        () async {
-      final group = GroupBox(header: 'Group', content: Label(text: 'one'));
-      final window = Window(width: 300, height: 200, content: group);
-      await window.show();
-      window.updateLayout();
-      final renderer = RecordingDrawingContext();
+    test(
+      'the title of the group stands on the top edge of the frame',
+      () async {
+        final group = GroupBox(
+          header: 'Group',
+          content: Label(text: 'one'),
+        );
+        final window = Window(width: 300, height: 200, content: group);
+        await window.show();
+        window.updateLayout();
+        final renderer = RecordingDrawingContext();
 
-      window.renderFrame(renderer);
+        window.renderFrame(renderer);
 
-      final title = renderer.commands
-          .whereType<DrawTextCommand>()
-          .where((command) => command.text == 'Group')
-          .single;
-      expect(title.text, 'Group');
-      // The title starts a little away from the left edge of the frame.
-      expect(title.position.x, group.bounds.left + GroupBox.headerMargin);
-      // The title is centered on the top edge of the frame, so its own top
-      // stands at the top of the control.
-      expect(title.position.y, group.bounds.top);
-    });
+        final title = renderer.commands
+            .whereType<DrawTextCommand>()
+            .where((command) => command.text == 'Group')
+            .single;
+        expect(title.text, 'Group');
+        // The title starts a little away from the left edge of the frame.
+        expect(title.position.x, group.bounds.left + GroupBox.headerMargin);
+        // The title is centered on the top edge of the frame, so its own top
+        // stands at the top of the control.
+        expect(title.position.y, group.bounds.top);
+      },
+    );
 
     test('the semantics of the group carry the role and the title', () {
-      final group = GroupBox(header: 'Group', content: Label(text: 'one'));
+      final group = GroupBox(
+        header: 'Group',
+        content: Label(text: 'one'),
+      );
 
       final tree = SemanticsTree.fromElement(group);
       final node = tree.nodeFor(group)!;
@@ -106,7 +117,10 @@ void main() {
     });
 
     test('the theme paints the group box with its own colors', () async {
-      final group = GroupBox(header: 'Group', content: Label(text: 'one'));
+      final group = GroupBox(
+        header: 'Group',
+        content: Label(text: 'one'),
+      );
       final window = Window(width: 300, height: 200, content: group)
         ..theme = aquaLightTheme;
       await window.show();
@@ -120,7 +134,10 @@ void main() {
     });
 
     test('the theme gives the frame of the group rounded corners', () async {
-      final group = GroupBox(header: 'Group', content: Label(text: 'one'));
+      final group = GroupBox(
+        header: 'Group',
+        content: Label(text: 'one'),
+      );
       final window = Window(width: 300, height: 200, content: group)
         ..theme = aquaLightTheme;
       await window.show();

@@ -29,8 +29,8 @@ void main() {
     final system = Platform.isWindows
         ? 'windows'
         : Platform.isMacOS
-            ? 'macos'
-            : 'linux';
+        ? 'macos'
+        : 'linux';
     expect(key, startsWith('$system-'));
     expect(key, anyOf(endsWith('-x64'), endsWith('-arm64')));
   });
@@ -60,70 +60,66 @@ void main() {
     );
   });
 
-  test(
-    'the install rules put the ICU data next to the library',
-    () {
-      final cmake = _findExecutable('cmake');
-      if (cmake == null) {
-        markTestSkipped('cmake is not available.');
-        return;
-      }
-      final build = Directory('native${Platform.pathSeparator}build');
-      if (!build.existsSync()) {
-        markTestSkipped('the native library is not built.');
-        return;
-      }
+  test('the install rules put the ICU data next to the library', () {
+    final cmake = _findExecutable('cmake');
+    if (cmake == null) {
+      markTestSkipped('cmake is not available.');
+      return;
+    }
+    final build = Directory('native${Platform.pathSeparator}build');
+    if (!build.existsSync()) {
+      markTestSkipped('the native library is not built.');
+      return;
+    }
 
-      final prefix = Directory.systemTemp.createTempSync('dui_install');
-      try {
-        final result = Process.runSync(
-          cmake,
-          ['--install', build.path, '--prefix', prefix.path],
-          workingDirectory: Directory.current.path,
-        );
-        expect(
-          result.exitCode,
-          0,
-          reason: '${result.stdout}\n${result.stderr}',
-        );
+    final prefix = Directory.systemTemp.createTempSync('dui_install');
+    try {
+      final result = Process.runSync(cmake, [
+        '--install',
+        build.path,
+        '--prefix',
+        prefix.path,
+      ], workingDirectory: Directory.current.path);
+      expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
 
-        // The ICU loader looks for the data file next to the library, so both
-        // files have to end up in the same directory of the install tree.
-        final directory = Directory(
-          '${prefix.path}${Platform.pathSeparator}'
-          '${Platform.isWindows ? 'bin' : 'lib'}',
-        );
+      // The ICU loader looks for the data file next to the library, so both
+      // files have to end up in the same directory of the install tree.
+      final directory = Directory(
+        '${prefix.path}${Platform.pathSeparator}'
+        '${Platform.isWindows ? 'bin' : 'lib'}',
+      );
+      expect(
+        File(
+          '${directory.path}${Platform.pathSeparator}$_libraryName',
+        ).existsSync(),
+        isTrue,
+        reason: 'the library is missing in ${directory.path}',
+      );
+      if (Platform.isWindows) {
+        // The ICU loader looks for the data file next to the library, so
+        // both files have to end up in the same directory of the install
+        // tree. On Linux and macOS Skia links the ICU data into the
+        // library, so there is no file to install.
         expect(
-          File('${directory.path}${Platform.pathSeparator}$_libraryName')
-              .existsSync(),
+          File(
+            '${directory.path}${Platform.pathSeparator}icudtl.dat',
+          ).existsSync(),
           isTrue,
-          reason: 'the library is missing in ${directory.path}',
+          reason: 'the ICU data is missing in ${directory.path}',
         );
-        if (Platform.isWindows) {
-          // The ICU loader looks for the data file next to the library, so
-          // both files have to end up in the same directory of the install
-          // tree. On Linux and macOS Skia links the ICU data into the
-          // library, so there is no file to install.
-          expect(
-            File('${directory.path}${Platform.pathSeparator}icudtl.dat')
-                .existsSync(),
-            isTrue,
-            reason: 'the ICU data is missing in ${directory.path}',
-          );
-        } else {
-          expect(
-            File('${directory.path}${Platform.pathSeparator}icudtl.dat')
-                .existsSync(),
-            isFalse,
-            reason: 'the ICU data is linked into the library on this platform',
-          );
-        }
-      } finally {
-        prefix.deleteSync(recursive: true);
+      } else {
+        expect(
+          File(
+            '${directory.path}${Platform.pathSeparator}icudtl.dat',
+          ).existsSync(),
+          isFalse,
+          reason: 'the ICU data is linked into the library on this platform',
+        );
       }
-    },
-    tags: 'native',
-  );
+    } finally {
+      prefix.deleteSync(recursive: true);
+    }
+  }, tags: 'native');
 }
 
 String? _findExecutable(String name) {

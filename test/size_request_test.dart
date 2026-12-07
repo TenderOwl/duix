@@ -10,10 +10,8 @@ final class _MinimumElement extends UIElement {
   Size measureCore(Size availableSize) => natural;
 
   @override
-  SizeRequest measureRequest(Size availableSize) => SizeRequest(
-        minimum: minimum,
-        natural: natural,
-      );
+  SizeRequest measureRequest(Size availableSize) =>
+      SizeRequest(minimum: minimum, natural: natural);
 }
 
 void main() {

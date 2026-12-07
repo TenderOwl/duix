@@ -55,20 +55,22 @@ void main() {
       expect(damage.top, bounds.top - UIElement.damageMargin);
     });
 
-    test('a control that paints outside of its bounds names the distance',
-        () async {
-      final button = Button(content: Label(text: 'OK'))..paintMargin = 40;
-      final window = Window(width: 200, height: 100, content: button);
+    test(
+      'a control that paints outside of its bounds names the distance',
+      () async {
+        final button = Button(content: Label(text: 'OK'))..paintMargin = 40;
+        final window = Window(width: 200, height: 100, content: button);
 
-      await window.show();
-      window.updateLayout();
-      window.takePaintDamage();
+        await window.show();
+        window.updateLayout();
+        window.takePaintDamage();
 
-      button.invalidatePaint();
-      final damage = window.takePaintDamage()!;
+        button.invalidatePaint();
+        final damage = window.takePaintDamage()!;
 
-      expect(damage.left, button.bounds.left - 40 - UIElement.damageMargin);
-    });
+        expect(damage.left, button.bounds.left - 40 - UIElement.damageMargin);
+      },
+    );
 
     test('two changed controls damage the region around both', () async {
       final left = Button(content: Label(text: 'Left'));
@@ -76,9 +78,7 @@ void main() {
       final window = Window(
         width: 200,
         height: 100,
-        content: StackPanel(
-          children: [left, right],
-        ),
+        content: StackPanel(children: [left, right]),
       );
 
       await window.show();

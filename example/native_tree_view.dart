@@ -20,10 +20,7 @@ Future<void> main(List<String> args) async {
       children: [
         TreeNode<String>(
           'Documents',
-          children: [
-            TreeNode<String>('Reports'),
-            TreeNode<String>('Notes'),
-          ],
+          children: [TreeNode<String>('Reports'), TreeNode<String>('Notes')],
         ),
         TreeNode<String>('Pictures'),
         TreeNode<String>('Music'),
@@ -53,30 +50,26 @@ Future<void> main(List<String> args) async {
         children: [
           Label(text: 'TreeView', fontSize: 28),
           Label(
-            text: 'The tree shows the nodes of the tree and opens the nodes '
+            text:
+                'The tree shows the nodes of the tree and opens the nodes '
                 'with children. The arrows walk through the visible nodes, '
                 'the right arrow opens a node and the left arrow closes it.',
             fontSize: 14,
             color: const Color(0xFF555555),
           ),
           tree,
-          Label(fontSize: 14)
-            ..bind(
-              Label.textProperty,
-              chosen.map((value) => 'Chosen: $value').asBinding(),
-            ),
-          Label(fontSize: 14)
-            ..bind(
-              Label.textProperty,
-              doubleClicked
-                  .map((value) => 'Double clicked: $value')
-                  .asBinding(),
-            ),
-          Label(fontSize: 14)
-            ..bind(
-              Label.textProperty,
-              opened.map((value) => 'Opened: $value').asBinding(),
-            ),
+          Label(fontSize: 14)..bind(
+            Label.textProperty,
+            chosen.map((value) => 'Chosen: $value').asBinding(),
+          ),
+          Label(fontSize: 14)..bind(
+            Label.textProperty,
+            doubleClicked.map((value) => 'Double clicked: $value').asBinding(),
+          ),
+          Label(fontSize: 14)..bind(
+            Label.textProperty,
+            opened.map((value) => 'Opened: $value').asBinding(),
+          ),
         ],
       ),
     )..theme = aquaLightTheme;

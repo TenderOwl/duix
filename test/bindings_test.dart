@@ -79,10 +79,14 @@ void main() {
       final first = ObservableValue<String>('first');
       final second = ObservableValue<String>('second');
       final text = Label();
-      final firstSubscription =
-          text.bind(Label.textProperty, first.asBinding());
-      final secondSubscription =
-          text.bind(Label.textProperty, second.asBinding());
+      final firstSubscription = text.bind(
+        Label.textProperty,
+        first.asBinding(),
+      );
+      final secondSubscription = text.bind(
+        Label.textProperty,
+        second.asBinding(),
+      );
 
       first.value = 'ignored';
       second.value = 'updated';
@@ -121,11 +125,7 @@ void main() {
         write: (value) => model = value,
       );
       final box = TextBox()
-        ..bind(
-          TextBox.textProperty,
-          binding,
-          mode: BindingMode.twoWay,
-        );
+        ..bind(TextBox.textProperty, binding, mode: BindingMode.twoWay);
       var notifications = 0;
       box.addPropertyListener((event) {
         if (event.property == TextBox.textProperty) notifications++;
@@ -150,11 +150,7 @@ void main() {
         },
       );
       final box = TextBox()
-        ..bind(
-          TextBox.textProperty,
-          binding,
-          mode: BindingMode.twoWay,
-        );
+        ..bind(TextBox.textProperty, binding, mode: BindingMode.twoWay);
       var notifications = 0;
       box.addPropertyListener((event) {
         if (event.property == TextBox.textProperty) notifications++;
@@ -196,11 +192,17 @@ void main() {
         () => text.bind(Label.textProperty, broken),
         throwsA(
           isA<BindingException>()
-              .having((error) => error.property, 'property',
-                  same(Label.textProperty))
+              .having(
+                (error) => error.property,
+                'property',
+                same(Label.textProperty),
+              )
               .having((error) => error.operation, 'operation', 'Initial read')
-              .having((error) => error.toString(), 'message',
-                  contains('unavailable')),
+              .having(
+                (error) => error.toString(),
+                'message',
+                contains('unavailable'),
+              ),
         ),
       );
       source.value = 'still active';
@@ -213,19 +215,18 @@ void main() {
         write: (value) => throw StateError('denied'),
       );
       final box = TextBox()
-        ..bind(
-          TextBox.textProperty,
-          binding,
-          mode: BindingMode.twoWay,
-        );
+        ..bind(TextBox.textProperty, binding, mode: BindingMode.twoWay);
 
       expect(
         () => box.text = 'forbidden',
         throwsA(
           isA<BindingException>()
               .having((error) => error.operation, 'operation', 'Write')
-              .having((error) => error.toString(), 'message',
-                  allOf(contains('text'), contains('denied'))),
+              .having(
+                (error) => error.toString(),
+                'message',
+                allOf(contains('text'), contains('denied')),
+              ),
         ),
       );
     });
@@ -235,11 +236,7 @@ void main() {
       final binding = CallbackBinding<String>(read: () => 'value');
 
       expect(
-        () => text.bind(
-          Label.textProperty,
-          binding,
-          mode: BindingMode.twoWay,
-        ),
+        () => text.bind(Label.textProperty, binding, mode: BindingMode.twoWay),
         throwsArgumentError,
       );
       expect(text.text, isEmpty);

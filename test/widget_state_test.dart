@@ -46,8 +46,10 @@ void main() {
 
     test('the pointer down and up press and release the control', () {
       var clicks = 0;
-      final button =
-          Button(content: Label(text: 'Go'), onClick: () => clicks++);
+      final button = Button(
+        content: Label(text: 'Go'),
+        onClick: () => clicks++,
+      );
       final window = Window(
         width: 400,
         height: 400,
@@ -69,8 +71,10 @@ void main() {
 
     test('the pointer that leaves the control cancels the press', () {
       var clicks = 0;
-      final button =
-          Button(content: Label(text: 'Go'), onClick: () => clicks++);
+      final button = Button(
+        content: Label(text: 'Go'),
+        onClick: () => clicks++,
+      );
       final window = Window(
         width: 400,
         height: 400,

@@ -52,11 +52,11 @@ final class Window extends PropertyOwner implements WindowHost {
     ImageFactory imageFactory = const UnavailableImageFactory(),
     FileReader fileReader = const UnavailableFileReader(),
     UIElement? content,
-  })  : _title = title,
-        _logicalSize = Size(width, height),
-        _textLayoutFactory = textLayoutFactory,
-        _imageFactory = imageFactory,
-        _fileReader = fileReader {
+  }) : _title = title,
+       _logicalSize = Size(width, height),
+       _textLayoutFactory = textLayoutFactory,
+       _imageFactory = imageFactory,
+       _fileReader = fileReader {
     // The color of the constructor goes into the local layer of the property.
     // A color that equals the default of the property leaves no local value
     // behind, so the theme of the window paints the background of a window
@@ -630,17 +630,16 @@ final class Window extends PropertyOwner implements WindowHost {
     final target = _hitTest(position);
     target?.raiseEvent(
       UIElement.mouseWheel,
-      MouseWheelEventArgs(
-        position: position,
-        deltaX: deltaX,
-        deltaY: deltaY,
-      )..originalSource = target,
+      MouseWheelEventArgs(position: position, deltaX: deltaX, deltaY: deltaY)
+        ..originalSource = target,
     );
   }
 
   void dispatchTextInput(String text) {
-    focusManager.focusedElement
-        ?.raiseEvent(UIElement.textInput, TextInputEventArgs(text));
+    focusManager.focusedElement?.raiseEvent(
+      UIElement.textInput,
+      TextInputEventArgs(text),
+    );
   }
 
   void dispatchTextEditing(
@@ -718,11 +717,13 @@ final class Window extends PropertyOwner implements WindowHost {
       if (root != null) {
         root.measure(logicalSize);
         root.arrange(
-            Rect.fromLTWH(0, 0, logicalSize.width, logicalSize.height));
+          Rect.fromLTWH(0, 0, logicalSize.width, logicalSize.height),
+        );
       }
       overlay.measure(logicalSize);
-      overlay
-          .arrange(Rect.fromLTWH(0, 0, logicalSize.width, logicalSize.height));
+      overlay.arrange(
+        Rect.fromLTWH(0, 0, logicalSize.width, logicalSize.height),
+      );
     });
   }
 

@@ -29,7 +29,8 @@ Future<void> main(List<String> args) async {
       children: [
         Label(text: 'Spacer', fontSize: 28),
         Label(
-          text: 'The spacer takes no space of its own and asks the container '
+          text:
+              'The spacer takes no space of its own and asks the container '
               'for the space that is left over. A stack panel shares that '
               'space between the spacers it holds, so the children that '
               'follow a spacer stand at the far end of the panel.',

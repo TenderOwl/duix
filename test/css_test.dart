@@ -13,8 +13,7 @@ Window _cssWindow(UIElement content, String css) {
 }
 
 void main() {
-  test(
-      'a rule of a type reaches the control and the controls that inherit '
+  test('a rule of a type reaches the control and the controls that inherit '
       'from it', () {
     final button = Button(content: Label(text: 'Buy'));
     final label = Label(text: 'Text');
@@ -84,8 +83,7 @@ void main() {
     expect(button.cssClasses, isEmpty);
   });
 
-  test(
-      'a class that the element takes after the theme reaches the element at '
+  test('a class that the element takes after the theme reaches the element at '
       'once', () {
     final button = Button(content: Label(text: 'Buy'));
     _cssWindow(button, '.danger { background: #ff0000; }');
@@ -97,8 +95,7 @@ void main() {
     expect(button.background.normal, const Color(0xFFFF0000));
   });
 
-  test(
-      'an id that the element takes after the theme reaches the element at '
+  test('an id that the element takes after the theme reaches the element at '
       'once', () {
     final button = Button(content: Label(text: 'Buy'));
     _cssWindow(button, '#buyButton { background: #ff0000; }');
@@ -140,18 +137,20 @@ void main() {
     expect(buy.background.normal, const Color(0xFFFF0000));
   });
 
-  test('the value of the program is stronger than the rule of the stylesheet',
-      () {
-    final button = Button(content: Label(text: 'Buy'))
-      ..background = StateValue.constant(const Color(0xFF00FF00));
-    _cssWindow(button, 'button { background: #ff0000; }');
+  test(
+    'the value of the program is stronger than the rule of the stylesheet',
+    () {
+      final button = Button(content: Label(text: 'Buy'))
+        ..background = StateValue.constant(const Color(0xFF00FF00));
+      _cssWindow(button, 'button { background: #ff0000; }');
 
-    expect(button.background.normal, const Color(0xFF00FF00));
-    expect(
-      button.getValueSource(Button.backgroundProperty),
-      DuiValueSource.local,
-    );
-  });
+      expect(button.background.normal, const Color(0xFF00FF00));
+      expect(
+        button.getValueSource(Button.backgroundProperty),
+        DuiValueSource.local,
+      );
+    },
+  );
 
   test('a rule of a base type reaches the property of the control itself', () {
     final label = Label(text: 'Text');
@@ -169,33 +168,37 @@ void main() {
     );
   });
 
-  test('a rule without a type uses the properties of the type of the element',
-      () {
-    final button = Button(content: Label(text: 'Buy'))..addCssClass('plain');
-    final label = Label(text: 'Text')..addCssClass('plain');
-    _cssWindow(
-      StackPanel(children: [button, label]),
-      '.plain { background: #ff0000; color: #00ff00; }',
-    );
+  test(
+    'a rule without a type uses the properties of the type of the element',
+    () {
+      final button = Button(content: Label(text: 'Buy'))..addCssClass('plain');
+      final label = Label(text: 'Text')..addCssClass('plain');
+      _cssWindow(
+        StackPanel(children: [button, label]),
+        '.plain { background: #ff0000; color: #00ff00; }',
+      );
 
-    expect(button.background.normal, const Color(0xFFFF0000));
-    expect(label.color.normal, const Color(0xFF00FF00));
-  });
+      expect(button.background.normal, const Color(0xFFFF0000));
+      expect(label.color.normal, const Color(0xFF00FF00));
+    },
+  );
 
-  test('the rules of the parent theme and of the theme itself work together',
-      () {
-    final button = Button(content: Label(text: 'Buy'));
-    final theme = Theme(
-      name: 'child',
-      parent: _cssTheme('button { background: #00ff00; }'),
-      css: CssStyleSheet.parse('button { border-width: 3px; }'),
-    );
-    final window = Window(content: button);
-    window.theme = theme;
+  test(
+    'the rules of the parent theme and of the theme itself work together',
+    () {
+      final button = Button(content: Label(text: 'Buy'));
+      final theme = Theme(
+        name: 'child',
+        parent: _cssTheme('button { background: #00ff00; }'),
+        css: CssStyleSheet.parse('button { border-width: 3px; }'),
+      );
+      final window = Window(content: button);
+      window.theme = theme;
 
-    expect(button.background.normal, const Color(0xFF00FF00));
-    expect(button.borderWidth, 3);
-  });
+      expect(button.background.normal, const Color(0xFF00FF00));
+      expect(button.borderWidth, 3);
+    },
+  );
 
   test('a rule of the look sets the gradient, the shine and the shadow', () {
     final button = Button(content: Label(text: 'Buy'));

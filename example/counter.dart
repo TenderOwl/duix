@@ -43,10 +43,7 @@ Future<void> main() async {
   window.renderFrame(renderer);
   print('До нажатия: ${title.text}');
 
-  final clickPosition = Point(
-    button.bounds.left + 5,
-    button.bounds.top + 5,
-  );
+  final clickPosition = Point(button.bounds.left + 5, button.bounds.top + 5);
   window.dispatchPointerDown(clickPosition);
   window.dispatchPointerUp(clickPosition);
 
@@ -54,7 +51,8 @@ Future<void> main() async {
   window.renderFrame(renderer);
   print('После нажатия: ${title.text}');
   print(
-      'Тот же Label: ${identical(title, window.content!.logicalChildren.first)}');
+    'Тот же Label: ${identical(title, window.content!.logicalChildren.first)}',
+  );
   print('Команд отрисовки: ${renderer.commands.length}');
 
   await application.shutdown(window);

@@ -53,9 +53,9 @@ final class ListView<T> extends ItemsControl<T> with ItemSignals<T> {
     super.keySelector,
     super.spacing,
     super.padding,
-  })  : _model = model,
-        _filterModel = filterModel,
-        _selectionModel = selectionModel ?? SelectionModel() {
+  }) : _model = model,
+       _filterModel = filterModel,
+       _selectionModel = selectionModel ?? SelectionModel() {
     _checkSources();
     _selectionModel.addSelectionChangedListener(_selectionChanged);
     if (onItemActivated != null) addItemActivatedHandler(onItemActivated);
@@ -77,10 +77,10 @@ final class ListView<T> extends ItemsControl<T> with ItemSignals<T> {
   /// so a theme can tell how the chosen items look under the pointer.
   static const selectionColorProperty =
       DuiProperty<ListView, StateValue<Color>>(
-    name: 'selectionColor',
-    defaultValue: defaultSelectionColor,
-    affectsPaint: true,
-  );
+        name: 'selectionColor',
+        defaultValue: defaultSelectionColor,
+        affectsPaint: true,
+      );
 
   /// Whether a single click chooses the item.
   ///
@@ -347,10 +347,10 @@ final class ListBox<T> extends ListView<T>
   /// tell how the box looks under the pointer.
   static const backgroundColorProperty =
       DuiProperty<ListBox, StateValue<Color>>(
-    name: 'backgroundColor',
-    defaultValue: defaultBackgroundColor,
-    affectsPaint: true,
-  );
+        name: 'backgroundColor',
+        defaultValue: defaultBackgroundColor,
+        affectsPaint: true,
+      );
 
   /// The color of the frame of the box.
   ///
@@ -410,11 +410,11 @@ final class ListBox<T> extends ListView<T>
 
   @override
   EdgeInsets get effectivePadding => EdgeInsets.only(
-        left: padding.left + borderWidth + innerGap,
-        top: padding.top + borderWidth + innerGap,
-        right: padding.right + borderWidth + innerGap,
-        bottom: padding.bottom + borderWidth + innerGap,
-      );
+    left: padding.left + borderWidth + innerGap,
+    top: padding.top + borderWidth + innerGap,
+    right: padding.right + borderWidth + innerGap,
+    bottom: padding.bottom + borderWidth + innerGap,
+  );
 
   @override
   void renderCore(DrawingContext context) {
@@ -445,10 +445,10 @@ final class ListBox<T> extends ListView<T>
   /// the shine on it and the shadow under it.
   static const lookProperty =
       DuiProperty<ListBox<dynamic>, StateValue<ControlLook>>(
-    name: 'look',
-    defaultValue: StateValue.constant(ControlLook()),
-    affectsPaint: true,
-  );
+        name: 'look',
+        defaultValue: StateValue.constant(ControlLook()),
+        affectsPaint: true,
+      );
 
   @override
   DuiProperty<ListBox<dynamic>, StateValue<ControlLook>> get lookPropertyOf =>

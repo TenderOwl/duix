@@ -62,7 +62,8 @@ Future<void> main(List<String> args) async {
         children: [
           Label(text: 'Separator', fontSize: 28),
           Label(
-            text: 'The separator draws a thin line between two parts of a '
+            text:
+                'The separator draws a thin line between two parts of a '
                 'layout. It takes almost no room and only tells the parts '
                 'apart.',
             fontSize: 16,

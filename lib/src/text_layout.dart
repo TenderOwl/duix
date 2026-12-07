@@ -53,14 +53,14 @@ final class TextLayoutOptions {
 
   @override
   int get hashCode => Object.hash(
-        text,
-        fontFamily,
-        fontSize,
-        maxWidth,
-        scale,
-        alignment,
-        direction,
-      );
+    text,
+    fontFamily,
+    fontSize,
+    maxWidth,
+    scale,
+    alignment,
+    direction,
+  );
 }
 
 /// The alignment of the text as the backend expects it.

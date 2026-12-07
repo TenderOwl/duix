@@ -61,8 +61,11 @@ void main() {
         ..rgba = 0xFFFFFFFF
         ..opacity = 1;
       try {
-        expect(bindings.windowBeginFrame(window), 1,
-            reason: bindings.lastError);
+        expect(
+          bindings.windowBeginFrame(window),
+          1,
+          reason: bindings.lastError,
+        );
         bindings.drawImage(window, image.handle, 4, 4, 0, 0, paint);
         bindings.drawImage(window, image.handle, 8, 8, 32, 24, paint);
         expect(bindings.windowPresent(window), 1, reason: bindings.lastError);

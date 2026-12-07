@@ -291,10 +291,7 @@ final class Slider extends TemplatedControl with ControlLookMixin<Slider> {
   /// its end at the largest one. In a tree that runs from right to left the
   /// ends of the track change places.
   Rect get thumbRect {
-    final size = math.min(
-      thumbSize,
-      math.min(bounds.width, bounds.height),
-    );
+    final size = math.min(thumbSize, math.min(bounds.width, bounds.height));
     final travel = math.max(0.0, trackLength - size);
     final offset = travel * ratio;
     if (orientation == Orientation.vertical) {
@@ -305,8 +302,9 @@ final class Slider extends TemplatedControl with ControlLookMixin<Slider> {
         size,
       );
     }
-    final left =
-        isRightToLeft ? bounds.right - size - offset : bounds.left + offset;
+    final left = isRightToLeft
+        ? bounds.right - size - offset
+        : bounds.left + offset;
     return Rect.fromLTWH(
       left,
       bounds.top + (bounds.height - size) / 2,
@@ -375,12 +373,14 @@ final class Slider extends TemplatedControl with ControlLookMixin<Slider> {
   Size measureContentCore(Size availableSize) {
     final size = thumbSize;
     if (orientation == Orientation.vertical) {
-      final length =
-          availableSize.height.isFinite ? availableSize.height : thumbSize;
+      final length = availableSize.height.isFinite
+          ? availableSize.height
+          : thumbSize;
       return Size(size, length);
     }
-    final length =
-        availableSize.width.isFinite ? availableSize.width : thumbSize;
+    final length = availableSize.width.isFinite
+        ? availableSize.width
+        : thumbSize;
     return Size(length, size);
   }
 
@@ -388,12 +388,7 @@ final class Slider extends TemplatedControl with ControlLookMixin<Slider> {
   void renderContentCore(DrawingContext context) {
     final track = trackRect;
     final radius = track.height / 2;
-    context.drawRoundedRect(
-      track,
-      radius,
-      radius,
-      Paint(resolvedTrackColor),
-    );
+    context.drawRoundedRect(track, radius, radius, Paint(resolvedTrackColor));
 
     final filled = filledTrackRect;
     if (filled.width > 0 && filled.height > 0) {
@@ -464,10 +459,12 @@ final class Slider extends TemplatedControl with ControlLookMixin<Slider> {
     final line = _lineStep;
     final page = _pageStep;
     final handled = switch (args.key) {
-      'left' when orientation == Orientation.horizontal =>
-        _moveBy(-horizontal * line),
-      'right' when orientation == Orientation.horizontal =>
-        _moveBy(horizontal * line),
+      'left' when orientation == Orientation.horizontal => _moveBy(
+        -horizontal * line,
+      ),
+      'right' when orientation == Orientation.horizontal => _moveBy(
+        horizontal * line,
+      ),
       'up' when orientation == Orientation.vertical => _moveBy(-line),
       'down' when orientation == Orientation.vertical => _moveBy(line),
       'pageup' => _moveBy(-page),

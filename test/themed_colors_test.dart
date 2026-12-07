@@ -6,10 +6,7 @@ const _theme = Theme(
   styles: [
     Style<Label>(
       setters: [
-        DuiSetter(
-          Label.colorProperty,
-          StateValue.constant(Color(0xFF111111)),
-        ),
+        DuiSetter(Label.colorProperty, StateValue.constant(Color(0xFF111111))),
       ],
     ),
     Style<RadioButton<dynamic>>(
@@ -78,10 +75,7 @@ const _theme = Theme(
     ),
     Style<Border>(
       setters: [
-        DuiSetter(
-          Border.colorProperty,
-          StateValue.constant(Color(0xFFCCCCCC)),
-        ),
+        DuiSetter(Border.colorProperty, StateValue.constant(Color(0xFFCCCCCC))),
       ],
     ),
   ],
@@ -126,8 +120,9 @@ void main() {
     final renderer = RecordingDrawingContext();
     window.renderFrame(renderer);
 
-    final rects =
-        renderer.commands.whereType<DrawRoundedRectCommand>().toList();
+    final rects = renderer.commands
+        .whereType<DrawRoundedRectCommand>()
+        .toList();
     expect(rects.first.paint.color.value, 0xFF444444);
     expect(rects.last.paint.color.value, 0xFF555555);
 
@@ -135,21 +130,24 @@ void main() {
     expect(thumb.paint.color.value, 0xFF666666);
   });
 
-  test('the theme paints the track and the filled part of a progress bar',
-      () async {
-    final bar = ProgressBar(value: 0.5);
-    final window = Window(width: 200, height: 100, content: bar)
-      ..theme = _theme;
-    await window.show();
+  test(
+    'the theme paints the track and the filled part of a progress bar',
+    () async {
+      final bar = ProgressBar(value: 0.5);
+      final window = Window(width: 200, height: 100, content: bar)
+        ..theme = _theme;
+      await window.show();
 
-    final renderer = RecordingDrawingContext();
-    window.renderFrame(renderer);
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
 
-    final rects =
-        renderer.commands.whereType<DrawRoundedRectCommand>().toList();
-    expect(rects.first.paint.color.value, 0xFF777777);
-    expect(rects.last.paint.color.value, 0xFF888888);
-  });
+      final rects = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .toList();
+      expect(rects.first.paint.color.value, 0xFF777777);
+      expect(rects.last.paint.color.value, 0xFF888888);
+    },
+  );
 
   test('the theme paints the track and the thumb of a scroll bar', () async {
     final bar = ScrollBar(minimum: 0, maximum: 100, value: 30);
@@ -195,10 +193,7 @@ void main() {
     final label = Label(text: 'Themed', color: const Color(0xFF010203));
 
     expect(label.resolvedColor.value, 0xFF010203);
-    expect(
-      label.getValueSource(Label.colorProperty),
-      DuiValueSource.local,
-    );
+    expect(label.getValueSource(Label.colorProperty), DuiValueSource.local);
   });
 
   test('the constructor gives the color of the text of a check box', () {
@@ -225,10 +220,7 @@ void main() {
       button.resolvedCircleColor.value,
       CheckableControl.disabledColor.value,
     );
-    expect(
-      button.resolvedDotColor.value,
-      CheckableControl.disabledColor.value,
-    );
+    expect(button.resolvedDotColor.value, CheckableControl.disabledColor.value);
   });
 
   test('the color of the text follows the state of the control', () {

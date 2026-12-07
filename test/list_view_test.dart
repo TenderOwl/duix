@@ -181,8 +181,9 @@ void main() {
 
       window.renderFrame(renderer);
 
-      final rects =
-          renderer.commands.whereType<DrawRoundedRectCommand>().toList();
+      final rects = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .toList();
       // The background of the box, the shine on it and the line around it.
       expect(rects, hasLength(3));
       expect(rects.first.paint.color.value, 0xFFFFFFFF);

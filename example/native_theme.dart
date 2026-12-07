@@ -15,9 +15,7 @@ const darkButtonColor = Color(0xFF3A3A3A);
 /// The theme of the program in the light.
 const lightTheme = Theme(
   name: 'light',
-  tokens: {
-    accentToken: Color(0xFF3584E4),
-  },
+  tokens: {accentToken: Color(0xFF3584E4)},
   styles: [
     Style<Window>(
       setters: [
@@ -42,10 +40,7 @@ const lightTheme = Theme(
     ),
     Style<Label>(
       setters: [
-        DuiSetter(
-          Label.colorProperty,
-          StateValue.constant(Color(0xFF202020)),
-        ),
+        DuiSetter(Label.colorProperty, StateValue.constant(Color(0xFF202020))),
       ],
     ),
     Style<TextBox>(
@@ -98,9 +93,7 @@ const lightTheme = Theme(
 const darkTheme = Theme(
   name: 'dark',
   parent: lightTheme,
-  tokens: {
-    accentToken: Color(0xFF7AB7F0),
-  },
+  tokens: {accentToken: Color(0xFF7AB7F0)},
   styles: [
     Style<Window>(
       setters: [
@@ -125,27 +118,18 @@ const darkTheme = Theme(
     ),
     Style<Label>(
       setters: [
-        DuiSetter(
-          Label.colorProperty,
-          StateValue.constant(Color(0xFFECECEC)),
-        ),
+        DuiSetter(Label.colorProperty, StateValue.constant(Color(0xFFECECEC))),
       ],
     ),
     Style<CheckBox>(
       setters: [
         DuiSetter(
           CheckBox.checkMarkColorProperty,
-          StateValue(
-            normal: Color(0xFF7AB7F0),
-            disabled: Color(0xFF6A6A6A),
-          ),
+          StateValue(normal: Color(0xFF7AB7F0), disabled: Color(0xFF6A6A6A)),
         ),
         DuiSetter(
           CheckBox.boxBorderColorProperty,
-          StateValue(
-            normal: Color(0xFF9A9A9A),
-            disabled: Color(0xFF6A6A6A),
-          ),
+          StateValue(normal: Color(0xFF9A9A9A), disabled: Color(0xFF6A6A6A)),
         ),
         DuiSetter(
           CheckBox.boxFillColorProperty,
@@ -161,17 +145,11 @@ const darkTheme = Theme(
       setters: [
         DuiSetter(
           RadioButton.dotColorProperty,
-          StateValue(
-            normal: Color(0xFF7AB7F0),
-            disabled: Color(0xFF6A6A6A),
-          ),
+          StateValue(normal: Color(0xFF7AB7F0), disabled: Color(0xFF6A6A6A)),
         ),
         DuiSetter(
           RadioButton.circleColorProperty,
-          StateValue(
-            normal: Color(0xFF9A9A9A),
-            disabled: Color(0xFF6A6A6A),
-          ),
+          StateValue(normal: Color(0xFF9A9A9A), disabled: Color(0xFF6A6A6A)),
         ),
         DuiSetter(
           RadioButton.colorProperty,
@@ -183,46 +161,28 @@ const darkTheme = Theme(
       setters: [
         DuiSetter(
           Switch.trackOnColorProperty,
-          StateValue(
-            normal: Color(0xFF7AB7F0),
-            disabled: Color(0xFF3A3A3A),
-          ),
+          StateValue(normal: Color(0xFF7AB7F0), disabled: Color(0xFF3A3A3A)),
         ),
         DuiSetter(
           Switch.thumbColorProperty,
-          StateValue(
-            normal: Color(0xFFF2F2F2),
-            disabled: Color(0xFF8A8A8A),
-          ),
+          StateValue(normal: Color(0xFFF2F2F2), disabled: Color(0xFF8A8A8A)),
         ),
-        DuiSetter(
-          Switch.colorProperty,
-          StateValue.constant(Color(0xFFECECEC)),
-        ),
+        DuiSetter(Switch.colorProperty, StateValue.constant(Color(0xFFECECEC))),
       ],
     ),
     Style<Slider>(
       setters: [
         DuiSetter(
           Slider.accentColorProperty,
-          StateValue(
-            normal: Color(0xFF7AB7F0),
-            disabled: Color(0xFF4A4A4A),
-          ),
+          StateValue(normal: Color(0xFF7AB7F0), disabled: Color(0xFF4A4A4A)),
         ),
         DuiSetter(
           Slider.trackColorProperty,
-          StateValue(
-            normal: Color(0xFF4A4A4A),
-            disabled: Color(0xFF3A3A3A),
-          ),
+          StateValue(normal: Color(0xFF4A4A4A), disabled: Color(0xFF3A3A3A)),
         ),
         DuiSetter(
           Slider.thumbColorProperty,
-          StateValue(
-            normal: Color(0xFFF2F2F2),
-            disabled: Color(0xFF8A8A8A),
-          ),
+          StateValue(normal: Color(0xFFF2F2F2), disabled: Color(0xFF8A8A8A)),
         ),
       ],
     ),
@@ -230,17 +190,11 @@ const darkTheme = Theme(
       setters: [
         DuiSetter(
           ProgressBar.accentColorProperty,
-          StateValue(
-            normal: Color(0xFF7AB7F0),
-            disabled: Color(0xFF4A4A4A),
-          ),
+          StateValue(normal: Color(0xFF7AB7F0), disabled: Color(0xFF4A4A4A)),
         ),
         DuiSetter(
           ProgressBar.trackColorProperty,
-          StateValue(
-            normal: Color(0xFF3A3A3A),
-            disabled: Color(0xFF2E2E2E),
-          ),
+          StateValue(normal: Color(0xFF3A3A3A), disabled: Color(0xFF2E2E2E)),
         ),
       ],
     ),
@@ -252,10 +206,7 @@ const darkTheme = Theme(
         ),
         DuiSetter(
           ScrollBar.thumbColorProperty,
-          StateValue(
-            normal: Color(0xFF6A6A6A),
-            hovered: Color(0xFF8A8A8A),
-          ),
+          StateValue(normal: Color(0xFF6A6A6A), hovered: Color(0xFF8A8A8A)),
         ),
       ],
     ),
@@ -269,10 +220,7 @@ const darkTheme = Theme(
     ),
     Style<Border>(
       setters: [
-        DuiSetter(
-          Border.colorProperty,
-          StateValue.constant(Color(0xFF2A2A2A)),
-        ),
+        DuiSetter(Border.colorProperty, StateValue.constant(Color(0xFF2A2A2A))),
       ],
     ),
     Style<TextBox>(
@@ -367,14 +315,10 @@ Future<void> main(List<String> args) async {
       padding: const EdgeInsets.all(10),
       content: Label(text: 'A themed frame'),
     );
-    final scrollBar = ScrollBar(
-      minimum: 0,
-      maximum: 100,
-      value: 30,
-      viewportSize: 40,
-    )
-      ..minHeight = 90
-      ..maxHeight = 90;
+    final scrollBar =
+        ScrollBar(minimum: 0, maximum: 100, value: 30, viewportSize: 40)
+          ..minHeight = 90
+          ..maxHeight = 90;
     final field = TextBox(text: 'A themed field');
     final notes = TextArea(text: 'A themed area\nwith two lines of text.');
 
@@ -388,7 +332,8 @@ Future<void> main(List<String> args) async {
         children: [
           Label(text: 'Theme', fontSize: 28),
           Label(
-            text: 'A theme describes the controls of a program in every state '
+            text:
+                'A theme describes the controls of a program in every state '
                 'they can be in. The button below switches the theme of the '
                 'window, and the whole tree takes the new look at once.',
             fontSize: 16,
@@ -414,7 +359,8 @@ Future<void> main(List<String> args) async {
       window.theme = theme;
       status.text = 'The theme of the window is "${theme.name}".';
       status.color = StateValue.constant(
-          theme.token(accentToken) ?? const Color(0xFF3584E4));
+        theme.token(accentToken) ?? const Color(0xFF3584E4),
+      );
     }
 
     toggle.addClickHandler(() {

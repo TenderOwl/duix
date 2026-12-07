@@ -153,8 +153,8 @@ final class Grid extends Panel {
     double rowSpacing = 0,
     bool isFocusScope = false,
     Iterable<UIElement> children = const [],
-  })  : _columnSpacing = _validateSpacing(columnSpacing, 'columnSpacing'),
-        _rowSpacing = _validateSpacing(rowSpacing, 'rowSpacing') {
+  }) : _columnSpacing = _validateSpacing(columnSpacing, 'columnSpacing'),
+       _rowSpacing = _validateSpacing(rowSpacing, 'rowSpacing') {
     this.isFocusScope = isFocusScope;
     columnDefinitions.addAll(columns);
     rowDefinitions.addAll(rows);
@@ -187,10 +187,10 @@ final class Grid extends Panel {
   late final GridDefinitionList<RowDefinition> rowDefinitions =
       GridDefinitionList<RowDefinition>._(this);
   final _defaultColumns = <ColumnDefinition>[
-    ColumnDefinition(width: GridLength.star())
+    ColumnDefinition(width: GridLength.star()),
   ];
   final _defaultRows = <RowDefinition>[
-    RowDefinition(height: GridLength.star())
+    RowDefinition(height: GridLength.star()),
   ];
 
   double _columnSpacing;
@@ -255,8 +255,9 @@ final class Grid extends Panel {
     final columns = _columns;
     final rows = _rows;
     _validateCells(columns.length, rows.length);
-    final columnLengths =
-        columns.map((definition) => definition.width).toList();
+    final columnLengths = columns
+        .map((definition) => definition.width)
+        .toList();
     final rowLengths = rows.map((definition) => definition.height).toList();
 
     _columnWidths = _resolveTracks(
@@ -300,11 +301,7 @@ final class Grid extends Panel {
     );
   }
 
-  double _measureColumn(
-    int column,
-    double width,
-    List<RowDefinition> rows,
-  ) {
+  double _measureColumn(int column, double width, List<RowDefinition> rows) {
     var result = 0.0;
     for (final child in _childrenInColumn(column)) {
       final rowLength = rows[getRow(child)].height;
@@ -353,12 +350,12 @@ final class Grid extends Panel {
   }
 
   Iterable<UIElement> _childrenInColumn(int column) => _visibleChildren.where(
-        (child) => getColumn(child) == column && getColumnSpan(child) == 1,
-      );
+    (child) => getColumn(child) == column && getColumnSpan(child) == 1,
+  );
 
   Iterable<UIElement> _childrenInRow(int row) => _visibleChildren.where(
-        (child) => getRow(child) == row && getRowSpan(child) == 1,
-      );
+    (child) => getRow(child) == row && getRowSpan(child) == 1,
+  );
 
   List<double> _resolveTracks(
     List<GridLength> lengths,
@@ -402,8 +399,9 @@ final class Grid extends Panel {
               (!available.isFinite && lengths[index].isStar))
             index,
       ];
-      final autoTargets =
-          growthTargets.where((index) => lengths[index].isAuto).toList();
+      final autoTargets = growthTargets
+          .where((index) => lengths[index].isAuto)
+          .toList();
       final targets = autoTargets.isEmpty ? growthTargets : autoTargets;
       final current = _spanExtent(sizes, start, span, spacing);
       final desired = measureChild(
@@ -416,13 +414,7 @@ final class Grid extends Panel {
         for (final index in targets) {
           sizes[index] += addition;
         }
-        _distributeStars(
-          lengths,
-          sizes,
-          available,
-          spacing,
-          measureTrack,
-        );
+        _distributeStars(lengths, sizes, available, spacing, measureTrack);
       }
     }
 

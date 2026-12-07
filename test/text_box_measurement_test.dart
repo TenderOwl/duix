@@ -3,30 +3,32 @@ import 'package:test/test.dart';
 
 void main() {
   group('TextBox measurement', () {
-    test('follows the text layout metrics instead of a character count',
-        () async {
-      const text = 'Native measurement text';
-      final box = TextBox(text: text, fontSize: 20);
-      final label = Label(text: text, fontSize: 20);
-      final window = Window(
-        width: 400,
-        height: 200,
-        content: StackPanel(children: [box, label]),
-      );
-      await window.show();
-      window.updateLayout();
+    test(
+      'follows the text layout metrics instead of a character count',
+      () async {
+        const text = 'Native measurement text';
+        final box = TextBox(text: text, fontSize: 20);
+        final label = Label(text: text, fontSize: 20);
+        final window = Window(
+          width: 400,
+          height: 200,
+          content: StackPanel(children: [box, label]),
+        );
+        await window.show();
+        window.updateLayout();
 
-      // The label measures the same layout without the content padding.
-      expect(label.desiredSize.width, greaterThan(80));
-      expect(
-        box.desiredSize.width,
-        closeTo(label.desiredSize.width + 16, 0.001),
-      );
-      expect(
-        box.desiredSize.height,
-        closeTo(label.desiredSize.height + 8, 0.001),
-      );
-    });
+        // The label measures the same layout without the content padding.
+        expect(label.desiredSize.width, greaterThan(80));
+        expect(
+          box.desiredSize.width,
+          closeTo(label.desiredSize.width + 16, 0.001),
+        );
+        expect(
+          box.desiredSize.height,
+          closeTo(label.desiredSize.height + 8, 0.001),
+        );
+      },
+    );
 
     test('scales with the font size', () async {
       const text = 'Native measurement text';

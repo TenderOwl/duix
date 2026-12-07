@@ -9,8 +9,8 @@ final class CollectionChangedEvent<T> {
     this.oldIndex = -1,
     Iterable<T> addedItems = const [],
     Iterable<T> removedItems = const [],
-  })  : addedItems = List.unmodifiable(addedItems),
-        removedItems = List.unmodifiable(removedItems);
+  }) : addedItems = List.unmodifiable(addedItems),
+       removedItems = List.unmodifiable(removedItems);
 
   final CollectionChangeAction action;
   final int index;
@@ -19,9 +19,8 @@ final class CollectionChangedEvent<T> {
   final List<T> removedItems;
 }
 
-typedef CollectionChangedListener<T> = void Function(
-  CollectionChangedEvent<T> event,
-);
+typedef CollectionChangedListener<T> =
+    void Function(CollectionChangedEvent<T> event);
 
 final class CollectionSubscription {
   CollectionSubscription._(this._cancel);
@@ -40,13 +39,12 @@ final class CollectionSubscription {
 
 final class ObservableCollection<T> extends ListBase<T> {
   ObservableCollection([Iterable<T> items = const []])
-      : _items = List<T>.of(items);
+    : _items = List<T>.of(items);
 
   factory ObservableCollection.generate(
     int length,
     T Function(int) generator,
-  ) =>
-      ObservableCollection(List<T>.generate(length, generator));
+  ) => ObservableCollection(List<T>.generate(length, generator));
 
   final List<T> _items;
   final _listeners = <CollectionChangedListener<T>>[];
@@ -64,10 +62,12 @@ final class ObservableCollection<T> extends ListBase<T> {
     if (value < length) {
       final removed = _items.sublist(value);
       _items.removeRange(value, length);
-      _notify(CollectionChangedEvent<T>._(
-        CollectionChangeAction.reset,
-        removedItems: removed,
-      ));
+      _notify(
+        CollectionChangedEvent<T>._(
+          CollectionChangeAction.reset,
+          removedItems: removed,
+        ),
+      );
       return;
     }
     if (value == length) return;
@@ -85,12 +85,14 @@ final class ObservableCollection<T> extends ListBase<T> {
     final oldValue = _items[index];
     if (oldValue == value) return;
     _items[index] = value;
-    _notify(CollectionChangedEvent<T>._(
-      CollectionChangeAction.replace,
-      index: index,
-      addedItems: [value],
-      removedItems: [oldValue],
-    ));
+    _notify(
+      CollectionChangedEvent<T>._(
+        CollectionChangeAction.replace,
+        index: index,
+        addedItems: [value],
+        removedItems: [oldValue],
+      ),
+    );
   }
 
   @override
@@ -98,11 +100,13 @@ final class ObservableCollection<T> extends ListBase<T> {
     _checkNotDisposed();
     final index = length;
     _items.add(element);
-    _notify(CollectionChangedEvent<T>._(
-      CollectionChangeAction.add,
-      index: index,
-      addedItems: [element],
-    ));
+    _notify(
+      CollectionChangedEvent<T>._(
+        CollectionChangeAction.add,
+        index: index,
+        addedItems: [element],
+      ),
+    );
   }
 
   @override
@@ -110,22 +114,26 @@ final class ObservableCollection<T> extends ListBase<T> {
     _checkNotDisposed();
     RangeError.checkValidIndex(index, _items, 'index', length + 1);
     _items.insert(index, element);
-    _notify(CollectionChangedEvent<T>._(
-      CollectionChangeAction.insert,
-      index: index,
-      addedItems: [element],
-    ));
+    _notify(
+      CollectionChangedEvent<T>._(
+        CollectionChangeAction.insert,
+        index: index,
+        addedItems: [element],
+      ),
+    );
   }
 
   @override
   T removeAt(int index) {
     _checkNotDisposed();
     final element = _items.removeAt(index);
-    _notify(CollectionChangedEvent<T>._(
-      CollectionChangeAction.remove,
-      index: index,
-      removedItems: [element],
-    ));
+    _notify(
+      CollectionChangedEvent<T>._(
+        CollectionChangeAction.remove,
+        index: index,
+        removedItems: [element],
+      ),
+    );
     return element;
   }
 
@@ -135,10 +143,12 @@ final class ObservableCollection<T> extends ListBase<T> {
     if (isEmpty) return;
     final removed = List<T>.of(_items);
     _items.clear();
-    _notify(CollectionChangedEvent<T>._(
-      CollectionChangeAction.reset,
-      removedItems: removed,
-    ));
+    _notify(
+      CollectionChangedEvent<T>._(
+        CollectionChangeAction.reset,
+        removedItems: removed,
+      ),
+    );
   }
 
   void move(int oldIndex, int newIndex) {
@@ -148,13 +158,15 @@ final class ObservableCollection<T> extends ListBase<T> {
     if (oldIndex == newIndex) return;
     final element = _items.removeAt(oldIndex);
     _items.insert(newIndex, element);
-    _notify(CollectionChangedEvent<T>._(
-      CollectionChangeAction.move,
-      index: newIndex,
-      oldIndex: oldIndex,
-      addedItems: [element],
-      removedItems: [element],
-    ));
+    _notify(
+      CollectionChangedEvent<T>._(
+        CollectionChangeAction.move,
+        index: newIndex,
+        oldIndex: oldIndex,
+        addedItems: [element],
+        removedItems: [element],
+      ),
+    );
   }
 
   void reset(Iterable<T> items) {
@@ -164,11 +176,13 @@ final class ObservableCollection<T> extends ListBase<T> {
     _items
       ..clear()
       ..addAll(newItems);
-    _notify(CollectionChangedEvent<T>._(
-      CollectionChangeAction.reset,
-      addedItems: newItems,
-      removedItems: oldItems,
-    ));
+    _notify(
+      CollectionChangedEvent<T>._(
+        CollectionChangeAction.reset,
+        addedItems: newItems,
+        removedItems: oldItems,
+      ),
+    );
   }
 
   CollectionSubscription subscribe(CollectionChangedListener<T> listener) {

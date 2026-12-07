@@ -124,30 +124,28 @@ void main() {
     expect(owner.getValue(_property), 'default');
   });
 
-  test('nullable local and animation values use presence, not null fallback',
-      () {
-    final owner = _Owner();
-    final source = ObservableValue<String?>('binding');
-    owner.bind(_nullableProperty, source.asBinding());
+  test(
+    'nullable local and animation values use presence, not null fallback',
+    () {
+      final owner = _Owner();
+      final source = ObservableValue<String?>('binding');
+      owner.bind(_nullableProperty, source.asBinding());
 
-    owner.setValue(_nullableProperty, null);
-    expect(owner.getValue(_nullableProperty), isNull);
-    expect(owner.getValueSource(_nullableProperty), DuiValueSource.local);
+      owner.setValue(_nullableProperty, null);
+      expect(owner.getValue(_nullableProperty), isNull);
+      expect(owner.getValueSource(_nullableProperty), DuiValueSource.local);
 
-    owner.clearLocalValue(_nullableProperty);
-    owner.setAnimationValue(_nullableProperty, null);
-    expect(owner.getValue(_nullableProperty), isNull);
-    expect(owner.getValueSource(_nullableProperty), DuiValueSource.animation);
-  });
+      owner.clearLocalValue(_nullableProperty);
+      owner.setAnimationValue(_nullableProperty, null);
+      expect(owner.getValue(_nullableProperty), isNull);
+      expect(owner.getValueSource(_nullableProperty), DuiValueSource.animation);
+    },
+  );
 
   test('two-way local setter writes through an animation mask', () {
     final source = ObservableValue<String>('initial');
     final text = Label()
-      ..bind(
-        Label.textProperty,
-        source.asBinding(),
-        mode: BindingMode.twoWay,
-      );
+      ..bind(Label.textProperty, source.asBinding(), mode: BindingMode.twoWay);
     text.setAnimationValue(Label.textProperty, 'animation');
 
     text.text = 'written';
@@ -161,7 +159,9 @@ void main() {
   test('constructor defaults do not become explicit local values', () {
     final text = Label();
     expect(
-        text.getValueSource(Label.textProperty), DuiValueSource.defaultValue);
+      text.getValueSource(Label.textProperty),
+      DuiValueSource.defaultValue,
+    );
 
     text.setStyleValue(Label.textProperty, 'styled');
     expect(text.text, 'styled');

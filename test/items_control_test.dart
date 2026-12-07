@@ -144,8 +144,10 @@ void main() {
       expect(fixture.panel.elementAt(0), isNotNull);
       expect(fixture.panel.elementAt(100), isNull);
       expect(fixture.viewer.extentHeight, closeTo(2400000, 0.001));
-      expect(fixture.panel.elementAt(0)!.bounds,
-          const Rect.fromLTWH(0, 0, 308, 24));
+      expect(
+        fixture.panel.elementAt(0)!.bounds,
+        const Rect.fromLTWH(0, 0, 308, 24),
+      );
     });
 
     test('scrolls to the middle and end with correct bounds', () {
@@ -166,8 +168,10 @@ void main() {
       fixture.window.updateLayout();
 
       expect(fixture.panel.elementAt(99999), isNotNull);
-      expect(fixture.panel.elementAt(99999)!.bounds.bottom,
-          fixture.viewer.viewportHeight);
+      expect(
+        fixture.panel.elementAt(99999)!.bounds.bottom,
+        fixture.viewer.viewportHeight,
+      );
       expect(fixture.panel.containerCount, lessThan(50));
     });
 
@@ -175,9 +179,11 @@ void main() {
       final items = ObservableCollection<int>.generate(1000, (index) => index);
       final fixture = _virtualFixture(1000, items: items);
       final existing = {
-        for (var index = fixture.panel.firstVisibleIndex;
-            index <= fixture.panel.lastVisibleIndex;
-            index++)
+        for (
+          var index = fixture.panel.firstVisibleIndex;
+          index <= fixture.panel.lastVisibleIndex;
+          index++
+        )
           index: fixture.panel.elementAt(index)!,
       };
 
@@ -240,10 +246,7 @@ void main() {
   });
 }
 
-_VirtualFixture _virtualFixture(
-  int count, {
-  ObservableCollection<int>? items,
-}) {
+_VirtualFixture _virtualFixture(int count, {ObservableCollection<int>? items}) {
   final panel = VirtualizingStackPanel<int>(
     itemsSource: items ?? List<int>.generate(count, (index) => index),
     estimatedItemExtent: 24,

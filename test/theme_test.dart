@@ -11,9 +11,7 @@ const radiusToken = ThemeToken<double>('radius');
 
 const lightTheme = Theme(
   name: 'light',
-  tokens: {
-    accentToken: Color(0xFF3584E4),
-  },
+  tokens: {accentToken: Color(0xFF3584E4)},
   styles: [
     Style<Button>(
       setters: [
@@ -57,10 +55,7 @@ const controlsTheme = Theme(
       setters: [
         DuiSetter(
           Label.colorProperty,
-          StateValue(
-            normal: Color(0xFF111111),
-            hovered: Color(0xFF222222),
-          ),
+          StateValue(normal: Color(0xFF111111), hovered: Color(0xFF222222)),
         ),
       ],
     ),
@@ -130,10 +125,7 @@ const controlsTheme = Theme(
     ),
     Style<Border>(
       setters: [
-        DuiSetter(
-          Border.colorProperty,
-          StateValue.constant(Color(0xFFBBBBBB)),
-        ),
+        DuiSetter(Border.colorProperty, StateValue.constant(Color(0xFFBBBBBB))),
       ],
     ),
   ],
@@ -200,9 +192,7 @@ void main() {
 
   test('a style of a theme does not reach a control of another type', () {
     final window = Window(
-      content: StackPanel(
-        children: [Button(), CheckBox()],
-      ),
+      content: StackPanel(children: [Button(), CheckBox()]),
     );
     final panel = window.content! as StackPanel;
     final button = panel.children[0] as Button;
@@ -268,10 +258,9 @@ void main() {
       DuiValueSource.defaultValue,
     );
     expect(
-        button.resolvedBackground,
-        Button.defaultBackground.resolve(
-          const WidgetState(),
-        ));
+      button.resolvedBackground,
+      Button.defaultBackground.resolve(const WidgetState()),
+    );
   });
 
   test('a style of a parent theme is covered by the style of the theme', () {
@@ -318,35 +307,35 @@ void main() {
     expect(button.resolvedBackground, const Color(0xFFEEEEEE));
   });
 
-  test('a new theme takes the style away from the controls it does not style',
-      () {
-    final window = Window(
-      content: StackPanel(
-        children: [Button(), Switch()],
-      ),
-    );
-    final panel = window.content! as StackPanel;
-    final button = panel.children[0] as Button;
-    final bluetooth = panel.children[1] as Switch;
+  test(
+    'a new theme takes the style away from the controls it does not style',
+    () {
+      final window = Window(
+        content: StackPanel(children: [Button(), Switch()]),
+      );
+      final panel = window.content! as StackPanel;
+      final button = panel.children[0] as Button;
+      final bluetooth = panel.children[1] as Switch;
 
-    window.theme = darkTheme;
-    expect(
-      bluetooth.getValueSource(Switch.trackOnColorProperty),
-      DuiValueSource.implicit,
-    );
+      window.theme = darkTheme;
+      expect(
+        bluetooth.getValueSource(Switch.trackOnColorProperty),
+        DuiValueSource.implicit,
+      );
 
-    // The light theme has no style for the switch, so the switch keeps the
-    // colors of its own.
-    window.theme = lightTheme;
-    expect(
-      bluetooth.getValueSource(Switch.trackOnColorProperty),
-      DuiValueSource.defaultValue,
-    );
-    expect(
-      button.getValueSource(Button.backgroundProperty),
-      DuiValueSource.implicit,
-    );
-  });
+      // The light theme has no style for the switch, so the switch keeps the
+      // colors of its own.
+      window.theme = lightTheme;
+      expect(
+        bluetooth.getValueSource(Switch.trackOnColorProperty),
+        DuiValueSource.defaultValue,
+      );
+      expect(
+        button.getValueSource(Button.backgroundProperty),
+        DuiValueSource.implicit,
+      );
+    },
+  );
 
   test('the theme reaches the text of a label', () {
     final window = Window(content: Label(text: 'Themed'));
@@ -354,10 +343,7 @@ void main() {
 
     window.theme = controlsTheme;
 
-    expect(
-      label.getValueSource(Label.colorProperty),
-      DuiValueSource.implicit,
-    );
+    expect(label.getValueSource(Label.colorProperty), DuiValueSource.implicit);
     expect(label.resolvedColor, const Color(0xFF111111));
   });
 
@@ -540,10 +526,7 @@ void main() {
   });
 
   test('the theme of a theme package is a plain value', () {
-    const packageTheme = Theme(
-      name: 'package',
-      tokens: {radiusToken: 8.0},
-    );
+    const packageTheme = Theme(name: 'package', tokens: {radiusToken: 8.0});
 
     expect(packageTheme.token(radiusToken), 8.0);
     expect(packageTheme.name, 'package');

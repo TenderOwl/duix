@@ -79,37 +79,41 @@ void main() {
     );
   });
 
-  test('a theme that continues another one keeps the background of the parent',
-      () {
-    const parent = Theme(
-      name: 'parent',
-      styles: [
-        Style<Window>(
-          setters: [
-            DuiSetter(
-              Window.backgroundProperty,
-              StateValue.constant(Color(0xFF1E1E1E)),
-            ),
-          ],
-        ),
-      ],
-    );
-    const child = Theme(name: 'child', parent: parent);
-    final window = Window()..theme = child;
+  test(
+    'a theme that continues another one keeps the background of the parent',
+    () {
+      const parent = Theme(
+        name: 'parent',
+        styles: [
+          Style<Window>(
+            setters: [
+              DuiSetter(
+                Window.backgroundProperty,
+                StateValue.constant(Color(0xFF1E1E1E)),
+              ),
+            ],
+          ),
+        ],
+      );
+      const child = Theme(name: 'child', parent: parent);
+      final window = Window()..theme = child;
 
-    expect(window.resolvedBackground.value, 0xFF1E1E1E);
-  });
+      expect(window.resolvedBackground.value, 0xFF1E1E1E);
+    },
+  );
 
-  test('the theme of the application paints the background of a window',
-      () async {
-    final host = _RecordingHost();
-    final application = Application(host: host, theme: _theme);
-    final window = Window(content: Label(text: 'Themed'));
+  test(
+    'the theme of the application paints the background of a window',
+    () async {
+      final host = _RecordingHost();
+      final application = Application(host: host, theme: _theme);
+      final window = Window(content: Label(text: 'Themed'));
 
-    await application.run(window);
+      await application.run(window);
 
-    expect(window.resolvedBackground.value, 0xFF1E1E1E);
-  });
+      expect(window.resolvedBackground.value, 0xFF1E1E1E);
+    },
+  );
 
   test('the window tells about the change of its background', () {
     final window = Window();
@@ -131,9 +135,7 @@ void main() {
       name: 'wrong',
       styles: [
         Style<Window>(
-          setters: [
-            DuiSetter(Window.backgroundProperty, 'not a color'),
-          ],
+          setters: [DuiSetter(Window.backgroundProperty, 'not a color')],
         ),
       ],
     );

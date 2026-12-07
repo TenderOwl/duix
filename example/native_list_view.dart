@@ -32,8 +32,8 @@ Future<void> main(List<String> args) async {
       filter: (item) => item.toLowerCase().contains(search.value.toLowerCase()),
     );
     search.addListener(() {
-      filter.filter =
-          (item) => item.toLowerCase().contains(search.value.toLowerCase());
+      filter.filter = (item) =>
+          item.toLowerCase().contains(search.value.toLowerCase());
     });
 
     final activated = ObservableValue<String>('nothing');
@@ -73,7 +73,8 @@ Future<void> main(List<String> args) async {
         children: [
           Label(text: 'ListView', fontSize: 28),
           Label(
-            text: 'A list keeps a chain of models: the model holds the items, '
+            text:
+                'A list keeps a chain of models: the model holds the items, '
                 'the filter model holds the visible items and the selection '
                 'model holds the chosen ones. The choice moves with the '
                 'items.',
@@ -84,28 +85,22 @@ Future<void> main(List<String> args) async {
           list,
           Label(text: 'ListBox', fontSize: 20),
           box,
-          Label(fontSize: 14)
-            ..bind(
-              Label.textProperty,
-              chosen.map((value) => 'Chosen: $value').asBinding(),
-            ),
-          Label(fontSize: 14)
-            ..bind(
-              Label.textProperty,
-              activated.map((value) => 'Activated: $value').asBinding(),
-            ),
-          Label(fontSize: 14)
-            ..bind(
-              Label.textProperty,
-              clicked.map((value) => 'Clicked: $value').asBinding(),
-            ),
-          Label(fontSize: 14)
-            ..bind(
-              Label.textProperty,
-              doubleClicked
-                  .map((value) => 'Double clicked: $value')
-                  .asBinding(),
-            ),
+          Label(fontSize: 14)..bind(
+            Label.textProperty,
+            chosen.map((value) => 'Chosen: $value').asBinding(),
+          ),
+          Label(fontSize: 14)..bind(
+            Label.textProperty,
+            activated.map((value) => 'Activated: $value').asBinding(),
+          ),
+          Label(fontSize: 14)..bind(
+            Label.textProperty,
+            clicked.map((value) => 'Clicked: $value').asBinding(),
+          ),
+          Label(fontSize: 14)..bind(
+            Label.textProperty,
+            doubleClicked.map((value) => 'Double clicked: $value').asBinding(),
+          ),
         ],
       ),
     )..theme = aquaLightTheme;

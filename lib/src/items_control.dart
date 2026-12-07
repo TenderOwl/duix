@@ -19,14 +19,14 @@ class ItemsControl<T> extends Control {
     double spacing = 0,
     EdgeInsets padding = EdgeInsets.zero,
   }) : this._internal(
-          itemsSource: itemsSource,
-          itemTemplate: itemTemplate,
-          keySelector: keySelector,
-          spacing: spacing,
-          padding: padding,
-          virtualizing: false,
-          estimatedItemExtent: 24,
-        );
+         itemsSource: itemsSource,
+         itemTemplate: itemTemplate,
+         keySelector: keySelector,
+         spacing: spacing,
+         padding: padding,
+         virtualizing: false,
+         estimatedItemExtent: 24,
+       );
 
   ItemsControl.virtualizing({
     Iterable<T> itemsSource = const [],
@@ -36,14 +36,14 @@ class ItemsControl<T> extends Control {
     EdgeInsets padding = EdgeInsets.zero,
     double estimatedItemExtent = 24,
   }) : this._internal(
-          itemsSource: itemsSource,
-          itemTemplate: itemTemplate,
-          keySelector: keySelector,
-          spacing: spacing,
-          padding: padding,
-          virtualizing: true,
-          estimatedItemExtent: estimatedItemExtent,
-        );
+         itemsSource: itemsSource,
+         itemTemplate: itemTemplate,
+         keySelector: keySelector,
+         spacing: spacing,
+         padding: padding,
+         virtualizing: true,
+         estimatedItemExtent: estimatedItemExtent,
+       );
 
   ItemsControl._internal({
     required Iterable<T> itemsSource,
@@ -53,13 +53,13 @@ class ItemsControl<T> extends Control {
     required EdgeInsets padding,
     required bool virtualizing,
     required double estimatedItemExtent,
-  })  : _itemsSource = itemsSource,
-        _itemTemplate = itemTemplate ?? _defaultTemplate,
-        _keySelector = keySelector ?? _defaultKey,
-        _spacing = spacing,
-        _padding = padding,
-        _virtualizing = virtualizing,
-        _estimatedItemExtent = estimatedItemExtent {
+  }) : _itemsSource = itemsSource,
+       _itemTemplate = itemTemplate ?? _defaultTemplate,
+       _keySelector = keySelector ?? _defaultKey,
+       _spacing = spacing,
+       _padding = padding,
+       _virtualizing = virtualizing,
+       _estimatedItemExtent = estimatedItemExtent {
     if (spacing < 0 || !spacing.isFinite) {
       throw ArgumentError.value(spacing, 'spacing');
     }
@@ -350,7 +350,8 @@ class ItemsControl<T> extends Control {
     final element = _itemTemplate(item);
     if (element.logicalParent != null) {
       throw StateError(
-          'An item template must return a new unparented element.');
+        'An item template must return a new unparented element.',
+      );
     }
     element
       ..dataContext = item
@@ -399,8 +400,9 @@ class ItemsControl<T> extends Control {
       _updateVisibleRange(availableHeight: availableSize.height);
       var width = 0.0;
       for (final container in _containers) {
-        final size =
-            container.element.measure(Size(innerWidth, double.infinity));
+        final size = container.element.measure(
+          Size(innerWidth, double.infinity),
+        );
         _updateKnownHeight(container.index, size.height);
         width = math.max(width, size.width);
       }
@@ -455,12 +457,12 @@ class ItemsControl<T> extends Control {
     final viewport = scrollViewer != null && scrollViewer.viewportHeight > 0
         ? scrollViewer.viewportHeight
         : (availableHeight != null && availableHeight.isFinite
-            ? availableHeight
-            : 0.0);
+              ? availableHeight
+              : 0.0);
     var scanIndex = 0;
     var scanOffset = 0.0;
-    while (
-        scanIndex < count - 1 && scanOffset + _heightAt(scanIndex) <= offset) {
+    while (scanIndex < count - 1 &&
+        scanOffset + _heightAt(scanIndex) <= offset) {
       scanOffset += _heightAt(scanIndex);
       scanIndex++;
     }

@@ -107,7 +107,8 @@ Future<void> main(List<String> args) async {
       children: [
         Label(text: 'Box', fontSize: 28),
         Label(
-          text: 'A box arranges its children into a single row or a column. '
+          text:
+              'A box arranges its children into a single row or a column. '
               'The orientation, the spacing, the homogeneous size and the '
               'margins follow GtkBox of GTK 4, and the children can be '
               'appended, prepended, inserted after a sibling, reordered and '
@@ -124,12 +125,8 @@ Future<void> main(List<String> args) async {
     );
 
     application = Application(host: host);
-    window = Window(
-      title: 'DUI — Box',
-      width: 760,
-      height: 520,
-      content: root,
-    )..theme = aquaLightTheme;
+    window = Window(title: 'DUI — Box', width: 760, height: 520, content: root)
+      ..theme = aquaLightTheme;
 
     if (smoke) {
       await host.showWindow(window);
@@ -171,7 +168,8 @@ Future<void> main(List<String> args) async {
       row.appendAfter(inserted, tiles[1]);
       if (!identical(row.children[2], inserted)) {
         throw StateError(
-            'appendAfter did not insert the child after the sibling.');
+          'appendAfter did not insert the child after the sibling.',
+        );
       }
       row.reorderAfter(added, null);
       if (!identical(row.children.first, added)) {
@@ -198,7 +196,8 @@ Future<void> main(List<String> args) async {
       }
       if (!host.isOpen(window)) {
         throw StateError(
-            'The native window closed before the Box smoke ended.');
+          'The native window closed before the Box smoke ended.',
+        );
       }
       print('Native Box smoke passed: 3 frames rendered.');
     } else {

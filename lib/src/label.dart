@@ -14,8 +14,8 @@ final class Label extends TemplatedControl with TextRendering {
     double fontSize = 14,
     Color color = Colors.black,
     TextAlignment alignment = TextAlignment.start,
-  })  : _alignment = alignment,
-        super(templateProperty: templateProperty) {
+  }) : _alignment = alignment,
+       super(templateProperty: templateProperty) {
     setValue(textProperty, text);
     setValue(fontSizeProperty, fontSize);
     setValue(colorProperty, StateValue.constant(color));

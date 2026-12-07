@@ -76,10 +76,7 @@ void main() {
     final first = application.run(window);
     await Future<void>.delayed(Duration.zero);
 
-    await expectLater(
-      application.run(window),
-      throwsA(isA<StateError>()),
-    );
+    await expectLater(application.run(window), throwsA(isA<StateError>()));
 
     host.gate!.complete();
     await first;

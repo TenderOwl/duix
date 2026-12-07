@@ -22,10 +22,12 @@ void main() {
       utf8.decode(window.readClipboardData(ClipboardMimeTypes.html)!),
       '<strong>Текст 😀</strong>',
     );
-    expect(
-      window.readClipboardData('application/x-duix-binary'),
-      const <int>[0, 1, 0, 255],
-    );
+    expect(window.readClipboardData('application/x-duix-binary'), const <int>[
+      0,
+      1,
+      0,
+      255,
+    ]);
     expect(window.readClipboardData('application/x-duix-empty'), isEmpty);
     expect(window.readClipboardData('image/png'), isNull);
   });
@@ -76,9 +78,11 @@ final class _MemoryClipboard implements ClipboardHandler {
   bool writeClipboardData(Map<String, List<int>> formats) {
     _formats
       ..clear()
-      ..addAll(formats.map(
-        (mimeType, data) => MapEntry(mimeType, Uint8List.fromList(data)),
-      ));
+      ..addAll(
+        formats.map(
+          (mimeType, data) => MapEntry(mimeType, Uint8List.fromList(data)),
+        ),
+      );
     return true;
   }
 

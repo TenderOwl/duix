@@ -36,10 +36,7 @@ void main() {
       late ContentPresenter presenter;
       panel.template = ControlTemplate<_Panel>((control) {
         presenter = ContentPresenter(control);
-        root = Border(
-          color: const Color(0xFF224466),
-          content: presenter,
-        );
+        root = Border(color: const Color(0xFF224466), content: presenter);
         return root;
       });
 
@@ -51,23 +48,25 @@ void main() {
       expect(label.logicalParent, same(presenter));
     });
 
-    test('the template owns the measure and the arrange of the control',
-        () async {
-      final panel = _Panel(content: Label(text: 'Hello'));
-      late Border root;
-      panel.template = ControlTemplate<_Panel>((control) {
-        root = Border(content: ContentPresenter(control));
-        return root;
-      });
+    test(
+      'the template owns the measure and the arrange of the control',
+      () async {
+        final panel = _Panel(content: Label(text: 'Hello'));
+        late Border root;
+        panel.template = ControlTemplate<_Panel>((control) {
+          root = Border(content: ContentPresenter(control));
+          return root;
+        });
 
-      final window = Window(width: 200, height: 100, content: panel);
-      await window.show();
-      window.updateLayout();
+        final window = Window(width: 200, height: 100, content: panel);
+        await window.show();
+        window.updateLayout();
 
-      expect(panel.templateRoot, same(root));
-      expect(root.bounds.width, 200);
-      expect(root.bounds.height, 100);
-    });
+        expect(panel.templateRoot, same(root));
+        expect(root.bounds.width, 200);
+        expect(root.bounds.height, 100);
+      },
+    );
 
     test('the content comes back when the template is removed', () {
       final label = Label(text: 'Hello');
@@ -88,30 +87,32 @@ void main() {
       expect(root.isDisposed, isTrue);
     });
 
-    test('a replaced template disposes the old subtree and keeps the content',
-        () {
-      final label = Label(text: 'Hello');
-      final panel = _Panel(content: label);
-      late Border firstRoot;
-      late Border secondRoot;
-      late ContentPresenter secondPresenter;
+    test(
+      'a replaced template disposes the old subtree and keeps the content',
+      () {
+        final label = Label(text: 'Hello');
+        final panel = _Panel(content: label);
+        late Border firstRoot;
+        late Border secondRoot;
+        late ContentPresenter secondPresenter;
 
-      panel.template = ControlTemplate<_Panel>((control) {
-        firstRoot = Border(content: ContentPresenter(control));
-        return firstRoot;
-      });
-      panel.template = ControlTemplate<_Panel>((control) {
-        secondPresenter = ContentPresenter(control);
-        secondRoot = Border(content: secondPresenter);
-        return secondRoot;
-      });
+        panel.template = ControlTemplate<_Panel>((control) {
+          firstRoot = Border(content: ContentPresenter(control));
+          return firstRoot;
+        });
+        panel.template = ControlTemplate<_Panel>((control) {
+          secondPresenter = ContentPresenter(control);
+          secondRoot = Border(content: secondPresenter);
+          return secondRoot;
+        });
 
-      expect(panel.templateRoot, same(secondRoot));
-      expect(firstRoot.isDisposed, isTrue);
-      expect(secondPresenter.content, same(label));
-      expect(label.logicalParent, same(secondPresenter));
-      expect(label.isDisposed, isFalse);
-    });
+        expect(panel.templateRoot, same(secondRoot));
+        expect(firstRoot.isDisposed, isTrue);
+        expect(secondPresenter.content, same(label));
+        expect(label.logicalParent, same(secondPresenter));
+        expect(label.isDisposed, isFalse);
+      },
+    );
 
     test('the template subtree is disposed together with the control', () {
       final panel = _Panel(content: Label(text: 'Hello'));
@@ -141,16 +142,18 @@ void main() {
       expect(_focusRing(renderer), hasLength(4));
     });
 
-    test('a control without a template property does not support templates',
-        () {
-      final plain = _Plain();
+    test(
+      'a control without a template property does not support templates',
+      () {
+        final plain = _Plain();
 
-      expect(plain.template, isNull);
-      expect(
-        () => plain.template = ControlTemplate<_Plain>((control) => Label()),
-        throwsStateError,
-      );
-    });
+        expect(plain.template, isNull);
+        expect(
+          () => plain.template = ControlTemplate<_Plain>((control) => Label()),
+          throwsStateError,
+        );
+      },
+    );
 
     test('a label can be templated', () {
       final label = Label(text: 'Outer');
@@ -186,22 +189,24 @@ void main() {
       expect(_texts(renderer), ['Inner']);
     });
 
-    test('the text of a label comes back when the template is removed',
-        () async {
-      final label = Label(text: 'Outer');
-      final window = Window(width: 200, height: 100, content: label);
-      await window.show();
+    test(
+      'the text of a label comes back when the template is removed',
+      () async {
+        final label = Label(text: 'Outer');
+        final window = Window(width: 200, height: 100, content: label);
+        await window.show();
 
-      label.template = ControlTemplate<Label>((control) {
-        return Border(content: Label(text: 'Inner'));
-      });
-      label.template = null;
+        label.template = ControlTemplate<Label>((control) {
+          return Border(content: Label(text: 'Inner'));
+        });
+        label.template = null;
 
-      final renderer = RecordingDrawingContext();
-      window.renderFrame(renderer);
-      expect(_texts(renderer), ['Outer']);
-      expect(label.hasTemplate, isFalse);
-    });
+        final renderer = RecordingDrawingContext();
+        window.renderFrame(renderer);
+        expect(_texts(renderer), ['Outer']);
+        expect(label.hasTemplate, isFalse);
+      },
+    );
 
     test('a border can be templated and presents its content', () {
       final content = Label(text: 'Hello');
@@ -250,8 +255,8 @@ List<String> _texts(RecordingDrawingContext renderer) => renderer.commands
     .map((command) => command.text)
     .toList();
 
-List<DrawRectCommand> _focusRing(RecordingDrawingContext renderer) =>
-    renderer.commands
-        .whereType<DrawRectCommand>()
-        .where((command) => command.paint.color.value == _focusRingColor)
-        .toList();
+List<DrawRectCommand> _focusRing(RecordingDrawingContext renderer) => renderer
+    .commands
+    .whereType<DrawRectCommand>()
+    .where((command) => command.paint.color.value == _focusRingColor)
+    .toList();

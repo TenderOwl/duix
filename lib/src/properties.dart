@@ -35,7 +35,7 @@ enum DuiValueSource {
   style,
   binding,
   local,
-  animation
+  animation,
 }
 
 abstract interface class Binding<T> {
@@ -74,8 +74,8 @@ extension ObservableBindingExtension<T> on ObservableValue<T> {
 
 final class CallbackBinding<T> implements Binding<T> {
   CallbackBinding({required T Function() read, T Function(T value)? write})
-      : _read = read,
-        _write = write;
+    : _read = read,
+      _write = write;
 
   final T Function() _read;
   final T Function(T value)? _write;
@@ -186,7 +186,8 @@ final class BindingException implements Exception {
   final Object cause;
 
   @override
-  String toString() => 'BindingException: $operation failed for property '
+  String toString() =>
+      'BindingException: $operation failed for property '
       '"${property.name}": $cause';
 }
 
@@ -432,10 +433,7 @@ abstract class PropertyOwner extends ObservableObject {
     }
   }
 
-  void _bindingCancelled<T>(
-    _ActiveBinding<T> binding,
-    bool preserveLocal,
-  ) {
+  void _bindingCancelled<T>(_ActiveBinding<T> binding, bool preserveLocal) {
     final current = _bindingSubscriptions[binding.property];
     if (!identical(current, binding)) return;
     _bindingSubscriptions.remove(binding.property);

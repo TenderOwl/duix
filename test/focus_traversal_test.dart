@@ -61,7 +61,10 @@ void main() {
     test('does nothing when no control can receive focus', () {
       final window = Window(
         content: StackPanel(
-          children: [Label(text: 'label'), Button()..isEnabled = false],
+          children: [
+            Label(text: 'label'),
+            Button()..isEnabled = false,
+          ],
         ),
       );
 
@@ -92,14 +95,9 @@ void main() {
       final first = Button();
       final second = TextBox();
       final outsideAfter = Button();
-      final scope = StackPanel(
-        isFocusScope: true,
-        children: [first, second],
-      );
+      final scope = StackPanel(isFocusScope: true, children: [first, second]);
       final window = Window(
-        content: StackPanel(
-          children: [outsideBefore, scope, outsideAfter],
-        ),
+        content: StackPanel(children: [outsideBefore, scope, outsideAfter]),
       );
       first.focus();
 
@@ -120,10 +118,7 @@ void main() {
         children: [innerFirst, innerSecond],
       );
       final window = Window(
-        content: StackPanel(
-          isFocusScope: true,
-          children: [outer, inner],
-        ),
+        content: StackPanel(isFocusScope: true, children: [outer, inner]),
       );
       innerFirst.focus();
 

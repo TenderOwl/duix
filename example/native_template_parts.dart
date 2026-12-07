@@ -48,30 +48,34 @@ Future<void> main(List<String> args) async {
       columns: [
         ColumnDefinition(width: GridLength.star()),
         ColumnDefinition(
-            width: GridLength.pixel(ScrollViewer.scrollBarThickness)),
+          width: GridLength.pixel(ScrollViewer.scrollBarThickness),
+        ),
       ],
       rows: [
         RowDefinition(height: GridLength.star()),
         RowDefinition(
-            height: GridLength.pixel(ScrollViewer.scrollBarThickness)),
+          height: GridLength.pixel(ScrollViewer.scrollBarThickness),
+        ),
       ],
       children: [content, horizontal, vertical],
     );
   });
 
-  final viewer = ScrollViewer(
-    content: StackPanel(
-      spacing: 10,
-      padding: const EdgeInsets.all(12),
-      children: [
-        for (var index = 0; index < 24; index++)
-          Label(text: 'Строка $index', fontSize: 15),
-      ],
-    ),
-  )..style = Style<ScrollViewer>(
-      name: 'Viewer',
-      setters: [DuiSetter(ScrollViewer.templateProperty, viewerTemplate)],
-    );
+  final viewer =
+      ScrollViewer(
+          content: StackPanel(
+            spacing: 10,
+            padding: const EdgeInsets.all(12),
+            children: [
+              for (var index = 0; index < 24; index++)
+                Label(text: 'Строка $index', fontSize: 15),
+            ],
+          ),
+        )
+        ..style = Style<ScrollViewer>(
+          name: 'Viewer',
+          setters: [DuiSetter(ScrollViewer.templateProperty, viewerTemplate)],
+        );
 
   final window = Window(
     title: 'DUI — Template Parts',

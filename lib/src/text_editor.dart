@@ -30,7 +30,7 @@ abstract class TextEditor extends TemplatedControl {
     required DuiProperty<dynamic, StateValue<Color>> caretColorProperty,
     required DuiProperty<dynamic, StateValue<Color>> compositionColorProperty,
     required DuiProperty<dynamic, StateValue<Color>>
-        compositionUnderlineColorProperty,
+    compositionUnderlineColorProperty,
     required DuiProperty<dynamic, double> cornerRadiusProperty,
     required DuiProperty<dynamic, StateValue<Color>> borderColorProperty,
     required DuiProperty<dynamic, double> borderWidthProperty,
@@ -46,18 +46,18 @@ abstract class TextEditor extends TemplatedControl {
     double? cornerRadius,
     Color? borderColor,
     double? borderWidth,
-  })  : buffer = TextBuffer(text: text),
-        _textProperty = textProperty,
-        _fontSizeProperty = fontSizeProperty,
-        _colorProperty = colorProperty,
-        _backgroundProperty = backgroundProperty,
-        _selectionColorProperty = selectionColorProperty,
-        _caretColorProperty = caretColorProperty,
-        _compositionColorProperty = compositionColorProperty,
-        _compositionUnderlineColorProperty = compositionUnderlineColorProperty,
-        _cornerRadiusProperty = cornerRadiusProperty,
-        _borderColorProperty = borderColorProperty,
-        _borderWidthProperty = borderWidthProperty {
+  }) : buffer = TextBuffer(text: text),
+       _textProperty = textProperty,
+       _fontSizeProperty = fontSizeProperty,
+       _colorProperty = colorProperty,
+       _backgroundProperty = backgroundProperty,
+       _selectionColorProperty = selectionColorProperty,
+       _caretColorProperty = caretColorProperty,
+       _compositionColorProperty = compositionColorProperty,
+       _compositionUnderlineColorProperty = compositionUnderlineColorProperty,
+       _cornerRadiusProperty = cornerRadiusProperty,
+       _borderColorProperty = borderColorProperty,
+       _borderWidthProperty = borderWidthProperty {
     _textPart = TemplatePart('text', this);
     registerPart('text', _textPart);
     setValue(_textProperty, text);
@@ -74,7 +74,9 @@ abstract class TextEditor extends TemplatedControl {
     }
     if (compositionColor != null) {
       setValue(
-          _compositionColorProperty, StateValue.constant(compositionColor));
+        _compositionColorProperty,
+        StateValue.constant(compositionColor),
+      );
     }
     if (compositionUnderlineColor != null) {
       setValue(
@@ -123,7 +125,7 @@ abstract class TextEditor extends TemplatedControl {
 
   /// The property that holds the color of the underline of the composed text.
   final DuiProperty<dynamic, StateValue<Color>>
-      _compositionUnderlineColorProperty;
+  _compositionUnderlineColorProperty;
 
   /// The property that holds the radius of the corners of the control.
   final DuiProperty<dynamic, double> _cornerRadiusProperty;
@@ -161,8 +163,9 @@ abstract class TextEditor extends TemplatedControl {
   static const defaultCompositionColor = StateValue.constant(Color(0x5599CCFF));
 
   /// The color of the underline under the composed text.
-  static const defaultCompositionUnderlineColor =
-      StateValue.constant(Color(0xFF336699));
+  static const defaultCompositionUnderlineColor = StateValue.constant(
+    Color(0xFF336699),
+  );
 
   /// The radius of the corners of a field that rests.
   static const defaultCornerRadius = 0.0;
@@ -300,8 +303,10 @@ abstract class TextEditor extends TemplatedControl {
   UIElement get textPart => _textPart;
 
   /// The padding around the text inside the field.
-  static const EdgeInsets _contentPadding =
-      EdgeInsets.symmetric(horizontal: 8, vertical: 4);
+  static const EdgeInsets _contentPadding = EdgeInsets.symmetric(
+    horizontal: 8,
+    vertical: 4,
+  );
 
   /// Horizontal padding of the content area, mirrored by [renderPart].
   ///
@@ -457,19 +462,13 @@ abstract class TextEditor extends TemplatedControl {
 
   void _pointerMove(Object sender, PointerEventArgs args) {
     if (!_isSelecting) return;
-    buffer.moveCaret(
-      _hitTestOffset(args.position),
-      extendSelection: true,
-    );
+    buffer.moveCaret(_hitTestOffset(args.position), extendSelection: true);
     args.handled = true;
   }
 
   void _pointerUp(Object sender, PointerEventArgs args) {
     if (!_isSelecting || args.button != PointerButton.primary) return;
-    buffer.moveCaret(
-      _hitTestOffset(args.position),
-      extendSelection: true,
-    );
+    buffer.moveCaret(_hitTestOffset(args.position), extendSelection: true);
     _cancelPointerSelection();
     args.handled = true;
   }
@@ -491,8 +490,9 @@ abstract class TextEditor extends TemplatedControl {
       final beforeX = layout.caretRect(before).left;
       final afterX = layout.caretRect(after).left;
       final midpoint = (beforeX + afterX) / 2;
-      final isBefore =
-          beforeX <= afterX ? local.x < midpoint : local.x > midpoint;
+      final isBefore = beforeX <= afterX
+          ? local.x < midpoint
+          : local.x > midpoint;
       return isBefore ? before : after;
     }
     return offset;
@@ -519,10 +519,14 @@ abstract class TextEditor extends TemplatedControl {
     _compositionText = args.text;
     if (args.compositionStart >= 0 && args.compositionLength >= 0) {
       final start = args.compositionStart.clamp(0, args.text.length);
-      final end = (args.compositionStart + args.compositionLength)
-          .clamp(start, args.text.length);
-      _compositionSelection =
-          TextSelection(baseOffset: start, extentOffset: end);
+      final end = (args.compositionStart + args.compositionLength).clamp(
+        start,
+        args.text.length,
+      );
+      _compositionSelection = TextSelection(
+        baseOffset: start,
+        extentOffset: end,
+      );
     } else {
       _compositionSelection = null;
     }
@@ -604,10 +608,10 @@ abstract class TextEditor extends TemplatedControl {
 
   @override
   SemanticsState get semanticsState => SemanticsState(
-        focused: isFocused,
-        disabled: !isEnabled,
-        editable: isEnabled,
-      );
+    focused: isFocused,
+    disabled: !isEnabled,
+    editable: isEnabled,
+  );
 
   @override
   (int, int)? get semanticsSelection =>
@@ -755,7 +759,8 @@ abstract class TextEditor extends TemplatedControl {
       }
 
       if (hasComposition) {
-        final active = compositionSelection ??
+        final active =
+            compositionSelection ??
             TextSelection(baseOffset: 0, extentOffset: compositionText.length);
         for (final rect in layout.selectionRects(
           compositionBase + active.start,

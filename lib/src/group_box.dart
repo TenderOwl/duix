@@ -42,11 +42,11 @@ final class GroupBox extends ContentControl with TextRendering {
 
   static const templateProperty =
       DuiProperty<GroupBox, ControlTemplate<GroupBox>?>(
-    name: 'template',
-    defaultValue: null,
-    affectsMeasure: true,
-    affectsPaint: true,
-  );
+        name: 'template',
+        defaultValue: null,
+        affectsMeasure: true,
+        affectsPaint: true,
+      );
 
   /// The title of the group.
   static const defaultHeader = '';
@@ -234,7 +234,9 @@ final class GroupBox extends ContentControl with TextRendering {
     final width = borderWidth;
     if (width > 0) {
       context.drawPath(
-          _framePath(), Paint(resolvedBorderColor, strokeWidth: width));
+        _framePath(),
+        Paint(resolvedBorderColor, strokeWidth: width),
+      );
     }
     final title = _titleLayout(bounds.width - 2 * headerMargin);
     if (title != null) {

@@ -18,18 +18,8 @@ final _cases = <_Case>[
     [0xFFE5E5E5, 0xFFB4B4B4],
     [0xFF3E3E42, 0xFF55555A],
   ),
-  _Case(
-    'the label',
-    () => Label(text: 'Label'),
-    [0xFF000000],
-    [0xFFFFFFFF],
-  ),
-  _Case(
-    'the link',
-    () => Hyperlink(text: 'Link'),
-    [0xFF3B7DD8],
-    [0xFF5D8FC9],
-  ),
+  _Case('the label', () => Label(text: 'Label'), [0xFF000000], [0xFFFFFFFF]),
+  _Case('the link', () => Hyperlink(text: 'Link'), [0xFF3B7DD8], [0xFF5D8FC9]),
   _Case(
     'the disabled link',
     () => Hyperlink(text: 'Link')..isEnabled = false,
@@ -38,7 +28,10 @@ final _cases = <_Case>[
   ),
   _Case(
     'the group box',
-    () => GroupBox(header: 'Group', content: Label(text: 'One')),
+    () => GroupBox(
+      header: 'Group',
+      content: Label(text: 'One'),
+    ),
     [0xFFC8C8CC, 0xFF000000],
     [0xFF3D3D3F, 0xFFFFFFFF],
   ),
@@ -118,12 +111,7 @@ final _cases = <_Case>[
     [0xFFEFEFEF, 0xFF3B7DD8, 0xFF4A4A4A],
     [0xFF2C2C2E, 0xFF8E8E93, 0xFFB0B0B5],
   ),
-  _Case(
-    'the separator',
-    () => Separator(),
-    [0xFFC8C8CC],
-    [0xFF3D3D3F],
-  ),
+  _Case('the separator', () => Separator(), [0xFFC8C8CC], [0xFF3D3D3F]),
   _Case(
     'the frame',
     () => Border(content: Label(text: 'Frame')),
@@ -217,10 +205,7 @@ void main() {
     await window.show();
 
     expect(button.resolvedLook.gradientBottom, button.resolvedBackground);
-    expect(
-      button.resolvedLook.gradientTop,
-      isNot(const Color(0xFFFFFFFF)),
-    );
+    expect(button.resolvedLook.gradientTop, isNot(const Color(0xFFFFFFFF)));
   });
 
   test('the accent token holds the accent of the theme', () {
@@ -269,6 +254,9 @@ List<int> _glowColors(RecordingDrawingContext renderer) => renderer.commands
 
 /// The styles of a theme with the properties of every style.
 List<String> _shapeOf(Theme theme) => theme.allStyles
-    .map((style) => '${style.targetType}:'
-        '${style.setters.map((setter) => setter.property.name).toList()}')
+    .map(
+      (style) =>
+          '${style.targetType}:'
+          '${style.setters.map((setter) => setter.property.name).toList()}',
+    )
     .toList();

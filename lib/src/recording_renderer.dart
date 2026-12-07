@@ -105,18 +105,8 @@ final class RecordingDrawingContext implements DrawingContext {
   }
 
   @override
-  void drawRoundedRect(
-    Rect rect,
-    double radiusX,
-    double radiusY,
-    Paint paint,
-  ) {
-    commands.add(DrawRoundedRectCommand(
-      rect,
-      radiusX,
-      radiusY,
-      paint,
-    ));
+  void drawRoundedRect(Rect rect, double radiusX, double radiusY, Paint paint) {
+    commands.add(DrawRoundedRectCommand(rect, radiusX, radiusY, paint));
   }
 
   @override
@@ -142,12 +132,14 @@ final class RecordingDrawingContext implements DrawingContext {
     required Color color,
     TextAlignment alignment = TextAlignment.start,
   }) {
-    commands.add(DrawTextCommand(
-      text,
-      position,
-      fontSize: fontSize,
-      color: color,
-      alignment: alignment,
-    ));
+    commands.add(
+      DrawTextCommand(
+        text,
+        position,
+        fontSize: fontSize,
+        color: color,
+        alignment: alignment,
+      ),
+    );
   }
 }

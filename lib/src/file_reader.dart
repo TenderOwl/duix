@@ -22,6 +22,7 @@ final class UnavailableFileReader implements FileReader {
   @override
   Future<Uint8List> read(String path) async {
     throw StateError(
-        'The window has no file backend, so it cannot read files.');
+      'The window has no file backend, so it cannot read files.',
+    );
   }
 }

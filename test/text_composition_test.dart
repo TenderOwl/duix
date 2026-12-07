@@ -3,46 +3,48 @@ import 'package:test/test.dart';
 
 void main() {
   group('TextBox IME composition', () {
-    test('editing is visible without changing text or two-way binding',
-        () async {
-      final source = ObservableValue<String>('confirm');
-      final box = TextBox()
-        ..bind(
-          TextBox.textProperty,
-          source.asBinding(),
-          mode: BindingMode.twoWay,
-        )
-        ..selection = const TextSelection(baseOffset: 2, extentOffset: 5);
-      final window = Window(content: box);
-      box.focus();
-      await window.show();
+    test(
+      'editing is visible without changing text or two-way binding',
+      () async {
+        final source = ObservableValue<String>('confirm');
+        final box = TextBox()
+          ..bind(
+            TextBox.textProperty,
+            source.asBinding(),
+            mode: BindingMode.twoWay,
+          )
+          ..selection = const TextSelection(baseOffset: 2, extentOffset: 5);
+        final window = Window(content: box);
+        box.focus();
+        await window.show();
 
-      window.dispatchTextEditing(
-        'かな😀',
-        compositionStart: 2,
-        compositionLength: 2,
-      );
+        window.dispatchTextEditing(
+          'かな😀',
+          compositionStart: 2,
+          compositionLength: 2,
+        );
 
-      expect(box.hasComposition, isTrue);
-      expect(box.compositionText, 'かな😀');
-      expect(
-        box.compositionSelection,
-        const TextSelection(baseOffset: 2, extentOffset: 4),
-      );
-      expect(box.text, 'confirm');
-      expect(source.value, 'confirm');
+        expect(box.hasComposition, isTrue);
+        expect(box.compositionText, 'かな😀');
+        expect(
+          box.compositionSelection,
+          const TextSelection(baseOffset: 2, extentOffset: 4),
+        );
+        expect(box.text, 'confirm');
+        expect(source.value, 'confirm');
 
-      final renderer = RecordingDrawingContext();
-      window.renderFrame(renderer);
-      expect(
-        renderer.commands.whereType<DrawTextCommand>().map((e) => e.text),
-        contains('coかな😀rm'),
-      );
-      expect(
-        renderer.commands.whereType<DrawRectCommand>().length,
-        greaterThan(1),
-      );
-    });
+        final renderer = RecordingDrawingContext();
+        window.renderFrame(renderer);
+        expect(
+          renderer.commands.whereType<DrawTextCommand>().map((e) => e.text),
+          contains('coかな😀rm'),
+        );
+        expect(
+          renderer.commands.whereType<DrawRectCommand>().length,
+          greaterThan(1),
+        );
+      },
+    );
 
     test('text input commits replacement and clears composition', () {
       final source = ObservableValue<String>('abcdef');
@@ -84,8 +86,11 @@ void main() {
       final window = Window(content: box);
       box.focus();
 
-      window.dispatchTextEditing('test',
-          compositionStart: 1, compositionLength: 2);
+      window.dispatchTextEditing(
+        'test',
+        compositionStart: 1,
+        compositionLength: 2,
+      );
       window.dispatchTextEditing('');
 
       expect(box.hasComposition, isFalse);

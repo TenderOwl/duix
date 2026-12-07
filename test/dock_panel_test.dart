@@ -2,21 +2,23 @@ import 'package:duix/dui.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('dock attached property defaults to left and invalidates parent layout',
-      () {
-    final child = _FixedElement(const Size(30, 20));
-    final panel = DockPanel(lastChildFill: false, children: [child]);
+  test(
+    'dock attached property defaults to left and invalidates parent layout',
+    () {
+      final child = _FixedElement(const Size(30, 20));
+      final panel = DockPanel(lastChildFill: false, children: [child]);
 
-    expect(DockPanel.getDock(child), Dock.left);
-    _layout(panel);
-    expect(child.bounds, const Rect.fromLTWH(0, 0, 30, 100));
+      expect(DockPanel.getDock(child), Dock.left);
+      _layout(panel);
+      expect(child.bounds, const Rect.fromLTWH(0, 0, 30, 100));
 
-    DockPanel.setDock(child, Dock.top);
-    _layout(panel);
+      DockPanel.setDock(child, Dock.top);
+      _layout(panel);
 
-    expect(DockPanel.getDock(child), Dock.top);
-    expect(child.bounds, const Rect.fromLTWH(0, 0, 200, 20));
-  });
+      expect(DockPanel.getDock(child), Dock.top);
+      expect(child.bounds, const Rect.fromLTWH(0, 0, 200, 20));
+    },
+  );
 
   test('children sequentially consume space on all four sides', () {
     final left = _FixedElement(const Size(30, 20));
@@ -60,10 +62,7 @@ void main() {
   test('lastChildFill can be changed after the initial layout', () {
     final left = _FixedElement(const Size(30, 20));
     final last = _FixedElement(const Size(50, 40));
-    final panel = DockPanel(
-      lastChildFill: false,
-      children: [left, last],
-    );
+    final panel = DockPanel(lastChildFill: false, children: [left, last]);
 
     _layout(panel);
     expect(last.bounds, const Rect.fromLTWH(30, 0, 50, 100));
@@ -112,10 +111,7 @@ void main() {
   });
 }
 
-void _layout(
-  DockPanel panel, {
-  Size available = const Size(200, 100),
-}) {
+void _layout(DockPanel panel, {Size available = const Size(200, 100)}) {
   panel.measure(available);
   panel.arrange(Rect.fromLTWH(0, 0, available.width, available.height));
 }

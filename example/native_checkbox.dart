@@ -14,8 +14,10 @@ Future<void> main(List<String> args) async {
       diagnosticsEnabled: args.contains('--diagnostics'),
     );
     final weeklyReport = ObservableValue<bool>(false);
-    final notifications =
-        CheckBox(text: 'Enable notifications', isChecked: true);
+    final notifications = CheckBox(
+      text: 'Enable notifications',
+      isChecked: true,
+    );
     final rememberSize = CheckBox(text: 'Remember the window size');
     final boundBox = CheckBox(text: 'Send a weekly report')
       ..bind(
@@ -25,7 +27,8 @@ Future<void> main(List<String> args) async {
       );
     final state = Label(fontSize: 14, color: const Color(0xFF555555));
     void showState() {
-      state.text = 'The model of the binding holds '
+      state.text =
+          'The model of the binding holds '
           '${weeklyReport.value ? 'true' : 'false'}.';
     }
 
@@ -43,7 +46,8 @@ Future<void> main(List<String> args) async {
         children: [
           Label(text: 'CheckBox', fontSize: 28),
           Label(
-            text: 'A click checks the box, and the space bar does the same '
+            text:
+                'A click checks the box, and the space bar does the same '
                 'for a focused box.',
             fontSize: 16,
             color: const Color(0xFF555555),

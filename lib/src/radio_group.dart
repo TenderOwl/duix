@@ -40,10 +40,10 @@ final class RadioGroup<T> extends ContentControl {
   /// The value of the checked button of the group.
   static const selectedValueProperty =
       DuiProperty<RadioGroup<dynamic>, dynamic>(
-    name: 'selectedValue',
-    defaultValue: null,
-    affectsPaint: true,
-  );
+        name: 'selectedValue',
+        defaultValue: null,
+        affectsPaint: true,
+      );
 
   /// The direction the buttons of the group stand in.
   ///
@@ -147,16 +147,18 @@ final class RadioGroup<T> extends ContentControl {
     return switch (key) {
       'up' => vertical ? -1 : null,
       'down' => vertical ? 1 : null,
-      'left' => vertical
-          ? null
-          : isRightToLeft
-              ? 1
-              : -1,
-      'right' => vertical
-          ? null
-          : isRightToLeft
-              ? -1
-              : 1,
+      'left' =>
+        vertical
+            ? null
+            : isRightToLeft
+            ? 1
+            : -1,
+      'right' =>
+        vertical
+            ? null
+            : isRightToLeft
+            ? -1
+            : 1,
       _ => null,
     };
   }

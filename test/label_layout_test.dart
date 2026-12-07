@@ -4,20 +4,24 @@ import 'package:test/test.dart';
 void main() {
   test('headless text layout provides deterministic editing geometry', () {
     const factory = HeadlessTextLayoutFactory();
-    final layout = factory.create(const TextLayoutOptions(
-      text: 'ab\ncd',
-      fontSize: 10,
-      maxWidth: 200,
-      scale: 1,
-    ));
+    final layout = factory.create(
+      const TextLayoutOptions(
+        text: 'ab\ncd',
+        fontSize: 10,
+        maxWidth: 200,
+        scale: 1,
+      ),
+    );
 
     expect(layout.width, 12);
     expect(layout.height, 26);
     expect(layout.baseline, 10);
     expect(layout.hitTest(const Point(6, 13)), const TextPosition(4));
     final caret = layout.caretRect(4);
-    expect((caret.left, caret.top, caret.width, caret.height),
-        (6.0, 13.0, 0.0, 13.0));
+    expect(
+      (caret.left, caret.top, caret.width, caret.height),
+      (6.0, 13.0, 0.0, 13.0),
+    );
     final selection = layout.selectionRects(1, 4);
     expect(selection, hasLength(2));
     expect(

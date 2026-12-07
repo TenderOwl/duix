@@ -20,10 +20,8 @@ final class Size {
   final double width;
   final double height;
 
-  Size constrain(Size available) => Size(
-        width.clamp(0, available.width),
-        height.clamp(0, available.height),
-      );
+  Size constrain(Size available) =>
+      Size(width.clamp(0, available.width), height.clamp(0, available.height));
 
   @override
   bool operator ==(Object other) =>
@@ -54,11 +52,11 @@ final class Rect {
       point.x >= left && point.x < right && point.y >= top && point.y < bottom;
 
   Rect deflate(EdgeInsets padding) => Rect.fromLTWH(
-        left + padding.left,
-        top + padding.top,
-        (width - padding.horizontal).clamp(0, double.infinity),
-        (height - padding.vertical).clamp(0, double.infinity),
-      );
+    left + padding.left,
+    top + padding.top,
+    (width - padding.horizontal).clamp(0, double.infinity),
+    (height - padding.vertical).clamp(0, double.infinity),
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -74,16 +72,16 @@ final class Rect {
 
 final class EdgeInsets {
   const EdgeInsets.all(double value)
-      : left = value,
-        top = value,
-        right = value,
-        bottom = value;
+    : left = value,
+      top = value,
+      right = value,
+      bottom = value;
 
   const EdgeInsets.symmetric({double horizontal = 0, double vertical = 0})
-      : left = horizontal,
-        right = horizontal,
-        top = vertical,
-        bottom = vertical;
+    : left = horizontal,
+      right = horizontal,
+      top = vertical,
+      bottom = vertical;
 
   const EdgeInsets.only({
     this.left = 0,

@@ -34,11 +34,7 @@ final class PopupMenu {
   }) {
     final overlay = owner.window?.overlay;
     if (overlay == null) return;
-    _open(
-      overlay,
-      ownerArea: area ?? owner.bounds,
-      placement: placement,
-    );
+    _open(overlay, ownerArea: area ?? owner.bounds, placement: placement);
   }
 
   /// Shows the menu at the point of the pointer.

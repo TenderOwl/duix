@@ -110,12 +110,10 @@ final class NativeTextLayout implements TextLayout {
   TextPosition hitTest(Point position) {
     _checkNotDisposed();
     return TextPosition(
-      using((arena) => bindings.textLayoutHitTest(
-            handle,
-            position.x,
-            position.y,
-            arena,
-          )),
+      using(
+        (arena) =>
+            bindings.textLayoutHitTest(handle, position.x, position.y, arena),
+      ),
     );
   }
 
@@ -144,12 +142,8 @@ final class NativeTextLayout implements TextLayout {
     _isDisposed = true;
   }
 
-  static Rect _rect(NativeRect rect) => Rect.fromLTWH(
-        rect.left,
-        rect.top,
-        rect.width,
-        rect.height,
-      );
+  static Rect _rect(NativeRect rect) =>
+      Rect.fromLTWH(rect.left, rect.top, rect.width, rect.height);
 
   void _checkNotDisposed() {
     if (_isDisposed) throw StateError('The text layout is disposed.');

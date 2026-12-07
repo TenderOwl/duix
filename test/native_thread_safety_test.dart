@@ -14,11 +14,7 @@ import 'package:test/test.dart';
 Future<String> _driveWindow(String title) async {
   try {
     final host = await SdlSkiaHost.initialize();
-    final window = Window(
-      width: 240,
-      height: 160,
-      content: Label(text: title),
-    );
+    final window = Window(width: 240, height: 160, content: Label(text: title));
     await host.showWindow(window);
     host.pumpEvents();
     host.presentWindow(window);
@@ -37,12 +33,14 @@ String _shapeText() {
     final bindings = NativeBindings.open();
     final factory = NativeTextLayoutFactory(bindings);
     for (var index = 0; index < 20; index++) {
-      final layout = factory.create(TextLayoutOptions(
-        text: 'Строка $index — Привет, 世界',
-        fontSize: 16,
-        maxWidth: 320,
-        scale: 1.5,
-      ));
+      final layout = factory.create(
+        TextLayoutOptions(
+          text: 'Строка $index — Привет, 世界',
+          fontSize: 16,
+          maxWidth: 320,
+          scale: 1.5,
+        ),
+      );
       try {
         if (layout.width <= 0) return 'empty layout';
       } finally {
