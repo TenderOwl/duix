@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'button.dart';
 import 'clipboard.dart';
+import 'css.dart';
 import 'drawing.dart';
 import 'drawable_image.dart';
 import 'events.dart';
@@ -42,7 +43,7 @@ abstract interface class TextInputHandler {
   void setTextInputArea(Window window, Rect area, double cursorX);
 }
 
-final class Window extends PropertyOwner implements WindowHost {
+final class Window extends PropertyOwner implements WindowHost, CssTarget {
   Window({
     String title = '',
     double width = 800,
@@ -137,6 +138,25 @@ final class Window extends PropertyOwner implements WindowHost {
   StateValue<Color> get background => getValue(backgroundProperty);
   set background(StateValue<Color> value) =>
       setValue(backgroundProperty, value);
+
+  /// The id of the window in the stylesheet of CSS.
+  ///
+  /// The window is named by its type alone, so the id of the window is
+  /// always empty.
+  @override
+  String? get styleId => null;
+
+  /// Whether the window holds the class.
+  ///
+  /// The window is named by its type alone, so it holds no class.
+  @override
+  bool hasCssClass(String name) => false;
+
+  /// The parent of the window for the rules of CSS.
+  ///
+  /// The window stands above every element of its tree, so it has no parent.
+  @override
+  CssTarget? get cssParent => null;
 
   /// The background that fits the state of the window right now.
   Color get resolvedBackground =>
@@ -417,6 +437,23 @@ final class Window extends PropertyOwner implements WindowHost {
         setter.applyImplicitTo(this);
         _implicitStyleProperties.add(setter.property);
       }
+    }
+    _applyCssStyles(theme);
+  }
+
+  /// Applies the rules of the stylesheet of CSS to the window.
+  ///
+  /// The window is a target of the rules as well, so a theme paints the page
+  /// of the program with the same table of styles that paints the controls.
+  /// The values of the rules go into the implicit layer, so the value that the
+  /// program set keeps its priority.
+  void _applyCssStyles(Theme theme) {
+    final sheet = theme.allCss;
+    if (sheet == null) return;
+    final values = sheet.valuesFor(this);
+    for (final entry in values.entries) {
+      setImplicitValue(entry.key, entry.value);
+      _implicitStyleProperties.add(entry.key);
     }
   }
 

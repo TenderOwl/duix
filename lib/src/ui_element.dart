@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'control_look.dart';
+import 'css.dart';
 import 'drawing.dart';
 import 'drawable_image.dart';
 import 'events.dart';
@@ -84,7 +85,7 @@ abstract interface class WindowHost {
   }) => Future<String?>.value();
 }
 
-abstract class UIElement extends PropertyOwner {
+abstract class UIElement extends PropertyOwner implements CssTarget {
   /// The width that the frame adds around the bounds of a changed element.
   ///
   /// A control paints a shadow and a halo outside of its bounds, so the
@@ -190,6 +191,13 @@ abstract class UIElement extends PropertyOwner {
 
   UIElement? get logicalParent => _logicalParent;
   WindowHost? get window => _window;
+
+  /// The parent of the element for the rules of CSS.
+  ///
+  /// The parent is the way to the ancestors of the element, so a rule of CSS
+  /// can name them.
+  @override
+  CssTarget? get cssParent => logicalParent;
 
   /// Whether the element is disposed or is being disposed right now.
   @override
@@ -380,6 +388,7 @@ abstract class UIElement extends PropertyOwner {
   /// the element that holds this id, and no other element. The id of an
   /// element is its own, so two elements of the same tree may hold the same
   /// id, and the rule reaches both of them.
+  @override
   String? get styleId => getValue(styleIdProperty);
   set styleId(String? value) {
     if (styleId == value) return;
@@ -413,6 +422,7 @@ abstract class UIElement extends PropertyOwner {
   }
 
   /// Whether the element holds the class.
+  @override
   bool hasCssClass(String name) => cssClasses.contains(name);
 
   /// Takes the rules of the stylesheet of CSS again.

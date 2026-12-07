@@ -200,6 +200,34 @@ void main() {
     },
   );
 
+  test('a rule of the window paints the background of the window', () {
+    final window = _cssWindow(
+      Label(text: 'Text'),
+      'window { background: #f6f7f9; }',
+    );
+
+    expect(window.resolvedBackground, const Color(0xFFF6F7F9));
+  });
+
+  test('the color of the program is stronger than the rule of the window', () {
+    final window = Window(
+      content: Label(text: 'Text'),
+      background: const Color(0xFF112233),
+    );
+    window.theme = _cssTheme('window { background: #f6f7f9; }');
+
+    expect(window.resolvedBackground, const Color(0xFF112233));
+  });
+
+  test('a rule of a control does not reach the window', () {
+    final window = _cssWindow(
+      Label(text: 'Text'),
+      'control { background: #ff0000; }',
+    );
+
+    expect(window.resolvedBackground, const Color(0xFFFFFFFF));
+  });
+
   test('a rule of the look sets the gradient, the shine and the shadow', () {
     final button = Button(content: Label(text: 'Buy'));
     _cssWindow(

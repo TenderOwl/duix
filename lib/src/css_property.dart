@@ -3,6 +3,7 @@ import 'button.dart';
 import 'checkbox.dart';
 import 'combo_box.dart';
 import 'control_look.dart';
+import 'css.dart';
 import 'geometry.dart';
 import 'group_box.dart';
 import 'hyperlink.dart';
@@ -20,6 +21,7 @@ import 'switch.dart';
 import 'text_area.dart';
 import 'text_box.dart';
 import 'ui_element.dart';
+import 'window.dart';
 
 /// The state of a control that a rule of CSS names.
 ///
@@ -514,7 +516,7 @@ final class CssType {
   /// Whether the element is a control of that type.
   ///
   /// The control and every control that inherits from it are of that type.
-  final bool Function(UIElement element) matches;
+  final bool Function(CssTarget element) matches;
 
   /// The properties of the type that a rule of CSS can set.
   final Map<String, CssPropertyBinding> properties;
@@ -526,6 +528,13 @@ final class CssType {
 /// uses the properties of every type that the control is, and the type that
 /// comes later has the last word.
 final cssTypes = <CssType>[
+  CssType(
+    names: const ['window'],
+    matches: (element) => element is Window,
+    properties: {
+      'background': _cssColor('background', Window.backgroundProperty),
+    },
+  ),
   CssType(
     names: const ['control'],
     matches: (element) => element is Control,

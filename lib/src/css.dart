@@ -1,6 +1,5 @@
 import 'css_property.dart';
 import 'properties.dart';
-import 'ui_element.dart';
 
 /// A mistake in a stylesheet of CSS.
 final class CssException implements Exception {
@@ -11,6 +10,31 @@ final class CssException implements Exception {
 
   @override
   String toString() => 'CssException: $message';
+}
+
+/// A target of a rule of CSS.
+///
+/// A rule of CSS names its target by the type of the control, by its id and by
+/// its classes. The window is a target as well, so a theme paints the page of
+/// a program with the same table of styles that paints the controls.
+abstract interface class CssTarget {
+  /// The id of the target in the stylesheet of CSS.
+  String? get styleId;
+
+  /// Whether the target holds the class.
+  bool hasCssClass(String name);
+
+  /// The value that the implicit layer holds for the property.
+  ///
+  /// The layer holds the values that the styles of a theme set, so a rule of
+  /// CSS starts from the value that the theme gave.
+  T? getImplicitValue<T>(DuiProperty<dynamic, T> property);
+
+  /// The parent of the target, if it has one.
+  ///
+  /// The parent is the way to the ancestors of the target, so a rule of CSS
+  /// can name them.
+  CssTarget? get cssParent;
 }
 
 /// A selector of a rule of CSS.
@@ -53,7 +77,7 @@ final class CssSelector {
   }
 
   /// Whether the selector reaches the element.
-  bool matches(UIElement element) {
+  bool matches(CssTarget element) {
     final type = this.type;
     if (type != null) {
       final entry = cssTypeByName(type);
@@ -135,7 +159,7 @@ final class CssStyleSheet {
   /// The rules that name a state give their value to the branch of that state
   /// in the value of the property, and the branch starts from the value of
   /// the resting state.
-  Map<DuiProperty<dynamic, dynamic>, Object?> valuesFor(UIElement element) {
+  Map<DuiProperty<dynamic, dynamic>, Object?> valuesFor(CssTarget element) {
     final parts = <CssPropertyBinding, Map<CssState, List<CssValuePart>>>{};
     for (final rule in rules) {
       if (!rule.selector.matches(element)) continue;
@@ -168,7 +192,7 @@ final class CssStyleSheet {
   /// property that the control does not have is left alone, so a rule that
   /// names a color reaches the text of a label and the fill of a button, and
   /// not the border of either of them.
-  CssPropertyBinding? _bindingFor(UIElement element, String name) {
+  CssPropertyBinding? _bindingFor(CssTarget element, String name) {
     CssPropertyBinding? found;
     for (final entry in cssTypes) {
       if (!entry.matches(element)) continue;
