@@ -72,8 +72,7 @@ Future<void> main(List<String> args) async {
         children: [
           Label(text: 'Aqua', fontSize: 28),
           Label(
-            text:
-                'The package holds two ready themes in the style of Mac OS X '
+            text: 'The package holds two ready themes in the style of Mac OS X '
                 'Jaguar: a light one and a dark one. The bodies of the '
                 'controls take the gradient and the shine of the theme, the '
                 'focus of a control is a halo around it, the scroll bar '

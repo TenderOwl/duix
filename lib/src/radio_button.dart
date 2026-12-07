@@ -55,7 +55,7 @@ final class RadioButton<T> extends CheckableControl
 
   @override
   DuiProperty<RadioButton<dynamic>, StateValue<ControlLook>>
-  get lookPropertyOf => lookProperty;
+      get lookPropertyOf => lookProperty;
 
   static const templateProperty =
       DuiProperty<RadioButton<dynamic>, ControlTemplate<RadioButton<dynamic>>?>(
