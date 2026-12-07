@@ -2401,6 +2401,26 @@ DuiShapeKey make_shape_key(
   return key;
 }
 
+// The size of the drawing of a shape.
+//
+// The drawing holds the shape and the room that its shadow, its glow and its
+// stroke take around it.
+void shape_image_size(
+    const SkRect& rect,
+    double margin,
+    double scale,
+    int32_t* out_width,
+    int32_t* out_height) {
+  const auto margin_device =
+    static_cast<int32_t>(std::ceil(margin * scale)) + 2;
+  *out_width =
+    static_cast<int32_t>(std::ceil(rect.width() * scale)) +
+    2 * margin_device + 2;
+  *out_height =
+    static_cast<int32_t>(std::ceil(rect.height() * scale)) +
+    2 * margin_device + 2;
+}
+
 // Renders a shape with its shadow and its glow into an image.
 //
 // The image holds the drawing of the shape, and the place of the image in the
@@ -2542,6 +2562,19 @@ void draw_rect_with_effects(
       window->shape_cache_pixels = 0;
     }
     DuiCachedShape cached;
+    // The drawing of the shape is made only when it fits the cache: a shape
+    // that does not fit is drawn at once, and the work of the picture is not
+    // wasted.
+    int32_t image_width = 0;
+    int32_t image_height = 0;
+    shape_image_size(rect, margin, scale, &image_width, &image_height);
+    const auto pixels = static_cast<size_t>(image_width) *
+      static_cast<size_t>(image_height);
+    if (window->shape_cache_pixels + pixels > kShapeCachePixelLimit) {
+      // The drawing does not fit the cache, so the shape is drawn at once.
+      draw_with_effects(canvas, paint, draw_shape);
+      return;
+    }
     const auto image = render_shape_image(
       window->surface->imageInfo(),
       paint,
@@ -2559,13 +2592,6 @@ void draw_rect_with_effects(
       &cached.left,
       &cached.top);
     if (image == nullptr) {
-      draw_with_effects(canvas, paint, draw_shape);
-      return;
-    }
-    const auto pixels = static_cast<size_t>(image->width()) *
-      static_cast<size_t>(image->height());
-    if (window->shape_cache_pixels + pixels > kShapeCachePixelLimit) {
-      // The drawing does not fit the cache, so the shape is drawn at once.
       draw_with_effects(canvas, paint, draw_shape);
       return;
     }
