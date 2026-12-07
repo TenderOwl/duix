@@ -29,6 +29,10 @@ final class _NativeWindowSession {
   int frameRateWindowStart = 0;
   double? framesPerSecond;
 
+  /// Whether the cache of the drawings is on in the native window. The window
+  /// decides, and the native part is told only when the answer changes.
+  bool? cacheEnabled;
+
   String get frameRateLabel {
     final value = framesPerSecond;
     return value == null ? '0.0 FPS' : '${value.toStringAsFixed(1)} FPS';
@@ -408,6 +412,11 @@ final class SdlSkiaHost
     window.updateDevicePixelRatio(
       bindings.windowGetContentScale(session.pointer),
     );
+    if (session.cacheEnabled != window.cacheEnabled) {
+      final enabled = window.cacheEnabled;
+      session.cacheEnabled = enabled;
+      bindings.windowSetCacheEnabled(session.pointer, enabled ? 1 : 0);
+    }
     bindings.windowSetBackground(
       session.pointer,
       window.resolvedBackground.value,

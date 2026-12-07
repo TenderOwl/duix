@@ -174,6 +174,20 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   int get layoutPassCount => _scheduler.layoutPassCount;
   int get paintPassCount => _scheduler.paintPassCount;
 
+  /// Whether the window keeps the pixels of the expensive drawings.
+  ///
+  /// A shape with a gradient, a shadow or a glow is drawn once and put back at
+  /// its place on the next frames, so the cache makes the frames cheaper. The
+  /// cache costs memory, and a window that changes its theme often can turn it
+  /// off.
+  bool get cacheEnabled => _cacheEnabled;
+  bool _cacheEnabled = true;
+  set cacheEnabled(bool value) {
+    if (_cacheEnabled == value) return;
+    _cacheEnabled = value;
+    requestFrame();
+  }
+
   /// The width that the frame adds around the bounds of a changed element.
   ///
   /// A control paints a shadow and a halo outside of its bounds, so the
