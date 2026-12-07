@@ -20,7 +20,7 @@ import 'state_value.dart';
 ///
 /// The template owns the look of the control: it draws the track and the
 /// thumb in its own way and reacts to the state of the control.
-final class Switch extends CheckableControl {
+final class Switch extends CheckableControl with ControlLookMixin<Switch> {
   Switch({
     super.isChecked,
     super.text,
@@ -45,6 +45,21 @@ final class Switch extends CheckableControl {
     _animation.jumpTo(resting);
     setValue(progressProperty, resting);
   }
+
+  /// The look of the thumb of the switch.
+  ///
+  /// The look says how the theme paints the body: the gradient of the fill,
+  /// the shine on it and the shadow under it.
+  static const lookProperty =
+      DuiProperty<Switch, StateValue<ControlLook>>(
+    name: 'look',
+    defaultValue: StateValue.constant(ControlLook()),
+    affectsPaint: true,
+  );
+
+  @override
+  DuiProperty<Switch, StateValue<ControlLook>> get lookPropertyOf =>
+      lookProperty;
 
   /// The time the thumb of the switch takes to slide.
   static const Duration defaultAnimationDuration = Duration(milliseconds: 150);

@@ -3,11 +3,12 @@
 ## Unreleased
 
 - A control can take the look of a theme now: `ControlLook` holds the gradient
-  of the fill, the shine on the upper half of the body and the shadow under it,
-  and `Control.lookProperty` keeps the look of every state of the control. A
-  gradient replaces the color of the body of the control, and a control without
-  a gradient keeps its own color. A button, a check box and a radio button take
-  the look now, and `Color.withAlpha` sets the alpha of a color.
+  of the fill, the shine on the upper half of the body and the shadow under it.
+  Every control that paints a body of its own holds the look in its own
+  property (`Button.lookProperty`, `CheckBox.lookProperty`, `Slider.lookProperty`
+  and so on), so a theme gives every control the look of its own. A gradient
+  replaces the color of the body of the control, and a control without a
+  gradient keeps its own color. `Color.withAlpha` sets the alpha of a color.
 - The look of the theme reaches the switch, the slider, the indicator and the
   frame now: the switch and the slider take it on their thumb, the indicator on
   its filled part and the frame on its fill. The shadow of the look wins over

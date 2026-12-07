@@ -3,6 +3,40 @@ import 'dart:math' as math;
 import 'drawing.dart';
 import 'geometry.dart';
 import 'path.dart';
+import 'properties.dart';
+import 'state_value.dart';
+import 'ui_element.dart';
+
+/// The mixin that gives a control the look of the theme.
+///
+/// The mixin holds the look of the body of the control and reads the one that
+/// fits the state of the control. A control that paints a body of its own
+/// uses the mixin and names the property of its look, so a theme can give
+/// every control a look of its own.
+///
+/// The property of the look belongs to the control itself and not to the base
+/// class, so a theme writes the look of a control through the style of its
+/// type.
+mixin ControlLookMixin<T extends Control> on Control {
+  /// The property that holds the look of the body of the control.
+  ///
+  /// The control names the property, so a theme writes the look of the
+  /// control through it.
+  DuiProperty<T, StateValue<ControlLook>> get lookPropertyOf;
+
+  /// The look of the body of the control.
+  ///
+  /// The value holds the look in every state of the control, so a theme can
+  /// tell how the body of a control looks under the pointer and under a
+  /// pressed pointer. Set it to a [StateValue.constant] to give the body the
+  /// same look in every state.
+  StateValue<ControlLook> get look => getValue(lookPropertyOf);
+  set look(StateValue<ControlLook> value) => setValue(lookPropertyOf, value);
+
+  /// The look of the body of the control that fits the state right now.
+  @override
+  ControlLook get resolvedLook => look.resolve(state) ?? const ControlLook();
+}
 
 /// The look of the body of a control.
 ///

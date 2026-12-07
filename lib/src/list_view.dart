@@ -308,7 +308,8 @@ final class ListView<T> extends ItemsControl<T> with ItemSignals<T> {
 ///
 /// The list box is a list view with a frame around it and a background of its
 /// own, the way a list of choices looks in a dialog.
-final class ListBox<T> extends ListView<T> {
+final class ListBox<T> extends ListView<T>
+    with ControlLookMixin<ListBox<dynamic>> {
   ListBox({
     super.model,
     super.filterModel,
@@ -437,4 +438,19 @@ final class ListBox<T> extends ListView<T> {
     }
     super.renderCore(context);
   }
+
+  /// The look of the frame of the list box.
+  ///
+  /// The look says how the theme paints the body: the gradient of the fill,
+  /// the shine on it and the shadow under it.
+  static const lookProperty =
+      DuiProperty<ListBox<dynamic>, StateValue<ControlLook>>(
+    name: 'look',
+    defaultValue: StateValue.constant(ControlLook()),
+    affectsPaint: true,
+  );
+
+  @override
+  DuiProperty<ListBox<dynamic>, StateValue<ControlLook>> get lookPropertyOf =>
+      lookProperty;
 }

@@ -7,7 +7,7 @@ import 'geometry.dart';
 import 'properties.dart';
 import 'state_value.dart';
 
-final class Border extends ContentControl {
+final class Border extends ContentControl with ControlLookMixin<Border> {
   Border({
     super.content,
     Color color = Colors.black,
@@ -24,6 +24,21 @@ final class Border extends ContentControl {
     }
     if (borderWidth != null) setValue(borderWidthProperty, borderWidth);
   }
+
+  /// The look of the frame of the border.
+  ///
+  /// The look says how the theme paints the body: the gradient of the fill,
+  /// the shine on it and the shadow under it.
+  static const lookProperty =
+      DuiProperty<Border, StateValue<ControlLook>>(
+    name: 'look',
+    defaultValue: StateValue.constant(ControlLook()),
+    affectsPaint: true,
+  );
+
+  @override
+  DuiProperty<Border, StateValue<ControlLook>> get lookPropertyOf =>
+      lookProperty;
 
   static const templateProperty = DuiProperty<Border, ControlTemplate<Border>?>(
     name: 'template',

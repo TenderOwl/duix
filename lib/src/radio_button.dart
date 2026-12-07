@@ -23,7 +23,8 @@ import 'ui_element.dart';
 ///
 /// The value of the button tells the group which choice the button stands
 /// for, so the group can carry it in a property and bind it to a model.
-final class RadioButton<T> extends CheckableControl {
+final class RadioButton<T> extends CheckableControl
+    with ControlLookMixin<RadioButton<dynamic>> {
   RadioButton({
     T? value,
     super.isChecked,
@@ -40,6 +41,21 @@ final class RadioButton<T> extends CheckableControl {
         ) {
     setValue(valueProperty, value);
   }
+
+  /// The look of the circle of the radio button.
+  ///
+  /// The look says how the theme paints the body: the gradient of the fill,
+  /// the shine on it and the shadow under it.
+  static const lookProperty =
+      DuiProperty<RadioButton<dynamic>, StateValue<ControlLook>>(
+    name: 'look',
+    defaultValue: StateValue.constant(ControlLook()),
+    affectsPaint: true,
+  );
+
+  @override
+  DuiProperty<RadioButton<dynamic>, StateValue<ControlLook>>
+  get lookPropertyOf => lookProperty;
 
   static const templateProperty =
       DuiProperty<RadioButton<dynamic>, ControlTemplate<RadioButton<dynamic>>?>(

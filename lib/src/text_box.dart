@@ -1,3 +1,4 @@
+import 'control_look.dart';
 import 'control_template.dart';
 import 'geometry.dart';
 import 'properties.dart';
@@ -14,7 +15,7 @@ import 'text_layout.dart';
 ///
 /// The line is not wrapped: a long text is scrolled horizontally, and the
 /// offset of the scroll is counted from the start of the text.
-final class TextBox extends TextEditor {
+final class TextBox extends TextEditor with ControlLookMixin<TextBox> {
   TextBox({
     super.text,
     super.fontSize,
@@ -198,6 +199,21 @@ final class TextBox extends TextEditor {
         contentWidth > viewport ? contentWidth - viewport + 1 : 0.0;
     _horizontalScrollOffset = nextOffset.clamp(0.0, maximumOffset);
   }
+
+  /// The look of the field of the text box.
+  ///
+  /// The look says how the theme paints the body: the gradient of the fill,
+  /// the shine on it and the shadow under it.
+  static const lookProperty =
+      DuiProperty<TextBox, StateValue<ControlLook>>(
+    name: 'look',
+    defaultValue: StateValue.constant(ControlLook()),
+    affectsPaint: true,
+  );
+
+  @override
+  DuiProperty<TextBox, StateValue<ControlLook>> get lookPropertyOf =>
+      lookProperty;
 
   @override
   SizeRequest measureRequest(Size availableSize) => SizeRequest(

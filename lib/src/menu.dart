@@ -397,7 +397,7 @@ typedef MenuClosedHandler = void Function();
 /// The menu shows the items one under another and walks through them with the
 /// keyboard. The item that stands out is the item under the pointer or the
 /// item that the keyboard came to.
-final class Menu extends TemplatedControl {
+final class Menu extends TemplatedControl with ControlLookMixin<Menu> {
   Menu({
     Iterable<MenuItem> items = const [],
   }) {
@@ -408,6 +408,21 @@ final class Menu extends TemplatedControl {
     addHandler(UIElement.pointerMove, _pointerMove);
     addHandler(UIElement.keyDown, _keyDown);
   }
+
+  /// The look of the panel of the menu.
+  ///
+  /// The look says how the theme paints the body: the gradient of the fill,
+  /// the shine on it and the shadow under it.
+  static const lookProperty =
+      DuiProperty<Menu, StateValue<ControlLook>>(
+    name: 'look',
+    defaultValue: StateValue.constant(ControlLook()),
+    affectsPaint: true,
+  );
+
+  @override
+  DuiProperty<Menu, StateValue<ControlLook>> get lookPropertyOf =>
+      lookProperty;
 
   /// The color of the background of a menu that rests.
   static const defaultBackground = StateValue.constant(Color(0xFFFFFFFF));

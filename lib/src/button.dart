@@ -12,7 +12,7 @@ import 'semantics.dart';
 import 'state_value.dart';
 import 'ui_element.dart';
 
-final class Button extends ContentControl {
+final class Button extends ContentControl with ControlLookMixin<Button> {
   Button({
     super.content,
     void Function()? onClick,
@@ -141,6 +141,20 @@ final class Button extends ContentControl {
 
   /// The share of the white that the pulse adds to the default button.
   static const double pulseStrength = 0.35;
+
+  /// The look of the body of the button.
+  ///
+  /// The look says how the theme paints the body of the button: the gradient
+  /// of the fill, the shine on it and the shadow under it.
+  static const lookProperty = DuiProperty<Button, StateValue<ControlLook>>(
+    name: 'look',
+    defaultValue: StateValue.constant(ControlLook()),
+    affectsPaint: true,
+  );
+
+  @override
+  DuiProperty<Button, StateValue<ControlLook>> get lookPropertyOf =>
+      lookProperty;
 
   final _clickHandlers = <void Function()>[];
   ValueAnimation? _pulse;

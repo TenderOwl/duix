@@ -23,7 +23,8 @@ import 'templated_control.dart';
 ///
 /// The template owns the look of the control: it draws the track and the
 /// filled part in its own way and reacts to the value of the control.
-final class ProgressBar extends TemplatedControl {
+final class ProgressBar extends TemplatedControl
+    with ControlLookMixin<ProgressBar> {
   ProgressBar({
     double value = 0,
     bool isIndeterminate = false,
@@ -40,6 +41,21 @@ final class ProgressBar extends TemplatedControl {
     addPropertyListener(_propertyChanged);
     if (isIndeterminate) _startRun();
   }
+
+  /// The look of the filled part of the indicator.
+  ///
+  /// The look says how the theme paints the body: the gradient of the fill,
+  /// the shine on it and the shadow under it.
+  static const lookProperty =
+      DuiProperty<ProgressBar, StateValue<ControlLook>>(
+    name: 'look',
+    defaultValue: StateValue.constant(ControlLook()),
+    affectsPaint: true,
+  );
+
+  @override
+  DuiProperty<ProgressBar, StateValue<ControlLook>> get lookPropertyOf =>
+      lookProperty;
 
   /// The time the segment of an indeterminate bar takes to cross the track.
   static const Duration defaultAnimationDuration = Duration(milliseconds: 1400);

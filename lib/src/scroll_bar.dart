@@ -31,7 +31,8 @@ enum _ArrowPoint { up, down, left, right }
 /// again, the way the arrows of Mac OS X do.
 ///
 /// The bar is not focusable: the keyboard belongs to the area that scrolls.
-final class ScrollBar extends TemplatedControl {
+final class ScrollBar extends TemplatedControl
+    with ControlLookMixin<ScrollBar> {
   ScrollBar({
     Orientation orientation = Orientation.vertical,
     double minimum = 0,
@@ -50,6 +51,21 @@ final class ScrollBar extends TemplatedControl {
     addHandler(UIElement.pointerMove, _pointerMove);
     addHandler(UIElement.pointerUp, _pointerUp);
   }
+
+  /// The look of the thumb of the scroll bar.
+  ///
+  /// The look says how the theme paints the body: the gradient of the fill,
+  /// the shine on it and the shadow under it.
+  static const lookProperty =
+      DuiProperty<ScrollBar, StateValue<ControlLook>>(
+    name: 'look',
+    defaultValue: StateValue.constant(ControlLook()),
+    affectsPaint: true,
+  );
+
+  @override
+  DuiProperty<ScrollBar, StateValue<ControlLook>> get lookPropertyOf =>
+      lookProperty;
 
   static const templateProperty =
       DuiProperty<ScrollBar, ControlTemplate<ScrollBar>?>(

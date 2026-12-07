@@ -28,7 +28,8 @@ import 'ui_element.dart';
 /// keys open the list, the arrows move the choice while the list is closed,
 /// and the list itself is walked with the keyboard while it is open. Escape
 /// closes the list and puts the choice back.
-final class ComboBox<T> extends TemplatedControl {
+final class ComboBox<T> extends TemplatedControl
+    with ControlLookMixin<ComboBox<dynamic>> {
   ComboBox({
     ListModel<T>? model,
     FilterModel<T>? filterModel,
@@ -51,6 +52,21 @@ final class ComboBox<T> extends TemplatedControl {
     addHandler(UIElement.keyDown, _keyDown);
     _attach();
   }
+
+  /// The look of the field of the combo box.
+  ///
+  /// The look says how the theme paints the body: the gradient of the fill,
+  /// the shine on it and the shadow under it.
+  static const lookProperty =
+      DuiProperty<ComboBox<dynamic>, StateValue<ControlLook>>(
+    name: 'look',
+    defaultValue: StateValue.constant(ControlLook()),
+    affectsPaint: true,
+  );
+
+  @override
+  DuiProperty<ComboBox<dynamic>, StateValue<ControlLook>> get lookPropertyOf =>
+      lookProperty;
 
   /// The template of the combo box.
   static const templateProperty =

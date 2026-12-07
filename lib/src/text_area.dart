@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'control_look.dart';
 import 'control_template.dart';
 import 'events.dart';
 import 'geometry.dart';
@@ -21,7 +22,7 @@ import 'ui_element.dart';
 /// The text is wrapped into the width of the area, so a long text grows down
 /// and the field scrolls it vertically. Shift+Enter starts a new line, the
 /// arrows move the caret between the lines, and the wheel scrolls the text.
-final class TextArea extends TextEditor {
+final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
   TextArea({
     super.text,
     super.fontSize,
@@ -53,6 +54,21 @@ final class TextArea extends TextEditor {
     _scrollBar.addPropertyListener(_scrollBarChanged);
     addHandler(UIElement.mouseWheel, _mouseWheel);
   }
+
+  /// The look of the field of the text area.
+  ///
+  /// The look says how the theme paints the body: the gradient of the fill,
+  /// the shine on it and the shadow under it.
+  static const lookProperty =
+      DuiProperty<TextArea, StateValue<ControlLook>>(
+    name: 'look',
+    defaultValue: StateValue.constant(ControlLook()),
+    affectsPaint: true,
+  );
+
+  @override
+  DuiProperty<TextArea, StateValue<ControlLook>> get lookPropertyOf =>
+      lookProperty;
 
   static const templateProperty =
       DuiProperty<TextArea, ControlTemplate<TextArea>?>(

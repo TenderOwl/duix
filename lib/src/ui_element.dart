@@ -835,21 +835,18 @@ abstract class Control extends UIElement {
 
   /// The look of the body of a control.
   ///
-  /// The look holds no color of its own for the fill, so a control without a
-  /// gradient keeps the color it has.
-  static const defaultLook = StateValue.constant(ControlLook());
-
-  /// The look of the body of the control.
+  /// The look says how the body of a control is painted: the gradient of its
+  /// fill, the shine on it and the shadow under it. A theme writes the look
+  /// into the property of the look of the control, so every control of the
+  /// type paints itself in the same way.
   ///
-  /// The value holds the look in every state of the control, so a theme can
-  /// tell how the body of a control looks under the pointer and under a
-  /// pressed pointer. A theme writes the look of Mac OS X into this property:
-  /// the gradient of the fill, the shine on it and the shadow under it.
-  static const lookProperty = DuiProperty<Control, StateValue<ControlLook>>(
-    name: 'look',
-    defaultValue: defaultLook,
-    affectsPaint: true,
-  );
+  /// The look holds no color of its own for the fill: the gradient replaces
+  /// the color of the body of the control, and a control without a gradient
+  /// keeps the color it has.
+  ///
+  /// A control that paints a body of its own reads the look of that body
+  /// here. A control without a body has no look.
+  ControlLook get resolvedLook => const ControlLook();
 
   Control() {
     addHandler(UIElement.pointerDown, _handlePointerDown);
@@ -907,16 +904,6 @@ abstract class Control extends UIElement {
       focusRingColor.resolve(state) ??
       defaultFocusRingColor.resolve(state) ??
       const Color(0xFF356AC3);
-
-  /// The look of the body of the control.
-  ///
-  /// The value holds the look in every state of the control. Set it to a
-  /// [StateValue.constant] to give the body the same look in every state.
-  StateValue<ControlLook> get look => getValue(lookProperty);
-  set look(StateValue<ControlLook> value) => setValue(lookProperty, value);
-
-  /// The look of the body of the control that fits the state right now.
-  ControlLook get resolvedLook => look.resolve(state) ?? const ControlLook();
 
   /// The state of the control as a whole.
   ///

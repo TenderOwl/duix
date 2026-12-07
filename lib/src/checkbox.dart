@@ -17,7 +17,7 @@ import 'state_value.dart';
 ///
 /// The template owns the look of the control: it draws the box and the check
 /// mark in its own way and reacts to the state of the control.
-final class CheckBox extends CheckableControl {
+final class CheckBox extends CheckableControl with ControlLookMixin<CheckBox> {
   CheckBox({
     super.isChecked,
     super.text,
@@ -38,6 +38,21 @@ final class CheckBox extends CheckableControl {
       setValue(boxBorderWidthProperty, boxBorderWidth);
     }
   }
+
+  /// The look of the box of the check box.
+  ///
+  /// The look says how the theme paints the body: the gradient of the fill,
+  /// the shine on it and the shadow under it.
+  static const lookProperty =
+      DuiProperty<CheckBox, StateValue<ControlLook>>(
+    name: 'look',
+    defaultValue: StateValue.constant(ControlLook()),
+    affectsPaint: true,
+  );
+
+  @override
+  DuiProperty<CheckBox, StateValue<ControlLook>> get lookPropertyOf =>
+      lookProperty;
 
   static const templateProperty =
       DuiProperty<CheckBox, ControlTemplate<CheckBox>?>(

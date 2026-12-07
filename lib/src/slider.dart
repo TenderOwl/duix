@@ -26,7 +26,7 @@ import 'ui_element.dart';
 ///
 /// The template owns the look of the control: it draws the track and the thumb
 /// in its own way and reacts to the value of the control.
-final class Slider extends TemplatedControl {
+final class Slider extends TemplatedControl with ControlLookMixin<Slider> {
   Slider({
     double minimum = 0,
     double maximum = 100,
@@ -47,6 +47,21 @@ final class Slider extends TemplatedControl {
     addHandler(UIElement.pointerUp, _pointerUp);
     addHandler(UIElement.keyDown, _keyDown);
   }
+
+  /// The look of the thumb of the slider.
+  ///
+  /// The look says how the theme paints the body: the gradient of the fill,
+  /// the shine on it and the shadow under it.
+  static const lookProperty =
+      DuiProperty<Slider, StateValue<ControlLook>>(
+    name: 'look',
+    defaultValue: StateValue.constant(ControlLook()),
+    affectsPaint: true,
+  );
+
+  @override
+  DuiProperty<Slider, StateValue<ControlLook>> get lookPropertyOf =>
+      lookProperty;
 
   /// The size of the thumb of the slider.
   static const double thumbSize = 18;
