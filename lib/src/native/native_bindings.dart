@@ -710,6 +710,20 @@ typedef _WindowTextInputAreaDart = int Function(
   double,
   double,
 );
+typedef _WindowSetDamageNative = Int32 Function(
+  Pointer<DuiWindowOpaque>,
+  Int32,
+  Int32,
+  Int32,
+  Int32,
+);
+typedef _WindowSetDamageDart = int Function(
+  Pointer<DuiWindowOpaque>,
+  int,
+  int,
+  int,
+  int,
+);
 typedef _FrameDart = int Function(Pointer<DuiWindowOpaque>);
 typedef _WindowPushClipDart = int Function(
   Pointer<DuiWindowOpaque>,
@@ -961,6 +975,10 @@ final class NativeBindings {
         windowBeginFrame = library.lookupFunction<_FrameNative, _FrameDart>(
           'dui_window_begin_frame',
         ),
+        windowSetDamage = library
+            .lookupFunction<_WindowSetDamageNative, _WindowSetDamageDart>(
+          'dui_window_set_damage',
+        ),
         _windowPushClip =
             library.lookupFunction<_WindowPushClipNative, _WindowPushClipDart>(
           'dui_window_push_clip_rect',
@@ -1059,7 +1077,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 8;
+  static const int expectedAbiVersion = 9;
 
   final _AbiVersionDart abiVersion;
 
@@ -1101,6 +1119,7 @@ final class NativeBindings {
   final _FrameDart windowTextInputActive;
   final _WindowTextInputAreaDart windowSetTextInputArea;
   final _FrameDart windowBeginFrame;
+  final _WindowSetDamageDart windowSetDamage;
   final _WindowPushClipDart _windowPushClip;
   final _FrameDart _windowPopClip;
   final _DrawRectDart drawRect;

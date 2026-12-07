@@ -410,6 +410,7 @@ final class SdlSkiaHost
     );
     bindings.windowSetBackground(
         session.pointer, window.resolvedBackground.value);
+    _setDamage(session.pointer, window);
     if (bindings.windowBeginFrame(session.pointer) == 0) {
       throw StateError('Could not begin native frame: ${bindings.lastError}');
     }
@@ -428,6 +429,24 @@ final class SdlSkiaHost
       }
       session.presentCount++;
     }
+  }
+
+  /// Names the region of the window that the frame has to paint.
+  ///
+  /// The region stands in the pixels of the window. An empty region paints the
+  /// whole window, so a window that has nothing to repaint stays whole.
+  void _setDamage(Pointer<DuiWindowOpaque> pointer, Window window) {
+    final damage = window.takePaintDamage();
+    if (damage == null) {
+      bindings.windowSetDamage(pointer, 0, 0, 0, 0);
+      return;
+    }
+    final scale = window.devicePixelRatio;
+    final left = (damage.left * scale).floor();
+    final top = (damage.top * scale).floor();
+    final right = (damage.right * scale).ceil();
+    final bottom = (damage.bottom * scale).ceil();
+    bindings.windowSetDamage(pointer, left, top, right, bottom);
   }
 
   void _drawFrameRateOverlay(

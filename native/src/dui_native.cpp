@@ -114,9 +114,20 @@ struct DuiWindow {
   bool frame_active = false;
   // The window stays hidden until the first frame is on the screen.
   bool shown = false;
-  DuiLegacyText legacy_text;
+  // The shaped paragraphs of the window. Every text of the window keeps its
+  // own paragraph, so a frame that draws many texts does not shape them
+  // again and again.
+  std::unordered_map<std::string, DuiLegacyText> legacy_texts;
   // The semantics tree of the window, published by the Dart layer.
   std::vector<DuiAccessibleNodeData> accessible_nodes;
+  // The region of the window that changed since the last frame. The frame
+  // paints only this region, so an animation of a small control does not
+  // repaint the whole window. The region stands in the pixels of the window.
+  bool damage_full = true;
+  int32_t damage_left = 0;
+  int32_t damage_top = 0;
+  int32_t damage_right = 0;
+  int32_t damage_bottom = 0;
 };
 
 struct DuiHost {
@@ -702,6 +713,8 @@ bool ensure_surface(DuiWindow* window) {
 
   window->pixel_width = width;
   window->pixel_height = height;
+  // The surface is new, so the window holds no pixels of an earlier frame.
+  window->damage_full = true;
   return true;
 }
 
@@ -775,7 +788,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 8; }
+uint32_t dui_abi_version(void) { return 9; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -1810,11 +1823,60 @@ SdlScope lock;
   window->frame_active = true;
   auto* canvas = window->surface->getCanvas();
   canvas->resetMatrix();
-  canvas->clear(static_cast<SkColor>(window->background_rgba));
   canvas->save();
+  const auto background = static_cast<SkColor>(window->background_rgba);
+  if (window->damage_full) {
+    canvas->clear(background);
+  } else {
+    // The frame paints only the region that changed, so the pixels of the
+    // rest of the window stay as the last frame left them.
+    const SkRect damage = SkRect::MakeLTRB(
+        static_cast<SkScalar>(window->damage_left),
+        static_cast<SkScalar>(window->damage_top),
+        static_cast<SkScalar>(window->damage_right),
+        static_cast<SkScalar>(window->damage_bottom));
+    // The damaged region is cleared with a hard edge, so the pixels of the
+    // region hold the background and nothing else. The frame paints the
+    // controls that stand in the region, and a control that reaches over the
+    // border of the region paints itself whole, so the border of the region
+    // never shows up on the screen.
+    canvas->save();
+    canvas->clipRect(damage, SkClipOp::kIntersect, false);
+    canvas->clear(background);
+    canvas->restore();
+  }
   const auto scale = static_cast<SkScalar>(
       dui_window_get_content_scale(window));
   canvas->scale(scale, scale);
+  return 1;
+}
+
+int32_t dui_window_set_damage(
+    DuiWindow* window,
+    int32_t left,
+    int32_t top,
+    int32_t right,
+    int32_t bottom) {
+  SdlScope lock;
+  clear_error();
+  if (!window) {
+    set_error("Invalid window damage arguments.");
+    return 0;
+  }
+  if (left < 0) left = 0;
+  if (top < 0) top = 0;
+  if (right > window->pixel_width) right = window->pixel_width;
+  if (bottom > window->pixel_height) bottom = window->pixel_height;
+  if (right <= left || bottom <= top) {
+    // An empty region means that the whole window is painted.
+    window->damage_full = true;
+    return 1;
+  }
+  window->damage_full = false;
+  window->damage_left = left;
+  window->damage_top = top;
+  window->damage_right = right;
+  window->damage_bottom = bottom;
   return 1;
 }
 
@@ -2271,7 +2333,20 @@ int32_t dui_draw_text(
     // width limit and the alignment is applied by shifting the draw origin.
     constexpr SkScalar kUnlimitedWidth = 1.0e6f;
 
-    auto& cache = window->legacy_text;
+    // The key of the paragraph holds the text, the size of the font and the
+    // scale of the window, so a text that changes its size gets a paragraph
+    // of its own.
+    std::string key(value);
+    key += '\x1f';
+    key += std::to_string(font_size);
+    key += '\x1f';
+    key += std::to_string(static_cast<double>(scale));
+    // A window with many texts keeps its paragraphs, but the cache does not
+    // grow without a bound.
+    if (window->legacy_texts.size() >= 256) {
+      window->legacy_texts.clear();
+    }
+    auto& cache = window->legacy_texts[key];
     if (!cache.paragraph || cache.text != value ||
         cache.font_size != font_size || cache.scale != scale) {
       cache.paragraph = create_paragraph(
@@ -2664,7 +2739,23 @@ SdlScope lock;
   window->surface->getCanvas()->restore();
   void* pixels = nullptr;
   int pitch = 0;
-  if (!SDL_LockTexture(window->texture, nullptr, &pixels, &pitch)) {
+  SDL_Rect region;
+  if (window->damage_full) {
+    region.x = 0;
+    region.y = 0;
+    region.w = window->pixel_width;
+    region.h = window->pixel_height;
+  } else {
+    region.x = window->damage_left;
+    region.y = window->damage_top;
+    region.w = window->damage_right - window->damage_left;
+    region.h = window->damage_bottom - window->damage_top;
+  }
+  if (region.w <= 0 || region.h <= 0) {
+    set_error("The window has an empty damaged region.");
+    return 0;
+  }
+  if (!SDL_LockTexture(window->texture, &region, &pixels, &pitch)) {
     set_sdl_error();
     return 0;
   }
@@ -2676,11 +2767,13 @@ SdlScope lock;
   }
   const size_t source_pitch = pixmap.rowBytes();
   const size_t row_bytes = std::min(
-      source_pitch,
+      static_cast<size_t>(region.w) * 4,
       static_cast<size_t>(pitch));
   auto* destination = static_cast<unsigned char*>(pixels);
-  const auto* source = static_cast<const unsigned char*>(pixmap.addr());
-  for (int row = 0; row < window->pixel_height; ++row) {
+  const auto* source = static_cast<const unsigned char*>(pixmap.addr()) +
+      static_cast<size_t>(region.y) * source_pitch +
+      static_cast<size_t>(region.x) * 4;
+  for (int row = 0; row < region.h; ++row) {
     std::memcpy(destination + static_cast<size_t>(row) * pitch,
                 source + static_cast<size_t>(row) * source_pitch,
                 row_bytes);
@@ -2697,6 +2790,9 @@ SdlScope lock;
     set_sdl_error();
     return 0;
   }
+  // The next frame paints the whole window, unless the Dart layer names the
+  // region that changed before the frame begins.
+  window->damage_full = true;
   window->frame_active = false;
   // The window appears together with its first frame. Before that the
   // window of the system would show its own background and its own size.

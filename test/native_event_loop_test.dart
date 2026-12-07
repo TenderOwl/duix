@@ -93,4 +93,30 @@ void main() {
       reason: 'the window paints every frame of the pulse',
     );
   });
+
+  test('the window paints the region that changed', () async {
+    final button = Button(content: Label(text: 'OK'), isDefault: true);
+    final label = Label(text: 'Aqua');
+    final window = Window(
+      width: 320,
+      height: 200,
+      content: StackPanel(children: [button, label]),
+    );
+
+    final loop = host.runWindow(window);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    final painted = window.paintPassCount;
+    // The change of the label asks for a frame that paints only the region of
+    // the label, the rest of the window keeps its pixels.
+    label.invalidatePaint();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await host.closeWindow(window);
+    await loop;
+
+    expect(
+      window.paintPassCount,
+      greaterThan(painted),
+      reason: 'the window paints the frame of the change',
+    );
+  });
 }

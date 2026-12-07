@@ -154,6 +154,88 @@ final class Window extends PropertyOwner implements WindowHost {
   int get layoutPassCount => _scheduler.layoutPassCount;
   int get paintPassCount => _scheduler.paintPassCount;
 
+  /// The width that the frame adds around the bounds of a changed element.
+  ///
+  /// A control paints a shadow and a halo outside of its bounds, so the
+  /// damaged region of the frame is wider than the element itself.
+  static const double damageMargin = UIElement.damageMargin;
+
+  Rect? _damage;
+  bool _damageFull = true;
+  Rect? _frameDamage;
+
+  /// The region of the window that the frame paints.
+  ///
+  /// The value is null when the frame paints the whole window. An element
+  /// that stands outside of the region keeps the pixels of the last frame, so
+  /// the frame does not paint it again.
+  @override
+  Rect? get frameDamage => _frameDamage;
+
+  /// Adds the region of an element that changed to the damaged region.
+  ///
+  /// The frame repaints only the damaged region, so an animation of a small
+  /// control does not repaint the whole window. The region of the element is
+  /// widened by the margin of the window and by the margin of the element
+  /// itself, so the shadow and the halo of the control are repainted too.
+  @override
+  void addPaintDamage(UIElement element) {
+    if (_damageFull) return;
+    final bounds = element.bounds;
+    if (bounds.width <= 0 || bounds.height <= 0) {
+      addFullDamage();
+      return;
+    }
+    final margin = damageMargin + element.paintMargin;
+    final rect = Rect.fromLTWH(
+      bounds.left - margin,
+      bounds.top - margin,
+      bounds.width + margin * 2,
+      bounds.height + margin * 2,
+    );
+    final current = _damage;
+    if (current == null) {
+      _damage = rect;
+      return;
+    }
+    final left = current.left < rect.left ? current.left : rect.left;
+    final top = current.top < rect.top ? current.top : rect.top;
+    final right = current.right > rect.right ? current.right : rect.right;
+    final bottom = current.bottom > rect.bottom ? current.bottom : rect.bottom;
+    _damage = Rect.fromLTWH(left, top, right - left, bottom - top);
+  }
+
+  /// Marks the whole window as damaged.
+  ///
+  /// The next frame repaints the whole window. A change of the layout or of
+  /// the theme moves the controls around, so the whole window is damaged.
+  @override
+  void addFullDamage() {
+    _damageFull = true;
+    _damage = null;
+  }
+
+  /// The region of the window that the next frame has to repaint.
+  ///
+  /// The value is null when the whole window has to be repainted. The region
+  /// is taken, so a change that happens while the frame is painted belongs to
+  /// the next frame.
+  Rect? takePaintDamage() {
+    // A popup stands above the content of the window and covers a part of it,
+    // so the window is painted whole while a popup is open.
+    if (overlay.isVisible) {
+      _damageFull = false;
+      _damage = null;
+      _frameDamage = null;
+      return null;
+    }
+    final damage = _damageFull ? null : _damage;
+    _damageFull = false;
+    _damage = null;
+    _frameDamage = damage;
+    return damage;
+  }
+
   void setFrameRequestHandler(void Function()? handler) {
     _scheduler.setFrameRequestHandler(handler);
   }
@@ -298,6 +380,9 @@ final class Window extends PropertyOwner implements WindowHost {
     _theme = value;
     _applyThemeStyles(value);
     _applyTheme(_content);
+    // The theme paints the background of the window and the look of every
+    // control, so the whole window is damaged.
+    addFullDamage();
     requestFrame();
   }
 
@@ -372,6 +457,8 @@ final class Window extends PropertyOwner implements WindowHost {
     _applyFlowDirection(_content);
     _applyTheme(_content);
     _content?.mountTo(this);
+    // The content of the window changed, so the window is painted whole.
+    addFullDamage();
     requestFrame();
   }
 
@@ -641,14 +728,18 @@ final class Window extends PropertyOwner implements WindowHost {
 
   void renderFrame(DrawingContext context) {
     if (!_scheduler.tryBeginFrame()) return;
-    if (!_isVisible) return;
-    final root = _content;
-    if (root == null && !overlay.isVisible) return;
-    updateLayout();
-    _scheduler.paint(() {
-      root?.render(context);
-      overlay.render(context);
-    });
+    try {
+      if (!_isVisible) return;
+      final root = _content;
+      if (root == null && !overlay.isVisible) return;
+      updateLayout();
+      _scheduler.paint(() {
+        root?.render(context);
+        overlay.render(context);
+      });
+    } finally {
+      _frameDamage = null;
+    }
   }
 
   /// The control under the position.

@@ -24,6 +24,27 @@ abstract interface class WindowHost {
   bool requestFocus(Control control);
   void validateFocus() {}
 
+  /// Adds the region of an element that changed to the damaged region of the
+  /// window.
+  ///
+  /// The frame repaints only the damaged region, so an animation of a small
+  /// control does not repaint the whole window. A host that paints the whole
+  /// window every frame ignores the region.
+  void addPaintDamage(UIElement element) {}
+
+  /// Marks the whole window as damaged.
+  ///
+  /// The next frame repaints the whole window. A host that paints the whole
+  /// window every frame ignores the mark.
+  void addFullDamage() {}
+
+  /// The region of the window that the frame paints.
+  ///
+  /// The value is null when the frame paints the whole window. An element
+  /// that stands outside of the region keeps the pixels of the last frame, so
+  /// the frame does not paint it again.
+  Rect? get frameDamage => null;
+
   /// The layer of the window that holds the open popup.
   PopupLayer get overlay;
   UIElement? get rootElement => null;
@@ -69,6 +90,12 @@ abstract interface class WindowHost {
 }
 
 abstract class UIElement extends PropertyOwner {
+  /// The width that the frame adds around the bounds of a changed element.
+  ///
+  /// A control paints a shadow and a halo outside of its bounds, so the
+  /// damaged region of the frame is wider than the element itself.
+  static const double damageMargin = 24;
+
   static const dataContextProperty = DuiProperty<UIElement, Object?>(
     name: 'dataContext',
     defaultValue: null,
@@ -126,6 +153,7 @@ abstract class UIElement extends PropertyOwner {
   UIElement? _logicalParent;
   WindowHost? _window;
   Rect _bounds = Rect.zero;
+  double _paintMargin = 0;
   Size _desiredSize = Size.zero;
   Size _naturalSize = Size.zero;
   Size _minimumSize = Size.zero;
@@ -183,6 +211,19 @@ abstract class UIElement extends PropertyOwner {
   /// Size of the slot supplied to arrange, including margin.
   Size get arrangedSize => _arrangedSize;
   bool get isMounted => _isMounted;
+
+  /// How far the element paints outside of its bounds.
+  ///
+  /// A control paints a shadow and a halo outside of its bounds, so the
+  /// damaged region of the frame is a little wider than the element itself.
+  /// The margin of the element adds to that width, so an element that paints
+  /// far outside of its bounds names the distance here.
+  double get paintMargin => _paintMargin;
+  set paintMargin(double value) {
+    if (_paintMargin == value) return;
+    _paintMargin = value;
+    invalidatePaint();
+  }
 
   double get minWidth => _minWidth;
   set minWidth(double value) {
@@ -521,7 +562,23 @@ abstract class UIElement extends PropertyOwner {
   }
 
   void render(DrawingContext context) {
-    if (_isVisible) renderCore(context);
+    if (!_isVisible) return;
+    final damage = _window?.frameDamage;
+    if (damage != null && !_paintsInside(damage)) return;
+    renderCore(context);
+  }
+
+  /// Whether the element paints something inside the region of the frame.
+  ///
+  /// The region of the frame holds the pixels of the last frame outside of
+  /// it, so an element that paints nothing inside it is not painted again.
+  bool _paintsInside(Rect damage) {
+    final margin = damageMargin + paintMargin;
+    final bounds = _bounds;
+    return bounds.left - margin < damage.right &&
+        bounds.right + margin > damage.left &&
+        bounds.top - margin < damage.bottom &&
+        bounds.bottom + margin > damage.top;
   }
 
   UIElement? hitTest(Point position) {
@@ -573,16 +630,19 @@ abstract class UIElement extends PropertyOwner {
     _measureValid = false;
     _arrangeValid = false;
     _logicalParent?.invalidateMeasure();
+    _window?.addFullDamage();
     _window?.requestFrame();
   }
 
   void invalidateArrange() {
     _arrangeValid = false;
     _logicalParent?.invalidateArrange();
+    _window?.addFullDamage();
     _window?.requestFrame();
   }
 
   void invalidatePaint() {
+    _window?.addPaintDamage(this);
     _window?.requestFrame();
   }
 

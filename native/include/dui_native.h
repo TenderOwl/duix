@@ -339,6 +339,16 @@ DUI_API int32_t dui_window_set_text_input_area(
     double cursor_x);
 
 DUI_API int32_t dui_window_begin_frame(DuiWindow* window);
+
+/* The region of the window that changed since the last frame. The region
+   stands in the pixels of the window. An empty region paints the whole
+   window. */
+DUI_API int32_t dui_window_set_damage(
+    DuiWindow* window,
+    int32_t left,
+    int32_t top,
+    int32_t right,
+    int32_t bottom);
 DUI_API int32_t dui_window_push_clip_rect(
     DuiWindow* window,
     double x,
