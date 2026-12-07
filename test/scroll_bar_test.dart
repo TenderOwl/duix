@@ -114,4 +114,85 @@ void main() {
       expect(bar.thumbRect.height, closeTo(8, 0.001));
     });
   });
+
+  group('the arrows of a scroll bar', () {
+    test('the arrows of a vertical bar stand at the lower end', () async {
+      final bar = ScrollBar(minimum: 0, maximum: 50, viewportSize: 50)
+        ..showsArrows = true;
+      final window = Window(width: 200, height: 100, content: bar);
+      await window.show();
+      window.updateLayout();
+
+      expect(bar.arrowArea, Rect.fromLTWH(0, 70, 200, 30));
+      expect(bar.backArrowRect, Rect.fromLTWH(0, 70, 200, 15));
+      expect(bar.forwardArrowRect, Rect.fromLTWH(0, 85, 200, 15));
+      // The thumb travels between the start of the bar and the arrows.
+      expect(bar.scrollTrackLength, 70);
+      expect(bar.thumbRect.bottom, lessThanOrEqualTo(70));
+    });
+
+    test('the arrows of a horizontal bar stand at the right end', () async {
+      final bar = ScrollBar(
+        orientation: Orientation.horizontal,
+        minimum: 0,
+        maximum: 50,
+        viewportSize: 50,
+      )
+        ..showsArrows = true
+        ..horizontalAlignment = HorizontalAlignment.left
+        ..verticalAlignment = VerticalAlignment.top;
+      final window = Window(width: 200, height: 100, content: bar);
+      await window.show();
+      window.updateLayout();
+
+      expect(bar.arrowArea, Rect.fromLTWH(170, 0, 30, 12));
+      expect(bar.backArrowRect, Rect.fromLTWH(170, 0, 15, 12));
+      expect(bar.forwardArrowRect, Rect.fromLTWH(185, 0, 15, 12));
+      expect(bar.scrollTrackLength, 170);
+    });
+
+    test('a click on an arrow scrolls the bar by one line', () async {
+      final bar = ScrollBar(minimum: 0, maximum: 50, viewportSize: 50)
+        ..showsArrows = true
+        ..lineStep = 10;
+      final window = Window(width: 200, height: 100, content: bar);
+      await window.show();
+      window.updateLayout();
+
+      window.dispatchPointerDown(const Point(100, 90));
+      expect(bar.value, 10);
+      window.dispatchPointerUp(const Point(100, 90));
+
+      window.dispatchPointerDown(const Point(100, 75));
+      expect(bar.value, 0);
+      window.dispatchPointerUp(const Point(100, 75));
+    });
+
+    test('the bar draws the arrows', () async {
+      final bar = ScrollBar(minimum: 0, maximum: 50, viewportSize: 50)
+        ..showsArrows = true;
+      final window = Window(width: 200, height: 100, content: bar);
+      await window.show();
+      window.updateLayout();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      final arrows = renderer.commands.whereType<DrawPathCommand>().toList();
+      expect(arrows, hasLength(2));
+      expect(arrows.first.paint.color.value, 0xFF5A5A5A);
+    });
+
+    test('a bar without the arrows draws no arrow', () async {
+      final bar = ScrollBar(minimum: 0, maximum: 50, viewportSize: 50);
+      final window = Window(width: 200, height: 100, content: bar);
+      await window.show();
+      window.updateLayout();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      expect(renderer.commands.whereType<DrawPathCommand>(), isEmpty);
+    });
+  });
 }

@@ -12,6 +12,11 @@
   frame now: the switch and the slider take it on their thumb, the indicator on
   its filled part and the frame on its fill. The shadow of the look wins over
   the shadow of the control.
+- A scroll bar can show the arrows of Mac OS X now: `ScrollBar.showsArrows`
+  puts two arrows together at the lower end of a vertical bar and at the right
+  end of a horizontal bar, the way Mac OS X draws them, and a click on an arrow
+  scrolls the bar by one line (`ScrollBar.lineStep`). A held arrow scrolls
+  again and again, and the thumb of the bar never reaches the arrows.
 - The ring of the focus follows the shape of the control now: a button, a
   field, a list and a check box draw a rounded ring, a radio button and a
   slider draw a round one, and a switch draws a capsule. A theme can also give

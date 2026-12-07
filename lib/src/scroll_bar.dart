@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'control_look.dart';
 import 'control_template.dart';
 import 'drawing.dart';
 import 'events.dart';
 import 'geometry.dart';
+import 'path.dart';
 import 'properties.dart';
 import 'state_value.dart';
 import 'templated_control.dart';
@@ -12,11 +15,20 @@ import 'ui_element.dart';
 /// When a scroll bar of a scrollable area is shown.
 enum ScrollBarVisibility { disabled, hidden, auto, visible }
 
+/// The way the triangle of an arrow points.
+enum _ArrowPoint { up, down, left, right }
+
 /// A scroll bar that shows a part of a scrollable range.
 ///
 /// The bar owns the track and the thumb and reacts to the pointer: the thumb
 /// can be dragged, and a click on the track scrolls by one page. The value of
 /// the bar is a property, so a scrollable area binds it to its own offset.
+///
+/// The bar can show the arrows of Mac OS X: two arrows stand together at one
+/// end of the bar, and a click on an arrow scrolls the bar by one line. The
+/// arrows stand at the lower end of a vertical bar and at the right end of a
+/// horizontal bar, the way Mac OS X draws them. A held arrow scrolls again and
+/// again, the way the arrows of Mac OS X do.
 ///
 /// The bar is not focusable: the keyboard belongs to the area that scrolls.
 final class ScrollBar extends TemplatedControl {
@@ -61,6 +73,36 @@ final class ScrollBar extends TemplatedControl {
   /// The smallest length of the thumb.
   static const minimumThumbSize = 20.0;
 
+  /// Whether the bar shows the arrows of Mac OS X by default.
+  ///
+  /// The arrows stand out of the look of the plain bar, so a theme that wants
+  /// them turns them on.
+  static const bool defaultShowsArrows = false;
+
+  /// The room an arrow takes along the bar.
+  static const double defaultArrowSize = 15;
+
+  /// The distance one click of an arrow scrolls the bar.
+  static const double defaultLineStep = 16;
+
+  /// The width of the triangle of an arrow.
+  static const double arrowTriangleWidth = 6;
+
+  /// The height of the triangle of an arrow.
+  static const double arrowTriangleHeight = 4;
+
+  /// The color of the arrows of the bar.
+  static const defaultArrowColor = StateValue.constant(Color(0xFF5A5A5A));
+
+  /// The radius of the corners of the thumb of the bar.
+  static const double defaultThumbRadius = 0;
+
+  /// The time a held arrow waits before it scrolls again.
+  static const Duration arrowRepeatDelay = Duration(milliseconds: 400);
+
+  /// The time between two scrolls of a held arrow.
+  static const Duration arrowRepeatInterval = Duration(milliseconds: 60);
+
   static const orientationProperty = DuiProperty<ScrollBar, Orientation>(
     name: 'orientation',
     defaultValue: Orientation.vertical,
@@ -98,6 +140,41 @@ final class ScrollBar extends TemplatedControl {
   /// The color of the thumb of the bar.
   static const defaultThumbColor = StateValue.constant(Color(0xFFA0A0A0));
 
+  /// Whether the bar shows the arrows of Mac OS X.
+  static const showsArrowsProperty = DuiProperty<ScrollBar, bool>(
+    name: 'showsArrows',
+    defaultValue: defaultShowsArrows,
+    affectsPaint: true,
+  );
+
+  /// The room an arrow takes along the bar.
+  static const arrowSizeProperty = DuiProperty<ScrollBar, double>(
+    name: 'arrowSize',
+    defaultValue: defaultArrowSize,
+    affectsPaint: true,
+  );
+
+  /// The distance one click of an arrow scrolls the bar.
+  static const lineStepProperty = DuiProperty<ScrollBar, double>(
+    name: 'lineStep',
+    defaultValue: defaultLineStep,
+    affectsPaint: true,
+  );
+
+  /// The color of the arrows of the bar.
+  static const arrowColorProperty = DuiProperty<ScrollBar, StateValue<Color>>(
+    name: 'arrowColor',
+    defaultValue: defaultArrowColor,
+    affectsPaint: true,
+  );
+
+  /// The radius of the corners of the thumb of the bar.
+  static const thumbRadiusProperty = DuiProperty<ScrollBar, double>(
+    name: 'thumbRadius',
+    defaultValue: defaultThumbRadius,
+    affectsPaint: true,
+  );
+
   /// The color of the track of the bar.
   ///
   /// The value holds the color of the track in every state of the bar.
@@ -120,6 +197,7 @@ final class ScrollBar extends TemplatedControl {
   bool _isDragging = false;
   Point _dragStartPosition = const Point(0, 0);
   double _dragStartValue = 0;
+  Timer? _repeatTimer;
 
   /// The direction the bar scrolls in.
   Orientation get orientation => _orientation;
@@ -151,6 +229,27 @@ final class ScrollBar extends TemplatedControl {
   double get thickness => getValue(thicknessProperty);
   set thickness(double value) => setValue(thicknessProperty, value);
 
+  /// Whether the bar shows the arrows of Mac OS X.
+  bool get showsArrows => getValue(showsArrowsProperty);
+  set showsArrows(bool value) => setValue(showsArrowsProperty, value);
+
+  /// The room an arrow takes along the bar.
+  double get arrowSize => getValue(arrowSizeProperty);
+  set arrowSize(double value) => setValue(arrowSizeProperty, value);
+
+  /// The distance one click of an arrow scrolls the bar.
+  double get lineStep => getValue(lineStepProperty);
+  set lineStep(double value) => setValue(lineStepProperty, value);
+
+  /// The color of the arrows of the bar.
+  StateValue<Color> get arrowColor => getValue(arrowColorProperty);
+  set arrowColor(StateValue<Color> value) =>
+      setValue(arrowColorProperty, value);
+
+  /// The radius of the corners of the thumb of the bar.
+  double get thumbRadius => getValue(thumbRadiusProperty);
+  set thumbRadius(double value) => setValue(thumbRadiusProperty, value);
+
   /// The color of the track of the bar.
   StateValue<Color> get trackColor => getValue(trackColorProperty);
   set trackColor(StateValue<Color> value) =>
@@ -173,6 +272,12 @@ final class ScrollBar extends TemplatedControl {
       defaultThumbColor.resolve(state) ??
       const Color(0xFFA0A0A0);
 
+  /// The color of the arrows that fits the state of the bar right now.
+  Color get resolvedArrowColor =>
+      arrowColor.resolve(state) ??
+      defaultArrowColor.resolve(state) ??
+      const Color(0xFF5A5A5A);
+
   /// Whether the bar has a range to scroll through.
   bool get isScrollable => maximum > minimum;
 
@@ -183,10 +288,107 @@ final class ScrollBar extends TemplatedControl {
   /// The full length of the scrollable range, the visible part included.
   double get extent => (maximum - minimum) + viewportSize;
 
+  /// The area that the arrows of the bar take.
+  ///
+  /// The arrows stand at the lower end of a vertical bar and at the right end
+  /// of a horizontal bar. A bar of a tree that runs from right to left keeps
+  /// its arrows at the left end, the way the whole bar is mirrored.
+  Rect get arrowArea {
+    final size = showsArrows ? arrowSize : 0.0;
+    if (size <= 0) return Rect.zero;
+    if (orientation == Orientation.vertical) {
+      final height = math.min(2 * size, bounds.height);
+      return Rect.fromLTWH(
+        bounds.left,
+        bounds.bottom - height,
+        bounds.width,
+        height,
+      );
+    }
+    final width = math.min(2 * size, bounds.width);
+    if (isRightToLeft) {
+      return Rect.fromLTWH(bounds.left, bounds.top, width, bounds.height);
+    }
+    return Rect.fromLTWH(
+      bounds.right - width,
+      bounds.top,
+      width,
+      bounds.height,
+    );
+  }
+
+  /// The rectangle of the arrow that scrolls the bar toward the start of the
+  /// range.
+  Rect get backArrowRect {
+    final area = arrowArea;
+    if (area == Rect.zero) return Rect.zero;
+    if (orientation == Orientation.vertical) {
+      return Rect.fromLTWH(area.left, area.top, area.width, area.height / 2);
+    }
+    final size = area.width / 2;
+    if (isRightToLeft) {
+      return Rect.fromLTWH(area.left + size, area.top, size, area.height);
+    }
+    return Rect.fromLTWH(area.left, area.top, size, area.height);
+  }
+
+  /// The rectangle of the arrow that scrolls the bar toward the end of the
+  /// range.
+  Rect get forwardArrowRect {
+    final area = arrowArea;
+    if (area == Rect.zero) return Rect.zero;
+    if (orientation == Orientation.vertical) {
+      return Rect.fromLTWH(
+        area.left,
+        area.top + area.height / 2,
+        area.width,
+        area.height / 2,
+      );
+    }
+    final size = area.width / 2;
+    if (isRightToLeft) {
+      return Rect.fromLTWH(area.left, area.top, size, area.height);
+    }
+    return Rect.fromLTWH(area.left + size, area.top, size, area.height);
+  }
+
+  /// The part of the bar that the thumb travels along.
+  ///
+  /// The arrows stand outside of this part, so the thumb never reaches them.
+  Rect get scrollTrackRect {
+    final area = arrowArea;
+    if (orientation == Orientation.vertical) {
+      return Rect.fromLTWH(
+        bounds.left,
+        bounds.top,
+        bounds.width,
+        math.max(0.0, bounds.height - area.height),
+      );
+    }
+    final width = math.max(0.0, bounds.width - area.width);
+    if (isRightToLeft) {
+      return Rect.fromLTWH(
+        bounds.left + area.width,
+        bounds.top,
+        width,
+        bounds.height,
+      );
+    }
+    return Rect.fromLTWH(bounds.left, bounds.top, width, bounds.height);
+  }
+
+  /// The length of the part of the bar that the thumb travels along.
+  double get scrollTrackLength {
+    final track = scrollTrackRect;
+    return orientation == Orientation.vertical ? track.height : track.width;
+  }
+
   /// The rectangle of the thumb inside the track.
   Rect get thumbRect {
     if (!isScrollable) return Rect.zero;
-    final length = trackLength;
+    final track = scrollTrackRect;
+    final length =
+        orientation == Orientation.vertical ? track.height : track.width;
     if (length <= 0) return Rect.zero;
     final thumbLength = _thumbLength(length);
     final range = maximum - minimum;
@@ -194,23 +396,24 @@ final class ScrollBar extends TemplatedControl {
     final offset = range <= 0 || scrollable <= 0
         ? 0.0
         : scrollable * (value - minimum).clamp(0.0, range) / range;
-    return orientation == Orientation.vertical
-        ? Rect.fromLTWH(
-            bounds.left + 2,
-            bounds.top + offset,
-            math.max(0, bounds.width - 4),
-            thumbLength,
-          )
-        : Rect.fromLTWH(
-            // A horizontal bar of a right to left tree starts at its right
-            // edge, so the thumb moves to the left with the growing value.
-            isRightToLeft
-                ? bounds.right - thumbLength - offset
-                : bounds.left + offset,
-            bounds.top + 2,
-            thumbLength,
-            math.max(0, bounds.height - 4),
-          );
+    if (orientation == Orientation.vertical) {
+      return Rect.fromLTWH(
+        bounds.left + 2,
+        track.top + offset,
+        math.max(0, bounds.width - 4),
+        thumbLength,
+      );
+    }
+    return Rect.fromLTWH(
+      // A horizontal bar of a right to left tree starts at its right
+      // edge, so the thumb moves to the left with the growing value.
+      isRightToLeft
+          ? track.right - thumbLength - offset
+          : track.left + offset,
+      bounds.top + 2,
+      thumbLength,
+      math.max(0, bounds.height - 4),
+    );
   }
 
   double _thumbLength(double length) {
@@ -245,8 +448,79 @@ final class ScrollBar extends TemplatedControl {
     context.drawRect(bounds, Paint(resolvedTrackColor));
     final thumb = thumbRect;
     if (thumb.width > 0 && thumb.height > 0) {
-      context.drawRect(thumb, Paint(resolvedThumbColor));
+      final radius = thumbRadius;
+      final paint = controlBodyPaint(
+        resolvedLook,
+        resolvedThumbColor,
+        bounds: thumb,
+      );
+      if (radius > 0) {
+        context.drawRoundedRect(thumb, radius, radius, paint);
+      } else {
+        context.drawRect(thumb, paint);
+      }
+      paintControlGloss(
+        context,
+        thumb,
+        resolvedLook,
+        radiusX: radius,
+        radiusY: radius,
+      );
     }
+    _renderArrows(context);
+  }
+
+  /// Draws the arrows of the bar.
+  void _renderArrows(DrawingContext context) {
+    final back = backArrowRect;
+    if (back == Rect.zero) return;
+    final paint = Paint(resolvedArrowColor);
+    context.drawPath(_arrowPath(back, _backArrowPoint), paint);
+    context.drawPath(_arrowPath(forwardArrowRect, _forwardArrowPoint), paint);
+  }
+
+  /// The way the triangle of the back arrow points.
+  _ArrowPoint get _backArrowPoint {
+    if (orientation == Orientation.vertical) return _ArrowPoint.up;
+    return isRightToLeft ? _ArrowPoint.right : _ArrowPoint.left;
+  }
+
+  /// The way the triangle of the forward arrow points.
+  _ArrowPoint get _forwardArrowPoint {
+    if (orientation == Orientation.vertical) return _ArrowPoint.down;
+    return isRightToLeft ? _ArrowPoint.left : _ArrowPoint.right;
+  }
+
+  /// The path of the triangle of an arrow.
+  Path _arrowPath(Rect rect, _ArrowPoint point) {
+    final center = Point(
+      rect.left + rect.width / 2,
+      rect.top + rect.height / 2,
+    );
+    final halfWidth = arrowTriangleWidth / 2;
+    final halfHeight = arrowTriangleHeight / 2;
+    return switch (point) {
+      _ArrowPoint.up => Path()
+        ..moveTo(Point(center.x, center.y - halfHeight))
+        ..lineTo(Point(center.x - halfWidth, center.y + halfHeight))
+        ..lineTo(Point(center.x + halfWidth, center.y + halfHeight))
+        ..close(),
+      _ArrowPoint.down => Path()
+        ..moveTo(Point(center.x, center.y + halfHeight))
+        ..lineTo(Point(center.x - halfWidth, center.y - halfHeight))
+        ..lineTo(Point(center.x + halfWidth, center.y - halfHeight))
+        ..close(),
+      _ArrowPoint.left => Path()
+        ..moveTo(Point(center.x - halfWidth, center.y))
+        ..lineTo(Point(center.x + halfWidth, center.y - halfHeight))
+        ..lineTo(Point(center.x + halfWidth, center.y + halfHeight))
+        ..close(),
+      _ArrowPoint.right => Path()
+        ..moveTo(Point(center.x + halfWidth, center.y))
+        ..lineTo(Point(center.x - halfWidth, center.y - halfHeight))
+        ..lineTo(Point(center.x - halfWidth, center.y + halfHeight))
+        ..close(),
+    };
   }
 
   @override
@@ -255,6 +529,20 @@ final class ScrollBar extends TemplatedControl {
   void _pointerDown(Object sender, PointerEventArgs args) {
     if (!isEnabled || !isScrollable) return;
     if (args.button != PointerButton.primary) return;
+    final back = backArrowRect;
+    if (back != Rect.zero && back.contains(args.position)) {
+      _scrollByArrow(-1);
+      _startArrowRepeat(-1);
+      args.handled = true;
+      return;
+    }
+    final forward = forwardArrowRect;
+    if (forward != Rect.zero && forward.contains(args.position)) {
+      _scrollByArrow(1);
+      _startArrowRepeat(1);
+      args.handled = true;
+      return;
+    }
     final thumb = thumbRect;
     if (thumb.contains(args.position)) {
       _isDragging = true;
@@ -275,8 +563,12 @@ final class ScrollBar extends TemplatedControl {
   }
 
   void _pointerMove(Object sender, PointerEventArgs args) {
+    if (_repeatTimer != null && !bounds.contains(args.position)) {
+      // The pointer left the bar, so the held arrow stops scrolling.
+      _stopArrowRepeat();
+    }
     if (!_isDragging) return;
-    final length = trackLength;
+    final length = scrollTrackLength;
     final scrollable = length - _thumbLength(length);
     final range = maximum - minimum;
     if (scrollable > 0 && range > 0) {
@@ -294,10 +586,36 @@ final class ScrollBar extends TemplatedControl {
   }
 
   void _pointerUp(Object sender, PointerEventArgs args) {
+    _stopArrowRepeat();
     if (!_isDragging) return;
     _isDragging = false;
     releasePointer();
     args.handled = true;
+  }
+
+  /// Scrolls the bar by one line toward the start or toward the end.
+  ///
+  /// The method reports whether the value of the bar moved.
+  bool _scrollByArrow(int direction) {
+    final before = value;
+    _setValue(value + direction * lineStep);
+    return value != before;
+  }
+
+  /// Starts the repeated scroll of a held arrow.
+  void _startArrowRepeat(int direction) {
+    _stopArrowRepeat();
+    _repeatTimer = Timer(arrowRepeatDelay, () {
+      _repeatTimer = Timer.periodic(arrowRepeatInterval, (_) {
+        if (!_scrollByArrow(direction)) _stopArrowRepeat();
+      });
+    });
+  }
+
+  /// Stops the repeated scroll of a held arrow.
+  void _stopArrowRepeat() {
+    _repeatTimer?.cancel();
+    _repeatTimer = null;
   }
 
   void _setValue(double next) {
@@ -309,5 +627,11 @@ final class ScrollBar extends TemplatedControl {
   @override
   void onUnmounted() {
     _isDragging = false;
+    _stopArrowRepeat();
+  }
+
+  @override
+  void onDisposed() {
+    _stopArrowRepeat();
   }
 }

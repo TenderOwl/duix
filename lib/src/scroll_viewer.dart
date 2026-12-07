@@ -462,6 +462,7 @@ final class ScrollViewer extends ContentControl {
         ..value = _horizontalOffset
         ..viewportSize = _viewportWidth
         ..thickness = scrollBarThickness
+        ..lineStep = lineScrollDistance
         ..isVisible = _isHorizontalScrollBarVisible;
       _verticalBar
         ..minimum = 0
@@ -469,6 +470,7 @@ final class ScrollViewer extends ContentControl {
         ..value = _verticalOffset
         ..viewportSize = _viewportHeight
         ..thickness = scrollBarThickness
+        ..lineStep = lineScrollDistance
         ..isVisible = _isVerticalScrollBarVisible;
     } finally {
       _isSyncingBars = false;

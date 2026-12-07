@@ -372,6 +372,7 @@ Skia canvas масштабируется через `displayScale`. Backbuffer �
 - свойства формы: у кнопки, однострочного поля и многострочного поля появились `cornerRadiusProperty`, `borderColorProperty` и `borderWidthProperty` — радиус углов, цвет обводки и её толщина; тема красит форму так же, как цвета, а готовые темы Aqua дают кнопке и полям скруглённые углы и тонкую рамку;
 - готовые темы: в пакете лежат две темы в стиле Mac OS X Aqua — `aquaLightTheme` и `aquaDarkTheme`, плюс `aquaTheme(isDark: ...)` для выбора темы по режиму и токен `aquaAccentToken` с акцентным цветом темы; цвет кольца фокуса стал свойством (`Control.focusRingColorProperty`), поэтому тема красит и кольцо;
 - вид контрола: `ControlLook` (`lib/src/control_look.dart`) — градиент заливки, блик на верхней половине тела и тень под ним; свойство `Control.lookProperty` держит `StateValue<ControlLook>`, поэтому вид зависит от состояния контрола; тема пишет вид через `DuiSetter(Control.lookProperty, ...)`; если у вида есть градиент — он заменяет цвет заливки, иначе контрол сохраняет свой цвет; вид принимают кнопка, флажок, radio-кнопка, переключатель, ползунок, индикатор и рамка — тело, бегунок, заполненная часть или заливка; тень вида заменяет тень самого контрола;
+- полоса прокрутки со стрелками Mac OS X: `ScrollBar.showsArrows` ставит обе стрелки в один конец — внизу у вертикальной и справа у горизонтальной (Apple Carbon вели это в `kThemeScrollBarArrowsLowerRight`); клик по стрелке листает на одну строку (`ScrollBar.lineStep`), удержание стрелки листает повторно, а большой палец не доходит до стрелок;
 - 615 Dart-теста, включая file-dialog contract, formatted clipboard snapshots, styles/templates, DataContext inheritance/accessors/reparenting, value precedence/transitions, binding lifecycle/diagnostics, ObservableCollection/ItemsControl/virtualization, ScrollViewer measure/scroll/input/clip, Grid tracks/span/gap/invalidate/HiDPI, DockPanel measure/arrange/invalidate, diagnostics FPS/render-on-demand, synchronous live-resize frame с увеличением physical backbuffer, layout constraints/alignment, infinite text width, clipping/rendering, horizontal scrolling, mouse caret/selection, pointer capture, surrogate pairs, composition, clipboard, recursive dispose, semantics tree, packaging, native ScrollViewer automation, render-on-demand, scheduler counters и направление раскладки (21 тест), многострочный ввод: перенос по словам, вертикальная прокрутка, Shift+Enter и навигация по строкам (15 тестов), флажок: два состояния, связь с моделью, клавиатура, рисование галочки и семантика (16 тестов), группа radio: взаимное исключение кнопок, выбор в свойстве группы, связь с моделью, стрелки, focus scope, вложенные группы и семантика (18 тестов), focus ring вокруг метки флажка и
 radio-кнопки: зазор, форма кольца и видимость самого знака (2 теста),
 переключатель с анимацией: состояния, связь с моделью, клавиатура,
@@ -1696,6 +1697,33 @@ UI-кита этого мало, но порядок работ определя
 ---
 
 ## 9. Журнал работ
+
+### 2026-12-07 — этап 3, шаг 3: полоса прокрутки со стрелками Mac OS X
+
+Полоса прокрутки умеет стрелки в стиле Mac OS X: оба стоят в
+одном конце полосы.
+
+**Где стоят стрелки.** Обе стрелки стоят в одном конце — внизу у
+вертикальной полосы и справа у горизонтальной, как решает
+Apple в `kThemeScrollBarArrowsLowerRight` (Appearance Manager Reference). В дереве справа налево полоса
+зеркаливается, и стрелки стоят у левого края.
+
+**Что делает стрелка.** Клик по стрелке листает на одну
+строку (`ScrollBar.lineStep`), а удержавае стрелки листает повторно через
+паузу в 400 мс и дарекой каждые 60 мс — как требует от
+движения указателя, как стрелки Mac OS X.
+
+**Геометрия.** Большой палец ходит только по дорожке, он не заходит за
+стрелки: `ScrollBar.scrollTrackRect` отдаёт стрелки от дорожки, а длина большого
+пальца смещается в сторону и не заходит за ней.
+
+**Свойства.** У полосы есть `ScrollBar.showsArrows`, `ScrollBar.arrowSize`,
+`ScrollBar.lineStep`, `ScrollBar.arrowColor` и `ScrollBar.thumbRadius`; большой палец берёт вид темы, а большой палец
+имеет свой радиус. `ScrollViewer` задаёт своим полосам шаг
+`ScrollViewer.lineScrollDistance`.
+
+**Проверки.** `dart analyze` — без замечаний. `dart test --exclude-tags
+clipboard,native` — 781 тест.
 
 ### 2026-12-07 — этап 3, шаг 2: вид темы у переключателя, ползунка, индикатора и рамки
 
