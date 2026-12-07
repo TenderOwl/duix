@@ -264,8 +264,8 @@ void main() {
       window.renderFrame(checked);
       final marked = checked.commands.whereType<DrawPathCommand>().length;
 
-      expect(empty, 1, reason: 'an unchecked button draws the circle only');
-      expect(marked, 2, reason: 'a checked button draws the dot as well');
+      expect(empty, 2, reason: 'an unchecked button draws the circle only');
+      expect(marked, 3, reason: 'a checked button draws the dot as well');
     });
 
     test('the circle of the button stands at the start of the control', () {

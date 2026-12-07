@@ -15,6 +15,10 @@ const _theme = Theme(
     Style<RadioButton<dynamic>>(
       setters: [
         DuiSetter(
+          RadioButton.circleFillColorProperty,
+          StateValue.constant(Color(0xFF121212)),
+        ),
+        DuiSetter(
           RadioButton.circleColorProperty,
           StateValue.constant(Color(0xFF222222)),
         ),
@@ -107,8 +111,9 @@ void main() {
     window.renderFrame(renderer);
 
     final paths = renderer.commands.whereType<DrawPathCommand>().toList();
-    expect(paths, hasLength(2));
-    expect(paths.first.paint.color.value, 0xFF222222);
+    expect(paths, hasLength(3));
+    expect(paths.first.paint.color.value, 0xFF121212);
+    expect(paths[1].paint.color.value, 0xFF222222);
     expect(paths.last.paint.color.value, 0xFF333333);
   });
 

@@ -106,6 +106,12 @@ final class RadioButton<T> extends CheckableControl
     affectsPaint: true,
   );
 
+  /// The fill of the circle of a radio button that rests.
+  static const defaultCircleFillColor = StateValue<Color>(
+    normal: Color(0xFFFFFFFF),
+    disabled: CheckableControl.disabledColor,
+  );
+
   /// The color of the circle of the button.
   static const defaultCircleColor = StateValue<Color>(
     normal: Color(0xFF8A8A8A),
@@ -116,6 +122,17 @@ final class RadioButton<T> extends CheckableControl
   static const defaultDotColor = StateValue<Color>(
     normal: Color(0xFF3584E4),
     disabled: CheckableControl.disabledColor,
+  );
+
+  /// The fill of the circle of the button.
+  ///
+  /// The value holds the fill of the circle in every state of the button, so
+  /// a theme can tell how the circle of the button looks under the pointer.
+  static const circleFillColorProperty =
+      DuiProperty<RadioButton<dynamic>, StateValue<Color>>(
+    name: 'circleFillColor',
+    defaultValue: defaultCircleFillColor,
+    affectsPaint: true,
   );
 
   /// The color of the circle of the button.
@@ -146,6 +163,13 @@ final class RadioButton<T> extends CheckableControl
   T? get value => getValue<dynamic>(valueProperty) as T?;
   set value(T? value) => setValue<dynamic>(valueProperty, value);
 
+  /// The fill of the circle of the button.
+  ///
+  /// The value holds the fill of the circle in every state of the button.
+  StateValue<Color> get circleFillColor => getValue(circleFillColorProperty);
+  set circleFillColor(StateValue<Color> value) =>
+      setValue(circleFillColorProperty, value);
+
   /// The color of the circle of the button.
   ///
   /// The value holds the color of the circle in every state of the button.
@@ -158,6 +182,12 @@ final class RadioButton<T> extends CheckableControl
   /// The value holds the color of the dot in every state of the button.
   StateValue<Color> get dotColor => getValue(dotColorProperty);
   set dotColor(StateValue<Color> value) => setValue(dotColorProperty, value);
+
+  /// The fill of the circle that fits the state of the button right now.
+  Color get resolvedCircleFillColor =>
+      circleFillColor.resolve(state) ??
+      defaultCircleFillColor.resolve(state) ??
+      const Color(0xFFFFFFFF);
 
   /// The color of the circle that fits the state of the button right now.
   Color get resolvedCircleColor =>
@@ -235,19 +265,17 @@ final class RadioButton<T> extends CheckableControl
     final radius = math.min(rect.width, rect.height) / 2;
     final center = Point(rect.left + radius, rect.top + radius);
     final look = resolvedLook;
-    if (look.hasGradient) {
-      // The circle of a radio button is a ball of the theme: it takes the
-      // gradient of the look and the shine on it.
+    // The circle of a radio button is a ball of the theme: it takes the
+    // gradient of the look and the shine on it.
+    context.drawPath(
+      _circle(rect, radius),
+      controlBodyPaint(look, resolvedCircleFillColor, bounds: rect),
+    );
+    if (look.hasGloss) {
       context.drawPath(
         _circle(rect, radius),
-        controlBodyPaint(look, resolvedCircleColor, bounds: rect),
+        controlGlossPaint(look, rect),
       );
-      if (look.hasGloss) {
-        context.drawPath(
-          _circle(rect, radius),
-          controlGlossPaint(look, rect),
-        );
-      }
     }
     context.drawPath(
       _circle(rect, radius),
