@@ -230,7 +230,7 @@ Skia canvas масштабируется через `displayScale`. Backbuffer �
 - hit testing;
 - focus на уровне одиночного контрола;
 - `RecordingDrawingContext` для тестов;
-- графика слоя: `Path` (`moveTo`, `lineTo`, `quadTo`, `cubicTo`, `close`, `addRect`, `addRoundedRect`), `DrawingContext.drawPath`, прозрачность `Paint.opacity`, режимы наложения `Paint.blendMode` и тень `Paint.shadow`; native ABI версии 5: paint передаётся структурой `DuiPaint`, путь — списком команд `DuiPathCommand`;
+- графика слоя: `Path` (`moveTo`, `lineTo`, `quadTo`, `cubicTo`, `close`, `addRect`, `addRoundedRect`), `DrawingContext.drawPath`, прозрачность `Paint.opacity`, режимы наложения `Paint.blendMode`, тень `Paint.shadow`, линейный градиент `Paint.gradient` и ореол `Paint.glow`; native ABI версии 8: paint передаётся структурой `DuiPaint`, путь — списком команд `DuiPathCommand`;
 - C ABI с opaque handles;
 - Dart FFI loader и typed bindings;
 - `SdlSkiaHost`;
@@ -512,6 +512,11 @@ radio-кнопки: зазор, форма кольца и видимость с
   посередине контрола поперёк своего направления. Толщина и цвет линии —
   свойства контрола, а сам он почти не занимает места в раскладке.
 - Свободное место делят `StackPanel` и `Box`: остаток панели уходит детям с
+- Краска фигуры несёт градиент и ореол: `Paint.gradient` (`LinearGradient`) заливает
+  фигуру линейным градиентом вместо одного цвета, а `Paint.glow` (`Glow`)
+  рисует вокруг её контура мягкий размытый ореол. Градиент и ореол живут
+  в native: C ABI версии 8, `DuiPaint` получил поля градиента и ореола,
+  а native-библиотека пересобрана.
   флагом `isExpanding`, и дети после разделителя уезжают к краю. Панель
   без расширяющихся детей оставляет свободное место в конце, как и
   раньше, поэтому прежняя раскладка не изменилась.
@@ -1680,6 +1685,30 @@ UI-кита этого мало, но порядок работ определя
 ---
 
 ## 9. Журнал работ
+
+### 2026-12-07 — примитивы рисования: градиент и ореол
+
+Глянец и ореол фокуса в стиле Jaguar нельзя нарисовать без градиента и
+размытого контура, поэтому оба примитива добавлены в рисование.
+
+**Градиент.** `LinearGradient` (`lib/src/geometry.dart`) — отрезок от
+`from` до `to` в координатах окна, список цветов и их позиции. `Paint.gradient`
+заливает фигуру этим градиентом вместо её цвета; прозрачность краски
+умножается на прозрачность стопов.
+
+**Ореол.** `Glow` — цвет, размытие и толщина контура. `Paint.glow` рисует
+вокруг фигуры размытую обводку до самой фигуры, а тень, как и раньше, рисует
+под ней силуэт.
+
+**Native.** C ABI вырос до версии 8: `DuiPaint` получил поля градиента (до
+четырёх стопов) и ореола, а `dui_draw_rect`, `dui_draw_rounded_rect`,
+`dui_draw_line` и `dui_draw_path` рисуют ореол вокруг фигуры. Градиент собран
+через публичный `SkShaders::LinearGradient` — приватного `SkGradientShader` в
+этой сборке Skia нет. Dart-часть и native-библиотека пересобраны.
+
+**Проверки.** `dart analyze` — без замечаний. `dart test --exclude-tags
+clipboard,native` — 760 тестов. `dart test --tags native --exclude-tags
+clipboard` — 61 тест, включая новый тест градиента и ореола в native.
 
 ### 2026-12-07 — слой 3, пункт 29: бокс (`Box`)
 

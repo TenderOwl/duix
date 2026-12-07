@@ -161,7 +161,7 @@ final class DuiImageSizeStruct extends Struct {
 }
 
 /// The paint of a shape: the color, the stroke, the transparency, the blend
-/// mode and the shadow.
+/// mode, the shadow, the glow and the gradient.
 final class DuiPaintStruct extends Struct {
   @Uint32()
   external int structSize;
@@ -189,6 +189,36 @@ final class DuiPaintStruct extends Struct {
 
   @Double()
   external double shadowDy;
+
+  @Uint32()
+  external int glowRgba;
+
+  @Double()
+  external double glowBlur;
+
+  @Double()
+  external double glowWidth;
+
+  @Int32()
+  external int gradientStopCount;
+
+  @Double()
+  external double gradientX0;
+
+  @Double()
+  external double gradientY0;
+
+  @Double()
+  external double gradientX1;
+
+  @Double()
+  external double gradientY1;
+
+  @Array(4)
+  external Array<Double> gradientPositions;
+
+  @Array(4)
+  external Array<Uint32> gradientColors;
 }
 
 /// One command of a path.
@@ -1029,7 +1059,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 7;
+  static const int expectedAbiVersion = 8;
 
   final _AbiVersionDart abiVersion;
 

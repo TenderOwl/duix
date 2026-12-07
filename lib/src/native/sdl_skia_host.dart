@@ -688,6 +688,8 @@ final class NativeDrawingContext implements NativeTextDrawingContext {
   /// Fills the native paint with the properties of the paint.
   void _fillPaint(DuiPaintStruct target, Paint paint) {
     final shadow = paint.shadow;
+    final glow = paint.glow;
+    final gradient = paint.gradient;
     target
       ..structSize = sizeOf<DuiPaintStruct>()
       ..rgba = paint.color.value
@@ -697,7 +699,28 @@ final class NativeDrawingContext implements NativeTextDrawingContext {
       ..shadowRgba = shadow?.color.value ?? 0
       ..shadowBlur = shadow?.blurRadius ?? 0
       ..shadowDx = shadow?.offsetX ?? 0
-      ..shadowDy = shadow?.offsetY ?? 0;
+      ..shadowDy = shadow?.offsetY ?? 0
+      ..glowRgba = glow?.color.value ?? 0
+      ..glowBlur = glow?.blurRadius ?? 0
+      ..glowWidth = glow?.width ?? 0
+      ..gradientStopCount = 0;
+    if (gradient == null) return;
+    // The native paint holds four stops at most, so a longer gradient keeps
+    // its first four colors.
+    final count = gradient.colors.length < 4 ? gradient.colors.length : 4;
+    final stops = gradient.stops;
+    target
+      ..gradientStopCount = count
+      ..gradientX0 = gradient.from.x
+      ..gradientY0 = gradient.from.y
+      ..gradientX1 = gradient.to.x
+      ..gradientY1 = gradient.to.y;
+    for (var index = 0; index < count; index++) {
+      target.gradientPositions[index] = stops != null
+          ? stops[index]
+          : (count == 1 ? 0.0 : index / (count - 1));
+      target.gradientColors[index] = gradient.colors[index].value;
+    }
   }
 
   @override

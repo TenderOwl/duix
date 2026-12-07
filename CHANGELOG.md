@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The paint of a shape carries a gradient and a glow now. `Paint.gradient`
+  fills a shape with a linear gradient instead of one color, and `Paint.glow`
+  draws a soft halo around its outline, blurred. The native ABI grew to
+  version 8 for the two effects, and the native library was built again.
 - A box is a container now: `Box` arranges its children into a single row or
   a column, the way `GtkBox` of GTK 4 does. It holds `orientation`, `spacing`
   and `homogeneous`, which gives every child the same size along the axis,

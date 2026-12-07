@@ -112,6 +112,40 @@ void main() {
       expect(paint.shadow?.offsetX, 1);
       expect(paint.shadow?.offsetY, 2);
     });
+
+    test('carries the gradient and the glow', () {
+      const gradient = LinearGradient(
+        from: Point(0, 0),
+        to: Point(0, 20),
+        colors: [Color(0xFFFFFFFF), Color(0xFF3584E4)],
+      );
+      const paint = Paint(
+        Color(0xFF102030),
+        gradient: gradient,
+        glow: Glow(Color(0x803584E4), blurRadius: 4, width: 2),
+      );
+
+      expect(paint.gradient, isNotNull);
+      expect(paint.gradient?.colors.length, 2);
+      expect(paint.gradient?.from, const Point(0, 0));
+      expect(paint.gradient?.to, const Point(0, 20));
+      expect(paint.gradient?.stops, isNull);
+      expect(paint.glow?.color.value, 0x803584E4);
+      expect(paint.glow?.blurRadius, 4);
+      expect(paint.glow?.width, 2);
+    });
+
+    test('a gradient keeps its colors and its stops', () {
+      const gradient = LinearGradient(
+        from: Point(0, 0),
+        to: Point(0, 10),
+        colors: [Color(0xFF000000), Color(0xFF808080), Color(0xFFFFFFFF)],
+        stops: [0, 0.4, 1],
+      );
+
+      expect(gradient.colors.length, 3);
+      expect(gradient.stops, [0, 0.4, 1]);
+    });
   });
 
   group('the recording of the drawing', () {

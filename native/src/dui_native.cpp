@@ -30,6 +30,8 @@
 #include "include/core/SkRRect.h"
 #include "include/core/SkSurface.h"
 #include "include/core/SkTypeface.h"
+#include "include/core/SkSpan.h"
+#include "include/effects/SkGradient.h"
 #include "modules/skparagraph/include/FontCollection.h"
 #include "modules/skparagraph/include/Paragraph.h"
 #include "modules/skparagraph/include/ParagraphBuilder.h"
@@ -773,7 +775,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 7; }
+uint32_t dui_abi_version(void) { return 8; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -1870,25 +1872,70 @@ SkBlendMode blend_mode_for(int32_t mode) {
   }
 }
 
+// Whether the paint carries a linear gradient.
+bool has_gradient(const DuiPaint* paint) {
+  if (paint == nullptr || paint->gradient_stop_count <= 0) return false;
+  return std::isfinite(paint->gradient_x0) && std::isfinite(paint->gradient_y0) &&
+      std::isfinite(paint->gradient_x1) && std::isfinite(paint->gradient_y1);
+}
+
+// The opacity of the paint, kept inside zero and one.
+double paint_opacity(const DuiPaint* paint) {
+  double opacity = paint->opacity;
+  if (!std::isfinite(opacity)) opacity = 1.0;
+  return std::clamp(opacity, 0.0, 1.0);
+}
+
 // The paint of a shape: the color with its transparency, the stroke and the
-// blend mode.
+// blend mode. A paint with a gradient is filled with the gradient instead of
+// the color, and the opacity multiplies the alpha of the stops.
 SkPaint make_paint(const DuiPaint* paint) {
   SkPaint result;
   result.setAntiAlias(true);
   if (paint == nullptr) return result;
-  uint8_t alpha = SkColorGetA(paint->rgba);
-  double opacity = paint->opacity;
-  if (!std::isfinite(opacity)) opacity = 1.0;
-  opacity = std::clamp(opacity, 0.0, 1.0);
-  if (opacity < 1.0) {
-    alpha = static_cast<uint8_t>(std::lround(alpha * opacity));
-  }
-  result.setColor(SkColorSetARGB(
-      alpha,
-      SkColorGetR(paint->rgba),
-      SkColorGetG(paint->rgba),
-      SkColorGetB(paint->rgba)));
+  const double opacity = paint_opacity(paint);
   result.setBlendMode(blend_mode_for(paint->blend_mode));
+  if (has_gradient(paint)) {
+    const int count =
+        std::min<int>(paint->gradient_stop_count, DUI_GRADIENT_MAX_STOPS);
+    SkColor4f colors[DUI_GRADIENT_MAX_STOPS];
+    SkScalar positions[DUI_GRADIENT_MAX_STOPS];
+    for (int index = 0; index < count; index++) {
+      const uint32_t rgba = paint->gradient_colors[index];
+      colors[index] = SkColor4f::FromColor(SkColorSetARGB(
+          SkColorGetA(rgba),
+          SkColorGetR(rgba),
+          SkColorGetG(rgba),
+          SkColorGetB(rgba)));
+      const double position = paint->gradient_positions[index];
+      positions[index] = static_cast<SkScalar>(
+          std::isfinite(position) ? std::clamp(position, 0.0, 1.0) : 0.0);
+    }
+    const SkPoint points[2] = {
+        SkPoint::Make(
+            static_cast<float>(paint->gradient_x0),
+            static_cast<float>(paint->gradient_y0)),
+        SkPoint::Make(
+            static_cast<float>(paint->gradient_x1),
+            static_cast<float>(paint->gradient_y1))};
+    const SkGradient::Colors color_data(
+        SkSpan<const SkColor4f>(colors, count),
+        SkSpan<const SkScalar>(positions, count),
+        SkTileMode::kClamp);
+    const SkGradient gradient(color_data, SkGradient::Interpolation());
+    result.setShader(SkShaders::LinearGradient(points, gradient));
+    result.setAlphaf(static_cast<SkScalar>(opacity));
+  } else {
+    uint8_t alpha = SkColorGetA(paint->rgba);
+    if (opacity < 1.0) {
+      alpha = static_cast<uint8_t>(std::lround(alpha * opacity));
+    }
+    result.setColor(SkColorSetARGB(
+        alpha,
+        SkColorGetR(paint->rgba),
+        SkColorGetG(paint->rgba),
+        SkColorGetB(paint->rgba)));
+  }
   if (std::isfinite(paint->stroke_width) && paint->stroke_width > 0) {
     result.setStyle(SkPaint::kStroke_Style);
     result.setStrokeWidth(static_cast<SkScalar>(paint->stroke_width));
@@ -1909,6 +1956,7 @@ bool has_shadow(const DuiPaint* paint) {
 SkPaint make_shadow_paint(const DuiPaint* paint) {
   SkPaint result = make_paint(paint);
   result.setStyle(SkPaint::kFill_Style);
+  result.setShader(nullptr);
   result.setColor(SkColorSetARGB(
       SkColorGetA(paint->shadow_rgba),
       SkColorGetR(paint->shadow_rgba),
@@ -1918,6 +1966,46 @@ SkPaint make_shadow_paint(const DuiPaint* paint) {
     // The blur of Skia is the standard deviation, the radius of the shadow is
     // twice it.
     const auto sigma = static_cast<SkScalar>(paint->shadow_blur / 2);
+    result.setMaskFilter(SkMaskFilter::MakeBlur(
+        kNormal_SkBlurStyle, sigma, false));
+  }
+  return result;
+}
+
+// Whether the paint carries an outer glow.
+bool has_glow(const DuiPaint* paint) {
+  if (paint == nullptr || paint->glow_rgba == 0) return false;
+  return paint->glow_blur > 0 || paint->glow_width > 0;
+}
+
+// The paint of the glow: the outline of the shape, blurred. A glow width of
+// zero takes the stroke width of the paint, and a paint that fills takes a
+// hairline.
+SkPaint make_glow_paint(const DuiPaint* paint) {
+  SkPaint result;
+  result.setAntiAlias(true);
+  result.setStyle(SkPaint::kStroke_Style);
+  double width = paint->glow_width;
+  if (!std::isfinite(width) || width <= 0) {
+    width = std::isfinite(paint->stroke_width) && paint->stroke_width > 0
+        ? paint->stroke_width
+        : 1.0;
+  }
+  result.setStrokeWidth(static_cast<SkScalar>(width));
+  result.setStrokeJoin(SkPaint::kRound_Join);
+  result.setStrokeCap(SkPaint::kRound_Cap);
+  uint8_t alpha = SkColorGetA(paint->glow_rgba);
+  const double opacity = paint_opacity(paint);
+  if (opacity < 1.0) {
+    alpha = static_cast<uint8_t>(std::lround(alpha * opacity));
+  }
+  result.setColor(SkColorSetARGB(
+      alpha,
+      SkColorGetR(paint->glow_rgba),
+      SkColorGetG(paint->glow_rgba),
+      SkColorGetB(paint->glow_rgba)));
+  if (std::isfinite(paint->glow_blur) && paint->glow_blur > 0) {
+    const auto sigma = static_cast<SkScalar>(paint->glow_blur / 2);
     result.setMaskFilter(SkMaskFilter::MakeBlur(
         kNormal_SkBlurStyle, sigma, false));
   }
@@ -1941,6 +2029,25 @@ void draw_with_shadow(
   draw(canvas, make_paint(paint));
 }
 
+// Draws the shape three times: the shadow under it, the glow around its
+// outline and the shape itself.
+template <typename Draw>
+void draw_with_effects(
+    SkCanvas* canvas,
+    const DuiPaint* paint,
+    const Draw& draw) {
+  if (has_shadow(paint)) {
+    canvas->save();
+    canvas->translate(
+        static_cast<SkScalar>(paint->shadow_dx),
+        static_cast<SkScalar>(paint->shadow_dy));
+    draw(canvas, make_shadow_paint(paint));
+    canvas->restore();
+  }
+  if (has_glow(paint)) draw(canvas, make_glow_paint(paint));
+  draw(canvas, make_paint(paint));
+}
+
 void dui_draw_rect(
     DuiWindow* window,
     double x,
@@ -1951,7 +2058,7 @@ void dui_draw_rect(
   SdlScope lock;
   if (!window || !window->frame_active) return;
   const auto rect = SkRect::MakeXYWH(x, y, width, height);
-  draw_with_shadow(
+  draw_with_effects(
       window->surface->getCanvas(),
       paint,
       [rect](SkCanvas* canvas, const SkPaint& value) {
@@ -1975,7 +2082,7 @@ void dui_draw_rounded_rect(
       rect,
       static_cast<SkScalar>(radius_x),
       static_cast<SkScalar>(radius_y));
-  draw_with_shadow(
+  draw_with_effects(
       window->surface->getCanvas(),
       paint,
       [rounded_rect](SkCanvas* canvas, const SkPaint& value) {
@@ -1994,7 +2101,7 @@ void dui_draw_line(
   if (!window || !window->frame_active) return;
   const auto from = SkPoint::Make(x1, y1);
   const auto to = SkPoint::Make(x2, y2);
-  draw_with_shadow(
+  draw_with_effects(
       window->surface->getCanvas(),
       paint,
       [from, to](SkCanvas* canvas, const SkPaint& value) {
@@ -2130,7 +2237,7 @@ void dui_draw_path(
   }
   const SkPath path = builder.snapshot();
   if (path.isEmpty()) return;
-  draw_with_shadow(
+  draw_with_effects(
       window->surface->getCanvas(),
       paint,
       [&path](SkCanvas* canvas, const SkPaint& value) {

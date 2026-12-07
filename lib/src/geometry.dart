@@ -204,6 +204,41 @@ final class Shadow {
   final double offsetY;
 }
 
+/// A linear gradient that fills or strokes a shape instead of one color.
+///
+/// The gradient runs from [from] to [to] in the coordinates of the window, so
+/// a vertical gradient of a shape starts at its top edge and ends at its
+/// bottom edge. The [colors] are the stops of the gradient: without [stops]
+/// they are spread evenly, and with stops every color gets its own position
+/// between zero and one. The backend draws at most four stops, so a gradient
+/// with more colors keeps its first four.
+final class LinearGradient {
+  const LinearGradient({
+    required this.from,
+    required this.to,
+    required this.colors,
+    this.stops,
+  });
+
+  final Point from;
+  final Point to;
+  final List<Color> colors;
+  final List<double>? stops;
+}
+
+/// A soft halo around the outline of a shape.
+///
+/// The glow is drawn before the shape, as its outline blurred by [blurRadius]
+/// and [width] wide. A width of zero takes the stroke width of the paint, so a
+/// paint that fills gets a hairline.
+final class Glow {
+  const Glow(this.color, {this.blurRadius = 0, this.width = 0});
+
+  final Color color;
+  final double blurRadius;
+  final double width;
+}
+
 final class Paint {
   const Paint(
     this.color, {
@@ -211,6 +246,8 @@ final class Paint {
     this.opacity = 1,
     this.blendMode = BlendMode.srcOver,
     this.shadow,
+    this.gradient,
+    this.glow,
   });
 
   /// The color of the paint.
@@ -235,6 +272,15 @@ final class Paint {
   ///
   /// The shadow is the silhouette of the shape, blurred and shifted.
   final Shadow? shadow;
+
+  /// The gradient that fills or strokes the shape instead of [color].
+  ///
+  /// The [opacity] of the paint multiplies the alpha of the stops of the
+  /// gradient, and [color] is not drawn at all.
+  final LinearGradient? gradient;
+
+  /// The halo that is drawn around the outline of the shape.
+  final Glow? glow;
 
   /// Whether the paint strokes the outline instead of filling the shape.
   bool get isStroke => strokeWidth > 0;

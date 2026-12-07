@@ -185,7 +185,16 @@ typedef struct DuiAccessibleNodeInfo {
  * under the shape, one is screen, two is multiply, three is plus, four is
  * difference, five is lighten, six is darken and seven is overlay. The shadow
  * is drawn as the silhouette of the shape, blurred and shifted; a shadow color
- * of zero means no shadow. */
+ * of zero means no shadow.
+ *
+ * Since ABI 8 the paint carries a linear gradient and an outer glow. A paint
+ * with a stop count above zero fills or strokes the shape with the gradient
+ * instead of its color: the gradient runs from (gradient_x0, gradient_y0) to
+ * (gradient_x1, gradient_y1) in the coordinates of the window, and every stop
+ * has a position between zero and one and a color of 0xAARRGGBB. The opacity
+ * of the paint multiplies the alpha of the stops. The glow is drawn before the
+ * shape as its outline, blurred; a glow color of zero means no glow. */
+#define DUI_GRADIENT_MAX_STOPS 4
 typedef struct DuiPaint {
   uint32_t struct_size;
   uint32_t rgba;
@@ -196,6 +205,16 @@ typedef struct DuiPaint {
   double shadow_blur;
   double shadow_dx;
   double shadow_dy;
+  uint32_t glow_rgba;
+  double glow_blur;
+  double glow_width;
+  int32_t gradient_stop_count;
+  double gradient_x0;
+  double gradient_y0;
+  double gradient_x1;
+  double gradient_y1;
+  double gradient_positions[DUI_GRADIENT_MAX_STOPS];
+  uint32_t gradient_colors[DUI_GRADIENT_MAX_STOPS];
 } DuiPaint;
 
 /* One command of a path. The operation is zero for a move, one for a line, two
