@@ -155,4 +155,42 @@ void main() {
     expect(menu.cornerRadius, 4);
     expect(menu.resolvedLook.shadowColor, const Color(0x1A000000));
   });
+
+  test('the dark theme paints the page in the black of the palette', () {
+    final window = Window(content: Label(text: 'Text'));
+    window.theme = blueprintDarkTheme;
+
+    expect(window.resolvedBackground, const Color(0xFF111418));
+  });
+
+  test('the dark theme paints the button in the dark gray of the palette', () {
+    final button = Button(content: Label(text: 'Buy'));
+    final window = Window(content: button);
+    window.theme = blueprintDarkTheme;
+
+    expect(button.background.normal, const Color(0xFF303740));
+    expect(button.background.hovered, const Color(0xFF252A31));
+    expect(button.background.pressed, const Color(0xFF1D2126));
+    expect(button.resolvedLook.shadowColor, const Color(0x33111418));
+  });
+
+  test('the dark theme paints the text in the lightest gray', () {
+    final label = Label(text: 'Text');
+    final window = Window(content: label);
+    window.theme = blueprintDarkTheme;
+
+    expect(label.color.normal, const Color(0xFFF6F7F9));
+  });
+
+  test('the dark theme holds the light accent of the primary intent', () {
+    expect(
+      blueprintDarkTheme.token(blueprintAccentToken),
+      const Color(0xFF8ABBFF),
+    );
+  });
+
+  test('the function of the theme picks the light or the dark theme', () {
+    expect(blueprintTheme().name, 'blueprint-light');
+    expect(blueprintTheme(isDark: true).name, 'blueprint-dark');
+  });
 }

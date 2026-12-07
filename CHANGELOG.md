@@ -2,13 +2,14 @@
 
 ## Unreleased
 
-- The package holds the theme of Blueprint now: `blueprintLightTheme` paints the
-  toolkit the way Blueprint 6 paints it — the light gray page, the white cards
-  and fields, the flat buttons with a thin frame and a shadow under them, and
-  the blue of the primary intent for everything that is chosen or filled. The
-  theme is a table of styles of CSS, the palette of the theme is
-  `BlueprintPalette`, and the class of a control names its intent:
-  `intent-primary`, `intent-success`, `intent-warning` and `intent-danger`.
+- The package holds the theme of Blueprint now: `blueprintLightTheme` and
+  `blueprintDarkTheme` paint the toolkit the way Blueprint 6 paints it — the
+  light gray page, the white cards and fields, the flat buttons with a thin
+  frame and a shadow under them, and the blue of the primary intent for
+  everything that is chosen or filled. The theme is a table of styles of CSS,
+  the palette of the theme is `BlueprintPalette`, and the class of a control
+  names its intent: `intent-primary`, `intent-success`, `intent-warning` and
+  `intent-danger`. The `blueprintTheme` function picks the theme of a mode.
 - The stylesheet of CSS reaches the window now: the type `window` names it, so
   a theme paints the page of the program with the same table of styles that
   paints the controls.

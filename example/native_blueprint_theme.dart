@@ -20,6 +20,9 @@ Future<void> main(List<String> args) async {
 
     final status = Label(text: 'The look of the window comes from a theme.');
 
+    // The button switches the window between the light theme and the dark one.
+    final toggle = Button(content: Label(text: 'Switch the theme'));
+
     // The class of a button names its intent, and the table of styles paints
     // the button by that intent.
     final save = Button(content: Label(text: 'Save'))
@@ -72,6 +75,7 @@ Future<void> main(List<String> args) async {
         children: [
           Label(text: 'Blueprint', fontSize: 24),
           Label(text: 'The theme of Blueprint is a table of styles of CSS.'),
+          toggle,
           card,
           divider,
           notifications,
@@ -96,9 +100,24 @@ Future<void> main(List<String> args) async {
     // The theme of the application is the theme of every window that has no
     // theme of its own.
     final application = Application(host: host, theme: blueprintLightTheme);
-    window.theme = blueprintLightTheme;
+
+    // The button switches the window between the light theme and the dark one.
+    // The flag --dark opens the window in the dark theme.
+    var isDark = args.contains('--dark');
+    window.theme = blueprintTheme(isDark: isDark);
+
+    toggle.addClickHandler(() {
+      isDark = !isDark;
+      final theme = blueprintTheme(isDark: isDark);
+      window.theme = theme;
+      status.text = 'The theme of the window is "${theme.name}".';
+    });
 
     if (smoke) {
+      // The smoke checks the light theme and the switch to the dark one.
+      isDark = false;
+      window.theme = blueprintLightTheme;
+
       await host.showWindow(window);
       window.updateLayout();
 
@@ -120,6 +139,25 @@ Future<void> main(List<String> args) async {
       }
       if (card.resolvedColor != const Color(0xFFFFFFFF)) {
         throw StateError('The theme did not reach the card.');
+      }
+
+      // The button takes the dark theme, and the dark theme reaches the whole
+      // window.
+      final position = Point(
+        toggle.bounds.left + toggle.bounds.width / 2,
+        toggle.bounds.top + toggle.bounds.height / 2,
+      );
+      window.dispatchPointerDown(position);
+      window.dispatchPointerUp(position);
+
+      if (window.resolvedBackground != const Color(0xFF111418)) {
+        throw StateError('The dark theme did not reach the window.');
+      }
+      if (toggle.resolvedBackground != const Color(0xFF303740)) {
+        throw StateError('The dark theme did not reach the button.');
+      }
+      if (card.resolvedColor != const Color(0xFF252A31)) {
+        throw StateError('The dark theme did not reach the card.');
       }
 
       for (var frame = 0; frame < 1 && host.isOpen(window); frame++) {

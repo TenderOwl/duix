@@ -470,11 +470,11 @@ control and the shine on it, the halo of Mac OS X around the focused control
 (`ScrollBar.showsArrows`) and the pulsing default button of the window
 (`Button.isDefault`).
 
-The package holds the theme of Blueprint as well: `blueprintLightTheme`. It
-lives in `lib/src/blueprint_theme.dart` and is a table of styles of CSS, so the
-whole theme is a piece of text that a program can read and change. The palette
-of the theme is `BlueprintPalette`, and the `blueprintAccentToken` token holds
-the accent color of the theme.
+The package holds the theme of Blueprint as well: `blueprintLightTheme` and
+`blueprintDarkTheme`. It lives in `lib/src/blueprint_theme.dart` and is a table
+of styles of CSS, so the whole theme is a piece of text that a program can read
+and change. The palette of the theme is `BlueprintPalette`, and the
+`blueprintAccentToken` token holds the accent color of the theme.
 
 ## The theme of Blueprint
 
@@ -528,3 +528,13 @@ final own = Border(
 The theme paints the colors and the shape of the controls, but the size of a
 control belongs to the control itself: the button of the toolkit keeps its own
 padding, so it is taller than the button of Blueprint.
+
+The dark theme paints the same controls the way Blueprint paints them in the
+dark mode: the black page, the dark cards and fields, and the light blue of
+the primary intent for the ring of the focus and for the links. The
+`blueprintTheme` function picks the theme of a mode:
+
+```dart
+final window = Window(content: content)
+  ..theme = blueprintTheme(isDark: true);
+```
