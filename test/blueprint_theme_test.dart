@@ -104,6 +104,19 @@ void main() {
     expect(toggle.resolvedThumbColor, const Color(0xFFFFFFFF));
   });
 
+  test('the theme does not move the thumb of the switch', () {
+    final toggle = Switch(isChecked: true);
+    final window = Window(content: toggle);
+    window.theme = blueprintDarkTheme;
+
+    expect(toggle.progress, 1.0);
+
+    final other = Switch(isChecked: true);
+    _blueprintWindow(other);
+
+    expect(other.progress, 1.0);
+  });
+
   test('the field of the text is white with a thin frame', () {
     final field = TextBox(text: 'A field');
     _blueprintWindow(field);
