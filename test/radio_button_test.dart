@@ -310,5 +310,40 @@ void main() {
         reason: 'the ring does not reach the text of the label',
       );
     });
+
+    test('the checked circle takes the fill of its own', () async {
+      final button = RadioButton<String>(value: 'one', isChecked: true)
+        ..circleCheckedFillColor = const Color(0xFF2D72D2);
+      final window = Window(
+        width: 200,
+        height: 100,
+        content: StackPanel(children: [button]),
+      );
+      await window.show();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      final circle = renderer.commands.whereType<DrawPathCommand>().first;
+      expect(circle.paint.color.value, const Color(0xFF2D72D2).value);
+    });
+
+    test('the resting circle keeps the fill of the resting circle', () async {
+      final button = RadioButton<String>(value: 'one')
+        ..circleFillColor = StateValue.constant(const Color(0xFFF6F7F9))
+        ..circleCheckedFillColor = const Color(0xFF2D72D2);
+      final window = Window(
+        width: 200,
+        height: 100,
+        content: StackPanel(children: [button]),
+      );
+      await window.show();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      final circle = renderer.commands.whereType<DrawPathCommand>().first;
+      expect(circle.paint.color.value, const Color(0xFFF6F7F9).value);
+    });
   });
 }

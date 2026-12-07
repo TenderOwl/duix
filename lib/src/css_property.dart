@@ -579,6 +579,10 @@ final cssTypes = <CssType>[
         'box-fill-color',
         CheckBox.boxFillColorProperty,
       ),
+      'box-checked-fill-color': _cssOptionalColor(
+        'box-checked-fill-color',
+        CheckBox.boxCheckedFillColorProperty,
+      ),
       'box-border-color': _cssColor(
         'box-border-color',
         CheckBox.boxBorderColorProperty,
@@ -604,6 +608,10 @@ final cssTypes = <CssType>[
       'circle-fill-color': _cssColor(
         'circle-fill-color',
         RadioButton.circleFillColorProperty,
+      ),
+      'circle-checked-fill-color': _cssOptionalColor(
+        'circle-checked-fill-color',
+        RadioButton.circleCheckedFillColorProperty,
       ),
       'circle-color': _cssColor(
         'circle-color',
@@ -837,6 +845,19 @@ CssValueProperty<T, Color> _cssPlainColor<T>(
   String name,
   DuiProperty<T, Color> property,
 ) => CssValueProperty<T, Color>(
+  name: name,
+  property: property,
+  parse: parseCssColor,
+);
+
+/// A binding of a property that holds a color or nothing.
+///
+/// The property of such a color is empty until a rule of CSS gives it a
+/// color, so the control keeps its own color until then.
+CssValueProperty<T, Color?> _cssOptionalColor<T>(
+  String name,
+  DuiProperty<T, Color?> property,
+) => CssValueProperty<T, Color?>(
   name: name,
   property: property,
   parse: parseCssColor,

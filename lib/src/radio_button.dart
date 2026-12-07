@@ -143,6 +143,19 @@ final class RadioButton<T> extends CheckableControl
         affectsPaint: true,
       );
 
+  /// The fill of the circle of the radio button that is checked.
+  ///
+  /// The value is empty when the checked circle keeps the fill of the resting
+  /// one. A theme that paints the circle of the resting radio button in one
+  /// color and the circle of the checked one in another gives the value a
+  /// color.
+  static const circleCheckedFillColorProperty =
+      DuiProperty<RadioButton<dynamic>, Color?>(
+        name: 'circleCheckedFillColor',
+        defaultValue: null,
+        affectsPaint: true,
+      );
+
   /// The color of the dot of the button.
   static const dotColorProperty =
       DuiProperty<RadioButton<dynamic>, StateValue<Color>>(
@@ -177,6 +190,14 @@ final class RadioButton<T> extends CheckableControl
   set circleColor(StateValue<Color> value) =>
       setValue(circleColorProperty, value);
 
+  /// The fill of the circle of the radio button that is checked.
+  ///
+  /// The value is empty when the checked circle keeps the fill of the resting
+  /// one.
+  Color? get circleCheckedFillColor => getValue(circleCheckedFillColorProperty);
+  set circleCheckedFillColor(Color? value) =>
+      setValue(circleCheckedFillColorProperty, value);
+
   /// The color of the dot of the button.
   ///
   /// The value holds the color of the dot in every state of the button.
@@ -188,6 +209,13 @@ final class RadioButton<T> extends CheckableControl
       circleFillColor.resolve(state) ??
       defaultCircleFillColor.resolve(state) ??
       const Color(0xFFFFFFFF);
+
+  /// The fill of the circle of the radio button that is checked.
+  ///
+  /// The fill of the resting circle is the fill of the checked one, unless a
+  /// theme gives the checked circle a color of its own.
+  Color get resolvedCircleCheckedFillColor =>
+      circleCheckedFillColor ?? resolvedCircleFillColor;
 
   /// The color of the circle that fits the state of the button right now.
   Color get resolvedCircleColor =>
@@ -269,7 +297,11 @@ final class RadioButton<T> extends CheckableControl
     // gradient of the look and the shine on it.
     context.drawPath(
       _circle(rect, radius),
-      controlBodyPaint(look, resolvedCircleFillColor, bounds: rect),
+      controlBodyPaint(
+        look,
+        isChecked ? resolvedCircleCheckedFillColor : resolvedCircleFillColor,
+        bounds: rect,
+      ),
     );
     if (look.hasGloss) {
       context.drawPath(_circle(rect, radius), controlGlossPaint(look, rect));

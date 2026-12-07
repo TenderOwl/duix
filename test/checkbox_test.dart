@@ -270,5 +270,32 @@ void main() {
       expect(checkBox.isFocused, isTrue);
       expect(checkBox.state.pressed, isTrue);
     });
+
+    test('the checked box takes the fill of its own', () async {
+      final checkBox = CheckBox(isChecked: true)
+        ..boxCheckedFillColor = const Color(0xFF2D72D2);
+      final window = Window(width: 200, height: 100, content: checkBox);
+      await window.show();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      final body = renderer.commands.whereType<DrawRoundedRectCommand>().first;
+      expect(body.paint.color.value, const Color(0xFF2D72D2).value);
+    });
+
+    test('the resting box keeps the fill of the resting box', () async {
+      final checkBox = CheckBox()
+        ..boxFillColor = StateValue.constant(const Color(0xFFF6F7F9))
+        ..boxCheckedFillColor = const Color(0xFF2D72D2);
+      final window = Window(width: 200, height: 100, content: checkBox);
+      await window.show();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      final body = renderer.commands.whereType<DrawRoundedRectCommand>().first;
+      expect(body.paint.color.value, const Color(0xFFF6F7F9).value);
+    });
   });
 }

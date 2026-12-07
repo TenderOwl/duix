@@ -128,6 +128,17 @@ final class CheckBox extends CheckableControl with ControlLookMixin<CheckBox> {
         affectsPaint: true,
       );
 
+  /// The fill of the box of the check box that is checked.
+  ///
+  /// The value is empty when the checked box keeps the fill of the resting
+  /// one. A theme that paints the box of the resting check box in one color
+  /// and the box of the checked one in another gives the value a color.
+  static const boxCheckedFillColorProperty = DuiProperty<CheckBox, Color?>(
+    name: 'boxCheckedFillColor',
+    defaultValue: null,
+    affectsPaint: true,
+  );
+
   /// The check mark of the check box.
   static const checkMarkColorProperty =
       DuiProperty<CheckBox, StateValue<Color>>(
@@ -177,6 +188,14 @@ final class CheckBox extends CheckableControl with ControlLookMixin<CheckBox> {
   set boxBorderColor(StateValue<Color> value) =>
       setValue(boxBorderColorProperty, value);
 
+  /// The fill of the box of the check box that is checked.
+  ///
+  /// The value is empty when the checked box keeps the fill of the resting
+  /// one.
+  Color? get boxCheckedFillColor => getValue(boxCheckedFillColorProperty);
+  set boxCheckedFillColor(Color? value) =>
+      setValue(boxCheckedFillColorProperty, value);
+
   /// The check mark inside the box.
   StateValue<Color> get checkMarkColor => getValue(checkMarkColorProperty);
   set checkMarkColor(StateValue<Color> value) =>
@@ -187,6 +206,13 @@ final class CheckBox extends CheckableControl with ControlLookMixin<CheckBox> {
       boxFillColor.resolve(state) ??
       defaultBoxFillColor.resolve(state) ??
       const Color(0xFFFFFFFF);
+
+  /// The fill of the box of the check box that is checked.
+  ///
+  /// The fill of the resting box is the fill of the checked one, unless a
+  /// theme gives the checked box a color of its own.
+  Color get resolvedBoxCheckedFillColor =>
+      boxCheckedFillColor ?? resolvedBoxFillColor;
 
   /// The border of the box that fits the state of the control right now.
   Color get resolvedBoxBorderColor =>
@@ -222,7 +248,7 @@ final class CheckBox extends CheckableControl with ControlLookMixin<CheckBox> {
       context,
       rect,
       resolvedLook,
-      resolvedBoxFillColor,
+      isChecked ? resolvedBoxCheckedFillColor : resolvedBoxFillColor,
       radiusX: radius,
       radiusY: radius,
     );

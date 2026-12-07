@@ -249,6 +249,22 @@ void main() {
     },
   );
 
+  test('a rule gives the checked box its own fill', () {
+    final checkBox = CheckBox(isChecked: true);
+    _cssWindow(checkBox, 'check-box { box-checked-fill-color: #2d72d2; }');
+
+    expect(checkBox.resolvedBoxCheckedFillColor, const Color(0xFF2D72D2));
+    expect(checkBox.resolvedBoxFillColor, const Color(0xFFFFFFFF));
+  });
+
+  test('a rule gives the checked circle its own fill', () {
+    final button = RadioButton<String>(value: 'one', isChecked: true);
+    _cssWindow(button, 'radio-button { circle-checked-fill-color: #2d72d2; }');
+
+    expect(button.resolvedCircleCheckedFillColor, const Color(0xFF2D72D2));
+    expect(button.resolvedCircleFillColor, const Color(0xFFFFFFFF));
+  });
+
   test('a rule of the window paints the background of the window', () {
     final window = _cssWindow(
       Label(text: 'Text'),
