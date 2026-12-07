@@ -59,6 +59,13 @@ the tree, the visual properties on the state of every widget, the shape of the
 button, the fields, the frame and the check box, and two ready themes in the
 style of Mac OS X.
 
+### The stylesheet of CSS
+
+A theme may hold a stylesheet of CSS as well. The rules of the stylesheet name
+the controls that they reach by their type, by their id and by their classes,
+and they give their values to the same properties that the styles of the theme
+give. A control holds the id in `styleId` and the classes in `cssClasses`.
+
 ### Layer 1 — the widgets of input
 
 `Label`, `TextBox`, `TextArea`, `CheckBox`, `RadioButton` with its group,

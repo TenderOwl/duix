@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- A theme may hold a stylesheet of CSS now. The rules of the stylesheet name
+  the controls that they reach by their type, by their id and by their classes,
+  and they give their values to the same properties that the styles of the
+  theme give: `color`, `background`, `border-color`, `border-width`,
+  `border-radius`, `font-size`, `look`, `padding`, `selection-color` and the
+  properties of every control of its own. A rule may name the state of the
+  control (`:hover`, `:pressed`, `:focus`, `:disabled`), and the rule with the
+  greater weight has the last word. A control holds the id in `styleId` and
+  the classes in `cssClasses`, and `addCssClass` and `removeCssClass` change
+  them. The parser tells about a mistake of the stylesheet with a
+  `CssException`.
 - The window paints only the part of itself that changed now. A frame repaints
   the region of the changed control, the pixels outside of that region keep the
   values of the last frame, and the native backend clears and copies only that

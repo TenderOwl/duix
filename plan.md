@@ -376,7 +376,8 @@ Skia canvas масштабируется через `displayScale`. Backbuffer �
 - кнопка по умолчанию: `Button.isDefault` обовязывает кнопку пульсироваться, как кнопка по умолчанию Mac OS X, а клавиша Return берёт её, даже если фокус стоит где-то; цвет кнопки по умолчанию — `Button.defaultButtonBackground`, время пульса — `Button.pulseDuration`; окно `Window.defaultButton` ищет кнопку по умолчанию; кнопка по умолчанию красит своим цветом: градиент вида скрыл бы её, поэтому `ControlLook.withColor` строит градиент от цвета кнопки и пульс виден;
 - radio-кнопка заливает круг: `RadioButton.circleFillColor` — заливка круга, а контур и точка остаются своими цветами;
 - повреждённая область окна: окно помнит, какая часть окна изменилась, и рисует только её — `Window.addPaintDamage` и `Window.addFullDamage` копят область, `Window.takePaintDamage` отдаёт её кадру, а `UIElement.render` не рисует контрол, который стоит вне области; область шире контрола на `UIElement.damageMargin` (24 пикселя) и на `UIElement.paintMargin` самого контрола, потому что тень и ореол рисуются за его границами; всё окно рисуется при смене темы, при смене содержимого окна, при изменении вёрстки и при открытом popup;
-- 805 Dart-теста, включая file-dialog contract, formatted clipboard snapshots, styles/templates, DataContext inheritance/accessors/reparenting, value precedence/transitions, binding lifecycle/diagnostics, ObservableCollection/ItemsControl/virtualization, ScrollViewer measure/scroll/input/clip, Grid tracks/span/gap/invalidate/HiDPI, DockPanel measure/arrange/invalidate, diagnostics FPS/render-on-demand, synchronous live-resize frame с увеличением physical backbuffer, layout constraints/alignment, infinite text width, clipping/rendering, horizontal scrolling, mouse caret/selection, pointer capture, surrogate pairs, composition, clipboard, recursive dispose, semantics tree, packaging, native ScrollViewer automation, render-on-demand, scheduler counters и направление раскладки (21 тест), многострочный ввод: перенос по словам, вертикальная прокрутка, Shift+Enter и навигация по строкам (15 тестов), флажок: два состояния, связь с моделью, клавиатура, рисование галочки и семантика (16 тестов), группа radio: взаимное исключение кнопок, выбор в свойстве группы, связь с моделью, стрелки, focus scope, вложенные группы и семантика (18 тестов), focus ring вокруг метки флажка и
+- слой тем в стиле CSS: тема может держать таблицу стилей — `Theme(css: CssStyleSheet.parse(text))`; правило называет контрол по типу (`button` достаёт и кнопку, и её наследников), по id (`#buyButton` — это `UIElement.styleId`) и по классу (`.danger` — это `UIElement.cssClasses`, `addCssClass` и `removeCssClass` меняют список); правило может назвать состояние (`:hover`, `:pressed`, `:focus`, `:disabled`), и его значение ложится в ветку состояния в `StateValue`; вес правила решает: правило id сильнее правила класса, правило класса сильнее правила типа, а правила одного веса идут в порядке таблицы; значения таблицы стилей ложатся в неявный слой, поэтому значение программы сильнее правила; свойства таблицы стилей — те же, что и у стилей темы: `color`, `background`, `border-color`, `border-width`, `border-radius`, `font-size`, `look`, `padding`, `selection-color` и свои у каждого контрола;
+- 825 Dart-теста, включая file-dialog contract, formatted clipboard snapshots, styles/templates, DataContext inheritance/accessors/reparenting, value precedence/transitions, binding lifecycle/diagnostics, ObservableCollection/ItemsControl/virtualization, ScrollViewer measure/scroll/input/clip, Grid tracks/span/gap/invalidate/HiDPI, DockPanel measure/arrange/invalidate, diagnostics FPS/render-on-demand, synchronous live-resize frame с увеличением physical backbuffer, layout constraints/alignment, infinite text width, clipping/rendering, horizontal scrolling, mouse caret/selection, pointer capture, surrogate pairs, composition, clipboard, recursive dispose, semantics tree, packaging, native ScrollViewer automation, render-on-demand, scheduler counters и направление раскладки (21 тест), многострочный ввод: перенос по словам, вертикальная прокрутка, Shift+Enter и навигация по строкам (15 тестов), флажок: два состояния, связь с моделью, клавиатура, рисование галочки и семантика (16 тестов), группа radio: взаимное исключение кнопок, выбор в свойстве группы, связь с моделью, стрелки, focus scope, вложенные группы и семантика (18 тестов), focus ring вокруг метки флажка и
 radio-кнопки: зазор, форма кольца и видимость самого знака (2 теста),
 переключатель с анимацией: состояния, связь с моделью, клавиатура,
 скольжение бегунка, рисование и семантика (23 теста), ползунок: диапазон,
@@ -596,6 +597,8 @@ lib/src/styles.dart                  — типизированные Style и D
 lib/src/state_value.dart             — StateValue: значение, зависящее от состояния контрола
 lib/src/theme.dart                   — Theme и ThemeToken: стили темы и именованные значения
 lib/src/aqua_theme.dart              — готовые темы Jaguar: светлая, тёмная и токен акцента
+lib/src/css.dart                    — таблица стилей CSS: правила, селекторы, вес и каскад
+lib/src/css_property.dart           — свойства CSS набора: типы контролов, свойства и разбор значений
 lib/src/control_look.dart             — ControlLook: градиент, блик и тень тела контрола
 lib/src/semantics.dart              — SemanticsRole, SemanticsState, SemanticsNode, SemanticsTree
 lib/src/button.dart                  — Button и persistent template
@@ -677,6 +680,7 @@ doc/roadmap.md                      — что сделано, что дальш
 example/native_counter.dart          — нативный интерактивный пример
 example/native_open_file_dialog.dart — системный Windows/Linux/macOS open-file dialog
 example/native_aqua_button.dart      — Aqua style/template, hover/pressed и smoke
+example/native_css_theme.dart       — окно, вид которого задан таблицей стилей CSS
 example/native_smoke.dart            — native smoke с автоматическим завершением
 example/native_text_gallery.dart     — Unicode/HiDPI text gallery и её smoke-режим
 example/native_textbox.dart          — интерактивная проверка TextBox и smoke-режим
@@ -739,6 +743,7 @@ test/native_packaging_test.dart     — порядок поиска библио
 test/native_scroll_viewer_test.dart — drag полосы прокрутки и клавиатура на native backend
 test/native_thread_safety_test.dart — несколько изолят одновременно используют native-слой
 test/native_window_visibility_test.dart — окно на экране только вместе с первым кадром
+test/css_test.dart                  — слой CSS: тип, id, класс, состояние, вес правила и разбор
 test/paint_damage_test.dart        — повреждённая область окна: первый кадр, область контрола, объединение, смена темы
 dart_test.yaml                       — объявление тегов clipboard и native, concurrency: 1
 .github/workflows/ci.yml            — CI: Dart на трёх ОС и best-effort native job
@@ -774,6 +779,7 @@ dart run example/native_box.dart --smoke --diagnostics
 dart run example/native_image.dart --smoke --diagnostics
 dart run example/native_theme.dart --smoke --diagnostics
 dart run example/native_aqua_theme.dart --smoke --diagnostics
+dart run example/native_css_theme.dart --smoke --diagnostics
 dart run example/native_combo_box.dart --smoke --diagnostics
 dart run example/native_menu.dart --smoke --diagnostics
 dart run example/native_tree_view.dart --smoke --diagnostics
@@ -1409,6 +1415,7 @@ drag и клавиатура. `ProgressBar` (п. 16) закрыт 2026-11-29: д
 Бокс `Box` (п. 29) закрыт 2026-12-07: ряд или столбец по образцу `GtkBox` — ориентация, промежуток, одинаковый размер по оси, поля и методы `append`, `prepend`, `appendAfter`, `remove` и `reorderAfter`.
 Темы Mac OS X Jaguar закрыты 2026-12-07: `aquaLightTheme` рисует вид Jaguar, `aquaDarkTheme` — вид Graphite, обе красят тело контрола, ореол фокуса, стрелки полосы прокрутки и пульсирующую кнопку по умолчанию.
 Окно рисует только повреждённую область с 2026-12-07: кадр перерисовывает часть окна, которая изменилась, а native-часть чистит и копирует только эту часть (native ABI версии 9).
+Слой тем в стиле CSS сделан 2026-12-07: тема держит таблицу стилей, правило называет контрол по типу, по id и по классу, а значение ложится в то же свойство, что и стиль темы. Следом — кэш растеризованного вида контрола, он снимает основную часть стоимости кадра без GPU.
 Слой 1 закрыт 2026-11-30: последним в нём был контейнер с заголовком `GroupBox`.
 Дальше — слой 2: вкладки с заголовками (п. 27) и таблица (п. 28). Свой слой ресурсов наподобие winforms resources или
 GLib resources отложен. Полный список виджетов и подсистем — в §7.1.
@@ -1713,6 +1720,20 @@ UI-кита этого мало, но порядок работ определя
 ---
 
 ## 9. Журнал работ
+
+### 2026-12-07 — этап 8: слой тем в стиле CSS
+
+Тема может держать таблицу стилей CSS: `Theme(css: CssStyleSheet.parse(text))`. Правило называет контрол по типу, по id и по классу, а значение ложится в то же свойство, что и стиль темы.
+
+**Селектор.** Тип достаёт и сам контрол, и всех его наследников: `button` достаёт кнопку, `control` — любой контрол набора. Id достаёт один элемент: `#buyButton` — это `UIElement.styleId`. Класс достаёт группу элементов: `.danger` — это `UIElement.cssClasses`, а `addCssClass` и `removeCssClass` меняют список, и элемент берёт вид правил этого класса сразу. Правило может назвать состояние (`:hover`, `:pressed`, `:focus`, `:disabled`), и значение ложится в ветку состояния в `StateValue`: ветка состояния начинается от значения покоя, поэтому части, что назвало правило покоя, остаются.
+
+**Вес.** Правило id сильнее правила класса, правило класса сильнее правила типа, а правила одного веса идут в порядке таблицы. Значения таблицы стилей ложатся в неявный слой, поэтому значение, что задала программа, сильнее правила.
+
+**Свойства.** Таблица стилей пишет те же свойства, что и стили темы: `color`, `background`, `border-color`, `border-width`, `border-radius`, `font-size`, `look`, `padding`, `selection-color`, `focus-ring-color`, `focus-ring-width` и свои у каждого контрола (`box-fill-color`, `check-mark-color`, `circle-color`, `dot-color`, `track-color`, `thumb-color`). Значение вида собирается из частей: `linear-gradient` с цветами градиента, `gloss` с долей блика, `shadow` с цветом, мягкостью и сдвигом тени. Цвет — имя, шестнадцатеричный цвет из трёх, четырёх, шести или восьми знаков, либо функции `rgb` и `rgba`. Число — число или число с единицей `px`. Ошибка в таблице — `CssException`.
+
+**Проверки.** `dart analyze` — без замечаний. `dart test --exclude-tags clipboard,native` — 825 тестов. `dart test --tags native --exclude-tags clipboard` — 64 теста. Смоук `example/native_css_theme.dart --smoke` проходит.
+
+**Чего нет.** Окно не берёт правил таблицы стилей: фон окна остаётся свойством темы. Таблица стилей не меняет содержимое контрола и его форму — для этого шаблон. Радиальных градиентов и нескольких теней нет: вид держит один линейный градиент, одну тень и один блик. Правило с двумя состояниями запрещено: у значения свойства одна ветка на состояние.
 
 ### 2026-12-07 — этап 7: окно перерисовывает только повреждённую область
 

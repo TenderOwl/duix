@@ -149,6 +149,93 @@ default < inherited < implicit < style < binding < local < animation
 The layer of the theme is the implicit one: the values of the theme sit below
 the style of the control and below the value that the program set.
 
+## A stylesheet of CSS
+
+A theme may hold a stylesheet of CSS as well. The stylesheet names the controls
+that it reaches by their type, by their id and by their classes, and it gives
+their values to the same properties that the styles of the theme give:
+
+```dart
+final window = Window(content: content);
+window.theme = Theme(
+  name: 'my-css',
+  css: CssStyleSheet.parse('''
+    label {
+      color: #333333;
+      font-size: 14px;
+    }
+
+    button {
+      look: linear-gradient(#ffffff, #dcdcdc) gloss(0.35) shadow(#00000040, 3, 0, 1);
+      border-color: #a0a0a0;
+      border-width: 1px;
+      border-radius: 6px;
+    }
+
+    button:hover {
+      look: linear-gradient(#f8f8f8, #d4d4d4);
+    }
+
+    #buyButton {
+      background: #d0e6ff;
+    }
+
+    .danger {
+      border-color: #cc4444;
+    }
+  '''),
+);
+```
+
+The selector of a rule names a type of a control, an id or a class:
+
+- a type reaches the control and every control that inherits from it, so
+  `button` reaches the buttons and `control` reaches every control;
+- an id reaches the element that holds it, and the id of an element is
+  `element.styleId`;
+- a class reaches every element that holds it, and the classes of an element
+  are `element.cssClasses` — `addCssClass` and `removeCssClass` change the
+  list, and the element takes the look of the rules of that class at once.
+
+A rule may name the state of the control: `:hover`, `:pressed`, `:focus` and
+`:disabled`. The value of such a rule goes to the branch of that state in the
+value of the property, and the branch starts from the value of the resting
+state, so the parts that the resting rule named are still there.
+
+The rules of a stylesheet are applied in the order they come, and the rule with
+the greater weight has the last word: the rule of an id covers the rule of a
+class, and the rule of a class covers the rule of a type. The values of a
+stylesheet sit in the layer of the theme, so the value that the program set is
+stronger than the rule that reaches it.
+
+### The properties of a stylesheet
+
+A stylesheet writes the properties of the toolkit:
+
+| Property | The property of the control |
+| --- | --- |
+| `color` | the color of the text |
+| `background` | the fill of the body |
+| `border-color`, `border-width`, `border-radius` | the frame of the body |
+| `font-size` | the size of the text |
+| `look` | the gradient, the shine and the shadow of the body |
+| `padding` | the space inside the frame |
+| `selection-color` | the fill of the chosen items |
+| `focus-ring-color`, `focus-ring-width` | the ring of the focus |
+
+Every control has its own properties as well: `box-fill-color` and
+`check-mark-color` of a check box, `circle-color` and `dot-color` of a radio
+button, `track-color` and `thumb-color` of a slider and of a switch, and so on.
+
+The value of a color is a name, a hexadecimal color of three, four, six or
+eight digits, or the functions `rgb` and `rgba`. The value of a number is a
+number or a number with the unit `px`. The value of the look holds the terms
+`linear-gradient` with the colors of the gradient, `gloss` with the share of
+the shine, and `shadow` with the color, the softness and the shift of the
+shadow.
+
+The parser tells about a mistake of the stylesheet with a `CssException`.
+
 ## Where a theme comes from
 
 The theme of a program is the theme of its window:
