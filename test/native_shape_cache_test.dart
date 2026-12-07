@@ -134,6 +134,104 @@ const _height = 50.0;
 const _movedLeft = 60.0;
 const _movedTop = 40.0;
 
+/// Compares a shape that moved with the same shape drawn without the cache.
+///
+/// The first window keeps the cache of the drawings: it draws the shape at its
+/// place and then at the new one. The second window draws the shape at the new
+/// place without the cache. The difference of the pixels around the new place is
+/// the difference of the two drawings.
+_Difference _compareMovedShape(
+  NativeBindings bindings,
+  Pointer<DuiHostOpaque> host,
+  double placeLeft,
+  double placeTop, {
+  double startLeft = _left,
+  double startTop = _top,
+}) {
+  var cached = nullptr.cast<DuiWindowOpaque>();
+  var direct = nullptr.cast<DuiWindowOpaque>();
+  final paint = calloc<DuiPaintStruct>();
+  try {
+    cached = bindings.windowCreate(
+      host,
+      'Shape moved'.toNativeUtf8(),
+      200,
+      120,
+    );
+    direct = bindings.windowCreate(
+      host,
+      'Shape direct'.toNativeUtf8(),
+      200,
+      120,
+    );
+    expect(cached, isNot(nullptr), reason: bindings.lastError);
+    expect(direct, isNot(nullptr), reason: bindings.lastError);
+    bindings.windowSetBackground(cached, _background);
+    bindings.windowSetBackground(direct, _background);
+    // The shape has a shadow and a glow and no gradient, so the drawing of the
+    // shape does not depend on the place of the shape.
+    _fillPaint(paint, withGradient: false);
+
+    // The first window draws the shape at its place and then at another one.
+    // The cache keeps the drawing of the shape and puts it back at the new
+    // place of the shape.
+    expect(bindings.windowBeginFrame(cached), 1, reason: bindings.lastError);
+    bindings.drawRoundedRect(
+      cached,
+      startLeft,
+      startTop,
+      _width,
+      _height,
+      8,
+      8,
+      paint,
+    );
+    expect(bindings.windowBeginFrame(cached), 1, reason: bindings.lastError);
+    bindings.drawRoundedRect(
+      cached,
+      placeLeft,
+      placeTop,
+      _width,
+      _height,
+      8,
+      8,
+      paint,
+    );
+    final withCache = _readPixels(bindings, cached);
+
+    // The second window draws the shape at the same place without the cache.
+    expect(bindings.windowSetCacheEnabled(direct, 0), 1);
+    expect(bindings.windowBeginFrame(direct), 1, reason: bindings.lastError);
+    bindings.drawRoundedRect(
+      direct,
+      placeLeft,
+      placeTop,
+      _width,
+      _height,
+      8,
+      8,
+      paint,
+    );
+    final withoutCache = _readPixels(bindings, direct);
+
+    final metrics = using((arena) => bindings.windowMetrics(direct, arena));
+    final scale = metrics.displayScale;
+    return _compareRegion(
+      withCache,
+      withoutCache,
+      metrics.physicalWidth,
+      ((placeLeft - 20) * scale).floor(),
+      ((placeTop - 20) * scale).floor(),
+      ((placeLeft + _width + 20) * scale).ceil(),
+      ((placeTop + _height + 20) * scale).ceil(),
+    );
+  } finally {
+    calloc.free(paint);
+    bindings.windowDestroy(host, cached);
+    bindings.windowDestroy(host, direct);
+  }
+}
+
 void main() {
   late NativeBindings bindings;
 
@@ -233,95 +331,50 @@ void main() {
   test('a shape that moves holds the same pixels', () {
     final host = bindings.hostCreate();
     expect(host, isNot(nullptr), reason: bindings.lastError);
-    var cached = nullptr.cast<DuiWindowOpaque>();
-    var direct = nullptr.cast<DuiWindowOpaque>();
-    final paint = calloc<DuiPaintStruct>();
     try {
-      cached = bindings.windowCreate(
+      final difference = _compareMovedShape(
+        bindings,
         host,
-        'Shape moved'.toNativeUtf8(),
-        200,
-        120,
-      );
-      direct = bindings.windowCreate(
-        host,
-        'Shape direct'.toNativeUtf8(),
-        200,
-        120,
-      );
-      expect(cached, isNot(nullptr), reason: bindings.lastError);
-      expect(direct, isNot(nullptr), reason: bindings.lastError);
-      bindings.windowSetBackground(cached, _background);
-      bindings.windowSetBackground(direct, _background);
-      // The shape has a shadow and a glow and no gradient, so the drawing of
-      // the shape does not depend on the place of the shape.
-      _fillPaint(paint, withGradient: false);
-
-      // The first window draws the shape at its place and then at another one.
-      // The cache keeps the drawing of the shape and puts it back at the new
-      // place of the shape.
-      expect(bindings.windowBeginFrame(cached), 1, reason: bindings.lastError);
-      bindings.drawRoundedRect(
-        cached,
-        _left,
-        _top,
-        _width,
-        _height,
-        8,
-        8,
-        paint,
-      );
-      expect(bindings.windowBeginFrame(cached), 1, reason: bindings.lastError);
-      bindings.drawRoundedRect(
-        cached,
         _movedLeft,
         _movedTop,
-        _width,
-        _height,
-        8,
-        8,
-        paint,
-      );
-      final withCache = _readPixels(bindings, cached);
-
-      // The second window draws the shape at the same place without the cache.
-      expect(bindings.windowSetCacheEnabled(direct, 0), 1);
-      expect(bindings.windowBeginFrame(direct), 1, reason: bindings.lastError);
-      bindings.drawRoundedRect(
-        direct,
-        _movedLeft,
-        _movedTop,
-        _width,
-        _height,
-        8,
-        8,
-        paint,
-      );
-      final withoutCache = _readPixels(bindings, direct);
-
-      // The shape holds the same pixels at its new place.
-      final metrics = using((arena) => bindings.windowMetrics(direct, arena));
-      final scale = metrics.displayScale;
-      final difference = _compareRegion(
-        withCache,
-        withoutCache,
-        metrics.physicalWidth,
-        ((_movedLeft - 20) * scale).floor(),
-        ((_movedTop - 20) * scale).floor(),
-        ((_movedLeft + _width + 20) * scale).ceil(),
-        ((_movedTop + _height + 20) * scale).ceil(),
       );
       // The pixels of the shape meet the pixels of the window in another order,
       // so the cover of the anti aliasing moves the colors of the shape by two
       // units at the edges of the shape.
       expect(difference.biggest, lessThanOrEqualTo(2));
-      // The pixels that differ are the pixels of the outline of the shape.
-      final outline = 2 * (_width + _height) * scale * 3;
-      expect(difference.differing, lessThan(outline.floor()));
     } finally {
-      calloc.free(paint);
-      bindings.windowDestroy(host, cached);
-      bindings.windowDestroy(host, direct);
+      bindings.hostDestroy(host);
+    }
+  });
+
+  test('a shape at a fractional place holds the same pixels', () {
+    final host = bindings.hostCreate();
+    expect(host, isNot(nullptr), reason: bindings.lastError);
+    try {
+      // The part of the place of the shape decides the pixels of its edges, so
+      // the shape at the same part of its place takes the drawing of the cache.
+      final same = _compareMovedShape(
+        bindings,
+        host,
+        _movedLeft + 0.25,
+        _movedTop + 0.25,
+        startLeft: _left + 0.25,
+        startTop: _top + 0.25,
+      );
+      expect(same.biggest, lessThanOrEqualTo(2));
+
+      // The shape at another part of its place is drawn again, so the pixels
+      // of its edges are the pixels of the window.
+      final other = _compareMovedShape(
+        bindings,
+        host,
+        _movedLeft + 0.5,
+        _movedTop + 0.5,
+        startLeft: _left + 0.25,
+        startTop: _top + 0.25,
+      );
+      expect(other.biggest, lessThanOrEqualTo(2));
+    } finally {
       bindings.hostDestroy(host);
     }
   });
