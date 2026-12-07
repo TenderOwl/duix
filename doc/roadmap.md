@@ -48,6 +48,12 @@ library are in [usage.md](usage.md).
   changed: the toolkit keeps the region of the changed control, the pixels outside
   of it keep the values of the last frame, and the native layer clears and copies
   only that region.
+- **The cache of the drawings.** A shape with a gradient, a shadow or a glow is
+  drawn once and put back at its place on the next frames. The cache does not
+  depend on the place of the shape, so a page that scrolls takes the pixels of
+  its shapes from the cache instead of drawing them again, and the cache
+  survives a new surface of the window, so a resize does not throw the pictures
+  away.
 - **The native ABI**, the reproducible release bundle and the continuous
   integration on three systems.
 
