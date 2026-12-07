@@ -73,7 +73,7 @@ void main() {
     test('the shadow of the look falls under the body', () async {
       final button = Button(content: Label(text: 'Aqua'))
         ..look = StateValue.constant(const ControlLook(
-          shadowColor: const Color(0x40000000),
+          shadowColor: Color(0x40000000),
           shadowBlur: 3,
           shadowOffsetY: 1,
         ));
@@ -136,6 +136,82 @@ void main() {
       expect(fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
     });
 
+    test('a switch takes the look on its thumb', () async {
+      final control = Switch(text: 'Switch')
+        ..look = StateValue.constant(const ControlLook(
+          gradientTop: _lookGradientTop,
+          gradientBottom: _lookGradientBottom,
+        ));
+      final window = Window(width: 160, height: 40, content: control);
+      await window.show();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+
+      final thumb = renderer.commands
+          .whereType<DrawPathCommand>()
+          .where((command) => command.paint.gradient != null)
+          .single;
+      expect(thumb.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+    });
+
+    test('a slider takes the look on its thumb', () async {
+      final control = Slider(value: 40)
+        ..look = StateValue.constant(const ControlLook(
+          gradientTop: _lookGradientTop,
+          gradientBottom: _lookGradientBottom,
+        ));
+      final window = Window(width: 160, height: 40, content: control);
+      await window.show();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+
+      final thumb = renderer.commands
+          .whereType<DrawPathCommand>()
+          .where((command) => command.paint.gradient != null)
+          .single;
+      expect(thumb.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+    });
+
+    test('an indicator takes the look on its filled part', () async {
+      final control = ProgressBar(value: 0.5)
+        ..look = StateValue.constant(const ControlLook(
+          gradientTop: _lookGradientTop,
+          gradientBottom: _lookGradientBottom,
+        ));
+      final window = Window(width: 160, height: 40, content: control);
+      await window.show();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+
+      final filled = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .where((command) => command.paint.gradient != null)
+          .single;
+      expect(filled.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+    });
+
+    test('a frame takes the look on its fill', () async {
+      final frame = Border(content: Label(text: 'Frame'))
+        ..look = StateValue.constant(const ControlLook(
+          gradientTop: _lookGradientTop,
+          gradientBottom: _lookGradientBottom,
+        ));
+      final window = Window(width: 160, height: 40, content: frame);
+      await window.show();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+
+      final fill = renderer.commands
+          .whereType<DrawRectCommand>()
+          .where((command) => command.paint.gradient != null)
+          .single;
+      expect(fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+    });
+
     test('a radio button fills its circle with the gradient of the look',
         () async {
       final radio = RadioButton<String>(
@@ -184,8 +260,7 @@ void main() {
 }
 
 LinearGradient _gradientOf(RecordingDrawingContext renderer) => renderer.commands
-    .map((command) => command)
-    .where((command) => command is DrawRectCommand)
-    .map((command) => (command as DrawRectCommand).paint.gradient)
+    .whereType<DrawRectCommand>()
+    .map((command) => command.paint.gradient)
     .whereType<LinearGradient>()
     .single;

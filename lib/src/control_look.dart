@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'drawing.dart';
 import 'geometry.dart';
+import 'path.dart';
 
 /// The look of the body of a control.
 ///
@@ -108,24 +109,27 @@ void paintControlBody(
 /// The paint of the body of a control.
 ///
 /// The paint carries the gradient of the look and the shadow under the body.
-/// The bounds are needed for the gradient: it runs along them.
+/// The bounds are needed for the gradient: it runs along them. The shadow of
+/// the look wins over the [shadow] of the control, so a theme can give the
+/// body its own shadow.
 Paint controlBodyPaint(
   ControlLook look,
   Color fill, {
   Rect? bounds,
+  Shadow? shadow,
 }) {
-  final shadow = look.hasShadow ? look.shadow : null;
+  final effective = look.hasShadow ? look.shadow : shadow;
   final top = look.gradientTop;
   final bottom = look.gradientBottom;
   if (top == null || bottom == null || bounds == null) {
-    return Paint(fill, shadow: shadow);
+    return Paint(fill, shadow: effective);
   }
   final gradient = LinearGradient(
     from: Point(bounds.left, bounds.top),
     to: Point(bounds.left, bounds.bottom),
     colors: [top, bottom],
   );
-  return Paint(fill, shadow: shadow, gradient: gradient);
+  return Paint(fill, shadow: effective, gradient: gradient);
 }
 
 /// The rectangle of the shine on the upper half of the body of a control.
@@ -168,4 +172,25 @@ void paintControlGloss(
   final radius = math.min(radiusY, rect.height / 2);
   final shine = math.min(radiusX, radius);
   context.drawRoundedRect(rect, shine, radius, controlGlossPaint(look, rect));
+}
+
+/// Paints the ball of a control.
+///
+/// The ball is a circle with the gradient of the look and the shine on it.
+/// The fill is the color of the control when the look has no gradient.
+void paintControlBall(
+  DrawingContext context,
+  Rect bounds,
+  ControlLook look,
+  Color fill, {
+  Shadow? shadow,
+}) {
+  final radius = math.min(bounds.width, bounds.height) / 2;
+  final circle = Path()..addRoundedRect(bounds, radius, radius);
+  context.drawPath(
+    circle,
+    controlBodyPaint(look, fill, bounds: bounds, shadow: shadow),
+  );
+  if (!look.hasGloss) return;
+  context.drawPath(circle, controlGlossPaint(look, bounds));
 }

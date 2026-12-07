@@ -371,7 +371,7 @@ Skia canvas масштабируется через `displayScale`. Backbuffer �
 - форма рамки и флажка: у рамки появились `cornerRadiusProperty`, `borderColorProperty` и `borderWidthProperty`, у флажка — `boxRadiusProperty` и `boxBorderWidthProperty`; темы Aqua красят ими рамку и флажок, и вид набора становится цельным;
 - свойства формы: у кнопки, однострочного поля и многострочного поля появились `cornerRadiusProperty`, `borderColorProperty` и `borderWidthProperty` — радиус углов, цвет обводки и её толщина; тема красит форму так же, как цвета, а готовые темы Aqua дают кнопке и полям скруглённые углы и тонкую рамку;
 - готовые темы: в пакете лежат две темы в стиле Mac OS X Aqua — `aquaLightTheme` и `aquaDarkTheme`, плюс `aquaTheme(isDark: ...)` для выбора темы по режиму и токен `aquaAccentToken` с акцентным цветом темы; цвет кольца фокуса стал свойством (`Control.focusRingColorProperty`), поэтому тема красит и кольцо;
-- вид контрола: `ControlLook` (`lib/src/control_look.dart`) — градиент заливки, блик на верхней половине тела и тень под ним; свойство `Control.lookProperty` держит `StateValue<ControlLook>`, поэтому вид зависит от состояния контрола; тема пишет вид через `DuiSetter(Control.lookProperty, ...)`; если у вида есть градиент — он заменяет цвет заливки, иначе контрол сохраняет свой цвет; вид принимают кнопка, флажок и radio-кнопка;
+- вид контрола: `ControlLook` (`lib/src/control_look.dart`) — градиент заливки, блик на верхней половине тела и тень под ним; свойство `Control.lookProperty` держит `StateValue<ControlLook>`, поэтому вид зависит от состояния контрола; тема пишет вид через `DuiSetter(Control.lookProperty, ...)`; если у вида есть градиент — он заменяет цвет заливки, иначе контрол сохраняет свой цвет; вид принимают кнопка, флажок, radio-кнопка, переключатель, ползунок, индикатор и рамка — тело, бегунок, заполненная часть или заливка; тень вида заменяет тень самого контрола;
 - 615 Dart-теста, включая file-dialog contract, formatted clipboard snapshots, styles/templates, DataContext inheritance/accessors/reparenting, value precedence/transitions, binding lifecycle/diagnostics, ObservableCollection/ItemsControl/virtualization, ScrollViewer measure/scroll/input/clip, Grid tracks/span/gap/invalidate/HiDPI, DockPanel measure/arrange/invalidate, diagnostics FPS/render-on-demand, synchronous live-resize frame с увеличением physical backbuffer, layout constraints/alignment, infinite text width, clipping/rendering, horizontal scrolling, mouse caret/selection, pointer capture, surrogate pairs, composition, clipboard, recursive dispose, semantics tree, packaging, native ScrollViewer automation, render-on-demand, scheduler counters и направление раскладки (21 тест), многострочный ввод: перенос по словам, вертикальная прокрутка, Shift+Enter и навигация по строкам (15 тестов), флажок: два состояния, связь с моделью, клавиатура, рисование галочки и семантика (16 тестов), группа radio: взаимное исключение кнопок, выбор в свойстве группы, связь с моделью, стрелки, focus scope, вложенные группы и семантика (18 тестов), focus ring вокруг метки флажка и
 radio-кнопки: зазор, форма кольца и видимость самого знака (2 теста),
 переключатель с анимацией: состояния, связь с моделью, клавиатура,
@@ -1696,6 +1696,29 @@ UI-кита этого мало, но порядок работ определя
 ---
 
 ## 9. Журнал работ
+
+### 2026-12-07 — этап 3, шаг 2: вид темы у переключателя, ползунка, индикатора и рамки
+
+Вид темы дошёл до оставшихся контролов, у
+которых есть своё тело.
+
+**Что красит вид.** Переключатель берёт вид
+на своем большом пальце, ползунок — на своём
+бегунке, индикатор работы — на заполненной
+части дорожки, рамка — на своей заливке. Кнопка,
+флажок и radio-кнопка красят видом всё тело.
+
+**Тень.** Тень вида заменяет тень самого контрола:
+`controlBodyPaint` берёт тень из вида, если она есть, иначе —
+тень контрола. Своя тень под бегунком переключателя и
+ползунка остаётся, пока тема не даст свюю.
+
+**Шарик.** Новая функция `paintControlBall` рисует круг с градиентом
+вида и бликом на всём круге — так красятся бегунок
+пользунка, большой палец переключателя и круг radio-кнопки.
+
+**Проверки.** `dart analyze` — без замечаний. `dart test --exclude-tags
+clipboard,native` — 776 тестов.
 
 ### 2026-12-07 — этап 3, шаг 1: вид темы у контрола
 

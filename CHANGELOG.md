@@ -8,6 +8,10 @@
   gradient replaces the color of the body of the control, and a control without
   a gradient keeps its own color. A button, a check box and a radio button take
   the look now, and `Color.withAlpha` sets the alpha of a color.
+- The look of the theme reaches the switch, the slider, the indicator and the
+  frame now: the switch and the slider take it on their thumb, the indicator on
+  its filled part and the frame on its fill. The shadow of the look wins over
+  the shadow of the control.
 - The ring of the focus follows the shape of the control now: a button, a
   field, a list and a check box draw a rounded ring, a radio button and a
   slider draw a round one, and a switch draws a capsule. A theme can also give

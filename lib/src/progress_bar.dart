@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'animation.dart';
+import 'control_look.dart';
 import 'control_template.dart';
 import 'drawing.dart';
 import 'geometry.dart';
@@ -270,6 +271,7 @@ final class ProgressBar extends TemplatedControl {
   void renderContentCore(DrawingContext context) {
     final track = trackRect;
     final radius = track.height / 2;
+    final look = resolvedLook;
     context.drawRoundedRect(
       track,
       radius,
@@ -280,11 +282,13 @@ final class ProgressBar extends TemplatedControl {
     if (isIndeterminate) {
       final segment = segmentRect;
       if (segment.width > 0 && segment.height > 0) {
-        context.drawRoundedRect(
+        paintControlBody(
+          context,
           segment,
-          radius,
-          radius,
-          Paint(resolvedAccentColor),
+          look,
+          resolvedAccentColor,
+          radiusX: radius,
+          radiusY: radius,
         );
       }
       return;
@@ -292,11 +296,13 @@ final class ProgressBar extends TemplatedControl {
 
     final filled = filledRect;
     if (filled.width > 0 && filled.height > 0) {
-      context.drawRoundedRect(
+      paintControlBody(
+        context,
         filled,
-        radius,
-        radius,
-        Paint(resolvedAccentColor),
+        look,
+        resolvedAccentColor,
+        radiusX: radius,
+        radiusY: radius,
       );
     }
   }

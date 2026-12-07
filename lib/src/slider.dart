@@ -1,12 +1,12 @@
 import 'dart:math' as math;
 
+import 'control_look.dart';
 import 'control_template.dart';
 import 'drawing.dart';
 import 'events.dart';
 import 'focus_decoration.dart';
 import 'geometry.dart';
 import 'observable.dart';
-import 'path.dart';
 import 'properties.dart';
 import 'semantics.dart';
 import 'state_value.dart';
@@ -392,16 +392,15 @@ final class Slider extends TemplatedControl {
     }
 
     final thumb = thumbRect;
-    final size = math.min(thumb.width, thumb.height);
-    context.drawPath(
-      Path()..addRoundedRect(thumb, size / 2, size / 2),
-      Paint(
-        resolvedThumbColor,
-        shadow: Shadow(
-          const Color(0x40000000),
-          blurRadius: isPressed ? 4 : 2,
-          offsetY: isPressed ? 2 : 1,
-        ),
+    paintControlBall(
+      context,
+      thumb,
+      resolvedLook,
+      resolvedThumbColor,
+      shadow: Shadow(
+        const Color(0x40000000),
+        blurRadius: isPressed ? 4 : 2,
+        offsetY: isPressed ? 2 : 1,
       ),
     );
   }

@@ -1,5 +1,6 @@
 import 'colors.dart';
 import 'content_control.dart';
+import 'control_look.dart';
 import 'control_template.dart';
 import 'drawing.dart';
 import 'geometry.dart';
@@ -146,11 +147,14 @@ final class Border extends ContentControl {
   @override
   void renderContentCore(DrawingContext context) {
     final radius = cornerRadius;
-    if (radius > 0) {
-      context.drawRoundedRect(bounds, radius, radius, Paint(resolvedColor));
-    } else {
-      context.drawRect(bounds, Paint(resolvedColor));
-    }
+    paintControlBody(
+      context,
+      bounds,
+      resolvedLook,
+      resolvedColor,
+      radiusX: radius,
+      radiusY: radius,
+    );
     final width = borderWidth;
     if (width > 0) {
       context.drawRoundedRect(

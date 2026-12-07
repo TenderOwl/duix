@@ -2,11 +2,11 @@ import 'dart:math' as math;
 
 import 'animation.dart';
 import 'checkable.dart';
+import 'control_look.dart';
 import 'control_template.dart';
 import 'drawing.dart';
 import 'focus_decoration.dart';
 import 'geometry.dart';
-import 'path.dart';
 import 'properties.dart';
 import 'semantics.dart';
 import 'state_value.dart';
@@ -306,16 +306,15 @@ final class Switch extends CheckableControl {
         rect, radius, radius, Paint(border, strokeWidth: 1));
 
     final thumb = thumbRect;
-    final size = thumb.width;
-    context.drawPath(
-      Path()..addRoundedRect(thumb, size / 2, size / 2),
-      Paint(
-        resolvedThumbColor,
-        shadow: const Shadow(
-          Color(0x40000000),
-          blurRadius: 2,
-          offsetY: 1,
-        ),
+    paintControlBall(
+      context,
+      thumb,
+      resolvedLook,
+      resolvedThumbColor,
+      shadow: const Shadow(
+        Color(0x40000000),
+        blurRadius: 2,
+        offsetY: 1,
       ),
     );
   }
