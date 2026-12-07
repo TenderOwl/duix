@@ -1,3 +1,4 @@
+import 'css.dart';
 import 'styles.dart';
 
 /// A named value of a theme.
@@ -34,6 +35,7 @@ final class Theme {
     this.name = '',
     this.styles = const [],
     this.tokens = const {},
+    this.css,
     this.parent,
   });
 
@@ -50,6 +52,14 @@ final class Theme {
   /// The values of the tokens of the theme.
   final Map<ThemeToken<dynamic>, Object> tokens;
 
+  /// The stylesheet of CSS of the theme.
+  ///
+  /// The stylesheet holds the rules that reach the controls by their type,
+  /// their id and their classes. The rules give their values to the same
+  /// properties that the styles of the theme give, and they cover them,
+  /// because they come later.
+  final CssStyleSheet? css;
+
   /// The theme this theme continues.
   final Theme? parent;
 
@@ -61,6 +71,29 @@ final class Theme {
         ...?parent?.allStyles,
         ...styles,
       ];
+
+  /// The rules of the stylesheet of the theme and of the themes it continues.
+  ///
+  /// The rules of the parents come first, so a rule of the theme itself
+  /// covers a rule of a parent that sets the same property.
+  CssStyleSheet? get allCss {
+    final parentSheet = parent?.allCss;
+    final own = css;
+    if (parentSheet == null) return own;
+    if (own == null) return parentSheet;
+    final rules = <CssRule>[];
+    var order = 0;
+    for (final rule in [...parentSheet.rules, ...own.rules]) {
+      rules.add(
+        CssRule(
+          selector: rule.selector,
+          declarations: rule.declarations,
+          order: order++,
+        ),
+      );
+    }
+    return CssStyleSheet(rules: rules);
+  }
 
   /// The value of a token.
   ///

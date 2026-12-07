@@ -271,6 +271,15 @@ abstract class PropertyOwner extends ObservableObject {
   void setImplicitValue<T>(DuiProperty<dynamic, T> property, T value) =>
       _setLayerValue(_implicitValues, property, value);
 
+  /// The value that the implicit layer holds for the property.
+  ///
+  /// The implicit layer holds the values of the styles of a theme. The value
+  /// is null when the layer holds nothing for the property, and the value of
+  /// the property itself is not read: the layer of the styles of a theme
+  /// stands on its own.
+  T? getImplicitValue<T>(DuiProperty<dynamic, T> property) =>
+      _implicitValues[property] as T?;
+
   void setAnimationValue<T>(DuiProperty<dynamic, T> property, T value) =>
       _setLayerValue(_animationValues, property, value);
 

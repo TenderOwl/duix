@@ -115,6 +115,24 @@ abstract class UIElement extends PropertyOwner {
     defaultValue: null,
   );
 
+  /// The id of the element in the stylesheet of CSS.
+  ///
+  /// The id names the element in a rule of CSS: the rule `#buyButton` reaches
+  /// the element that holds this id, and no other element.
+  static const styleIdProperty = DuiProperty<UIElement, String?>(
+    name: 'styleId',
+    defaultValue: null,
+  );
+
+  /// The classes of the element in the stylesheet of CSS.
+  ///
+  /// A class names a group of elements: the rule `.danger` reaches every
+  /// element that holds this class.
+  static const cssClassesProperty = DuiProperty<UIElement, List<String>>(
+    name: 'cssClasses',
+    defaultValue: <String>[],
+  );
+
   static const previewPointerDown = RoutedEvent<PointerEventArgs>(
     'previewPointerDown',
     RoutingStrategy.tunnel,
@@ -372,6 +390,56 @@ abstract class UIElement extends PropertyOwner {
   /// below it. Setting it to null takes the local theme away, so the element
   /// follows the theme of its parent again.
   set theme(Theme? value) => setValue(themeProperty, value);
+
+  /// The id of the element in the stylesheet of CSS.
+  ///
+  /// The id names the element in a rule of CSS: the rule `#buyButton` reaches
+  /// the element that holds this id, and no other element. The id of an
+  /// element is its own, so two elements of the same tree may hold the same
+  /// id, and the rule reaches both of them.
+  String? get styleId => getValue(styleIdProperty);
+  set styleId(String? value) {
+    if (styleId == value) return;
+    setValue(styleIdProperty, value);
+    _applyCssIdentity();
+  }
+
+  /// The classes of the element in the stylesheet of CSS.
+  ///
+  /// A class names a group of elements: the rule `.danger` reaches every
+  /// element that holds this class. The list holds the classes in the order
+  /// they were added.
+  List<String> get cssClasses => getValue(cssClassesProperty);
+  set cssClasses(List<String> value) {
+    setValue(cssClassesProperty, List<String>.unmodifiable(value));
+    _applyCssIdentity();
+  }
+
+  /// Adds a class to the element.
+  ///
+  /// The element takes the look of the rules of that class at once.
+  void addCssClass(String name) {
+    if (hasCssClass(name)) return;
+    cssClasses = [...cssClasses, name];
+  }
+
+  /// Takes a class from the element.
+  void removeCssClass(String name) {
+    if (!hasCssClass(name)) return;
+    cssClasses = cssClasses.where((item) => item != name).toList();
+  }
+
+  /// Whether the element holds the class.
+  bool hasCssClass(String name) => cssClasses.contains(name);
+
+  /// Takes the rules of the stylesheet of CSS again.
+  ///
+  /// The id and the classes of the element name the rules that reach it, so a
+  /// change of them changes the look of the element.
+  void _applyCssIdentity() {
+    _applyThemeStyles(theme);
+    invalidatePaint();
+  }
 
   /// The direction the layout of this element follows.
   ///
@@ -743,6 +811,23 @@ abstract class UIElement extends PropertyOwner {
         setter.applyImplicitTo(this);
         _implicitStyleProperties.add(setter.property);
       }
+    }
+    _applyCssStyles(theme);
+  }
+
+  /// Applies the rules of the stylesheet of CSS to this element.
+  ///
+  /// The rules that reach the element give their values to the properties of
+  /// the element. The values go into the implicit layer, so the value that
+  /// the program set keeps its priority, and the style of the control itself
+  /// keeps its own.
+  void _applyCssStyles(Theme theme) {
+    final sheet = theme.allCss;
+    if (sheet == null) return;
+    final values = sheet.valuesFor(this);
+    for (final entry in values.entries) {
+      setImplicitValue(entry.key, entry.value);
+      _implicitStyleProperties.add(entry.key);
     }
   }
 

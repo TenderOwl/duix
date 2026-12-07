@@ -1,0 +1,279 @@
+import 'package:duix/dui.dart';
+import 'package:test/test.dart';
+
+/// A theme that holds a stylesheet of CSS.
+Theme _cssTheme(String css) =>
+    Theme(name: 'css', css: CssStyleSheet.parse(css));
+
+/// A window that takes the look of the stylesheet.
+Window _cssWindow(UIElement content, String css) {
+  final window = Window(content: content);
+  window.theme = _cssTheme(css);
+  return window;
+}
+
+void main() {
+  test(
+      'a rule of a type reaches the control and the controls that inherit '
+      'from it', () {
+    final button = Button(content: Label(text: 'Buy'));
+    final label = Label(text: 'Text');
+    _cssWindow(
+      StackPanel(children: [button, label]),
+      'control { focus-ring-width: 5px; }',
+    );
+
+    expect(button.focusRingWidth, 5);
+    expect(label.focusRingWidth, 5);
+  });
+
+  test('a rule of a type reaches the control of that type alone', () {
+    final button = Button(content: Label(text: 'Buy'));
+    final label = Label(text: 'Text');
+    _cssWindow(
+      StackPanel(children: [button, label]),
+      'button { background: #ff0000; }',
+    );
+
+    expect(button.background.normal, const Color(0xFFFF0000));
+    expect(
+      label.getValueSource(Label.colorProperty),
+      DuiValueSource.defaultValue,
+    );
+  });
+
+  test('a rule of an id reaches only the element that holds the id', () {
+    final buy = Button(content: Label(text: 'Buy'))..styleId = 'buyButton';
+    final sell = Button(content: Label(text: 'Sell'));
+    _cssWindow(
+      StackPanel(children: [buy, sell]),
+      '#buyButton { background: #ff0000; }',
+    );
+
+    expect(buy.background.normal, const Color(0xFFFF0000));
+    expect(
+      sell.getValueSource(Button.backgroundProperty),
+      DuiValueSource.defaultValue,
+    );
+  });
+
+  test('a rule of a class reaches the elements that hold the class', () {
+    final buy = Button(content: Label(text: 'Buy'))..addCssClass('danger');
+    final sell = Button(content: Label(text: 'Sell'));
+    _cssWindow(
+      StackPanel(children: [buy, sell]),
+      '.danger { background: #ff0000; }',
+    );
+
+    expect(buy.background.normal, const Color(0xFFFF0000));
+    expect(
+      sell.getValueSource(Button.backgroundProperty),
+      DuiValueSource.defaultValue,
+    );
+  });
+
+  test('the classes of an element are its own', () {
+    final button = Button(content: Label(text: 'Buy'))..addCssClass('danger');
+
+    expect(button.hasCssClass('danger'), isTrue);
+    expect(button.cssClasses, ['danger']);
+
+    button.removeCssClass('danger');
+
+    expect(button.hasCssClass('danger'), isFalse);
+    expect(button.cssClasses, isEmpty);
+  });
+
+  test(
+      'a class that the element takes after the theme reaches the element at '
+      'once', () {
+    final button = Button(content: Label(text: 'Buy'));
+    _cssWindow(button, '.danger { background: #ff0000; }');
+
+    expect(button.background.normal, const Color(0xFFE0E0E0));
+
+    button.addCssClass('danger');
+
+    expect(button.background.normal, const Color(0xFFFF0000));
+  });
+
+  test(
+      'an id that the element takes after the theme reaches the element at '
+      'once', () {
+    final button = Button(content: Label(text: 'Buy'));
+    _cssWindow(button, '#buyButton { background: #ff0000; }');
+
+    expect(button.background.normal, const Color(0xFFE0E0E0));
+
+    button.styleId = 'buyButton';
+
+    expect(button.background.normal, const Color(0xFFFF0000));
+  });
+
+  test('a rule of a state gives its value to the branch of that state', () {
+    final button = Button(content: Label(text: 'Buy'));
+    _cssWindow(button, 'button:hover { background: #ff0000; }');
+
+    expect(button.background.hovered, const Color(0xFFFF0000));
+    expect(button.background.normal, const Color(0xFFE0E0E0));
+  });
+
+  test('the rule of an id covers the rule of a class', () {
+    final buy = Button(content: Label(text: 'Buy'))
+      ..styleId = 'buyButton'
+      ..addCssClass('danger');
+    _cssWindow(
+      buy,
+      '.danger { background: #00ff00; } #buyButton { background: #ff0000; }',
+    );
+
+    expect(buy.background.normal, const Color(0xFFFF0000));
+  });
+
+  test('the rule that comes later covers the rule of the same weight', () {
+    final buy = Button(content: Label(text: 'Buy'));
+    _cssWindow(
+      buy,
+      'button { background: #00ff00; } button { background: #ff0000; }',
+    );
+
+    expect(buy.background.normal, const Color(0xFFFF0000));
+  });
+
+  test('the value of the program is stronger than the rule of the stylesheet',
+      () {
+    final button = Button(content: Label(text: 'Buy'))
+      ..background = StateValue.constant(const Color(0xFF00FF00));
+    _cssWindow(button, 'button { background: #ff0000; }');
+
+    expect(button.background.normal, const Color(0xFF00FF00));
+    expect(
+      button.getValueSource(Button.backgroundProperty),
+      DuiValueSource.local,
+    );
+  });
+
+  test('a rule of a base type reaches the property of the control itself', () {
+    final label = Label(text: 'Text');
+    final button = Button(content: Label(text: 'Buy'));
+    _cssWindow(
+      StackPanel(children: [label, button]),
+      'control { color: #00ff00; }',
+    );
+
+    expect(label.color.normal, const Color(0xFF00FF00));
+    // The button holds no color of its own, so the rule has nothing to write.
+    expect(
+      button.getValueSource(Button.backgroundProperty),
+      DuiValueSource.defaultValue,
+    );
+  });
+
+  test('a rule without a type uses the properties of the type of the element',
+      () {
+    final button = Button(content: Label(text: 'Buy'))..addCssClass('plain');
+    final label = Label(text: 'Text')..addCssClass('plain');
+    _cssWindow(
+      StackPanel(children: [button, label]),
+      '.plain { background: #ff0000; color: #00ff00; }',
+    );
+
+    expect(button.background.normal, const Color(0xFFFF0000));
+    expect(label.color.normal, const Color(0xFF00FF00));
+  });
+
+  test('the rules of the parent theme and of the theme itself work together',
+      () {
+    final button = Button(content: Label(text: 'Buy'));
+    final theme = Theme(
+      name: 'child',
+      parent: _cssTheme('button { background: #00ff00; }'),
+      css: CssStyleSheet.parse('button { border-width: 3px; }'),
+    );
+    final window = Window(content: button);
+    window.theme = theme;
+
+    expect(button.background.normal, const Color(0xFF00FF00));
+    expect(button.borderWidth, 3);
+  });
+
+  test('a rule of the look sets the gradient, the shine and the shadow', () {
+    final button = Button(content: Label(text: 'Buy'));
+    _cssWindow(
+      button,
+      'button { look: linear-gradient(#ffffff, #dcdcdc) gloss(0.35) '
+      'shadow(#000000, 4, 0, 1); }',
+    );
+
+    final look = button.resolvedLook;
+    expect(look.gradientTop, const Color(0xFFFFFFFF));
+    expect(look.gradientBottom, const Color(0xFFDCDCDC));
+    expect(look.gloss, 0.35);
+    expect(look.shadowColor, const Color(0xFF000000));
+    expect(look.shadowBlur, 4);
+    expect(look.shadowOffsetX, 0);
+    expect(look.shadowOffsetY, 1);
+  });
+
+  test('a rule of a state starts from the value of the resting state', () {
+    final button = Button(content: Label(text: 'Buy'));
+    _cssWindow(
+      button,
+      'button { look: linear-gradient(#ffffff, #dcdcdc) gloss(0.35); } '
+      'button:hover { look: linear-gradient(#eeeeee, #cccccc); }',
+    );
+
+    final look = button.look.resolve(const WidgetState(hovered: true));
+    expect(look?.gradientTop, const Color(0xFFEEEEEE));
+    expect(look?.gloss, 0.35);
+  });
+
+  test('the parser skips the comments of the stylesheet', () {
+    final sheet = CssStyleSheet.parse('''
+      /* the look of the buttons */
+      button { background: #ff0000; }
+    ''');
+
+    expect(sheet.rules.length, 1);
+    expect(sheet.rules.first.selector.type, 'button');
+  });
+
+  test('the parser tells about a mistake of the stylesheet', () {
+    expect(
+      () => CssStyleSheet.parse('button { unknown: 1; }'),
+      throwsA(isA<CssException>()),
+    );
+    expect(
+      () => CssStyleSheet.parse('unknown-type { color: #ff0000; }'),
+      throwsA(isA<CssException>()),
+    );
+    expect(
+      () => CssStyleSheet.parse('button { color: not-a-color; }'),
+      throwsA(isA<CssException>()),
+    );
+    expect(
+      () => CssStyleSheet.parse('button:hover:focus { color: #ff0000; }'),
+      throwsA(isA<CssException>()),
+    );
+    expect(
+      () => CssStyleSheet.parse('button { color: #ff0000;'),
+      throwsA(isA<CssException>()),
+    );
+  });
+
+  test('the parser takes the colors of CSS', () {
+    expect(parseCssColor('#f00'), const Color(0xFFFF0000));
+    expect(parseCssColor('#ff0000'), const Color(0xFFFF0000));
+    expect(parseCssColor('#ff000080'), const Color(0x80FF0000));
+    expect(parseCssColor('rgb(255, 0, 0)'), const Color(0xFFFF0000));
+    expect(parseCssColor('rgba(255, 0, 0, 0.5)'), const Color(0x80FF0000));
+    expect(parseCssColor('red'), const Color(0xFFFF0000));
+    expect(parseCssColor('transparent'), const Color(0x00000000));
+  });
+
+  test('the parser takes the numbers of CSS', () {
+    expect(parseCssNumber('12'), 12);
+    expect(parseCssNumber('12px'), 12);
+    expect(parseCssNumber(' 1.5 '), 1.5);
+  });
+}
