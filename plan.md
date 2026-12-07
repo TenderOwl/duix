@@ -95,7 +95,7 @@ Skia canvas масштабируется через `displayScale`. Backbuffer �
 - мост accessibility: дерево семантики окна уходит в native через `dui_window_set_accessibility_tree` — роли, имена, значения, состояния и границы; native хранит дерево плоским списком, у каждого узла индекс родителя; `SdlSkiaHost.nativeHandle(window)` даёт доступ к native-состоянию окна;
 - шаблоны для любого контрола: `TemplatedControl` — базовый класс с механикой шаблона (создание, замена и освобождение persistent-поддерева, `templateRoot`, `hasTemplate`, хук `onTemplateReplacing`); `ContentControl extends TemplatedControl`; собственный контент виджета реализуется через `measureContentCore`/`arrangeContentCore`/`renderContentCore`/`hitTestContentCore`, чтобы шаблон нельзя было случайно перекрыть подкласом; focus ring рисует база (после контента, сверху), а не каждый виджет отдельно; типизированный шаблон живёт в конкретном классе, база хранит `ControlTemplate<dynamic>?`; своё template-свойство есть у `Button`, `Label`, `Border` и `ScrollBar` — у всего набора, который рисует свой вид;
 - части шаблона (template parts): контрол отдаёт шаблону именованные части, а шаблон размещает их; содержимое контрола при этом не заменяется. `TemplatePart` (`lib/src/template_part.dart`) — это элемент дерева, который меряется, расставляется и рисуется через владельца (`measurePart`, `arrangePart`, `renderPart`, `hitTestPart`), поэтому рисует содержимое контрол, а шаблон решает только, где часть лежит. `TemplatedControl` держит реестр частей (`registerPart`, `part`, `templateParts`) и сам размещает, меряет и рисует те части, которые шаблон не разместил; части переживают замену шаблона. `TextBox` отдаёт часть `text` (текст, выделение, composition и caret рисует контрол), `ScrollViewer` — части `content`, `horizontalScrollBar` и `verticalScrollBar`;
-- `Label`, `TextBox`, `TextArea`, `CheckBox`, `RadioButton`, `RadioGroup`, `Button`, `Border`, `StackPanel`, `DockPanel`, `Grid`;
+- `Label`, `TextBox`, `TextArea`, `CheckBox`, `RadioButton`, `RadioGroup`, `Button`, `Border`, `Box`, `StackPanel`, `DockPanel`, `Grid`;
 - переключатели: общее ядро `CheckableControl` (`lib/src/checkable.dart`) держит состояние, текст метки, клавиатуру и семантику, а `CheckBox` и `RadioButton` рисуют только свою метку; группа radio (`RadioGroup`) владеет выбором: значение отмеченной кнопки живёт в свойстве группы (его можно связать с моделью), группа — focus scope, стрелки ходят по кнопкам и ведут за собой фокус; кнопки вложенной группы belongят этой группе;
 - флажок: `CheckBox` (`lib/src/checkbox.dart`) — два состояния, галочка и текст метки рядом. Состояние `isChecked` живёт в системе свойств, поэтому двусторонняя связь держит контрол и модель равными; клик и пробел переключают состояние; квадрат с галочкой стоит у начала контрола (левый край в left-to-right, правый в right-to-left), а текст метки — рядом с ним; выключенный контрол рисуется серым;
 - focus ring флажков и кнопок radio рисуется вокруг самой метки (квадрата с
@@ -284,6 +284,7 @@ Skia canvas масштабируется через `displayScale`. Backbuffer �
 - `example/native_frame_benchmark.dart` измеряет process CPU на Windows через `GetProcessTimes`, idle counters и latency async invalidate→present;
 - `UIElement` поддерживает min/max width/height, margin, horizontal/vertical alignment, раздельные `desiredSize`, `arrangedSize` и `bounds`;
 - `StackPanel` измеряет детей с бесконечным главным направлением; measure cache учитывает изменение available constraints;
+- `Box` раскладывает детей в ряд или в столбец по образцу `GtkBox`: `orientation`, `spacing`, `homogeneous`, поля `margins` и по сторонам, методы `append`, `prepend`, `appendAfter`, `remove` и `reorderAfter`; у `ElementChildrenList` появились `insert` и `moveTo`, который переставляет ребёнка без размонтирования;
 - `DockPanel` поддерживает attached `Dock.left/top/right/bottom`, последовательное уменьшение remaining rect и `lastChildFill` для последнего видимого ребёнка;
 - `Grid` поддерживает Auto/Pixel/weighted Star tracks, наблюдаемые row/column definitions, attached row/column и rowSpan/columnSpan, spacing и physical-pixel rounding границ;
 - `ScrollViewer` поддерживает viewport/extent, двунаправленные offsets, Auto/Hidden/Visible/Disabled scrollbars, mouse wheel, keyboard scrolling, pointer capture для thumbs и clipping при render/hit test;
@@ -510,10 +511,15 @@ radio-кнопки: зазор, форма кольца и видимость с
   линия идёт по ширине контрола, вертикальная — по высоте, обе стоят
   посередине контрола поперёк своего направления. Толщина и цвет линии —
   свойства контрола, а сам он почти не занимает места в раскладке.
-- Свободное место делит `StackPanel`: остаток панели уходит детям с
+- Свободное место делят `StackPanel` и `Box`: остаток панели уходит детям с
   флагом `isExpanding`, и дети после разделителя уезжают к краю. Панель
   без расширяющихся детей оставляет свободное место в конце, как и
   раньше, поэтому прежняя раскладка не изменилась.
+- `Box` ставит детей в ряд или в столбец: `homogeneous` даёт всем детям
+  одинаковый размер по оси, `spacing` — промежуток между детьми, поля
+  задаются `margins` или по сторонам, а горизонтальный `Box` зеркалится
+  в дереве с направлением right-to-left. Перестановка ребёнка не
+  размонтирует его: он сохраняет фокус, каретку и прокрутку.
 - `Image` показывает картинку в своём прямоугольнике: размер контрола
   равен размеру картинки в логических единицах (пиксели делятся на
   масштаб окна), а режим `ImageFit` решает, как картинка занимает
@@ -601,6 +607,7 @@ lib/src/svg.dart                      — разборщик SVG и SvgPicture: 
 lib/src/border.dart                  — Border
 lib/src/colors.dart                  — Colors
 lib/src/panel.dart                   — Panel и ElementChildrenList
+lib/src/box.dart                     — Box: ряд или столбец по образцу GtkBox
 lib/src/stack_panel.dart             — StackPanel
 lib/src/dock_panel.dart              — Dock, DockPanel и last-child-fill
 lib/src/grid.dart                    — GridLength, definitions и Grid layout
@@ -662,6 +669,7 @@ example/native_combo_box.dart         — интерактивная прове�
 example/native_menu.dart               — интерактивная проверка меню и smoke-режим
 example/native_tree_view.dart           — интерактивная проверка TreeView и smoke-режим
 example/native_spacer.dart            — интерактивная проверка Spacer и smoke-режим
+example/native_box.dart               — интерактивная проверка Box и smoke-режим
 example/native_image.dart             — интерактивная проверка Image и Icon и smoke-режим
 example/assets/owl.png                 — картинка, которую пример читает с диска
 example/assets/owl.svg                 — векторная картинка, которую пример читает с диска
@@ -697,6 +705,7 @@ test/menu_test.dart                   — меню: выбор, клавиату
 test/tree_view_test.dart               — дерево: раскрытие узлов, клавиатура и выбор
 test/item_signals_test.dart            — сигналы списка и дерева: щелчок, двойной щелчок и выбор
 test/spacer_test.dart                 — пустое место: остаток панели и делёж остатка
+test/box_test.dart                    — бокс: раскладка, поля, порядок детей и перестановка
 test/image_test.dart                  — картинка и иконка: размер, режимы вписывания и декодирование
 test/svg_test.dart                     — разбор SVG: фигуры, контуры, группы, трансформации и цвета
 test/native_text_direction_test.dart — направление абзаца на native backend
@@ -735,6 +744,7 @@ dart run example/native_slider.dart --smoke --diagnostics
 dart run example/native_progress.dart --smoke --diagnostics
 dart run example/native_separator.dart --smoke --diagnostics
 dart run example/native_spacer.dart --smoke --diagnostics
+dart run example/native_box.dart --smoke --diagnostics
 dart run example/native_image.dart --smoke --diagnostics
 dart run example/native_theme.dart --smoke --diagnostics
 dart run example/native_aqua_theme.dart --smoke --diagnostics
@@ -819,9 +829,9 @@ python tools/bootstrap_native.py --smoke --dart "<путь-к-dart>"
 21. **P3:** своих ресурсов нет: картинки и стили лежат рядом с программой, а набор ресурсов, который собирается в исполняемый файл (как winforms resources или GLib resources), ещё не сделан.
 22. **P1 (почти закрыт 2026-11-30):** тема покрывает `Button`, `Label`, `CheckBox`, `Switch`, `RadioButton`, `Slider`, `ProgressBar`, `ScrollBar`, `Separator`, `Border`, `TextBox`, `TextArea`, фон окна и кольцо фокуса. В пакете лежат готовые темы в стиле Mac OS X Aqua — светлая и тёмная, — но это темы одного стиля: других готовых тем нет, а тема-пакет для чужих тем пока только соглашение (обычный Dart-пакет с экспортированной темой). Форму красит кнопка, поля ввода, рамка и флажок: у полосы прокрутки своя геометрия, и тема её не меняет. Отмеченный флажок остаётся белым с синей галочкой, а в Mac OS X он залит акцентным цветом: состояние «отмечен» не входит в состояние контрола, поэтому тема не может им красить.
 23. **P2:** список в popup-слое не листается: длинный список предметов обрезается краем окна, потому что список в popup не ограничен по высоте и не лежит в `ScrollViewer`. Поле `ComboBox` ищет по набранному тексту через модель фильтра, а не само: своего поля поиска у него нет.
-24. **P2:** у меню нет подменю: пункт не может держать другое меню, поэтому вложенное меню и меню с заголовками (п. 48) ждут своей очереди. Меню не листается и не ограничено по высоте, а новая роль меню в дереве семантики пока отдаётся мостом Windows UI Automation как обычный узел.
+24. **P2:** у меню нет подменю: пункт не может держать другое меню, поэтому вложенное меню и меню с заголовками (п. 49) ждут своей очереди. Меню не листается и не ограничено по высоте, а новая роль меню в дереве семантики пока отдаётся мостом Windows UI Automation как обычный узел.
 25. **P2:** дерево не переносит узлы мышью и не рисует линий уровней: узлы стоят в том порядке, в котором их задали, а линии, что ведут к детям, не нарисованы. Дерево не листается и не ограничено по высоте, а в дереве семантики оно стоит как список. Реакция на двойной щелчок и сигналы раскрытия и закрытия узла сделаны 2026-12-02.
-18. **P2:** свободное место делит только `StackPanel`: сетка отдаёт остаток звёздочным дорожкам, а не детям, поэтому `Spacer` в ячейке сетки
+18. **P2 (частично закрыт 2026-12-07):** свободное место делят `StackPanel` и `Box`: сетка отдаёт остаток звёздочным дорожкам, а не детям, поэтому `Spacer` в ячейке сетки
     остаётся пустым элементом без смысла. Общее правило для остальных контейнеров ещё не сделано.
 11. **P1 (закрыт 2026-11-28):** `TextBox` и `ScrollViewer` шаблоны не поддерживали: шаблон заменял содержимое контрола целиком, а у них содержимое — это текст с выделением и caret либо полосы прокрутки. Теперь у обоих есть модель template parts: контрол отдаёт шаблону именованную часть (`text` у `TextBox`, `content`, `horizontalScrollBar` и `verticalScrollBar` у `ScrollViewer`), а шаблон её размещает; часть, которую шаблон не разместил, остаётся у контрола.
 
@@ -1367,6 +1377,7 @@ drag и клавиатура. `ProgressBar` (п. 16) закрыт 2026-11-29: д
 Дерево `TreeView` (п. 26) закрыто 2026-12-01: узлы раскрываются маркером и стрелками, а выбор едет за узлами.
 Сигналы по образцу GTK закрыты 2026-12-02: список и дерево стоят на общем контракте `ItemSignals`, реагируют на двойной щелчок и сообщают о щелчке, выборе и раскрытии узла; модель предметов и модель фильтра тоже сообщают о своих изменениях.
 Документация пакета закрыта 2026-12-02: `doc/usage.md`, `doc/app.md`, `doc/controls.md`, `doc/deployment.md` и `doc/roadmap.md` — про использование набора, про построение приложения, каталог виджетов, развёртывание и дорожную карту.
+Бокс `Box` (п. 29) закрыт 2026-12-07: ряд или столбец по образцу `GtkBox` — ориентация, промежуток, одинаковый размер по оси, поля и методы `append`, `prepend`, `appendAfter`, `remove` и `reorderAfter`.
 Слой 1 закрыт 2026-11-30: последним в нём был контейнер с заголовком `GroupBox`.
 Дальше — слой 2: вкладки с заголовками (п. 27) и таблица (п. 28). Свой слой ресурсов наподобие winforms resources или
 GLib resources отложен. Полный список виджетов и подсистем — в §7.1.
@@ -1384,7 +1395,7 @@ GPU backend по-прежнему не входит в ближайшие эта
 Сейчас в пакете: `Label`, `TextBox`, `TextArea`, `CheckBox`, `RadioButton`, `RadioGroup`, `Button`, `Border`, `ContentPresenter`,
 `ContentControl`, `TemplatedControl`, `TemplatePart`, `ItemsControl`
 (+ `VirtualizingStackPanel`), `ScrollBar`, `ScrollViewer`, `PopupLayer`,
-`SelectionModel`, `Path`, `StackPanel`, `DockPanel`, `Grid`. Для настоящего
+`SelectionModel`, `Path`, `Box`, `StackPanel`, `DockPanel`, `Grid`. Для настоящего
 UI-кита этого мало, но порядок работ определяется не списком виджетов, а
 подсистемами, без которых их нельзя построить.
 
@@ -1563,39 +1574,46 @@ UI-кита этого мало, но порядок работ определя
 
 **Слой 3 — компоновка:**
 
-29. `WrapPanel` — перенос строк.
-30. `Canvas` — абсолютное позиционирование.
-31. `UniformGrid` — равные ячейки.
-32. `Splitter` — перетаскиваемая граница между областями.
-33. `Expander` — раскрываемая область.
-34. `RenderTransform` — масштаб, поворот и перенос элемента. Требует поддержки
+29. `Box` — ряд или столбец по образцу `GtkBox`. **Готово (2026-12-07):**
+    контейнер `Box` (`lib/src/box.dart`) ставит детей в ряд или в столбец:
+    `orientation`, `spacing`, `homogeneous` даёт всем детям одинаковый размер
+    по оси, поля задаются `margins` или по сторонам (`marginTop`,
+    `marginBottom`, `marginLeft`, `marginRight`); дети добавляются, вставляются
+    и переставляются методами `append`, `prepend`, `appendAfter`, `remove` и
+    `reorderAfter`, а перестановка не размонтирует ребёнка.
+30. `WrapPanel` — перенос строк.
+31. `Canvas` — абсолютное позиционирование.
+32. `UniformGrid` — равные ячейки.
+33. `Splitter` — перетаскиваемая граница между областями.
+34. `Expander` — раскрываемая область.
+35. `RenderTransform` — масштаб, поворот и перенос элемента. Требует поддержки
     трансформации в native-рисовании, а не только в layout.
 
 **Слой 4 — текст и ввод данных:**
 
-35. `RichText` с `TextSpan` — жирный, курсив, цвет, ссылки; требует расширения
+36. `RichText` с `TextSpan` — жирный, курсив, цвет, ссылки; требует расширения
     text layout (SkParagraph умеет spans, текущий API принимает строку).
-36. `SelectableLabel` — метка с выделением и копированием.
-37. `PasswordBox` — маскированный ввод.
-38. `SearchField` — поле поиска с кнопкой очистки.
-39. `NumberField` — числовой ввод со стрелками.
-40. `DatePicker` и `TimePicker` — календарь и время во всплывающем окне.
-41. `ColorPicker` — выбор цвета во всплывающем окне.
-42. `SaveFileDialog` — открытие файла уже есть, сохранение — нет.
-43. `AutoCompleteBox` — поле с подсказками: popup-окно со списком совпадений.
+37. `SelectableLabel` — метка с выделением и копированием.
+38. `PasswordBox` — маскированный ввод.
+39. `SearchField` — поле поиска с кнопкой очистки.
+40. `NumberField` — числовой ввод со стрелками.
+41. `DatePicker` и `TimePicker` — календарь и время во всплывающем окне.
+42. `ColorPicker` — выбор цвета во всплывающем окне.
+43. `SaveFileDialog` — открытие файла уже есть, сохранение — нет.
+44. `AutoCompleteBox` — поле с подсказками: popup-окно со списком совпадений.
 
 **Слой 5 — оформление и окна:**
 
-44. `Tooltip` — всплывающая подсказка с задержкой.
-45. `Card` / `Surface` — скруглённый контейнер с тенью.
-46. `Badge`, `Chip` — мелкие метки.
-47. `Dialog` и `MessageBox` — модальный диалог поверх окна: блокирует ввод под
+45. `Tooltip` — всплывающая подсказка с задержкой.
+46. `Card` / `Surface` — скруглённый контейнер с тенью.
+47. `Badge`, `Chip` — мелкие метки.
+48. `Dialog` и `MessageBox` — модальный диалог поверх окна: блокирует ввод под
     собой, возвращает результат, закрывается по Escape. Это не то же самое,
     что дочернее окно ОС: диалог живёт внутри окна.
-48. `MenuBar` — меню приложения с горячими клавишами (п. 8).
-49. `StatusBar` — строка состояния внизу окна.
-50. `Toast` / `Notification` — короткое всплывающее уведомление в углу окна.
-51. Дочерние окна приложения — пока в процессе одно окно.
+49. `MenuBar` — меню приложения с горячими клавишами (п. 8).
+50. `StatusBar` — строка состояния внизу окна.
+51. `Toast` / `Notification` — короткое всплывающее уведомление в углу окна.
+52. Дочерние окна приложения — пока в процессе одно окно.
 
 **Рекомендуемый порядок:** слой 0 по частям (сначала шаблоны для любого
 контрола и графика, потом popup-слой), затем слой 1 целиком — он даёт
@@ -1662,6 +1680,35 @@ UI-кита этого мало, но порядок работ определя
 ---
 
 ## 9. Журнал работ
+
+### 2026-12-07 — слой 3, пункт 29: бокс (`Box`)
+
+Контейнер `Box` сделан по образцу `GtkBox` из GTK 4 — первый виджет
+слоя 3.
+
+**Раскладка.** `orientation` решает, ряд это или столбец, `spacing` —
+промежуток между детьми, `homogeneous` даёт всем детям одинаковый размер
+по оси (максимум из их запросов). Поля бокса — это поля элемента:
+`margins` пишет все четыре стороны сразу, а `marginTop`, `marginBottom`,
+`marginLeft` и `marginRight` — по одной. Остаток делится поровну между
+детьми с флагом `isExpanding`, а горизонтальный бокс зеркалится в дереве
+с направлением right-to-left. Поперёк оси каждый ребёнок получает всю
+величину бокса и сам применяет своё выравнивание — как в `StackPanel`.
+
+**Дети.** `append`, `prepend`, `appendAfter` (с `null`-соседом — в начало,
+как `gtk_box_insert_child_after`), `remove` и `reorderAfter` (как
+`gtk_box_reorder_child_after`). Чужой ребёнок и чужой сосед дают
+`ArgumentError`, а ребёнок, который уже принадлежит другому родителю, —
+`StateError`.
+
+**Список детей.** `ElementChildrenList` получил `insert` (через
+`_prepareChild`) и `moveTo`, который переставляет ребёнка без
+размонтирования — так он сохраняет фокус, каретку и прокрутку.
+
+**Проверки.** `dart format` — без изменений, `dart analyze` — без
+замечаний. `dart test --exclude-tags clipboard,native` — 759 тестов.
+`dart test --tags native --exclude-tags clipboard` — 60 тестов.
+`dart run example/native_box.dart --smoke` — 3 кадра, зелёный.
 
 ### 2026-12-02 — документация: библиотека, приложение, виджеты, deployment, roadmap
 

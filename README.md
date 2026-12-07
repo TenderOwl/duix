@@ -76,10 +76,10 @@ dart run bin/main.dart
 
 The `example/` folder holds more examples: a counter, a text gallery, a
 TextBox, a TextArea, a CheckBox, a RadioButton, a Switch, a Slider, a
-ProgressBar, a Separator, a Spacer, an Image, a link, a group box, a list, a
-combo box, a menu, a tree, a theme, the ready themes of the Aqua style, a list
-of 100 000 items, a ScrollViewer, templates that place the parts of a TextBox
-and a ScrollViewer, dialogs and file panels.
+ProgressBar, a Separator, a Spacer, an Image, a link, a group box, a box, a
+list, a combo box, a menu, a tree, a theme, the ready themes of the Aqua
+style, a list of 100 000 items, a ScrollViewer, templates that place the
+parts of a TextBox and a ScrollViewer, dialogs and file panels.
 
 ## Themes
 

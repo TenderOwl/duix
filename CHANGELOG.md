@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- A box is a container now: `Box` arranges its children into a single row or
+  a column, the way `GtkBox` of GTK 4 does. It holds `orientation`, `spacing`
+  and `homogeneous`, which gives every child the same size along the axis,
+  and its margins are the margins of the element: `margins` writes all four
+  sides, while `marginTop`, `marginBottom`, `marginLeft` and `marginRight`
+  write a single side. The children are added, inserted, moved and removed
+  with `append`, `prepend`, `appendAfter`, `remove` and `reorderAfter`, and a
+  null sibling puts a child at the beginning. A child that is moved keeps its
+  state: it stays mounted and keeps the focus it holds.
+- The list of the children of a panel can be changed in place:
+  `ElementChildrenList.insert` puts a child at a place, and `moveTo` moves a
+  child without taking it out of the tree.
+
 - The package holds the documentation of the toolkit now: `doc/usage.md`
   describes how a program uses the library, `doc/app.md` describes how an
   application is built, `doc/controls.md` lists every widget of the set,

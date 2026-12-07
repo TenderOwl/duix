@@ -4,6 +4,7 @@ export 'src/application.dart';
 export 'src/animation.dart';
 export 'src/aqua_theme.dart';
 export 'src/border.dart';
+export 'src/box.dart';
 export 'src/button.dart';
 export 'src/checkable.dart';
 export 'src/checkbox.dart';

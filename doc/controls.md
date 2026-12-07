@@ -213,6 +213,7 @@ The models of the list and the tree:
 
 | Widget | What it is |
 |---|---|
+| `Box` | A panel that puts its children into a row or a column. |
 | `StackPanel` | A panel that puts its children one under another. |
 | `DockPanel` | A panel that puts its children against its edges. |
 | `Grid` | A panel of rows and columns. |
@@ -223,6 +224,19 @@ The models of the list and the tree:
 | `Separator` | A line between two parts of a layout. |
 
 ```dart
+Box(
+  orientation: Orientation.horizontal,
+  spacing: 8,
+  homogeneous: true,
+  margins: const EdgeInsets.all(12),
+  children: [first, second, third],
+);
+
+box.append(child);
+box.appendAfter(other, first);
+box.reorderAfter(child, null);
+box.remove(other);
+
 StackPanel(
   orientation: Orientation.vertical,
   spacing: 12,
@@ -247,10 +261,17 @@ ScrollViewer(
 );
 ```
 
+`Box` follows `GtkBox` of GTK 4: `orientation` picks the row or the column,
+`spacing` is the space between the children, `homogeneous` gives every child
+the same size along the axis, and `margins` — or `marginTop`, `marginBottom`,
+`marginLeft` and `marginRight` — keeps the children away from the edges. The
+children are added, inserted, moved and removed with `append`, `prepend`,
+`appendAfter`, `remove` and `reorderAfter`; a null sibling means the
+beginning, and a child that is moved stays mounted and keeps the focus.
 `StackPanel` divides the free room between the children that ask for it with
-`isExpanding`. `DockPanel` puts a child against an edge with
-`DockPanel.setDock` and lets the last child take the rest. `Grid` measures
-its rows and columns with `GridLength.auto`, `GridLength.pixel` and
+`isExpanding`, and `Box` does the same. `DockPanel` puts a child against an
+edge with `DockPanel.setDock` and lets the last child take the rest. `Grid`
+measures its rows and columns with `GridLength.auto`, `GridLength.pixel` and
 `GridLength.star`.
 
 `Border` holds `color`, `padding`, `cornerRadius`, `borderColor` and

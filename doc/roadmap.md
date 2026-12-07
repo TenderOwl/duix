@@ -12,8 +12,9 @@ is the short version of it for the reader of the package.
 ## Where the project is
 
 Layers 0 and 1 are closed, and layer 2 is nearly closed: the set has a list,
-a tree, a menu and a field with a drop-down list. The next widgets are the
-tabs with their headers and the table with its columns.
+a tree, a menu and a field with a drop-down list. The next widgets of the
+layer are the tabs with their headers and the table with its columns, and
+layer 3 has begun with the box.
 
 The set of widgets is in [controls.md](controls.md), the mechanics of the
 library are in [usage.md](usage.md).
@@ -73,6 +74,12 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   an item is clicked, double-clicked or chosen, and the tree tells apart when
   a node stands open and when it is closed. The models tell about their items
   one by one too.
+
+### Layer 3 — the layout
+
+- `Box` — a row or a column of children, the way `GtkBox` of GTK 4 does it:
+  the orientation, the spacing, the same size for every child, the margins and
+  the methods that add, insert, move and remove a child.
 
 ## What is next
 
@@ -138,8 +145,8 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 - The menu has no submenus, and the menu of the program does not exist yet.
 - The tree does not move its nodes with the pointer and does not draw the
   lines of the levels; it does not scroll either.
-- The free room is divided by `StackPanel` alone: a grid gives the rest to
-  its tracks, not to its children.
+- The free room is divided by `StackPanel` and `Box` alone: a grid gives the
+  rest to its tracks, not to its children.
 - The check box has two states; the third one — the indeterminate one — is
   not done.
 - The focus of a group of radio buttons stands on the first button and not on

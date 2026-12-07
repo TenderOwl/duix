@@ -61,6 +61,39 @@ final class ElementChildrenList extends ListBase<UIElement> {
   }
 
   @override
+  void insert(int index, UIElement element) {
+    if (index < 0 || index > _items.length) {
+      throw RangeError.range(index, 0, _items.length, 'index');
+    }
+    _prepareChild(element);
+    _items.insert(index, element);
+    owner.invalidateMeasure();
+  }
+
+  /// Moves [element] to [index] without taking it out of the tree.
+  ///
+  /// The index counts the places of the list the element leaves behind, so
+  /// the last index puts the element at the end. The element keeps its
+  /// parent and stays mounted, so it keeps the focus, the caret and the
+  /// scroll offset it holds.
+  void moveTo(int index, UIElement element) {
+    final from = _items.indexOf(element);
+    if (from < 0) {
+      throw ArgumentError.value(
+        element,
+        'element',
+        'The element is not a child of this panel.',
+      );
+    }
+    if (index < 0 || index > _items.length - 1) {
+      throw RangeError.range(index, 0, _items.length - 1, 'index');
+    }
+    _items.removeAt(from);
+    _items.insert(index, element);
+    owner.invalidateMeasure();
+  }
+
+  @override
   UIElement removeAt(int index) {
     final element = _items.removeAt(index);
     element.attachToParent(null);
