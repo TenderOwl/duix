@@ -87,6 +87,19 @@ final class NativeWindowDiagnostics {
   }
 }
 
+/// The time the host waits for an event of the system.
+///
+/// A frame that is waiting must not stop the events: the message queue of the
+/// system has to be pumped every round, or the window of the system stops
+/// answering while the toolkit paints every frame — a pulsing default button
+/// keeps a frame waiting all the time. The wait is empty in that case: the
+/// queue is pumped and the round goes on.
+Duration eventWaitTime({
+  required bool frameScheduled,
+  required Duration timeout,
+}) =>
+    frameScheduled ? Duration.zero : timeout;
+
 final class SdlSkiaHost
     implements
         NativeHost,
@@ -352,16 +365,24 @@ final class SdlSkiaHost
   }
 
   /// Waits for SDL input while periodically returning control to Dart timers.
+  ///
+  /// The events of the system are served even when a frame is waiting: the
+  /// message queue of the system has to be pumped every round, or the window
+  /// of the system stops answering while the toolkit paints every frame.
   void waitForEvent(
     Window window, {
     Duration timeout = const Duration(milliseconds: 16),
   }) {
     _checkNotDisposed();
     _throwNativeCallbackError();
-    if (!isOpen(window) || window.frameScheduled) return;
-    final timeoutMs = timeout.inMilliseconds;
+    if (!isOpen(window)) return;
+    final wait = eventWaitTime(
+      frameScheduled: window.frameScheduled,
+      timeout: timeout,
+    );
+    final timeoutMs = wait.inMilliseconds;
     if (timeoutMs < -1) {
-      throw ArgumentError.value(timeout, 'timeout', 'Must be -1 or greater.');
+      throw ArgumentError.value(wait, 'timeout', 'Must be -1 or greater.');
     }
     using((arena) {
       final event = bindings.waitEvent(_host, arena, timeoutMs: timeoutMs);

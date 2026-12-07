@@ -54,4 +54,43 @@ void main() {
     expect(label.desiredSize.width, greaterThan(0));
     expect(window.paintPassCount, greaterThan(0));
   });
+
+  test('a waiting frame does not stop the events of the system', () {
+    const timeout = Duration(milliseconds: 16);
+
+    expect(
+      eventWaitTime(frameScheduled: true, timeout: timeout),
+      Duration.zero,
+      reason: 'the queue of the system has to be pumped even then',
+    );
+    expect(
+      eventWaitTime(frameScheduled: false, timeout: timeout),
+      timeout,
+      reason: 'an idle window waits for the events',
+    );
+  });
+
+  test('the window keeps painting while the default button pulses', () async {
+    final button = Button(content: Label(text: 'OK'), isDefault: true);
+    final window = Window(width: 320, height: 200, content: button);
+
+    final loop = host.runWindow(window);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    final painted = window.paintPassCount;
+    // The pulse stops with the window, so its phase is read before the close.
+    final phase = button.pulsePhase;
+    await host.closeWindow(window);
+    await loop;
+
+    expect(
+      phase,
+      greaterThan(0),
+      reason: 'the default button of the window pulses',
+    );
+    expect(
+      painted,
+      greaterThan(0),
+      reason: 'the window paints every frame of the pulse',
+    );
+  });
 }
