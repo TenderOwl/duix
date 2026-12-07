@@ -372,7 +372,7 @@ Skia canvas масштабируется через `displayScale`. Backbuffer �
 - свойства формы: у кнопки, однострочного поля и многострочного поля появились `cornerRadiusProperty`, `borderColorProperty` и `borderWidthProperty` — радиус углов, цвет обводки и её толщина; тема красит форму так же, как цвета, а готовые темы Aqua дают кнопке и полям скруглённые углы и тонкую рамку;
 - готовые темы: в пакете лежат две темы в стиле Mac OS X Aqua — `aquaLightTheme` и `aquaDarkTheme`, плюс `aquaTheme(isDark: ...)` для выбора темы по режиму и токен `aquaAccentToken` с акцентным цветом темы; цвет кольца фокуса стал свойством (`Control.focusRingColorProperty`), поэтому тема красит и кольцо;
 - вид контрола: `ControlLook` (`lib/src/control_look.dart`) — градиент заливки, блик на верхней половине тела и тень под ним; свойство `Control.lookProperty` держит `StateValue<ControlLook>`, поэтому вид зависит от состояния контрола; тема пишет вид через `DuiSetter(Control.lookProperty, ...)`; если у вида есть градиент — он заменяет цвет заливки, иначе контрол сохраняет свой цвет; вид принимают кнопка, флажок, radio-кнопка, переключатель, ползунок, индикатор и рамка — тело, бегунок, заполненная часть или заливка, поле ввода и рамка листа, меню и список строк; тень вида заменяет тень самого контрола;
-- полоса прокрутки со стрелками Mac OS X: `ScrollBar.showsArrows` ставит обе стрелки в один конец — внизу у вертикальной и справа у горизонтальной (Apple Carbon вели это в `kThemeScrollBarArrowsLowerRight`); клик по стрелке листает на одну строку (`ScrollBar.lineStep`), удержание стрелки листает повторно, а большой палец не доходит до стрелок;
+- полоса прокрутки со стрелками Mac OS X: `ScrollBar.showsArrows` ставит обе стрелки в один конец — внизу у вертикальной и справа у горизонтальной (Apple Carbon вели это в `kThemeScrollBarArrowsLowerRight`); клик по стрелке листает на одну строку (`ScrollBar.lineStep`), удержание стрелки листает повторно, а большой палец не доходит до стрелок;- кнопка по умолчанию: `Button.isDefault` обовязывает кнопку пульсироваться, как кнопка по умолчанию Mac OS X, а клавиша Return берёт её, даже если фокус стоит где-то; цвет кнопки по умолчанию — `Button.defaultButtonBackground`, время пульса — `Button.pulseDuration`; окно `Window.defaultButton` ищет кнопку по умолчанию;
 - 615 Dart-теста, включая file-dialog contract, formatted clipboard snapshots, styles/templates, DataContext inheritance/accessors/reparenting, value precedence/transitions, binding lifecycle/diagnostics, ObservableCollection/ItemsControl/virtualization, ScrollViewer measure/scroll/input/clip, Grid tracks/span/gap/invalidate/HiDPI, DockPanel measure/arrange/invalidate, diagnostics FPS/render-on-demand, synchronous live-resize frame с увеличением physical backbuffer, layout constraints/alignment, infinite text width, clipping/rendering, horizontal scrolling, mouse caret/selection, pointer capture, surrogate pairs, composition, clipboard, recursive dispose, semantics tree, packaging, native ScrollViewer automation, render-on-demand, scheduler counters и направление раскладки (21 тест), многострочный ввод: перенос по словам, вертикальная прокрутка, Shift+Enter и навигация по строкам (15 тестов), флажок: два состояния, связь с моделью, клавиатура, рисование галочки и семантика (16 тестов), группа radio: взаимное исключение кнопок, выбор в свойстве группы, связь с моделью, стрелки, focus scope, вложенные группы и семантика (18 тестов), focus ring вокруг метки флажка и
 radio-кнопки: зазор, форма кольца и видимость самого знака (2 теста),
 переключатель с анимацией: состояния, связь с моделью, клавиатура,
@@ -1697,6 +1697,28 @@ UI-кита этого мало, но порядок работ определя
 ---
 
 ## 9. Журнал работ
+
+### 2026-12-07 — этап 5: пульсирующая кнопка по умолчанию
+
+Кнопка по умолчанию в Mac OS X пульсирует, а клавиша Return берёт
+её даже того, когда стоит фокус. Свое прописи теперь
+без поддержки.
+
+**Пульс.** `Button.isDefault` обовязывает кнопку по умолчанию, и она
+пульсирует: цвет кнопки осветляется в средине пульса и
+возвращается к цвету в конце рана. Отдельная функция
+`easeInOutPulse` в `lib/src/animation.dart` идёт один подъём вверх и снижением в конец.
+
+**Цвет кнопки.** Кнопка по умолчанию берёт свой цвет —
+`Button.defaultButtonBackground` — а пульс освечляет его белым на белый цвет. У запрещённой
+кнопки цвет остаётся обычным.
+
+**Return.** Окно окна ищёт `Window.defaultButton` — первая кнопка с флажком в дереве окна.
+Клавиша Return, который не сработал никем другим контролом, берёт
+её.
+
+**Проверки.** `dart analyze` — без замечаний. `dart test --exclude-tags
+clipboard,native` — 792 теста.
 
 ### 2026-12-07 — этап 4: поля и списки принимают вид темы
 

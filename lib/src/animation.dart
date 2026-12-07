@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 /// The way an animation shapes the time of its run.
 ///
@@ -11,6 +12,12 @@ typedef EasingFunction = double Function(double t);
 /// The value grows quickly at the beginning and comes to its target slowly,
 /// the way a thumb of a switch slides.
 double easeOutCubic(double t) => 1 - (1 - t) * (1 - t) * (1 - t);
+
+/// The easing that goes up and down once.
+///
+/// The value rises from zero to one in the middle of the run and falls back to
+/// zero at its end, so one run of it is a single pulse.
+double easeInOutPulse(double t) => (1 - math.cos(2 * math.pi * t)) / 2;
 
 /// A number that moves from one value to another over time.
 ///

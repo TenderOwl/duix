@@ -20,6 +20,12 @@
 - The look of the theme reaches the fields and the lists now: the field of a
   text box and of a combo box takes it on its background, the menu on its panel
   and the list box on its frame.
+- A button can be the default button of its window now: `Button.isDefault`
+  marks it, the button pulses the way the default button of Mac OS X does, and
+  the Return key of the keyboard takes it even when the focus stands somewhere
+  else. The background of the default button is
+  `Button.defaultButtonBackground` and the time of the pulse is
+  `Button.pulseDuration`.
 - The ring of the focus follows the shape of the control now: a button, a
   field, a list and a check box draw a rounded ring, a radio button and a
   slider draw a round one, and a switch draws a capsule. A theme can also give

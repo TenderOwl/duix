@@ -1,3 +1,4 @@
+import 'animation.dart';
 import 'content_control.dart';
 import 'control_look.dart';
 import 'control_template.dart';
@@ -5,6 +6,7 @@ import 'drawing.dart';
 import 'events.dart';
 import 'focus_decoration.dart';
 import 'geometry.dart';
+import 'observable.dart';
 import 'properties.dart';
 import 'semantics.dart';
 import 'state_value.dart';
@@ -17,6 +19,8 @@ final class Button extends ContentControl {
     double? cornerRadius,
     Color? borderColor,
     double? borderWidth,
+    bool isDefault = false,
+    Duration pulseDuration = defaultPulseDuration,
   }) : super(templateProperty: templateProperty) {
     if (onClick != null) addClickHandler(onClick);
     if (cornerRadius != null) setValue(cornerRadiusProperty, cornerRadius);
@@ -24,6 +28,9 @@ final class Button extends ContentControl {
       setValue(borderColorProperty, StateValue.constant(borderColor));
     }
     if (borderWidth != null) setValue(borderWidthProperty, borderWidth);
+    addPropertyListener(_propertyChanged);
+    setValue(isDefaultProperty, isDefault);
+    setValue(pulseDurationProperty, pulseDuration);
     addHandler(UIElement.pointerDown, _pointerDown);
     addHandler(UIElement.keyDown, _keyDown);
   }
@@ -94,7 +101,50 @@ final class Button extends ContentControl {
     affectsPaint: true,
   );
 
+  /// Whether the button is the default button of its window.
+  ///
+  /// The default button of Mac OS X pulses, and the Return key of the
+  /// keyboard takes it, even when the focus stands somewhere else.
+  static const isDefaultProperty = DuiProperty<Button, bool>(
+    name: 'isDefault',
+    defaultValue: false,
+    affectsPaint: true,
+  );
+
+  /// The background of the default button.
+  ///
+  /// The value holds the background of the default button in every state of
+  /// it, so a theme can tell how the default button looks under the pointer
+  /// and under a pressed pointer.
+  static const defaultButtonBackgroundProperty =
+      DuiProperty<Button, StateValue<Color>>(
+    name: 'defaultButtonBackground',
+    defaultValue: StateValue.constant(Color(0xFF3584E4)),
+    affectsPaint: true,
+  );
+
+  /// The time of one pulse of the default button.
+  ///
+  /// The pulse is a full run: the button lightens in the middle of the run
+  /// and comes back to its color at the end of it.
+  static const Duration defaultPulseDuration = Duration(milliseconds: 1200);
+
+  /// The time of one pulse of the default button.
+  ///
+  /// The value is the time of a full run of the pulse, so a shorter time means
+  /// a faster pulse.
+  static const pulseDurationProperty = DuiProperty<Button, Duration>(
+    name: 'pulseDuration',
+    defaultValue: defaultPulseDuration,
+    affectsPaint: true,
+  );
+
+  /// The share of the white that the pulse adds to the default button.
+  static const double pulseStrength = 0.35;
+
   final _clickHandlers = <void Function()>[];
+  ValueAnimation? _pulse;
+  double _pulsePhase = 0;
 
   /// The template of the button.
   ///
@@ -110,10 +160,42 @@ final class Button extends ContentControl {
       setValue(backgroundProperty, value);
 
   /// The background that fits the state of the button right now.
-  Color get resolvedBackground =>
-      background.resolve(state) ??
-      defaultBackground.resolve(state) ??
-      const Color(0xFFE0E0E0);
+  ///
+  /// The default button takes the background of the default button of the
+  /// theme, and the pulse of the button lightens it.
+  Color get resolvedBackground {
+    final normal = background.resolve(state) ??
+        defaultBackground.resolve(state) ??
+        const Color(0xFFE0E0E0);
+    if (!isDefault || !state.enabled) return normal;
+    final base = defaultButtonBackground.resolve(state) ?? normal;
+    if (_pulsePhase <= 0) return base;
+    return Color.lerp(
+      base,
+      const Color(0xFFFFFFFF),
+      _pulsePhase * pulseStrength,
+    );
+  }
+
+  /// Whether the button is the default button of its window.
+  bool get isDefault => getValue(isDefaultProperty);
+  set isDefault(bool value) => setValue(isDefaultProperty, value);
+
+  /// The background of the default button.
+  StateValue<Color> get defaultButtonBackground =>
+      getValue(defaultButtonBackgroundProperty);
+  set defaultButtonBackground(StateValue<Color> value) =>
+      setValue(defaultButtonBackgroundProperty, value);
+
+  /// The phase of the pulse of the default button, from zero to one.
+  ///
+  /// The phase is zero when the button rests and one when the pulse is at its
+  /// top. A button that is not the default one never pulses.
+  double get pulsePhase => _pulsePhase;
+
+  /// The time of one pulse of the default button.
+  Duration get pulseDuration => getValue(pulseDurationProperty);
+  set pulseDuration(Duration value) => setValue(pulseDurationProperty, value);
 
   /// The radius of the corners of the button.
   double get cornerRadius => getValue(cornerRadiusProperty);
@@ -148,6 +230,12 @@ final class Button extends ContentControl {
   void removeClickHandler(void Function() handler) =>
       _clickHandlers.remove(handler);
 
+  /// Takes the button, the way the Return key of the keyboard takes it.
+  ///
+  /// The method calls the handlers of the button, so a program that wants to
+  /// know about the default button of its window can ask the button itself.
+  void activate() => _activate();
+
   void _pointerDown(Object sender, PointerEventArgs args) {
     if (!isEnabled) return;
     focus();
@@ -173,6 +261,64 @@ final class Button extends ContentControl {
     for (final handler in List<void Function()>.of(_clickHandlers)) {
       handler();
     }
+  }
+
+  /// The state of the button changed.
+  void _propertyChanged(PropertyChangedEvent event) {
+    if (!identical(event.property, isDefaultProperty)) return;
+    if (isDefault) {
+      _startPulse();
+    } else {
+      _stopPulse();
+    }
+  }
+
+  /// Starts the pulse of the default button.
+  void _startPulse() {
+    _pulse?.stop();
+    final pulse = ValueAnimation(
+      duration: pulseDuration,
+      easing: easeInOutPulse,
+      onChanged: _onPulse,
+    );
+    _pulse = pulse;
+    pulse.animateTo(1, from: 0);
+  }
+
+  /// Stops the pulse of the default button.
+  void _stopPulse() {
+    _pulse?.stop();
+    _pulsePhase = 0;
+  }
+
+  /// The pulse moved.
+  void _onPulse(double value) {
+    _pulsePhase = value;
+    invalidatePaint();
+    if (value >= 1 && isDefault) {
+      // The pulse comes back to its start, so the button pulses as long as it
+      // is the default one.
+      _pulse?.animateTo(1, from: 0);
+    }
+  }
+
+  @override
+  void onMounted() {
+    if (isDefault) _startPulse();
+    super.onMounted();
+  }
+
+  @override
+  void onUnmounted() {
+    _stopPulse();
+    super.onUnmounted();
+  }
+
+  @override
+  void onDisposed() {
+    _pulse?.dispose();
+    _pulse = null;
+    super.onDisposed();
   }
 
   @override

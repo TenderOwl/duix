@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'button.dart';
 import 'clipboard.dart';
 import 'drawing.dart';
 import 'drawable_image.dart';
@@ -587,9 +588,41 @@ final class Window extends PropertyOwner implements WindowHost {
       logicalKeyCode: logicalKeyCode,
     );
     focusManager.focusedElement?.raiseEvent(UIElement.keyDown, args);
+    if (!args.handled && key == 'enter' && !controlPressed && !metaPressed) {
+      // The Return key takes the default button of the window, even when the
+      // focus stands somewhere else.
+      final button = defaultButton;
+      if (button != null) {
+        button.activate();
+        args.handled = true;
+      }
+    }
     if (!args.handled && key == 'tab' && !controlPressed && !metaPressed) {
       focusManager.moveFocus(reverse: shiftPressed);
     }
+  }
+
+  /// The default button of the window, if it has one.
+  ///
+  /// The default button is the button that the Return key of the keyboard
+  /// takes, even when the focus stands somewhere else. The window looks for
+  /// the first button of its content that says that it is the default one.
+  Button? get defaultButton => _findDefaultButton(_content);
+
+  /// Looks for the default button in the tree of the window.
+  static Button? _findDefaultButton(UIElement? element) {
+    if (element == null) return null;
+    if (element is Button &&
+        element.isDefault &&
+        element.isEnabled &&
+        element.isVisible) {
+      return element;
+    }
+    for (final child in element.logicalChildren) {
+      final found = _findDefaultButton(child);
+      if (found != null) return found;
+    }
+    return null;
   }
 
   void updateLayout() {
