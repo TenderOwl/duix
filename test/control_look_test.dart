@@ -212,6 +212,82 @@ void main() {
       expect(fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
     });
 
+    test('a field takes the look on its background', () async {
+      final field = TextBox(text: 'Field')
+        ..look = StateValue.constant(const ControlLook(
+          gradientTop: _lookGradientTop,
+          gradientBottom: _lookGradientBottom,
+        ));
+      final window = Window(width: 160, height: 40, content: field);
+      await window.show();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+
+      final fill = renderer.commands
+          .whereType<DrawRectCommand>()
+          .where((command) => command.paint.gradient != null)
+          .single;
+      expect(fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+    });
+
+    test('a combo box takes the look on its field', () async {
+      final combo = ComboBox<String>(model: ListModel<String>(['One']))
+        ..look = StateValue.constant(const ControlLook(
+          gradientTop: _lookGradientTop,
+          gradientBottom: _lookGradientBottom,
+        ));
+      final window = Window(width: 160, height: 40, content: combo);
+      await window.show();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+
+      final fill = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .where((command) => command.paint.gradient != null)
+          .single;
+      expect(fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+    });
+
+    test('a menu takes the look on its panel', () async {
+      final menu = Menu(items: [MenuItem(text: 'One')])
+        ..look = StateValue.constant(const ControlLook(
+          gradientTop: _lookGradientTop,
+          gradientBottom: _lookGradientBottom,
+        ));
+      final window = Window(width: 160, height: 80, content: menu);
+      await window.show();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+
+      final fill = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .where((command) => command.paint.gradient != null)
+          .single;
+      expect(fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+    });
+
+    test('a list box takes the look on its frame', () async {
+      final box = ListBox<String>(model: ListModel<String>(['One']))
+        ..look = StateValue.constant(const ControlLook(
+          gradientTop: _lookGradientTop,
+          gradientBottom: _lookGradientBottom,
+        ));
+      final window = Window(width: 160, height: 80, content: box);
+      await window.show();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+
+      final fill = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .where((command) => command.paint.gradient != null)
+          .single;
+      expect(fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+    });
+
     test('a radio button fills its circle with the gradient of the look',
         () async {
       final radio = RadioButton<String>(

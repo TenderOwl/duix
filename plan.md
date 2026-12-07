@@ -371,7 +371,7 @@ Skia canvas масштабируется через `displayScale`. Backbuffer �
 - форма рамки и флажка: у рамки появились `cornerRadiusProperty`, `borderColorProperty` и `borderWidthProperty`, у флажка — `boxRadiusProperty` и `boxBorderWidthProperty`; темы Aqua красят ими рамку и флажок, и вид набора становится цельным;
 - свойства формы: у кнопки, однострочного поля и многострочного поля появились `cornerRadiusProperty`, `borderColorProperty` и `borderWidthProperty` — радиус углов, цвет обводки и её толщина; тема красит форму так же, как цвета, а готовые темы Aqua дают кнопке и полям скруглённые углы и тонкую рамку;
 - готовые темы: в пакете лежат две темы в стиле Mac OS X Aqua — `aquaLightTheme` и `aquaDarkTheme`, плюс `aquaTheme(isDark: ...)` для выбора темы по режиму и токен `aquaAccentToken` с акцентным цветом темы; цвет кольца фокуса стал свойством (`Control.focusRingColorProperty`), поэтому тема красит и кольцо;
-- вид контрола: `ControlLook` (`lib/src/control_look.dart`) — градиент заливки, блик на верхней половине тела и тень под ним; свойство `Control.lookProperty` держит `StateValue<ControlLook>`, поэтому вид зависит от состояния контрола; тема пишет вид через `DuiSetter(Control.lookProperty, ...)`; если у вида есть градиент — он заменяет цвет заливки, иначе контрол сохраняет свой цвет; вид принимают кнопка, флажок, radio-кнопка, переключатель, ползунок, индикатор и рамка — тело, бегунок, заполненная часть или заливка; тень вида заменяет тень самого контрола;
+- вид контрола: `ControlLook` (`lib/src/control_look.dart`) — градиент заливки, блик на верхней половине тела и тень под ним; свойство `Control.lookProperty` держит `StateValue<ControlLook>`, поэтому вид зависит от состояния контрола; тема пишет вид через `DuiSetter(Control.lookProperty, ...)`; если у вида есть градиент — он заменяет цвет заливки, иначе контрол сохраняет свой цвет; вид принимают кнопка, флажок, radio-кнопка, переключатель, ползунок, индикатор и рамка — тело, бегунок, заполненная часть или заливка, поле ввода и рамка листа, меню и список строк; тень вида заменяет тень самого контрола;
 - полоса прокрутки со стрелками Mac OS X: `ScrollBar.showsArrows` ставит обе стрелки в один конец — внизу у вертикальной и справа у горизонтальной (Apple Carbon вели это в `kThemeScrollBarArrowsLowerRight`); клик по стрелке листает на одну строку (`ScrollBar.lineStep`), удержание стрелки листает повторно, а большой палец не доходит до стрелок;
 - 615 Dart-теста, включая file-dialog contract, formatted clipboard snapshots, styles/templates, DataContext inheritance/accessors/reparenting, value precedence/transitions, binding lifecycle/diagnostics, ObservableCollection/ItemsControl/virtualization, ScrollViewer measure/scroll/input/clip, Grid tracks/span/gap/invalidate/HiDPI, DockPanel measure/arrange/invalidate, diagnostics FPS/render-on-demand, synchronous live-resize frame с увеличением physical backbuffer, layout constraints/alignment, infinite text width, clipping/rendering, horizontal scrolling, mouse caret/selection, pointer capture, surrogate pairs, composition, clipboard, recursive dispose, semantics tree, packaging, native ScrollViewer automation, render-on-demand, scheduler counters и направление раскладки (21 тест), многострочный ввод: перенос по словам, вертикальная прокрутка, Shift+Enter и навигация по строкам (15 тестов), флажок: два состояния, связь с моделью, клавиатура, рисование галочки и семантика (16 тестов), группа radio: взаимное исключение кнопок, выбор в свойстве группы, связь с моделью, стрелки, focus scope, вложенные группы и семантика (18 тестов), focus ring вокруг метки флажка и
 radio-кнопки: зазор, форма кольца и видимость самого знака (2 теста),
@@ -1697,6 +1697,28 @@ UI-кита этого мало, но порядок работ определя
 ---
 
 ## 9. Журнал работ
+
+### 2026-12-07 — этап 4: поля и списки принимают вид темы
+
+Остался три контрола, которые ещё не красят
+ся своим цветом.
+
+**Поля.** Общий ядро поля — `TextEditor` — теперь красит
+ся своим цветом с видом, поэтому и `Однострочное`
+поле тожно. Поле со списком берёт вид свой.
+
+**Поле со списком.** Поле со списком — `ComboBox` — красит
+ся видом своим цветом с телом поля и стрелкой.
+
+**Меню.** Меню — `Menu` — берёт вид на своей панели. Тень
+может дать панели тень под ней, как у встроки меню Mac OS X.
+
+**Список.** Список в рамке — `ListBox` — берёт вид на своей
+заливке рамки. Одино `ListView` и `TreeView` своего фона не имеют,
+поэтому вид им не нужен.
+
+**Проверки.** `dart analyze` — без замечаний. `dart test --exclude-tags
+clipboard,native` — 785 тестов.
 
 ### 2026-12-07 — этап 3, шаг 3: полоса прокрутки со стрелками Mac OS X
 

@@ -1,3 +1,4 @@
+import 'control_look.dart';
 import 'drawing.dart';
 import 'events.dart';
 import 'filter_model.dart';
@@ -417,12 +418,14 @@ final class ListBox<T> extends ListView<T> {
   @override
   void renderCore(DrawingContext context) {
     final radius = cornerRadius;
-    if (radius > 0) {
-      context.drawRoundedRect(
-          bounds, radius, radius, Paint(resolvedBackgroundColor));
-    } else {
-      context.drawRect(bounds, Paint(resolvedBackgroundColor));
-    }
+    paintControlBody(
+      context,
+      bounds,
+      resolvedLook,
+      resolvedBackgroundColor,
+      radiusX: radius,
+      radiusY: radius,
+    );
     final width = borderWidth;
     if (width > 0) {
       context.drawRoundedRect(

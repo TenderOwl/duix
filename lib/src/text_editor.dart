@@ -1,3 +1,4 @@
+import 'control_look.dart';
 import 'drawing.dart';
 import 'events.dart';
 import 'focus_decoration.dart';
@@ -703,16 +704,14 @@ abstract class TextEditor extends TemplatedControl {
   @override
   void renderContentCore(DrawingContext context) {
     final radius = cornerRadius;
-    if (radius > 0) {
-      context.drawRoundedRect(
-        bounds,
-        radius,
-        radius,
-        Paint(resolvedBackground),
-      );
-    } else {
-      context.drawRect(bounds, Paint(resolvedBackground));
-    }
+    paintControlBody(
+      context,
+      bounds,
+      resolvedLook,
+      resolvedBackground,
+      radiusX: radius,
+      radiusY: radius,
+    );
     final width = borderWidth;
     if (width > 0) {
       context.drawRoundedRect(

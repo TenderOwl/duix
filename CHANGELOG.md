@@ -17,6 +17,9 @@
   end of a horizontal bar, the way Mac OS X draws them, and a click on an arrow
   scrolls the bar by one line (`ScrollBar.lineStep`). A held arrow scrolls
   again and again, and the thumb of the bar never reaches the arrows.
+- The look of the theme reaches the fields and the lists now: the field of a
+  text box and of a combo box takes it on its background, the menu on its panel
+  and the list box on its frame.
 - The ring of the focus follows the shape of the control now: a button, a
   field, a list and a check box draw a rounded ring, a radio button and a
   slider draw a round one, and a switch draws a capsule. A theme can also give

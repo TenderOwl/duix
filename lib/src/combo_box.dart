@@ -1,3 +1,4 @@
+import 'control_look.dart';
 import 'control_template.dart';
 import 'drawing.dart';
 import 'events.dart';
@@ -533,7 +534,14 @@ final class ComboBox<T> extends TemplatedControl {
   @override
   void renderContentCore(DrawingContext context) {
     final radius = cornerRadius;
-    context.drawRoundedRect(bounds, radius, radius, Paint(resolvedBackground));
+    paintControlBody(
+      context,
+      bounds,
+      resolvedLook,
+      resolvedBackground,
+      radiusX: radius,
+      radiusY: radius,
+    );
     final width = borderWidth;
     if (width > 0) {
       context.drawRoundedRect(
