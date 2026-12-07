@@ -93,7 +93,7 @@ Future<void> main(List<String> args) async {
     final window = Window(
       title: 'DUI — Blueprint',
       width: 960,
-      height: 780,
+      height: 640,
       content: scrollViewer,
     );
 
