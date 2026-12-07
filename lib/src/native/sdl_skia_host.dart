@@ -443,6 +443,32 @@ final class SdlSkiaHost
     }
   }
 
+  /// Changes the size of the window of the system.
+  ///
+  /// The size stands in the units of the content of the window. The window of
+  /// the system answers with a resize event, so the toolkit takes the new size
+  /// and paints the window again. The method returns before the window of the
+  /// system answers: the caller waits for the frame of the new size.
+  void resizeWindow(Window window, double width, double height) {
+    _checkNotDisposed();
+    _throwNativeCallbackError();
+    final session = _sessions[window];
+    if (session == null || !session.open) {
+      throw StateError('The window of the host is not open.');
+    }
+    final logicalWidth = width.round();
+    final logicalHeight = height.round();
+    if (logicalWidth <= 0 || logicalHeight <= 0) {
+      throw ArgumentError('The size of the window must be greater than zero.');
+    }
+    if (bindings.windowSetSize(session.pointer, logicalWidth, logicalHeight) ==
+        0) {
+      throw StateError(
+        'Could not resize the native window: ${bindings.lastError}',
+      );
+    }
+  }
+
   /// Names the region of the window that the frame has to paint.
   ///
   /// The region stands in the pixels of the window. An empty region paints the
