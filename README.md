@@ -132,9 +132,9 @@ the theme of an element covers the theme of its parent. The style of a control
 itself and the value that the program set are always stronger than the style of
 a theme.
 
-The package holds two ready themes in the style of Mac OS X: `aquaLightTheme`
-and `aquaDarkTheme`. A program takes the look of Mac OS X without writing a
-theme of its own:
+The package holds two ready themes in the style of Mac OS X Jaguar:
+`aquaLightTheme` and `aquaDarkTheme`. A program takes the look of Jaguar
+without writing a theme of its own:
 
 ```dart
 final window = Window(content: Button(content: Label(text: 'Go')))
@@ -145,8 +145,15 @@ The `aquaTheme` function picks the theme of a mode, and the `aquaAccentToken`
 token holds the accent color of the theme, so a program paints its own accents
 with the same blue. The themes paint the colors of the controls and the shape
 of the button, the fields, the frame and the check box: the radius of the
-corners and the line around them. The other shapes stay with the templates of
-the toolkit.
+corners and the line around them. They paint the look of the body of every
+control too — the gradient of its fill, the shine on its upper half and the
+shadow under it. The other shapes stay with the templates of the toolkit.
+
+The themes of Jaguar paint the details of Mac OS X as well: the focus of a
+control is a halo around it, the scroll bar shows its arrows at one end of the
+bar, and the default button of the window pulses. A button with
+`Button.isDefault` is that default button, and the Return key takes it even
+when the focus stands somewhere else.
 
 The theme paints every control of the toolkit: the button, the label, the check
 box, the radio button, the switch, the slider, the progress bar, the scroll

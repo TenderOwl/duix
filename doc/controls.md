@@ -33,6 +33,38 @@ it assumes for an item it has not measured yet.
 
 `Spacer` asks for the free room of the panel with `isExpanding = true`.
 
+## The look of the controls
+
+A theme paints the body of a control: the gradient of its fill, the shine on
+its upper half and the shadow under it. The look is a value of the control
+itself — `Button.lookProperty`, `CheckBox.lookProperty`, `Slider.lookProperty`
+and so on — and a theme writes it through the style of the type of the control:
+
+```dart
+DuiSetter(
+  Button.lookProperty,
+  StateValue.constant(
+    ControlLook(
+      gradientTop: Color(0xFFFDFDFD),
+      gradientBottom: Color(0xFFE0E0E0),
+      gloss: 0.45,
+      shadowColor: Color(0x33000000),
+      shadowBlur: 2,
+      shadowOffsetY: 1,
+    ),
+  ),
+);
+```
+
+A gradient replaces the color of the body of the control, and a control without
+a gradient keeps the color it has.
+
+The focus of a control is drawn by the base: `focusRingColor`, `focusRingWidth`
+and `focusRingGlow` say how the ring looks. A glow above zero draws the halo of
+Mac OS X around the control, outside of its bounds, and the ring follows the
+shape of the control: a button and a field draw a rounded one, a radio button
+and a slider draw a round one, and a switch draws a capsule.
+
 ## Text
 
 | Widget | What it is |
@@ -82,11 +114,17 @@ RadioGroup<String>(
 ```
 
 `Button` holds `background`, `cornerRadius`, `borderColor` and `borderWidth`,
-and it calls `onClick` on the click and on the Space and Enter keys. The
-switches share the properties of the base: `isChecked`, `text`, `fontSize`,
+and it calls `onClick` on the click and on the Space and Enter keys. A button
+with `isDefault` is the default button of its window: it pulses the way the
+default button of Mac OS X pulses, and the Return key takes it even when the
+focus stands somewhere else. The color of the default button is
+`defaultButtonBackground` and the time of the pulse is `pulseDuration`.
+The switches share the properties of the base: `isChecked`, `text`, `fontSize`,
 `color` and `onChanged`. `CheckBox` adds the shape of its box:
 `boxFillColor`, `boxBorderColor`, `checkMarkColor`, `boxRadius` and
-`boxBorderWidth`.
+`boxBorderWidth`. `RadioButton` holds `circleFillColor`, `circleColor` and
+`dotColor`: the circle of the button is filled, ringed and, when the button is
+checked, dotted.
 
 `RadioGroup` holds `selectedValue` and `orientation`, and it tells about the
 change of the choice with `addChangedHandler`. The group is a focus scope: the
@@ -278,6 +316,12 @@ measures its rows and columns with `GridLength.auto`, `GridLength.pixel` and
 `borderWidth`. `GroupBox` holds `header`, `headerFontSize`, `headerColor`,
 `borderColor`, `borderWidth`, `cornerRadius` and `padding`. `Separator` holds
 `orientation`, `thickness` and `color`.
+
+`ScrollBar` holds `minimum`, `maximum`, `value`, `viewportSize`, `thickness`
+and `orientation`. A bar with `showsArrows` draws the arrows of Mac OS X: both
+of them stand at one end of the bar — at the lower end of a vertical one and at
+the right end of a horizontal one — and a click on an arrow scrolls the bar by
+one line (`lineStep`).
 
 ## The window and the services
 

@@ -6,7 +6,7 @@ import 'package:duix/native.dart';
 /// The ready themes of the Aqua style.
 ///
 /// The package holds a light theme and a dark theme, so a program takes the
-/// look of Mac OS X without writing a theme of its own.
+/// look of Mac OS X Jaguar without writing a theme of its own.
 Future<void> main(List<String> args) async {
   SdlSkiaHost? host;
   final smoke = args.contains('--smoke');
@@ -43,6 +43,25 @@ Future<void> main(List<String> args) async {
     final field = TextBox(text: 'A themed field');
     final notes = TextArea(text: 'A themed area\nwith two lines of text.');
 
+    // The default button of the window pulses the way the default button of
+    // Mac OS X pulses, and the Return key takes it.
+    final defaultButton = Button(
+      content: Label(text: 'OK'),
+      isDefault: true,
+      onClick: () => status.text = 'The default button was taken.',
+    );
+
+    // The scroll bar of the viewer shows the arrows of Mac OS X.
+    final scrollViewer = ScrollViewer(
+      content: StackPanel(
+        spacing: 4,
+        children: [
+          for (var index = 0; index < 24; index++)
+            Label(text: 'Line ${index + 1} of the list'),
+        ],
+      ),
+    )..minHeight = 200;
+
     final window = Window(
       title: 'DUI — Aqua',
       width: 640,
@@ -54,9 +73,11 @@ Future<void> main(List<String> args) async {
           Label(text: 'Aqua', fontSize: 28),
           Label(
             text:
-                'The package holds two ready themes in the style of Mac OS X: '
-                'a light one and a dark one. The button below switches between '
-                'them, and the whole window takes the new look at once.',
+                'The package holds two ready themes in the style of Mac OS X '
+                'Jaguar: a light one and a dark one. The bodies of the '
+                'controls take the gradient and the shine of the theme, the '
+                'focus of a control is a halo around it, the scroll bar '
+                'shows the arrows of Mac OS X, and the default button pulses.',
             fontSize: 16,
           ),
           toggle,
@@ -69,6 +90,8 @@ Future<void> main(List<String> args) async {
           frame,
           field,
           notes,
+          scrollViewer,
+          defaultButton,
           status,
         ],
       ),
@@ -79,7 +102,7 @@ Future<void> main(List<String> args) async {
       window.theme = theme;
       status.text = 'The theme of the window is "${theme.name}".';
       status.color = StateValue.constant(
-        theme.token(aquaAccentToken) ?? const Color(0xFF007AFF),
+        theme.token(aquaAccentToken) ?? const Color(0xFF3B7DD8),
       );
     }
 
@@ -104,11 +127,17 @@ Future<void> main(List<String> args) async {
       if (toggle.resolvedBackground != const Color(0xFF3E3E42)) {
         throw StateError('The theme did not reach the button.');
       }
-      if (notifications.resolvedCheckMarkColor != const Color(0xFF0A84FF)) {
+      if (notifications.resolvedCheckMarkColor != const Color(0xFF8E8E93)) {
         throw StateError('The theme did not reach the check box.');
       }
-      if (field.resolvedBackground != const Color(0xFF1C1C1E)) {
+      if (field.resolvedBackground != const Color(0xFF2C2C2E)) {
         throw StateError('The theme did not reach the text box.');
+      }
+      if (!scrollViewer.verticalScrollBar.showsArrows) {
+        throw StateError('The theme did not reach the scroll bar.');
+      }
+      if (!defaultButton.isDefault) {
+        throw StateError('The window did not keep the default button.');
       }
 
       final position = Point(
@@ -124,7 +153,7 @@ Future<void> main(List<String> args) async {
       if (toggle.resolvedBackground != const Color(0xFFE5E5E5)) {
         throw StateError('The new theme did not reach the button.');
       }
-      if (notifications.resolvedCheckMarkColor != const Color(0xFF007AFF)) {
+      if (notifications.resolvedCheckMarkColor != const Color(0xFF3B7DD8)) {
         throw StateError('The new theme did not reach the check box.');
       }
       if (field.resolvedBackground != const Color(0xFFFFFFFF)) {

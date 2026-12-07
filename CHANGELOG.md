@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- The ready themes are the themes of Mac OS X Jaguar now: `aquaLightTheme` paints
+  the look of Jaguar and `aquaDarkTheme` the look of Graphite. Both paint the
+  whole toolkit — the gradient of the body of a control and the shine on it, the
+  halo of Mac OS X around the focused control, the arrows of the scroll bar at
+  one end of the bar and the pulsing default button of the window.
+- The default button paints the color of its own now: the gradient of a theme
+  would have hidden it, so the look of the default button follows the color of
+  `Button.defaultButtonBackground` and the pulse of the button is seen.
+- The radio button fills its circle now: `RadioButton.circleFillColor` is the
+  fill of the circle of the button, and the gradient of the theme covers it.
 - A control can take the look of a theme now: `ControlLook` holds the gradient
   of the fill, the shine on the upper half of the body and the shadow under it.
   Every control that paints a body of its own holds the look in its own

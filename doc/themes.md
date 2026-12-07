@@ -91,6 +91,47 @@ The shape of a control is a property as well: the button, the text box, the
 text area, the frame and the check box take the radius of their corners, the
 color of the line around them and the width of that line.
 
+## The look of a control
+
+A theme paints more than the colors of a control: it paints the body of the
+control. The look of a control says how the body is filled — a gradient from
+the top to the bottom, a shine on the upper half and a shadow under it:
+
+```dart
+Style<Button>(
+  setters: [
+    DuiSetter(
+      Button.lookProperty,
+      StateValue(
+        normal: ControlLook(
+          gradientTop: Color(0xFFFDFDFD),
+          gradientBottom: Color(0xFFE0E0E0),
+          gloss: 0.45,
+          shadowColor: Color(0x33000000),
+          shadowBlur: 2,
+          shadowOffsetY: 1,
+        ),
+      ),
+    ),
+  ],
+)
+```
+
+A gradient replaces the color of the body of the control, and a control without
+a gradient keeps the color it has. The shine fades from the color of the look
+at the top of the body to nothing at its middle, and the shadow falls under the
+body.
+
+Every control that paints a body of its own holds the look in its own property
+— `Button.lookProperty`, `CheckBox.lookProperty`, `RadioButton.lookProperty`,
+`Slider.lookProperty`, `TextBox.lookProperty` and so on. The property belongs
+to the control and not to the base class, so a theme writes the look of every
+control through the style of its own type.
+
+The default button of the window is the exception to the rule: it paints the
+color of its own, because the gradient of the theme would hide it. The pulse of
+the button is then seen.
+
 ## The order of the styles
 
 The styles of a theme are applied in the order they come: a style that comes
@@ -176,10 +217,10 @@ const myAquaTheme = Theme(
 
 ## What a theme cannot do
 
-A theme paints the values of the controls. It cannot change the look of a
-control that draws its content itself, and it cannot replace the content of a
-control. A program that wants another shape gives the control a template of
-its own:
+A theme paints the values of the controls and the look of their bodies. It
+cannot change the content of a control, and it cannot change the shape of a
+control that draws its content itself: a program that wants another shape gives
+the control a template of its own:
 
 ```dart
 button.template = ControlTemplate<Button>(
@@ -296,6 +337,8 @@ final window = Window(content: Button(content: Label(text: 'Go')))
   control looks in every state.
 - The shape of a control is a property, so the theme gives the control the
   radius of its corners and the line around it.
+- The look of the body of a control is a property as well, so the theme gives
+  the body its gradient, its shine and its shadow.
 - A token is a constant with a name that says what it is.
 - The theme that continues another one changes only what it names.
 - The theme is checked by a test: the test builds a window with the theme and
@@ -303,7 +346,14 @@ final window = Window(content: Button(content: Label(text: 'Go')))
 
 ## Where the ready themes live
 
-The package holds two ready themes in the style of Mac OS X: `aquaLightTheme`
-and `aquaDarkTheme`. The `aquaTheme` function picks the theme of a mode, and
-the `aquaAccentToken` token holds the accent color of the theme. They live in
-`lib/src/aqua_theme.dart` and are a good model for a theme of your own.
+The package holds two ready themes in the style of Mac OS X Jaguar:
+`aquaLightTheme` and `aquaDarkTheme`. The `aquaTheme` function picks the theme
+of a mode, and the `aquaAccentToken` token holds the accent color of the
+theme. They live in `lib/src/aqua_theme.dart` and are a good model for a theme
+of your own.
+
+The themes of Jaguar paint the whole toolkit: the gradient of the body of a
+control and the shine on it, the halo of Mac OS X around the focused control
+(`Control.focusRingGlow`), the arrows of the scroll bar at one end of it
+(`ScrollBar.showsArrows`) and the pulsing default button of the window
+(`Button.isDefault`).
