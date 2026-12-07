@@ -42,12 +42,18 @@ abstract interface class CssTarget {
 /// A selector names a control by its type, by its id and by its classes, and
 /// it can name the state of the control. The type reaches the control and
 /// every control that inherits from it.
+///
+/// A selector can name the ancestors of the control as well: the rule
+/// `button.primary label` reaches the label that stands inside the button of
+/// the class `primary`. The parts keep the order of the sheet, so the first
+/// part is the farthest ancestor.
 final class CssSelector {
   const CssSelector({
     this.type,
     this.id,
     this.classes = const [],
     this.state = CssState.none,
+    this.ancestors = const [],
   });
 
   /// The name of the type of the control, as it is written in CSS.
@@ -62,13 +68,22 @@ final class CssSelector {
   /// The state of the control that the rule names.
   final CssState state;
 
+  /// The parts of the selector that name the ancestors of the control.
+  ///
+  /// The parts hold no state: the state of the rule belongs to the control
+  /// that the rule reaches.
+  final List<CssSelector> ancestors;
+
   /// The weight of the selector.
   ///
   /// The rule with the greater weight has the last word, so the rule of an id
   /// covers the rule of a class and the rule of a class covers the rule of a
-  /// type.
+  /// type. The parts that name the ancestors add their weight as well.
   int get specificity {
     var value = 0;
+    for (final part in ancestors) {
+      value += part.specificity;
+    }
     if (id != null) value += 100;
     value += classes.length * 10;
     if (type != null) value += 1;
@@ -78,6 +93,27 @@ final class CssSelector {
 
   /// Whether the selector reaches the element.
   bool matches(CssTarget element) {
+    if (!_matchesSelf(element)) return false;
+    if (ancestors.isEmpty) return true;
+    var current = element.cssParent;
+    for (var index = ancestors.length - 1; index >= 0; index--) {
+      final part = ancestors[index];
+      var found = false;
+      while (current != null) {
+        if (part._matchesSelf(current)) {
+          found = true;
+          current = current.cssParent;
+          break;
+        }
+        current = current.cssParent;
+      }
+      if (!found) return false;
+    }
+    return true;
+  }
+
+  /// Whether the part of the selector reaches the element.
+  bool _matchesSelf(CssTarget element) {
     final type = this.type;
     if (type != null) {
       final entry = cssTypeByName(type);
@@ -95,13 +131,18 @@ final class CssSelector {
   @override
   String toString() {
     final parts = <String>[];
-    if (type != null) parts.add(type!);
-    if (id != null) parts.add('#$id');
-    for (final name in classes) {
-      parts.add('.$name');
+    for (final part in ancestors) {
+      parts.add(part.toString());
     }
-    if (state != CssState.none) parts.add(':${state.name}');
-    return parts.join();
+    final own = <String>[];
+    if (type != null) own.add(type!);
+    if (id != null) own.add('#$id');
+    for (final name in classes) {
+      own.add('.$name');
+    }
+    if (state != CssState.none) own.add(':${state.name}');
+    parts.add(own.join());
+    return parts.join(' ');
   }
 }
 
@@ -277,6 +318,34 @@ final class CssParser {
   CssSelector _parseSelector(String text) {
     final value = text.trim();
     if (value.isEmpty) throw CssException('A rule has an empty selector.');
+    final parts = value
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
+    final ancestors = <CssSelector>[];
+    for (var index = 0; index < parts.length - 1; index++) {
+      ancestors.add(_parseSelectorPart(parts[index], value));
+    }
+    final target = _parseSelectorPart(parts.last, value);
+    return CssSelector(
+      type: target.type,
+      id: target.id,
+      classes: target.classes,
+      state: target.state,
+      ancestors: ancestors,
+    );
+  }
+
+  /// Parses one part of a selector.
+  ///
+  /// The part names a target by its type, by its id and by its classes. The
+  /// state belongs to the target of the rule, so a part that names an
+  /// ancestor holds no state.
+  CssSelector _parseSelectorPart(String text, String whole) {
+    final value = text.trim();
+    if (value.isEmpty) {
+      throw CssException('The selector "$whole" has an empty part.');
+    }
     var position = 0;
     String? type;
     String? id;
@@ -290,13 +359,13 @@ final class CssParser {
     while (position < value.length) {
       final mark = value[position];
       if (mark != '#' && mark != '.' && mark != ':') {
-        throw CssException('Unexpected "$mark" in the selector "$value".');
+        throw CssException('Unexpected "$mark" in the selector "$whole".');
       }
       final nameMatch = RegExp(
         r'^[a-zA-Z_][a-zA-Z0-9_-]*',
       ).matchAsPrefix(value.substring(position + 1));
       if (nameMatch == null) {
-        throw CssException('The selector "$value" has an empty name.');
+        throw CssException('The selector "$whole" has an empty name.');
       }
       final name = nameMatch.group(0)!;
       position += 1 + name.length;
@@ -306,9 +375,9 @@ final class CssParser {
         classes.add(name);
       } else {
         if (state != CssState.none) {
-          throw CssException('The selector "$value" names two states.');
+          throw CssException('The selector "$whole" names two states.');
         }
-        state = _parseState(name, value);
+        state = _parseState(name, whole);
       }
     }
     if (type != null && cssTypeByName(type) == null) {

@@ -200,6 +200,55 @@ void main() {
     },
   );
 
+  test('a rule that names an ancestor reaches the control inside it', () {
+    final button = Button(content: Label(text: 'Buy'))..addCssClass('primary');
+    final label = Label(text: 'Text');
+    _cssWindow(
+      StackPanel(children: [button, label]),
+      'button.primary label { color: #ffffff; }',
+    );
+
+    expect((button.content! as Label).color.normal, const Color(0xFFFFFFFF));
+    expect(label.color.normal, const Color(0xFF000000));
+  });
+
+  test('a rule that names an ancestor does not reach another control', () {
+    final button = Button(content: Label(text: 'Buy'));
+    final label = Label(text: 'Text');
+    _cssWindow(
+      StackPanel(children: [button, label]),
+      'button.primary label { color: #ffffff; }',
+    );
+
+    expect((button.content! as Label).color.normal, const Color(0xFF000000));
+    expect(label.color.normal, const Color(0xFF000000));
+  });
+
+  test('the rule that names an ancestor covers the rule of the type', () {
+    final button = Button(content: Label(text: 'Buy'))..addCssClass('primary');
+    _cssWindow(
+      button,
+      'label { color: #ff0000; } button.primary label { color: #00ff00; }',
+    );
+
+    expect((button.content! as Label).color.normal, const Color(0xFF00FF00));
+  });
+
+  test(
+    'a rule that names an ancestor reaches the control of the type only',
+    () {
+      final button = Button(content: Label(text: 'Buy'));
+      final other = Label(text: 'Text');
+      _cssWindow(
+        StackPanel(children: [button, other]),
+        'button label { color: #ffffff; }',
+      );
+
+      expect((button.content! as Label).color.normal, const Color(0xFFFFFFFF));
+      expect(other.color.normal, const Color(0xFF000000));
+    },
+  );
+
   test('a rule of the window paints the background of the window', () {
     final window = _cssWindow(
       Label(text: 'Text'),
