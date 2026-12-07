@@ -12,10 +12,15 @@ Future<void> main(List<String> args) async {
   const steps = 60;
   const stepPixels = 24.0;
   final withCache = !args.contains('--no-cache');
+  // The theme of Aqua paints its controls with gradients, and the gradient runs
+  // in the coordinates of the window, so the cache keeps the place of such a
+  // shape in its key. The flag --aqua measures that theme.
+  final aqua = args.contains('--aqua');
+  final rows = _rows(args);
   final host = await SdlSkiaHost.initialize(diagnosticsEnabled: true);
 
   final children = <UIElement>[];
-  for (var row = 0; row < 40; row++) {
+  for (var row = 0; row < rows; row++) {
     children.add(Label(text: 'Row $row', fontSize: 18));
     children.add(
       Button(content: Label(text: 'Button $row'))
@@ -36,7 +41,7 @@ Future<void> main(List<String> args) async {
     height: 640,
     content: scroller,
   );
-  window.theme = blueprintLightTheme;
+  window.theme = aqua ? aquaLightTheme : blueprintLightTheme;
   window.cacheEnabled = withCache;
 
   try {
@@ -60,8 +65,12 @@ Future<void> main(List<String> args) async {
 
     latencies.sort();
     final total = latencies.fold<int>(0, (sum, value) => sum + value);
-    print('Native scroll benchmark (cache ${withCache ? 'on' : 'off'}):');
-    print('  steps: $steps, step: $stepPixels px');
+    print(
+      'Native scroll benchmark '
+      '(theme ${aqua ? 'Aqua' : 'Blueprint'}, cache '
+      '${withCache ? 'on' : 'off'}):',
+    );
+    print('  steps: $steps, step: $stepPixels px, rows: $rows');
     print(
       '  latency avg=${_microseconds(total / latencies.length)}, '
       'median=${_microseconds(latencies[latencies.length ~/ 2].toDouble())}, '
@@ -96,6 +105,16 @@ void _paintFrame(SdlSkiaHost host, Window window) {
     host.waitForEvent(window);
     host.presentWindow(window);
   }
+}
+
+/// The number of the rows of the page of the benchmark.
+int _rows(List<String> args) {
+  for (var index = 0; index < args.length - 1; index++) {
+    if (args[index] != '--rows') continue;
+    final value = int.tryParse(args[index + 1]);
+    if (value != null && value > 0) return value;
+  }
+  return 40;
 }
 
 String _microseconds(double value) => '${value.toStringAsFixed(1)} us';
