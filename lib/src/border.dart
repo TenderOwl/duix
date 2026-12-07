@@ -29,8 +29,7 @@ final class Border extends ContentControl with ControlLookMixin<Border> {
   ///
   /// The look says how the theme paints the body: the gradient of the fill,
   /// the shine on it and the shadow under it.
-  static const lookProperty =
-      DuiProperty<Border, StateValue<ControlLook>>(
+  static const lookProperty = DuiProperty<Border, StateValue<ControlLook>>(
     name: 'look',
     defaultValue: StateValue.constant(ControlLook()),
     affectsPaint: true,

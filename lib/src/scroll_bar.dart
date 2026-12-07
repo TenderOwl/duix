@@ -56,8 +56,7 @@ final class ScrollBar extends TemplatedControl
   ///
   /// The look says how the theme paints the body: the gradient of the fill,
   /// the shine on it and the shadow under it.
-  static const lookProperty =
-      DuiProperty<ScrollBar, StateValue<ControlLook>>(
+  static const lookProperty = DuiProperty<ScrollBar, StateValue<ControlLook>>(
     name: 'look',
     defaultValue: StateValue.constant(ControlLook()),
     affectsPaint: true,
@@ -423,9 +422,7 @@ final class ScrollBar extends TemplatedControl
     return Rect.fromLTWH(
       // A horizontal bar of a right to left tree starts at its right
       // edge, so the thumb moves to the left with the growing value.
-      isRightToLeft
-          ? track.right - thumbLength - offset
-          : track.left + offset,
+      isRightToLeft ? track.right - thumbLength - offset : track.left + offset,
       bounds.top + 2,
       thumbLength,
       math.max(0, bounds.height - 4),

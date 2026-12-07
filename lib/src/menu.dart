@@ -413,16 +413,14 @@ final class Menu extends TemplatedControl with ControlLookMixin<Menu> {
   ///
   /// The look says how the theme paints the body: the gradient of the fill,
   /// the shine on it and the shadow under it.
-  static const lookProperty =
-      DuiProperty<Menu, StateValue<ControlLook>>(
+  static const lookProperty = DuiProperty<Menu, StateValue<ControlLook>>(
     name: 'look',
     defaultValue: StateValue.constant(ControlLook()),
     affectsPaint: true,
   );
 
   @override
-  DuiProperty<Menu, StateValue<ControlLook>> get lookPropertyOf =>
-      lookProperty;
+  DuiProperty<Menu, StateValue<ControlLook>> get lookPropertyOf => lookProperty;
 
   /// The color of the background of a menu that rests.
   static const defaultBackground = StateValue.constant(Color(0xFFFFFFFF));

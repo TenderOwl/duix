@@ -133,7 +133,8 @@ void main() {
           .whereType<DrawRoundedRectCommand>()
           .where((command) => command.paint.gradient != null)
           .single;
-      expect(fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+      expect(
+          fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
     });
 
     test('a switch takes the look on its thumb', () async {
@@ -152,7 +153,8 @@ void main() {
           .whereType<DrawPathCommand>()
           .where((command) => command.paint.gradient != null)
           .single;
-      expect(thumb.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+      expect(thumb.paint.gradient!.colors,
+          [_lookGradientTop, _lookGradientBottom]);
     });
 
     test('a slider takes the look on its thumb', () async {
@@ -171,7 +173,8 @@ void main() {
           .whereType<DrawPathCommand>()
           .where((command) => command.paint.gradient != null)
           .single;
-      expect(thumb.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+      expect(thumb.paint.gradient!.colors,
+          [_lookGradientTop, _lookGradientBottom]);
     });
 
     test('an indicator takes the look on its filled part', () async {
@@ -190,7 +193,8 @@ void main() {
           .whereType<DrawRoundedRectCommand>()
           .where((command) => command.paint.gradient != null)
           .single;
-      expect(filled.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+      expect(filled.paint.gradient!.colors,
+          [_lookGradientTop, _lookGradientBottom]);
     });
 
     test('a frame takes the look on its fill', () async {
@@ -209,7 +213,8 @@ void main() {
           .whereType<DrawRectCommand>()
           .where((command) => command.paint.gradient != null)
           .single;
-      expect(fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+      expect(
+          fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
     });
 
     test('a field takes the look on its background', () async {
@@ -228,7 +233,8 @@ void main() {
           .whereType<DrawRectCommand>()
           .where((command) => command.paint.gradient != null)
           .single;
-      expect(fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+      expect(
+          fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
     });
 
     test('a combo box takes the look on its field', () async {
@@ -247,7 +253,8 @@ void main() {
           .whereType<DrawRoundedRectCommand>()
           .where((command) => command.paint.gradient != null)
           .single;
-      expect(fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+      expect(
+          fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
     });
 
     test('a menu takes the look on its panel', () async {
@@ -266,7 +273,8 @@ void main() {
           .whereType<DrawRoundedRectCommand>()
           .where((command) => command.paint.gradient != null)
           .single;
-      expect(fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+      expect(
+          fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
     });
 
     test('a list box takes the look on its frame', () async {
@@ -285,7 +293,8 @@ void main() {
           .whereType<DrawRoundedRectCommand>()
           .where((command) => command.paint.gradient != null)
           .single;
-      expect(fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
+      expect(
+          fill.paint.gradient!.colors, [_lookGradientTop, _lookGradientBottom]);
     });
 
     test('a radio button fills its circle with the gradient of the look',
@@ -335,8 +344,9 @@ void main() {
   });
 }
 
-LinearGradient _gradientOf(RecordingDrawingContext renderer) => renderer.commands
-    .whereType<DrawRectCommand>()
-    .map((command) => command.paint.gradient)
-    .whereType<LinearGradient>()
-    .single;
+LinearGradient _gradientOf(RecordingDrawingContext renderer) =>
+    renderer.commands
+        .whereType<DrawRectCommand>()
+        .map((command) => command.paint.gradient)
+        .whereType<LinearGradient>()
+        .single;
