@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- The window keeps the pixels of a shape now. A shape with a gradient, a shadow
+  or a glow is expensive to draw, and the window draws it once and puts its
+  pixels back at the place of the shape, so a frame does not draw it again.
+  The key of the drawing holds the shape, its place in the window, its radii,
+  every field of the paint and the scale of the content of the window, so a
+  shape that moves or that changes its look is drawn again. Simple fills are
+  not kept, and a shape with a blend mode that is not the ordinary one is
+  drawn at once every frame, since such a shape mixes itself with the pixels
+  under it. The native ABI grew to version 10 for the new calls
+  `dui_window_read_pixels` and `dui_window_set_cache_enabled`.
 - A theme may hold a stylesheet of CSS now. The rules of the stylesheet name
   the controls that they reach by their type, by their id and by their classes,
   and they give their values to the same properties that the styles of the
