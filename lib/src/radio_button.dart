@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'checkable.dart';
+import 'control_look.dart';
 import 'control_template.dart';
 import 'drawing.dart';
 import 'events.dart';
@@ -217,6 +218,21 @@ final class RadioButton<T> extends CheckableControl {
   void renderMark(DrawingContext context, Rect rect) {
     final radius = math.min(rect.width, rect.height) / 2;
     final center = Point(rect.left + radius, rect.top + radius);
+    final look = resolvedLook;
+    if (look.hasGradient) {
+      // The circle of a radio button is a ball of the theme: it takes the
+      // gradient of the look and the shine on it.
+      context.drawPath(
+        _circle(rect, radius),
+        controlBodyPaint(look, resolvedCircleColor, bounds: rect),
+      );
+      if (look.hasGloss) {
+        context.drawPath(
+          _circle(rect, radius),
+          controlGlossPaint(look, rect),
+        );
+      }
+    }
     context.drawPath(
       _circle(rect, radius),
       Paint(resolvedCircleColor, strokeWidth: 1),

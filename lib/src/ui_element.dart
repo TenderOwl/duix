@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'control_look.dart';
 import 'drawing.dart';
 import 'drawable_image.dart';
 import 'events.dart';
@@ -832,6 +833,24 @@ abstract class Control extends UIElement {
     affectsPaint: true,
   );
 
+  /// The look of the body of a control.
+  ///
+  /// The look holds no color of its own for the fill, so a control without a
+  /// gradient keeps the color it has.
+  static const defaultLook = StateValue.constant(ControlLook());
+
+  /// The look of the body of the control.
+  ///
+  /// The value holds the look in every state of the control, so a theme can
+  /// tell how the body of a control looks under the pointer and under a
+  /// pressed pointer. A theme writes the look of Mac OS X into this property:
+  /// the gradient of the fill, the shine on it and the shadow under it.
+  static const lookProperty = DuiProperty<Control, StateValue<ControlLook>>(
+    name: 'look',
+    defaultValue: defaultLook,
+    affectsPaint: true,
+  );
+
   Control() {
     addHandler(UIElement.pointerDown, _handlePointerDown);
     addHandler(UIElement.pointerUp, _handlePointerUp);
@@ -888,6 +907,16 @@ abstract class Control extends UIElement {
       focusRingColor.resolve(state) ??
       defaultFocusRingColor.resolve(state) ??
       const Color(0xFF356AC3);
+
+  /// The look of the body of the control.
+  ///
+  /// The value holds the look in every state of the control. Set it to a
+  /// [StateValue.constant] to give the body the same look in every state.
+  StateValue<ControlLook> get look => getValue(lookProperty);
+  set look(StateValue<ControlLook> value) => setValue(lookProperty, value);
+
+  /// The look of the body of the control that fits the state right now.
+  ControlLook get resolvedLook => look.resolve(state) ?? const ControlLook();
 
   /// The state of the control as a whole.
   ///

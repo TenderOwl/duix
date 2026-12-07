@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- A control can take the look of a theme now: `ControlLook` holds the gradient
+  of the fill, the shine on the upper half of the body and the shadow under it,
+  and `Control.lookProperty` keeps the look of every state of the control. A
+  gradient replaces the color of the body of the control, and a control without
+  a gradient keeps its own color. A button, a check box and a radio button take
+  the look now, and `Color.withAlpha` sets the alpha of a color.
 - The ring of the focus follows the shape of the control now: a button, a
   field, a list and a check box draw a rounded ring, a radio button and a
   slider draw a round one, and a switch draws a capsule. A theme can also give

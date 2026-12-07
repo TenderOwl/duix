@@ -1,0 +1,171 @@
+import 'dart:math' as math;
+
+import 'drawing.dart';
+import 'geometry.dart';
+
+/// The look of the body of a control.
+///
+/// The look says how the body of a control is painted: the gradient of its
+/// fill, the shine on it and the shadow under it. A theme writes the look
+/// into the property `Control.lookProperty`, so every control of the type
+/// paints itself in the same way.
+///
+/// The look holds no color of its own for the fill: the gradient replaces the
+/// color of the body of the control, and a control without a gradient keeps the
+/// color it has.
+final class ControlLook {
+  const ControlLook({
+    this.gradientTop,
+    this.gradientBottom,
+    this.gloss = 0,
+    this.glossColor = const Color(0xFFFFFFFF),
+    this.shadowColor,
+    this.shadowBlur = 0,
+    this.shadowOffsetX = 0,
+    this.shadowOffsetY = 0,
+  });
+
+  /// The color at the top of the fill.
+  final Color? gradientTop;
+
+  /// The color at the bottom of the fill.
+  final Color? gradientBottom;
+
+  /// The share of the shine on the body.
+  ///
+  /// Zero leaves the body without a shine, one is a shine of the full white.
+  final double gloss;
+
+  /// The color of the shine.
+  final Color glossColor;
+
+  /// The color of the shadow under the body.
+  final Color? shadowColor;
+
+  /// The softness of the shadow.
+  final double shadowBlur;
+
+  /// The horizontal shift of the shadow.
+  final double shadowOffsetX;
+
+  /// The vertical shift of the shadow.
+  final double shadowOffsetY;
+
+  /// Whether the look paints a gradient.
+  bool get hasGradient => gradientTop != null && gradientBottom != null;
+
+  /// Whether the look paints a shine.
+  bool get hasGloss => gloss > 0;
+
+  /// Whether the look paints a shadow.
+  bool get hasShadow =>
+      shadowColor != null &&
+      (shadowBlur > 0 || shadowOffsetX != 0 || shadowOffsetY != 0);
+
+  /// The shadow under the body.
+  ///
+  /// The shadow is the silhouette of the body, blurred and shifted.
+  Shadow? get shadow {
+    final color = shadowColor;
+    if (color == null) return null;
+    return Shadow(
+      color,
+      blurRadius: shadowBlur,
+      offsetX: shadowOffsetX,
+      offsetY: shadowOffsetY,
+    );
+  }
+}
+
+/// Paints the body of a control.
+///
+/// The fill is the gradient of the look, or the color of the control when the
+/// look has no gradient. The shine covers the upper half of the body, and the
+/// shadow falls under it.
+void paintControlBody(
+  DrawingContext context,
+  Rect bounds,
+  ControlLook look,
+  Color fill, {
+  double radiusX = 0,
+  double radiusY = 0,
+}) {
+  final paint = controlBodyPaint(look, fill, bounds: bounds);
+  if (radiusX > 0 || radiusY > 0) {
+    context.drawRoundedRect(bounds, radiusX, radiusY, paint);
+  } else {
+    context.drawRect(bounds, paint);
+  }
+  paintControlGloss(
+    context,
+    bounds,
+    look,
+    radiusX: radiusX,
+    radiusY: radiusY,
+  );
+}
+
+/// The paint of the body of a control.
+///
+/// The paint carries the gradient of the look and the shadow under the body.
+/// The bounds are needed for the gradient: it runs along them.
+Paint controlBodyPaint(
+  ControlLook look,
+  Color fill, {
+  Rect? bounds,
+}) {
+  final shadow = look.hasShadow ? look.shadow : null;
+  final top = look.gradientTop;
+  final bottom = look.gradientBottom;
+  if (top == null || bottom == null || bounds == null) {
+    return Paint(fill, shadow: shadow);
+  }
+  final gradient = LinearGradient(
+    from: Point(bounds.left, bounds.top),
+    to: Point(bounds.left, bounds.bottom),
+    colors: [top, bottom],
+  );
+  return Paint(fill, shadow: shadow, gradient: gradient);
+}
+
+/// The rectangle of the shine on the upper half of the body of a control.
+Rect controlGlossRect(Rect bounds) => Rect.fromLTWH(
+      bounds.left,
+      bounds.top,
+      bounds.width,
+      bounds.height / 2,
+    );
+
+/// The paint of the shine on the body of a control.
+///
+/// The shine fades from the color of the look at the top of the bounds to
+/// nothing at its bottom.
+Paint controlGlossPaint(ControlLook look, Rect bounds) {
+  final alpha = (look.gloss * 255).round().clamp(0, 255).toInt();
+  return Paint(
+    look.glossColor,
+    gradient: LinearGradient(
+      from: Point(bounds.left, bounds.top),
+      to: Point(bounds.left, bounds.bottom),
+      colors: [
+        look.glossColor.withAlpha(alpha),
+        look.glossColor.withAlpha(0),
+      ],
+    ),
+  );
+}
+
+/// Paints the shine on the upper half of the body of a control.
+void paintControlGloss(
+  DrawingContext context,
+  Rect bounds,
+  ControlLook look, {
+  double radiusX = 0,
+  double radiusY = 0,
+}) {
+  if (!look.hasGloss) return;
+  final rect = controlGlossRect(bounds);
+  final radius = math.min(radiusY, rect.height / 2);
+  final shine = math.min(radiusX, radius);
+  context.drawRoundedRect(rect, shine, radius, controlGlossPaint(look, rect));
+}

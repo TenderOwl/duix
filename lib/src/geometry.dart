@@ -132,6 +132,15 @@ final class Color {
   @override
   int get hashCode => value.hashCode;
 
+  /// The same color with another alpha.
+  ///
+  /// The alpha tells how much of the color is seen: zero is invisible and
+  /// 255 is opaque. A value outside of that range is cut off.
+  Color withAlpha(int alpha) {
+    final value = alpha < 0 ? 0 : (alpha > 255 ? 255 : alpha);
+    return Color((this.value & 0x00FFFFFF) | (value << 24));
+  }
+
   /// Mixes two colors.
   ///
   /// The share of the mix tells how much of the second color is in the

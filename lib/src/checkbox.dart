@@ -1,4 +1,5 @@
 import 'checkable.dart';
+import 'control_look.dart';
 import 'control_template.dart';
 import 'drawing.dart';
 import 'focus_decoration.dart';
@@ -203,11 +204,13 @@ final class CheckBox extends CheckableControl {
   @override
   void renderMark(DrawingContext context, Rect rect) {
     final radius = boxRadius;
-    context.drawRoundedRect(
+    paintControlBody(
+      context,
       rect,
-      radius,
-      radius,
-      Paint(resolvedBoxFillColor),
+      resolvedLook,
+      resolvedBoxFillColor,
+      radiusX: radius,
+      radiusY: radius,
     );
     context.drawRoundedRect(
       rect,
