@@ -156,6 +156,17 @@ void main() {
     expect(menu.resolvedLook.shadowColor, const Color(0x1A000000));
   });
 
+  test('the class of an intent reaches only the control of its own type', () {
+    final button = Button(content: Label(text: 'Save'))
+      ..addCssClass('intent-primary');
+    final progress = ProgressBar(value: 0.5)..addCssClass('intent-primary');
+    _blueprintWindow(StackPanel(children: [button, progress]));
+
+    expect(button.background.normal, const Color(0xFF2D72D2));
+    expect(progress.accentColor.normal, const Color(0xFF2D72D2));
+    expect(progress.trackColor.normal, const Color(0x335F6B7C));
+  });
+
   test('the dark theme paints the page in the black of the palette', () {
     final window = Window(content: Label(text: 'Text'));
     window.theme = blueprintDarkTheme;
