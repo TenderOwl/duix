@@ -1,0 +1,350 @@
+@Tags(['native'])
+library;
+
+import 'dart:ffi';
+
+import 'package:duix/src/native/native_bindings.dart';
+import 'package:ffi/ffi.dart';
+import 'package:test/test.dart';
+
+/// Fills a native paint with a gradient, a shadow and a glow.
+void _fillPaint(
+  Pointer<DuiPaintStruct> paint, {
+  int blendMode = 0,
+  bool withGradient = true,
+}) {
+  paint.ref
+    ..structSize = sizeOf<DuiPaintStruct>()
+    ..rgba = 0xFF3584E4
+    ..strokeWidth = 0
+    ..opacity = 1
+    ..blendMode = blendMode
+    ..shadowRgba = 0x80000000
+    ..shadowBlur = 6
+    ..shadowDx = 2
+    ..shadowDy = 4
+    ..glowRgba = 0x803584E4
+    ..glowBlur = 4
+    ..glowWidth = 2
+    ..gradientStopCount = 0
+    ..gradientX0 = 20
+    ..gradientY0 = 10
+    ..gradientX1 = 20
+    ..gradientY1 = 60
+    ..gradientPositions[0] = 0.0
+    ..gradientPositions[1] = 0.5
+    ..gradientPositions[2] = 1.0
+    ..gradientColors[0] = 0xFFFFFFFF
+    ..gradientColors[1] = 0xFF3584E4
+    ..gradientColors[2] = 0xFF123A80;
+  if (!withGradient) return;
+  paint.ref.gradientStopCount = 3;
+}
+
+/// Reads the pixels of the window into a list of colors.
+List<int> _readPixels(
+  NativeBindings bindings,
+  Pointer<DuiWindowOpaque> window,
+) {
+  final metrics = using((arena) => bindings.windowMetrics(window, arena));
+  final width = metrics.physicalWidth;
+  final height = metrics.physicalHeight;
+  final buffer = calloc<Uint32>(width * height);
+  try {
+    expect(
+      bindings.windowReadPixels(window, 0, 0, width, height, buffer),
+      1,
+      reason: bindings.lastError,
+    );
+    return List<int>.generate(width * height, (index) => buffer[index]);
+  } finally {
+    calloc.free(buffer);
+  }
+}
+
+/// The difference of two drawings of a window.
+///
+/// The pixels of the window hold eight bits for every color, so the difference
+/// of the colors is the difference of the biggest of their channels.
+class _Difference {
+  _Difference(this.differing, this.biggest);
+
+  /// The number of the pixels that differ.
+  final int differing;
+
+  /// The difference of the biggest channel of the colors that differ.
+  final int biggest;
+}
+
+_Difference _compare(List<int> first, List<int> second) {
+  var differing = 0;
+  var biggest = 0;
+  for (var index = 0; index < first.length; index++) {
+    if (first[index] == second[index]) continue;
+    differing++;
+    for (final shift in [24, 16, 8, 0]) {
+      final delta =
+          ((first[index] >> shift) & 0xFF) - ((second[index] >> shift) & 0xFF);
+      if (delta.abs() > biggest) biggest = delta.abs();
+    }
+  }
+  return _Difference(differing, biggest);
+}
+
+/// The color of the background of the window of the tests.
+const _background = 0xFF808080;
+
+/// The place of the shape of the tests, in the units of the window.
+const _left = 20.0;
+const _top = 10.0;
+const _width = 120.0;
+const _height = 50.0;
+
+void main() {
+  late NativeBindings bindings;
+
+  setUpAll(() {
+    bindings = NativeBindings.open();
+  });
+
+  test('the cached drawing of a shape holds the same pixels', () {
+    final host = bindings.hostCreate();
+    expect(host, isNot(nullptr), reason: bindings.lastError);
+    var window = nullptr.cast<DuiWindowOpaque>();
+    final paint = calloc<DuiPaintStruct>();
+    try {
+      window = bindings.windowCreate(
+        host,
+        'Shape cache'.toNativeUtf8(),
+        200,
+        120,
+      );
+      expect(window, isNot(nullptr), reason: bindings.lastError);
+      bindings.windowSetBackground(window, _background);
+      _fillPaint(paint, withGradient: false);
+      final metrics = using((arena) => bindings.windowMetrics(window, arena));
+      final scale = metrics.displayScale;
+
+      // The first frame draws the shape and keeps its pixels.
+      expect(bindings.windowBeginFrame(window), 1, reason: bindings.lastError);
+      bindings.drawRoundedRect(
+        window,
+        _left,
+        _top,
+        _width,
+        _height,
+        8,
+        8,
+        paint,
+      );
+      final first = _readPixels(bindings, window);
+      expect(first.any((color) => color != _background), isTrue);
+
+      // The second frame puts the pixels of the first frame back at the place
+      // of the shape, so the frame holds the same pixels.
+      expect(bindings.windowBeginFrame(window), 1, reason: bindings.lastError);
+      bindings.drawRoundedRect(
+        window,
+        _left,
+        _top,
+        _width,
+        _height,
+        8,
+        8,
+        paint,
+      );
+      final second = _readPixels(bindings, window);
+      expect(second, equals(first));
+
+      // The third frame draws the shape without the cache. The pixels of the
+      // shape meet the pixels of the window in another order, so the cover of
+      // the anti aliasing is rounded into the colors of the shape before the
+      // colors meet the pixels of the window. The difference of the drawings is
+      // two units of a color at the edges of the shape.
+      expect(bindings.windowSetCacheEnabled(window, 0), 1);
+      expect(bindings.windowBeginFrame(window), 1, reason: bindings.lastError);
+      bindings.drawRoundedRect(
+        window,
+        _left,
+        _top,
+        _width,
+        _height,
+        8,
+        8,
+        paint,
+      );
+      final third = _readPixels(bindings, window);
+      final difference = _compare(first, third);
+      expect(difference.biggest, lessThanOrEqualTo(2));
+      // The pixels that differ are the pixels of the outline of the shape.
+      final outline = 2 * (_width + _height) * scale * 3;
+      expect(difference.differing, lessThan(outline.floor()));
+
+      // The middle of the shape is covered whole, so its pixels are the same.
+      final middle =
+          ((_top + _height / 2) * scale).floor() * metrics.physicalWidth +
+          ((_left + _width / 2) * scale).floor();
+      expect(first[middle], equals(third[middle]));
+
+      // The background far from the shape is the same as well.
+      final far = 4 * metrics.physicalWidth + 4;
+      expect(first[far], equals(third[far]));
+    } finally {
+      calloc.free(paint);
+      bindings.windowDestroy(host, window);
+      bindings.hostDestroy(host);
+    }
+  });
+
+  test('a shape with a gradient holds the same pixels', () {
+    final host = bindings.hostCreate();
+    expect(host, isNot(nullptr), reason: bindings.lastError);
+    var window = nullptr.cast<DuiWindowOpaque>();
+    final paint = calloc<DuiPaintStruct>();
+    try {
+      window = bindings.windowCreate(
+        host,
+        'Shape gradient'.toNativeUtf8(),
+        200,
+        120,
+      );
+      expect(window, isNot(nullptr), reason: bindings.lastError);
+      bindings.windowSetBackground(window, _background);
+      _fillPaint(paint);
+      final metrics = using((arena) => bindings.windowMetrics(window, arena));
+      final scale = metrics.displayScale;
+
+      expect(bindings.windowBeginFrame(window), 1, reason: bindings.lastError);
+      bindings.drawRoundedRect(
+        window,
+        _left,
+        _top,
+        _width,
+        _height,
+        8,
+        8,
+        paint,
+      );
+      final first = _readPixels(bindings, window);
+
+      expect(bindings.windowSetCacheEnabled(window, 0), 1);
+      expect(bindings.windowBeginFrame(window), 1, reason: bindings.lastError);
+      bindings.drawRoundedRect(
+        window,
+        _left,
+        _top,
+        _width,
+        _height,
+        8,
+        8,
+        paint,
+      );
+      final second = _readPixels(bindings, window);
+      // The gradient of the shape changes fast, so the cover of the anti
+      // aliasing moves the colors of the gradient by two units at the edges of
+      // the shape.
+      final difference = _compare(first, second);
+      expect(difference.biggest, lessThanOrEqualTo(2));
+      expect(
+        difference.differing,
+        lessThan((2 * (_width + _height) * scale * 3).floor()),
+      );
+      final middle =
+          ((_top + _height / 2) * scale).floor() * metrics.physicalWidth +
+          ((_left + _width / 2) * scale).floor();
+      expect(first[middle], equals(second[middle]));
+    } finally {
+      calloc.free(paint);
+      bindings.windowDestroy(host, window);
+      bindings.hostDestroy(host);
+    }
+  });
+
+  test('a shape with a blend mode is drawn at once every time', () {
+    final host = bindings.hostCreate();
+    expect(host, isNot(nullptr), reason: bindings.lastError);
+    var window = nullptr.cast<DuiWindowOpaque>();
+    final paint = calloc<DuiPaintStruct>();
+    try {
+      window = bindings.windowCreate(
+        host,
+        'Shape blend'.toNativeUtf8(),
+        200,
+        120,
+      );
+      expect(window, isNot(nullptr), reason: bindings.lastError);
+      bindings.windowSetBackground(window, _background);
+      // The shape mixes itself with the pixels under it, so the window cannot
+      // keep its pixels.
+      _fillPaint(paint, blendMode: 2);
+
+      expect(bindings.windowBeginFrame(window), 1, reason: bindings.lastError);
+      bindings.drawRoundedRect(
+        window,
+        _left,
+        _top,
+        _width,
+        _height,
+        8,
+        8,
+        paint,
+      );
+      final first = _readPixels(bindings, window);
+      expect(first.any((color) => color != _background), isTrue);
+
+      expect(bindings.windowSetCacheEnabled(window, 0), 1);
+      expect(bindings.windowBeginFrame(window), 1, reason: bindings.lastError);
+      bindings.drawRoundedRect(
+        window,
+        _left,
+        _top,
+        _width,
+        _height,
+        8,
+        8,
+        paint,
+      );
+      final second = _readPixels(bindings, window);
+      expect(second, equals(first));
+    } finally {
+      calloc.free(paint);
+      bindings.windowDestroy(host, window);
+      bindings.hostDestroy(host);
+    }
+  });
+
+  test('the window reads its pixels and refuses a broken region', () {
+    final host = bindings.hostCreate();
+    expect(host, isNot(nullptr), reason: bindings.lastError);
+    var window = nullptr.cast<DuiWindowOpaque>();
+    final buffer = calloc<Uint32>(4);
+    try {
+      window = bindings.windowCreate(
+        host,
+        'Shape pixels'.toNativeUtf8(),
+        80,
+        60,
+      );
+      expect(window, isNot(nullptr), reason: bindings.lastError);
+      expect(bindings.windowBeginFrame(window), 1, reason: bindings.lastError);
+      expect(bindings.windowReadPixels(window, 0, 0, 2, 2, buffer), 1);
+      expect(
+        bindings.windowReadPixels(window, 0, 0, 0, 2, buffer),
+        0,
+        reason: bindings.lastError,
+      );
+      expect(bindings.lastError, contains('Invalid window pixel arguments'));
+      expect(
+        bindings.windowReadPixels(window, 0, 0, 2, 2, nullptr),
+        0,
+        reason: bindings.lastError,
+      );
+      expect(bindings.windowSetCacheEnabled(nullptr, 1), 0);
+      expect(bindings.lastError, contains('Invalid window cache arguments'));
+    } finally {
+      calloc.free(buffer);
+      bindings.windowDestroy(host, window);
+      bindings.hostDestroy(host);
+    }
+  });
+}
