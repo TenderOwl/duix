@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The window paints once on a live resize now. The system sends the new size of
+  a window twice — the size of the window and the size of its pixels — and both
+  events painted the window, so a step of a resize cost 47 ms. The native layer
+  remembers the size of the last live resize and skips the event that tells the
+  same size, so a step of a resize costs 27 ms now and the window paints one
+  frame on a resize.
+- The host holds the method `resizeWindow` now: it changes the size of the
+  window of the system in the units of the content of the window.
 - The window does not draw the picture of a shape that does not fit the cache:
   the shape is drawn at once and the picture is not made. A page of the theme of
   Aqua scrolls five times faster: 71 ms a frame instead of 411 ms.
