@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- The window keeps the pixels of a drawing that moves now. The place of a shape
+  is not a part of the key of the cache any more: a shadow and a glow are drawn
+  beside the shape, so the drawing of a shape does not depend on the place of
+  the shape. A page that scrolls takes the pixels of its shapes from the cache
+  instead of drawing them again, and the cache survives a new surface of the
+  window, so a resize does not throw the pictures away. A page of the theme of
+  Blueprint scrolls at 60 frames a second instead of 4.
+- The window holds the flag `cacheEnabled` now: the window keeps the pixels of
+  the drawings of its shapes, and a program that changes its theme often can
+  turn the cache off.
 - The package holds the theme of Blueprint now: `blueprintLightTheme` and
   `blueprintDarkTheme` paint the toolkit the way Blueprint 6 paints it — the
   light gray page, the white cards and fields, the flat buttons with a thin
