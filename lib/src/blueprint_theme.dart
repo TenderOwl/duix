@@ -1,0 +1,446 @@
+import 'css.dart';
+import 'geometry.dart';
+import 'theme.dart';
+
+/// The accent color of the Blueprint themes.
+///
+/// A program reads the accent of the theme it uses and paints its own accents
+/// with it, so a custom control looks like the controls of the toolkit.
+const blueprintAccentToken = ThemeToken<Color>('blueprint.accent');
+
+/// The palette of Blueprint.
+///
+/// The theme paints the controls with the colors of the palette. A program
+/// that draws a control of its own takes the colors of the palette, so the
+/// control looks like the controls of the toolkit.
+///
+/// The palette is the palette of Blueprint 6.
+abstract final class BlueprintPalette {
+  /// The black of the palette.
+  static const black = Color(0xFF111418);
+
+  /// The white of the palette.
+  static const white = Color(0xFFFFFFFF);
+
+  /// The first dark gray of the palette.
+  static const darkGray1 = Color(0xFF1C2127);
+
+  /// The second dark gray of the palette.
+  static const darkGray2 = Color(0xFF252A31);
+
+  /// The third dark gray of the palette.
+  static const darkGray3 = Color(0xFF2F343C);
+
+  /// The fourth dark gray of the palette.
+  static const darkGray4 = Color(0xFF383E47);
+
+  /// The fifth dark gray of the palette.
+  static const darkGray5 = Color(0xFF404854);
+
+  /// The first gray of the palette.
+  static const gray1 = Color(0xFF5F6B7C);
+
+  /// The second gray of the palette.
+  static const gray2 = Color(0xFF738091);
+
+  /// The third gray of the palette.
+  static const gray3 = Color(0xFF8F99A8);
+
+  /// The fourth gray of the palette.
+  static const gray4 = Color(0xFFABB3BF);
+
+  /// The fifth gray of the palette.
+  static const gray5 = Color(0xFFC5CBD3);
+
+  /// The first light gray of the palette.
+  static const lightGray1 = Color(0xFFD3D8DE);
+
+  /// The second light gray of the palette.
+  static const lightGray2 = Color(0xFFDCE0E5);
+
+  /// The third light gray of the palette.
+  static const lightGray3 = Color(0xFFE5E8EB);
+
+  /// The fourth light gray of the palette.
+  static const lightGray4 = Color(0xFFEDEFF2);
+
+  /// The fifth light gray of the palette.
+  static const lightGray5 = Color(0xFFF6F7F9);
+
+  /// The first blue of the palette.
+  static const blue1 = Color(0xFF184A90);
+
+  /// The second blue of the palette.
+  static const blue2 = Color(0xFF215DB0);
+
+  /// The third blue of the palette.
+  static const blue3 = Color(0xFF2D72D2);
+
+  /// The fourth blue of the palette.
+  static const blue4 = Color(0xFF4C90F0);
+
+  /// The fifth blue of the palette.
+  static const blue5 = Color(0xFF8ABBFF);
+
+  /// The first green of the palette.
+  static const green1 = Color(0xFF165A36);
+
+  /// The second green of the palette.
+  static const green2 = Color(0xFF1C6E42);
+
+  /// The third green of the palette.
+  static const green3 = Color(0xFF238551);
+
+  /// The fourth green of the palette.
+  static const green4 = Color(0xFF32A467);
+
+  /// The first orange of the palette.
+  static const orange1 = Color(0xFF77450D);
+
+  /// The second orange of the palette.
+  static const orange2 = Color(0xFF935610);
+
+  /// The third orange of the palette.
+  static const orange3 = Color(0xFFC87619);
+
+  /// The fourth orange of the palette.
+  static const orange4 = Color(0xFFEC9A3C);
+
+  /// The fifth orange of the palette.
+  static const orange5 = Color(0xFFFBB360);
+
+  /// The first red of the palette.
+  static const red1 = Color(0xFF8E292C);
+
+  /// The second red of the palette.
+  static const red2 = Color(0xFFAC2F33);
+
+  /// The third red of the palette.
+  static const red3 = Color(0xFFCD4246);
+
+  /// The fourth red of the palette.
+  static const red4 = Color(0xFFE76A6E);
+
+  /// The fifth red of the palette.
+  static const red5 = Color(0xFFFA999C);
+}
+
+/// The table of styles of the light theme of the Blueprint style.
+///
+/// The table is the table of styles of Blueprint 6, written for the controls
+/// of the toolkit. The colors that Blueprint mixes with `color-mix` and
+/// `oklch` are written as the plain colors they come to.
+const _lightStylesheet = '''
+/* The page of the program is the lightest gray of the palette. */
+window {
+  background: #f6f7f9;
+}
+
+/* The ring of the focus is the blue of the primary intent. */
+control {
+  focus-ring-color: #215db0;
+  focus-ring-width: 2px;
+}
+
+/* The text of the program. */
+label {
+  color: #1c2127;
+  font-size: 14px;
+}
+
+/* The button of the default intent: the fill of the palette, the frame of the
+   button and the shadow under it. */
+button {
+  background: #f7f8f8;
+  border-color: rgba(69, 78, 91, 0.326);
+  border-width: 1px;
+  border-radius: 4px;
+  look: shadow(#0000001a, 2, 0, 1);
+}
+
+button:hover {
+  background: #eeeff0;
+  look: shadow(#00000033, 2, 0, 1);
+}
+
+button:active {
+  background: #dfe0e2;
+}
+
+button:disabled {
+  background: rgba(143, 153, 168, 0.2);
+  look: shadow(transparent, 0, 0, 0);
+}
+
+/* The button of the primary intent. */
+button.intent-primary {
+  background: #2d72d2;
+}
+
+button.intent-primary:hover {
+  background: #215db0;
+}
+
+button.intent-primary:active {
+  background: #184a90;
+}
+
+button.intent-primary:disabled {
+  background: rgba(45, 114, 210, 0.5);
+}
+
+/* The text of the button of the primary intent is white. */
+button.intent-primary label {
+  color: #ffffff;
+}
+
+/* The button of the success intent. */
+button.intent-success {
+  background: #238551;
+}
+
+button.intent-success:hover {
+  background: #1c6e42;
+}
+
+button.intent-success:active {
+  background: #165a36;
+}
+
+button.intent-success:disabled {
+  background: rgba(35, 133, 81, 0.5);
+}
+
+button.intent-success label {
+  color: #ffffff;
+}
+
+/* The button of the warning intent. Its text is black, because the fill of
+   the intent is light. */
+button.intent-warning {
+  background: #fbb360;
+}
+
+button.intent-warning:hover {
+  background: #935610;
+}
+
+button.intent-warning:active {
+  background: #77450d;
+}
+
+button.intent-warning:disabled {
+  background: rgba(251, 179, 96, 0.5);
+}
+
+button.intent-warning label {
+  color: #111418;
+}
+
+/* The button of the danger intent. */
+button.intent-danger {
+  background: #cd4246;
+}
+
+button.intent-danger:hover {
+  background: #ac2f33;
+}
+
+button.intent-danger:active {
+  background: #8e292c;
+}
+
+button.intent-danger:disabled {
+  background: rgba(205, 66, 70, 0.5);
+}
+
+button.intent-danger label {
+  color: #ffffff;
+}
+
+/* The check box: an empty box with a gray frame, and a blue box with a white
+   mark when it is checked. */
+check-box {
+  color: #1c2127;
+  font-size: 14px;
+  box-fill-color: transparent;
+  box-border-color: #738091;
+  box-checked-fill-color: #2d72d2;
+  check-mark-color: #ffffff;
+  box-radius: 4px;
+  box-border-width: 1px;
+}
+
+/* The radio button: an empty circle with a gray frame, and a blue circle with
+   a white dot when it is checked. */
+radio-button {
+  color: #1c2127;
+  font-size: 14px;
+  circle-fill-color: transparent;
+  circle-color: #738091;
+  circle-checked-fill-color: #2d72d2;
+  dot-color: #ffffff;
+}
+
+/* The switch: the gray track of the off state and the blue track of the on
+   state. */
+switch {
+  color: #1c2127;
+  font-size: 14px;
+  track-off-color: rgba(143, 153, 168, 0.3);
+  track-on-color: #2d72d2;
+  thumb-color: #ffffff;
+}
+
+/* The slider: the gray bar of the filled part and the white handle. */
+slider {
+  track-color: transparent;
+  accent-color: rgba(95, 107, 124, 0.2);
+  thumb-color: #f7f8f8;
+}
+
+/* The progress bar: the gray track and the gray bar of the filled part. */
+progress-bar {
+  track-color: rgba(95, 107, 124, 0.2);
+  accent-color: rgba(95, 107, 124, 0.8);
+}
+
+/* The progress bar of the primary intent. */
+progress-bar.intent-primary {
+  accent-color: #2d72d2;
+}
+
+/* The line between the parts of the program. */
+separator {
+  color: rgba(17, 20, 24, 0.15);
+  thickness: 1px;
+}
+
+/* The card: the white body, the thin frame and the shadow under it. */
+border {
+  color: #ffffff;
+  border-color: rgba(0, 0, 0, 0.1);
+  border-width: 1px;
+  border-radius: 4px;
+  padding: 20px;
+  look: shadow(#0000001a, 3, 0, 1);
+}
+
+/* The field of the text: the white body, the thin frame and the blue frame
+   under the focus. */
+text-box {
+  color: #1c2127;
+  background: #ffffff;
+  caret-color: #1c2127;
+  selection-color: rgba(125, 188, 255, 0.6);
+  border-color: rgba(17, 20, 24, 0.2);
+  border-width: 1px;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+text-box:focus {
+  border-color: #215db0;
+}
+
+text-area {
+  color: #1c2127;
+  background: #ffffff;
+  caret-color: #1c2127;
+  selection-color: rgba(125, 188, 255, 0.6);
+  border-color: rgba(17, 20, 24, 0.2);
+  border-width: 1px;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+text-area:focus {
+  border-color: #215db0;
+}
+
+/* The list of the choices. */
+combo-box {
+  color: #1c2127;
+  background: #ffffff;
+  border-color: rgba(17, 20, 24, 0.2);
+  border-width: 1px;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+combo-box:focus {
+  border-color: #215db0;
+}
+
+list-box {
+  background: #ffffff;
+  border-color: rgba(17, 20, 24, 0.2);
+  border-width: 1px;
+  border-radius: 4px;
+}
+
+/* The chosen item of a list. */
+list-view {
+  selection-color: rgba(45, 114, 210, 0.25);
+}
+
+tree-view {
+  selection-color: rgba(45, 114, 210, 0.25);
+  marker-color: #5f6b7c;
+}
+
+/* The menu: the white body, the thin frame and the shadow under it. */
+menu {
+  background: #ffffff;
+  border-color: rgba(17, 20, 24, 0.1);
+  border-width: 1px;
+  border-radius: 4px;
+  look: shadow(#0000001a, 15, 0, 10);
+}
+
+menu-item {
+  color: #1c2127;
+  font-size: 14px;
+  highlight-color: rgba(143, 153, 168, 0.15);
+  separator-color: rgba(17, 20, 24, 0.15);
+}
+
+/* The group of the controls: the gray title and the thin frame. */
+group-box {
+  header-color: #5f6b7c;
+  header-font-size: 14px;
+  border-color: rgba(17, 20, 24, 0.15);
+  border-width: 1px;
+  border-radius: 4px;
+  padding: 12px;
+}
+
+/* The link: the blue text without a line under it. */
+hyperlink {
+  color: #215db0;
+  font-size: 14px;
+  is-underlined: false;
+}
+
+/* The scroll bar: the gray handle and the gray arrows. */
+scroll-bar {
+  track-color: transparent;
+  thumb-color: #c5cbd3;
+  arrow-color: #5f6b7c;
+}
+''';
+
+/// The light theme of the Blueprint style.
+///
+/// The theme paints the toolkit the way Blueprint 6 paints it: the light gray
+/// page, the white cards and fields, the flat buttons with a thin frame and a
+/// shadow under them, and the blue of the primary intent for everything that
+/// is chosen or filled.
+///
+/// The theme is a table of styles of CSS, so a program that wants a look of
+/// its own takes the rules it needs and adds them to the table of the theme.
+final blueprintLightTheme = Theme(
+  name: 'blueprint-light',
+  tokens: {blueprintAccentToken: BlueprintPalette.blue3},
+  css: CssStyleSheet.parse(_lightStylesheet),
+);
