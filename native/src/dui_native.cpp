@@ -106,7 +106,10 @@ struct DuiAccessibleNodeData {
 // The key holds everything that decides the pixels of the drawing: the shape,
 // the paint and the place of the shape. The place is a part of the key, since
 // the gradient of a paint runs in the coordinates of the window, so a shape
-// that moves draws other pixels.
+// that moves draws other pixels. A shape with only a shadow or a glow is drawn
+// beside itself, so its key holds the size of the shape and the part of its
+// place that decides the pixels of its edges: a shape that moves by a whole
+// number of pixels draws the same pixels and takes the drawing of the cache.
 struct DuiShapeKey {
   int32_t kind = 0;
   int32_t scale = 0;
@@ -114,6 +117,9 @@ struct DuiShapeKey {
   double top = 0;
   double right = 0;
   double bottom = 0;
+  // The part of the place of the shape that decides the pixels of its edges.
+  double frac_x = 0;
+  double frac_y = 0;
   double radius_x = 0;
   double radius_y = 0;
   uint32_t rgba = 0;
@@ -139,6 +145,7 @@ struct DuiShapeKey {
     return kind == other.kind && scale == other.scale &&
       left == other.left && top == other.top &&
       right == other.right && bottom == other.bottom &&
+      frac_x == other.frac_x && frac_y == other.frac_y &&
       radius_x == other.radius_x && radius_y == other.radius_y &&
       rgba == other.rgba && stroke_width == other.stroke_width &&
       opacity == other.opacity && blend_mode == other.blend_mode &&
@@ -173,6 +180,8 @@ struct DuiShapeKeyHash {
     add(std::hash<double>()(key.top));
     add(std::hash<double>()(key.right));
     add(std::hash<double>()(key.bottom));
+    add(std::hash<double>()(key.frac_x));
+    add(std::hash<double>()(key.frac_y));
     add(std::hash<double>()(key.radius_x));
     add(std::hash<double>()(key.radius_y));
     add(static_cast<size_t>(key.rgba));
@@ -831,9 +840,8 @@ bool ensure_surface(DuiWindow* window) {
   window->pixel_height = height;
   // The surface is new, so the window holds no pixels of an earlier frame.
   window->damage_full = true;
-  // The cached drawings belong to the old surface.
-  window->shape_cache.clear();
-  window->shape_cache_pixels = 0;
+  // The cached drawings are images of their own, so they stay valid when the
+  // surface of the window is new, and the window keeps them while it lives.
   return true;
 }
 
@@ -2343,14 +2351,29 @@ DuiShapeKey make_shape_key(
     double radius_x,
     double radius_y,
     bool rounded,
-    double scale) {
+    double scale,
+    bool translatable) {
   DuiShapeKey key;
   key.kind = rounded ? 1 : 0;
   key.scale = static_cast<int32_t>(std::lround(scale * 1000));
-  key.left = rect.left();
-  key.top = rect.top();
-  key.right = rect.right();
-  key.bottom = rect.bottom();
+  if (translatable) {
+    // A shadow and a glow are drawn beside the shape, so a shape that moves
+    // draws the same pixels. The key holds the size of the shape and the part
+    // of its place that decides the pixels of its edges.
+    key.left = 0;
+    key.top = 0;
+    key.right = rect.width();
+    key.bottom = rect.height();
+    const auto left_device = rect.left() * scale;
+    const auto top_device = rect.top() * scale;
+    key.frac_x = left_device - std::floor(left_device);
+    key.frac_y = top_device - std::floor(top_device);
+  } else {
+    key.left = rect.left();
+    key.top = rect.top();
+    key.right = rect.right();
+    key.bottom = rect.bottom();
+  }
   key.radius_x = radius_x;
   key.radius_y = radius_y;
   if (paint != nullptr) {
@@ -2396,12 +2419,19 @@ sk_sp<SkImage> render_shape_image(
     double margin,
     int32_t pixel_width,
     int32_t pixel_height,
+    bool translatable,
+    double phase_x,
+    double phase_y,
     int32_t* out_left,
     int32_t* out_top) {
   const auto left_device = rect.left() * scale;
   const auto top_device = rect.top() * scale;
-  const auto frac_x = left_device - std::floor(left_device);
-  const auto frac_y = top_device - std::floor(top_device);
+  const auto frac_x = translatable
+      ? phase_x
+      : left_device - std::floor(left_device);
+  const auto frac_y = translatable
+      ? phase_y
+      : top_device - std::floor(top_device);
   const auto margin_device =
     static_cast<int32_t>(std::ceil(margin * scale)) + 2;
   const auto width =
@@ -2423,26 +2453,38 @@ sk_sp<SkImage> render_shape_image(
   if (!surface) return nullptr;
   auto canvas = surface->getCanvas();
   canvas->clear(0x00000000);
+  // A shape that moves is drawn at the origin of the image, so the image holds
+  // the same pixels wherever the shape stands.
+  const auto shape = translatable
+      ? SkRect::MakeXYWH(0, 0, rect.width(), rect.height())
+      : rect;
   canvas->scale(static_cast<SkScalar>(scale), static_cast<SkScalar>(scale));
   canvas->translate(
-      (margin_device + frac_x) / scale - rect.left(),
-      (margin_device + frac_y) / scale - rect.top());
+      (margin_device + frac_x) / scale - shape.left(),
+      (margin_device + frac_y) / scale - shape.top());
   draw_with_effects(
       canvas,
       paint,
-      [rect, radius_x, radius_y, rounded](SkCanvas* target, const SkPaint& v) {
+      [shape, radius_x, radius_y, rounded](SkCanvas* target, const SkPaint& v) {
         if (rounded) {
           const auto rrect = SkRRect::MakeRectXY(
-            rect,
+            shape,
             static_cast<SkScalar>(radius_x),
             static_cast<SkScalar>(radius_y));
           target->drawRRect(rrect, v);
           return;
         }
-        target->drawRect(rect, v);
+        target->drawRect(shape, v);
       });
-  *out_left = static_cast<int32_t>(std::floor(left_device)) - margin_device;
-  *out_top = static_cast<int32_t>(std::floor(top_device)) - margin_device;
+  if (translatable) {
+    // The image stands at the margin around the shape, so the place of the
+    // image beside the shape is the margin itself.
+    *out_left = -margin_device;
+    *out_top = -margin_device;
+  } else {
+    *out_left = static_cast<int32_t>(std::floor(left_device)) - margin_device;
+    *out_top = static_cast<int32_t>(std::floor(top_device)) - margin_device;
+  }
   return surface->makeImageSnapshot();
 }
 
@@ -2481,10 +2523,14 @@ void draw_rect_with_effects(
     draw_with_effects(canvas, paint, draw_shape);
     return;
   }
+  // A gradient runs in the coordinates of the window, so a shape that moves
+  // draws other pixels. A shadow and a glow are drawn beside the shape, so the
+  // drawing of a shape that moves is the same and the cache can hold it.
+  const auto translatable = !has_gradient(paint);
   const auto scale = window->content_scale;
   const auto margin = shape_margin(paint);
-  const auto key =
-    make_shape_key(paint, rect, radius_x, radius_y, rounded, scale);
+  const auto key = make_shape_key(
+    paint, rect, radius_x, radius_y, rounded, scale, translatable);
   auto& cache = window->shape_cache;
   auto found = cache.find(key);
   if (found == cache.end()) {
@@ -2507,6 +2553,9 @@ void draw_rect_with_effects(
       margin,
       window->pixel_width,
       window->pixel_height,
+      translatable,
+      key.frac_x,
+      key.frac_y,
       &cached.left,
       &cached.top);
     if (image == nullptr) {
@@ -2524,9 +2573,18 @@ void draw_rect_with_effects(
     window->shape_cache_pixels += pixels;
     found = cache.emplace(key, cached).first;
   }
+  // A shape that moves takes the image of the cache to its own place. The
+  // place of the image is a whole number of the pixels of the window, and the
+  // part of the place of the shape is already in the image itself.
+  const auto origin_x = translatable
+      ? std::floor(rect.left() * scale) / scale
+      : 0;
+  const auto origin_y = translatable
+      ? std::floor(rect.top() * scale) / scale
+      : 0;
   const auto dst = SkRect::MakeXYWH(
-      found->second.left / scale,
-      found->second.top / scale,
+      origin_x + found->second.left / scale,
+      origin_y + found->second.top / scale,
       found->second.image->width() / scale,
       found->second.image->height() / scale);
   canvas->drawImageRect(
