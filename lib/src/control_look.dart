@@ -97,6 +97,22 @@ final class ControlLook {
       shadowColor != null &&
       (shadowBlur > 0 || shadowOffsetX != 0 || shadowOffsetY != 0);
 
+  /// The look that paints the body with a gradient of the given color.
+  ///
+  /// The top of the gradient is the color lightened, the bottom is the color
+  /// itself. The shine and the shadow of the look stay as they are, so a
+  /// control that paints a color of its own keeps the shape of the theme.
+  ControlLook withColor(Color color) => ControlLook(
+        gradientTop: Color.lerp(color, const Color(0xFFFFFFFF), 0.3),
+        gradientBottom: color,
+        gloss: gloss,
+        glossColor: glossColor,
+        shadowColor: shadowColor,
+        shadowBlur: shadowBlur,
+        shadowOffsetX: shadowOffsetX,
+        shadowOffsetY: shadowOffsetY,
+      );
+
   /// The shadow under the body.
   ///
   /// The shadow is the silhouette of the body, blurred and shifted.

@@ -23,6 +23,26 @@ void main() {
       expect(button.resolvedBackground.value, 0xFF3584E4);
     });
 
+    test('the default button paints the color of its own', () async {
+      final button = Button(content: Label(text: 'OK'), isDefault: true);
+      final window = Window(width: 200, height: 80, content: button);
+      await window.show();
+
+      // The gradient of a theme would hide the color of the default button.
+      expect(button.resolvedLook.gradientBottom, button.resolvedBackground);
+      expect(button.resolvedLook.gradientTop, isNot(button.resolvedBackground));
+    });
+
+    test('a button that is not the default one keeps the look of the theme',
+        () async {
+      final button = Button(content: Label(text: 'OK'));
+      final window = Window(width: 200, height: 80, content: button)
+        ..theme = aquaLightTheme;
+      await window.show();
+
+      expect(button.resolvedLook.hasGradient, isTrue);
+    });
+
     test('the default button pulses', () async {
       final button = Button(
         content: Label(text: 'OK'),

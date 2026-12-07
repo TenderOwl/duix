@@ -211,6 +211,19 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   Duration get pulseDuration => getValue(pulseDurationProperty);
   set pulseDuration(Duration value) => setValue(pulseDurationProperty, value);
 
+  /// The look of the body of the button.
+  ///
+  /// The default button paints the color of the theme by itself. The gradient
+  /// of the theme would hide the blue of the default button and the pulse
+  /// with it, so the gradient of the default button is the one of its own
+  /// color.
+  @override
+  ControlLook get resolvedLook {
+    final base = super.resolvedLook;
+    if (!isDefault || !state.enabled) return base;
+    return base.withColor(resolvedBackground);
+  }
+
   /// The radius of the corners of the button.
   double get cornerRadius => getValue(cornerRadiusProperty);
   set cornerRadius(double value) => setValue(cornerRadiusProperty, value);
