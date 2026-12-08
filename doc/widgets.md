@@ -249,6 +249,18 @@ void onReleased(PointerEventArgs args) {
 }
 ```
 
+A behaviour that does not belong to the widget itself is written as a
+controller: it is a separate object that is attached to the widget or to the
+window and hears the events in the phase it names. See the events in
+`doc/usage.md`.
+
+```dart
+final watch = EventController(phase: EventPhase.capture)
+  ..addHandler(UIElement.pointerMove, _pointerMove);
+
+slider.addController(watch);
+```
+
 `focus()` takes the keyboard focus, and the ring of the focus is drawn around
 the whole widget. A widget that draws its ring around a part of itself says
 where:

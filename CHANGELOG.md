@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The event controllers are there now: `EventController` is a separate object
+  that is attached to an element or to a window and hears the events in the
+  phase it names, the way `GtkEventController` does it in GTK. The phases are
+  `capture` (the event comes down the tree), `target` (the event comes to the
+  target alone) and `bubble` (the event goes up the tree). The handlers of an
+  element hear the event before the controllers of the element, and a
+  controller that took the event (`args.handled = true`) stops the
+  propagation. The same controller works on several elements at once.
 - The events of the pointer that came over a control and that left it are there
   now: `UIElement.pointerEnter` and `UIElement.pointerLeave`. The window tells
   a control that the pointer came over it and that it left, so a tooltip or a

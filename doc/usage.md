@@ -192,6 +192,43 @@ void _pointerDown(Object sender, PointerEventArgs args) {
 The window counts the clicks: `Window.doubleClickInterval` (400 ms) and
 `Window.doubleClickDistance` (4 pixels) say what makes a pair.
 
+### Event controllers
+
+A handler belongs to the element it is written in. A controller is a separate
+object: it is attached to an element or to a window and hears the events
+wherever it is needed, so the behaviour is written once. The controller says
+in which phase of the propagation it wants to hear the event:
+
+```dart
+final watch = EventController(phase: EventPhase.capture)
+  ..addHandler(UIElement.pointerDown, _pointerDown);
+
+button.addController(watch);
+```
+
+The phases are the phases of GTK: `EventPhase.capture` hears the event while
+it comes down the tree, before the target gets it, `EventPhase.target` hears
+the event of the element the controller is attached to and of nothing else,
+and `EventPhase.bubble` hears the event while it goes up the tree, after the
+target got it. The handlers of an element hear the event before the
+controllers of the element, and a controller that took the event
+(`args.handled = true`) stops the propagation. The same controller can be
+attached to several elements at once.
+
+The controller of a window hears the events of the whole tree of the window
+and of the open popups. It follows the content, so it keeps hearing the
+events when the content of the window is replaced:
+
+```dart
+window.addController(
+  EventController(phase: EventPhase.capture)
+    ..addHandler(UIElement.pointerDown, _pointerDown),
+);
+```
+
+A direct event goes to the target alone, so the controllers of the parents and
+the controller of the window do not hear it.
+
 ## Focus and the keyboard
 
 A control that can take the focus says so with `isFocusable`. The focus
