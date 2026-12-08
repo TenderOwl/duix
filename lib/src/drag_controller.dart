@@ -98,6 +98,11 @@ class DragController extends EventController {
     _stop();
   }
 
+  @override
+  void onElementUnmounted() {
+    cancel();
+  }
+
   void _pointerDown(Object sender, PointerEventArgs args) {
     if (_isDragging) return;
     if (args.button != button) return;

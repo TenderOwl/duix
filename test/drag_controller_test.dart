@@ -109,6 +109,30 @@ void main() {
     expect(controller.isDragging, isFalse);
   });
 
+  test('the element that leaves the tree gives the pointer back', () async {
+    final target = Label(text: 'target');
+    final window = Window(width: 200, height: 100, content: target);
+    await window.show();
+    window.updateLayout();
+    final calls = <String>[];
+
+    final controller = DragController()
+      ..addDragListener((args) => calls.add(args.phase.name));
+    target.addController(controller);
+
+    window.dispatchPointerDown(_centerOf(target.bounds));
+    expect(target.hasPointerCapture, isTrue);
+
+    // The element leaves the tree, so the drag is over and the pointer goes
+    // back to the tree.
+    window.content = Label(text: 'other');
+    expect(calls, ['begin', 'cancel']);
+    expect(target.hasPointerCapture, isFalse);
+
+    window.dispatchPointerMove(const Point(50, 50));
+    expect(calls, ['begin', 'cancel']);
+  });
+
   test('the drag tells the way the pointer went', () async {
     final target = Label(text: 'target');
     final window = Window(width: 200, height: 100, content: target);

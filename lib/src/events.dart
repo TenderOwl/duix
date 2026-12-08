@@ -87,6 +87,13 @@ class EventController {
     _handlers[event]?.remove(handler);
   }
 
+  /// The tree calls the method when the element that holds the controller
+  /// leaves the tree.
+  ///
+  /// A controller of a gesture ends the gesture and gives the pointer back
+  /// here.
+  void onElementUnmounted() {}
+
   /// Gives the event to the handlers of the controller.
   ///
   /// The tree calls the method when the event comes to the phase of the

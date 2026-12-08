@@ -947,7 +947,15 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
     final previousWindow = _window;
     _window = window;
     _isMounted = window != null;
-    if (!_isMounted) previousWindow?.validateFocus();
+    if (!_isMounted) {
+      // The element leaves the tree, so it gives the pointer back and its
+      // controllers end their gestures.
+      previousWindow?.releasePointer(this);
+      for (final controller in List<EventController>.of(_controllers)) {
+        controller.onElementUnmounted();
+      }
+      previousWindow?.validateFocus();
+    }
     if (_isMounted) {
       _applyThemeStyles(theme);
       onMounted();
