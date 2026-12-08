@@ -126,6 +126,106 @@ void main() {
     }
   });
 
+  test('the theme change repaints the field and its text', () async {
+    final host = await SdlSkiaHost.initialize();
+    final field = TextBox(text: 'Hello');
+    final window = Window(width: 200, height: 100, content: field);
+    window.theme = blueprintLightTheme;
+    try {
+      await host.showWindow(window);
+      window.updateLayout();
+      host.presentWindow(window);
+
+      final bindings = NativeBindings.open();
+      final handle = host.nativeHandle(window);
+
+      // The field of the light theme is a white box with the text of the
+      // program.
+      final light = _readPixels(bindings, handle);
+      expect(light.count(0xffffffff), greaterThan(0));
+      expect(light.count(0xff1c2127), greaterThan(0));
+
+      window.theme = blueprintDarkTheme;
+      host.presentWindow(window);
+
+      // The text of the field takes the text of the dark theme, and the white
+      // body of the field is gone.
+      final dark = _readPixels(bindings, handle);
+      expect(dark.count(0xfff6f7f9), greaterThan(0));
+      expect(dark.count(0xff1c2127), 0);
+      expect(dark.count(0xffffffff), 0);
+    } finally {
+      await host.closeWindow(window);
+      host.dispose();
+    }
+  });
+
+  test(
+    'the metrics of the text stay the same when the color changes',
+    () async {
+      final host = await SdlSkiaHost.initialize();
+      final window = Window(width: 200, height: 100);
+      try {
+        await host.showWindow(window);
+        window.updateLayout();
+
+        final bindings = NativeBindings.open();
+        final handle = host.nativeHandle(window);
+        final layout = using(
+          (arena) => bindings.textLayoutCreate(
+            text: 'Text',
+            fontSize: 14,
+            maxWidth: 200,
+            scale: 1,
+            arena: arena,
+          ),
+        );
+        try {
+          final before = using(
+            (arena) => bindings.textLayoutMeasure(layout, arena),
+          );
+
+          expect(
+            bindings.windowBeginFrame(handle),
+            1,
+            reason: bindings.lastError,
+          );
+          bindings.textLayoutDraw(handle, layout, 10, 10, 0xffff0000);
+          expect(bindings.windowPresent(handle), 1, reason: bindings.lastError);
+
+          final painted = using(
+            (arena) => bindings.textLayoutMeasure(layout, arena),
+          );
+          expect(painted.width, before.width);
+          expect(painted.height, before.height);
+          expect(painted.baseline, before.baseline);
+
+          // The paragraph is built again with the new color, and the metrics of
+          // the text stay the same.
+          expect(
+            bindings.windowBeginFrame(handle),
+            1,
+            reason: bindings.lastError,
+          );
+          bindings.textLayoutDraw(handle, layout, 10, 10, 0xff00ff00);
+          expect(bindings.windowPresent(handle), 1, reason: bindings.lastError);
+
+          final after = using(
+            (arena) => bindings.textLayoutMeasure(layout, arena),
+          );
+          expect(after.width, before.width);
+          expect(after.height, before.height);
+          expect(after.baseline, before.baseline);
+        } finally {
+          bindings.textLayoutDestroy(layout);
+        }
+      } finally {
+        await host.closeWindow(window);
+        host.dispose();
+      }
+    },
+  );
+
   test('the text of the plain path takes the color of the draw', () async {
     final host = await SdlSkiaHost.initialize();
     final window = Window(width: 200, height: 100);
