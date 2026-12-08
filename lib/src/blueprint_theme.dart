@@ -302,7 +302,10 @@ button.variant-minimal:disabled {
 /* The outline button of the primary intent: the blue frame of the intent and
    the blue text of the intent. */
 button.intent-primary.variant-outline {
+  background: transparent;
   border-color: #2d72d2;
+  border-width: 1px;
+  look: shadow(transparent, 0, 0, 0);
 }
 
 button.intent-primary.variant-outline:hover {
@@ -322,6 +325,12 @@ button.intent-primary.variant-outline label {
 }
 
 /* The minimal button of the primary intent: the blue text of the intent. */
+button.intent-primary.variant-minimal {
+  background: transparent;
+  border-width: 0px;
+  look: shadow(transparent, 0, 0, 0);
+}
+
 button.intent-primary.variant-minimal:hover {
   background: rgba(45, 114, 210, 0.1);
 }
@@ -337,7 +346,10 @@ button.intent-primary.variant-minimal label {
 /* The outline button of the success intent: the green frame of the intent and
    the green text of the intent. */
 button.intent-success.variant-outline {
+  background: transparent;
   border-color: #238551;
+  border-width: 1px;
+  look: shadow(transparent, 0, 0, 0);
 }
 
 button.intent-success.variant-outline:hover {
@@ -357,6 +369,12 @@ button.intent-success.variant-outline label {
 }
 
 /* The minimal button of the success intent: the green text of the intent. */
+button.intent-success.variant-minimal {
+  background: transparent;
+  border-width: 0px;
+  look: shadow(transparent, 0, 0, 0);
+}
+
 button.intent-success.variant-minimal:hover {
   background: rgba(35, 133, 81, 0.1);
 }
@@ -373,7 +391,10 @@ button.intent-success.variant-minimal label {
    intent and the dark orange text of the intent. The text of the solid button
    of the intent is black, because the fill of the intent is light. */
 button.intent-warning.variant-outline {
+  background: transparent;
   border-color: #935610;
+  border-width: 1px;
+  look: shadow(transparent, 0, 0, 0);
 }
 
 button.intent-warning.variant-outline:hover {
@@ -394,6 +415,12 @@ button.intent-warning.variant-outline label {
 
 /* The minimal button of the warning intent: the dark orange text of the
    intent. */
+button.intent-warning.variant-minimal {
+  background: transparent;
+  border-width: 0px;
+  look: shadow(transparent, 0, 0, 0);
+}
+
 button.intent-warning.variant-minimal:hover {
   background: rgba(147, 86, 16, 0.1);
 }
@@ -409,7 +436,10 @@ button.intent-warning.variant-minimal label {
 /* The outline button of the danger intent: the red frame of the intent and the
    red text of the intent. */
 button.intent-danger.variant-outline {
+  background: transparent;
   border-color: #cd4246;
+  border-width: 1px;
+  look: shadow(transparent, 0, 0, 0);
 }
 
 button.intent-danger.variant-outline:hover {
@@ -429,6 +459,12 @@ button.intent-danger.variant-outline label {
 }
 
 /* The minimal button of the danger intent: the red text of the intent. */
+button.intent-danger.variant-minimal {
+  background: transparent;
+  border-width: 0px;
+  look: shadow(transparent, 0, 0, 0);
+}
+
 button.intent-danger.variant-minimal:hover {
   background: rgba(205, 66, 70, 0.1);
 }
@@ -789,7 +825,10 @@ button.variant-minimal:disabled {
 /* The outline button of the primary intent: the light blue frame of the intent
    and the light blue text of the intent. */
 button.intent-primary.variant-outline {
+  background: transparent;
   border-color: #8abbff;
+  border-width: 1px;
+  look: shadow(transparent, 0, 0, 0);
 }
 
 button.intent-primary.variant-outline:hover {
@@ -810,6 +849,12 @@ button.intent-primary.variant-outline label {
 
 /* The minimal button of the primary intent: the light blue text of the
    intent. */
+button.intent-primary.variant-minimal {
+  background: transparent;
+  border-width: 0px;
+  look: shadow(transparent, 0, 0, 0);
+}
+
 button.intent-primary.variant-minimal:hover {
   background: rgba(138, 187, 255, 0.1);
 }
@@ -825,7 +870,10 @@ button.intent-primary.variant-minimal label {
 /* The outline button of the success intent: the light green frame of the
    intent and the light green text of the intent. */
 button.intent-success.variant-outline {
+  background: transparent;
   border-color: #32a467;
+  border-width: 1px;
+  look: shadow(transparent, 0, 0, 0);
 }
 
 button.intent-success.variant-outline:hover {
@@ -846,6 +894,12 @@ button.intent-success.variant-outline label {
 
 /* The minimal button of the success intent: the light green text of the
    intent. */
+button.intent-success.variant-minimal {
+  background: transparent;
+  border-width: 0px;
+  look: shadow(transparent, 0, 0, 0);
+}
+
 button.intent-success.variant-minimal:hover {
   background: rgba(50, 164, 103, 0.1);
 }
@@ -861,7 +915,10 @@ button.intent-success.variant-minimal label {
 /* The outline button of the warning intent: the light orange frame of the
    intent and the light orange text of the intent. */
 button.intent-warning.variant-outline {
+  background: transparent;
   border-color: #ec9a3c;
+  border-width: 1px;
+  look: shadow(transparent, 0, 0, 0);
 }
 
 button.intent-warning.variant-outline:hover {
@@ -882,6 +939,12 @@ button.intent-warning.variant-outline label {
 
 /* The minimal button of the warning intent: the light orange text of the
    intent. */
+button.intent-warning.variant-minimal {
+  background: transparent;
+  border-width: 0px;
+  look: shadow(transparent, 0, 0, 0);
+}
+
 button.intent-warning.variant-minimal:hover {
   background: rgba(236, 154, 60, 0.1);
 }
@@ -897,7 +960,10 @@ button.intent-warning.variant-minimal label {
 /* The outline button of the danger intent: the light red frame of the intent
    and the light red text of the intent. */
 button.intent-danger.variant-outline {
+  background: transparent;
   border-color: #e76a6e;
+  border-width: 1px;
+  look: shadow(transparent, 0, 0, 0);
 }
 
 button.intent-danger.variant-outline:hover {
@@ -918,6 +984,12 @@ button.intent-danger.variant-outline label {
 
 /* The minimal button of the danger intent: the light red text of the
    intent. */
+button.intent-danger.variant-minimal {
+  background: transparent;
+  border-width: 0px;
+  look: shadow(transparent, 0, 0, 0);
+}
+
 button.intent-danger.variant-minimal:hover {
   background: rgba(231, 106, 110, 0.1);
 }
