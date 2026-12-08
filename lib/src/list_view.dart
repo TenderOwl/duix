@@ -1,9 +1,11 @@
 import 'control_look.dart';
+import 'controllers/event_controller.dart';
 import 'drawing.dart';
 import 'events.dart';
 import 'filter_model.dart';
 import 'focus_decoration.dart';
 import 'geometry.dart';
+import 'item_pointer.dart';
 import 'item_signals.dart';
 import 'items_control.dart';
 import 'list_model.dart';
@@ -41,7 +43,8 @@ import 'ui_element.dart';
 /// double click, the way a desktop toolkit does it; a program that wants
 /// another behavior sets [activateOnSingleClick] and hears the click and the
 /// double click apart.
-final class ListView<T> extends ItemsControl<T> with ItemSignals<T> {
+final class ListView<T> extends ItemsControl<T>
+    with ItemSignals<T>, ItemPointer<T> {
   ListView({
     ListModel<T>? model,
     FilterModel<T>? filterModel,
@@ -63,8 +66,11 @@ final class ListView<T> extends ItemsControl<T> with ItemSignals<T> {
     if (onItemDoubleClicked != null) {
       addItemDoubleClickedHandler(onItemDoubleClicked);
     }
-    addHandler(UIElement.pointerDown, _pointerDown);
-    addHandler(UIElement.keyDown, _keyDown);
+    initItemPointer();
+    addController(
+      EventController(phase: EventPhase.target)
+        ..addHandler(UIElement.keyDown, _keyDown),
+    );
     _attach();
   }
 
@@ -81,6 +87,24 @@ final class ListView<T> extends ItemsControl<T> with ItemSignals<T> {
         defaultValue: defaultSelectionColor,
         affectsPaint: true,
       );
+
+  /// The color of the background of the row under the pointer.
+  static const hoverColorProperty = DuiProperty<ListView, StateValue<Color>>(
+    name: 'hoverColor',
+    defaultValue: ItemPointer.defaultHoverColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the background of the row under the pointer.
+  ///
+  /// The value holds the color in every state of the list, so a theme can tell
+  /// how the row under the pointer looks.
+  @override
+  StateValue<Color> get hoverColor =>
+      getValue<StateValue<Color>>(hoverColorProperty);
+  @override
+  set hoverColor(StateValue<Color> value) =>
+      setValue(hoverColorProperty, value);
 
   /// Whether a single click chooses the item.
   ///
@@ -118,6 +142,7 @@ final class ListView<T> extends ItemsControl<T> with ItemSignals<T> {
   }
 
   /// The model of the chosen items.
+  @override
   SelectionModel get selectionModel => _selectionModel;
   set selectionModel(SelectionModel value) {
     if (identical(_selectionModel, value)) return;
@@ -158,6 +183,7 @@ final class ListView<T> extends ItemsControl<T> with ItemSignals<T> {
   }
 
   /// The item at the index of the list.
+  @override
   T? itemAt(int index) {
     final filter = _filterModel;
     if (filter != null) {
@@ -216,19 +242,6 @@ final class ListView<T> extends ItemsControl<T> with ItemSignals<T> {
     invalidatePaint();
   }
 
-  void _pointerDown(Object sender, PointerEventArgs args) {
-    if (!isEnabled) return;
-    if (args.button != PointerButton.primary) return;
-    final index = indexAt(args.position);
-    focus();
-    if (index == null) return;
-    _selectionModel.select(index);
-    final item = itemAt(index);
-    if (item == null) return;
-    args.handled = true;
-    emitItemPress(item, args.clickCount);
-  }
-
   void _keyDown(Object sender, KeyEventArgs args) {
     if (!isEnabled || args.primaryShortcutPressed) return;
     switch (args.key) {
@@ -283,6 +296,7 @@ final class ListView<T> extends ItemsControl<T> with ItemSignals<T> {
 
   @override
   void renderCore(DrawingContext context) {
+    paintItemHover(context);
     final color = resolvedSelectionColor;
     for (final index in _selectionModel.selectedIndexes) {
       final element = elementAt(index);

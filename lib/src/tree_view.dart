@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
+import 'controllers/event_controller.dart';
 import 'drawing.dart';
 import 'events.dart';
 import 'geometry.dart';
+import 'item_pointer.dart';
 import 'item_signals.dart';
 import 'items_control.dart';
 import 'label.dart';
@@ -31,7 +33,7 @@ import 'ui_element.dart';
 /// desktop toolkit does it; a program that wants another behavior sets
 /// [activateOnSingleClick] and hears the click and the double click apart.
 final class TreeView<T> extends ItemsControl<TreeNode<T>>
-    with ItemSignals<TreeNode<T>>
+    with ItemSignals<TreeNode<T>>, ItemPointer<TreeNode<T>>
     implements SelectionSource {
   TreeView({
     List<TreeNode<T>> nodes = const [],
@@ -55,8 +57,11 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
     }
     if (onItemExpanded != null) addItemExpandedHandler(onItemExpanded);
     if (onItemCollapsed != null) addItemCollapsedHandler(onItemCollapsed);
-    addHandler(UIElement.pointerDown, _pointerDown);
-    addHandler(UIElement.keyDown, _keyDown);
+    initItemPointer();
+    addController(
+      EventController(phase: EventPhase.target)
+        ..addHandler(UIElement.keyDown, _keyDown),
+    );
     _syncItems();
   }
 
@@ -85,6 +90,24 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
         defaultValue: defaultSelectionColor,
         affectsPaint: true,
       );
+
+  /// The color of the background of the row under the pointer.
+  static const hoverColorProperty = DuiProperty<TreeView, StateValue<Color>>(
+    name: 'hoverColor',
+    defaultValue: ItemPointer.defaultHoverColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the background of the row under the pointer.
+  ///
+  /// The value holds the color in every state of the tree, so a theme can tell
+  /// how the row under the pointer looks.
+  @override
+  StateValue<Color> get hoverColor =>
+      getValue<StateValue<Color>>(hoverColorProperty);
+  @override
+  set hoverColor(StateValue<Color> value) =>
+      setValue(hoverColorProperty, value);
 
   /// The color of the marker of a node with children.
   ///
@@ -132,6 +155,7 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
   }
 
   /// The model of the chosen node.
+  @override
   SelectionModel get selectionModel => _selectionModel;
   set selectionModel(SelectionModel value) {
     if (identical(_selectionModel, value)) return;
@@ -363,22 +387,26 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
     invalidatePaint();
   }
 
-  void _pointerDown(Object sender, PointerEventArgs args) {
-    if (!isEnabled) return;
-    if (args.button != PointerButton.primary) return;
-    focus();
-    final index = indexAt(args.position);
-    if (index == null) return;
+  /// The tree answers the press on the row.
+  ///
+  /// The marker of the node opens the node and closes it again, and the press
+  /// on it does not choose the node. The press on the row itself chooses the
+  /// node.
+  @override
+  bool onItemPressed(int index, PointerEventArgs args) {
     final element = elementAt(index);
     if (element is _TreeRow<T> && element.isOnMarker(args.position)) {
       toggle(element.node);
-      args.handled = true;
-      return;
+      return false;
     }
-    _selectionModel.select(index);
-    final node = _visible[index];
-    args.handled = true;
-    emitItemPress(node, args.clickCount);
+    return super.onItemPressed(index, args);
+  }
+
+  /// The node at the index of the visible nodes.
+  @override
+  TreeNode<T>? itemAt(int index) {
+    if (index < 0 || index >= _visible.length) return null;
+    return _visible[index];
   }
 
   void _keyDown(Object sender, KeyEventArgs args) {
@@ -446,6 +474,7 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
 
   @override
   void renderCore(DrawingContext context) {
+    paintItemHover(context);
     final color = resolvedSelectionColor;
     for (final index in _selectionModel.selectedIndexes) {
       final element = elementAt(index);
