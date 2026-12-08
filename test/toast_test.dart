@@ -93,6 +93,27 @@ void main() {
       expect(card.radiusX, 12);
     });
 
+    test(
+      'the toast in a right to left tree puts the buttons at the start',
+      () async {
+        final toast = Toast(title: 'Saved', buttonLabel: 'Undo');
+        final window = Window(width: 400, height: 200, content: toast);
+        await window.show();
+        toast.flowDirection = FlowDirection.rightToLeft;
+        window.updateLayout();
+
+        // The text stands at the right of the card and the buttons at its left.
+        expect(
+          toast.titleLabel.bounds.right,
+          closeTo(toast.bounds.right - toast.padding.right, 0.001),
+        );
+        expect(
+          toast.closeButton.bounds.left,
+          closeTo(toast.bounds.left + toast.padding.left, 0.001),
+        );
+      },
+    );
+
     test('the action of the toast runs when the button is pressed', () async {
       var pressed = 0;
       final toast = Toast(

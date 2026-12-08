@@ -47,6 +47,40 @@ void main() {
       expect(badge.bounds.bottom, closeTo(overlay.bounds.bottom, 0.001));
     });
 
+    test('the stretched overlay child takes the whole area', () async {
+      final base = Label(text: 'base');
+      final cover = Label(text: 'cover');
+      final overlay = Overlay(child: base)
+        ..addOverlay(
+          cover,
+          horizontal: HorizontalAlignment.stretch,
+          vertical: VerticalAlignment.stretch,
+        );
+      final window = Window(width: 300, height: 200, content: overlay);
+      await window.show();
+      window.updateLayout();
+
+      expect(cover.bounds.width, closeTo(overlay.bounds.width, 0.001));
+      expect(cover.bounds.height, closeTo(overlay.bounds.height, 0.001));
+    });
+
+    test(
+      'the overlay child stands at the end in a right to left tree',
+      () async {
+        final base = Label(text: 'base');
+        final badge = Label(text: 'badge');
+        final overlay = Overlay(child: base)
+          ..flowDirection = FlowDirection.rightToLeft;
+        overlay.addOverlay(badge);
+        final window = Window(width: 300, height: 200, content: overlay);
+        await window.show();
+        window.updateLayout();
+
+        expect(badge.bounds.right, closeTo(overlay.bounds.right, 0.001));
+        expect(badge.bounds.top, closeTo(overlay.bounds.top, 0.001));
+      },
+    );
+
     test('the overlay that stands on top takes the press', () async {
       final base = Label(text: 'base');
       final badge = Label(text: 'badge');
