@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The change of the theme repaints the text of the window now. The text kept
+  the color of the old theme until the window was moved or resized: the
+  paragraph of a text remembers the color of its text blob, so the blob of the
+  old color was painted again and again. The paragraph is built again when the
+  text changes its color, and the metrics of the text stay the same.
 - The gestures of GTK are there now: `GestureController` is the base of a
   gesture that watches the press and recognizes its shape, `GestureGroup`
   is a group of gestures that compete for the pointer, and the ready

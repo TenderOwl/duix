@@ -283,6 +283,16 @@ theme of its own too, and it covers the theme of its parent:
 final panel = StackPanel()..theme = myOtherTheme;
 ```
 
+A program that offers a light theme and a dark theme gives the window the
+other theme, and the window repaints itself at once:
+
+```dart
+window.theme = isDark ? darkTheme : lightTheme;
+```
+
+The theme paints the background of the window and the look of every control,
+and the text of a control takes the color of the theme in the same frame.
+
 ## Extending a theme
 
 A theme continues another theme through its parent. The styles of the parent

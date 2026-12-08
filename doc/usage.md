@@ -118,6 +118,10 @@ A theme of a window wins over a theme of the application, and a theme of an
 element wins over a theme of its parent. `doc/themes.md` describes the whole
 mechanism.
 
+A change of the theme repaints the window at once: the theme paints the
+background of the window and the look of every control, and the text of a
+control takes the color of the theme in the same frame.
+
 ## Binding
 
 A program keeps its state in an `ObservableValue` and binds a control to it.
