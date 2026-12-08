@@ -117,6 +117,264 @@ void main() {
     ]);
     expect(second.isPointerOver, isFalse);
   });
+
+  test('the controllers hear the events in the phase they say', () async {
+    final child = Label(text: 'target');
+    final root = StackPanel(children: [child]);
+    final window = Window(width: 200, height: 100, content: root);
+    await window.show();
+    final calls = <String>[];
+
+    root.addController(
+      EventController(phase: EventPhase.capture)
+        ..addHandler(UIElement.pointerDown, (_, __) => calls.add('capture')),
+    );
+    child.addController(
+      EventController(phase: EventPhase.target)
+        ..addHandler(UIElement.pointerDown, (_, __) => calls.add('target')),
+    );
+    child.addController(
+      EventController(phase: EventPhase.bubble)
+        ..addHandler(UIElement.pointerDown, (_, __) => calls.add('bubble')),
+    );
+
+    window.dispatchPointerDown(const Point(1, 1));
+
+    expect(calls, ['capture', 'target', 'bubble']);
+  });
+
+  test(
+    'the handlers of the element hear the event before its controllers',
+    () async {
+      final child = Label(text: 'target');
+      final root = StackPanel(children: [child]);
+      final window = Window(width: 200, height: 100, content: root);
+      await window.show();
+      final calls = <String>[];
+
+      child.addHandler(UIElement.pointerDown, (_, __) => calls.add('handler'));
+      child.addController(
+        EventController(phase: EventPhase.target)
+          ..addHandler(UIElement.pointerDown, (_, __) => calls.add('target')),
+      );
+      child.addController(
+        EventController(phase: EventPhase.bubble)
+          ..addHandler(UIElement.pointerDown, (_, __) => calls.add('bubble')),
+      );
+
+      window.dispatchPointerDown(const Point(1, 1));
+
+      expect(calls, ['handler', 'target', 'bubble']);
+    },
+  );
+
+  test('a controller that took the event stops the propagation', () async {
+    final child = Label(text: 'target');
+    final root = StackPanel(children: [child]);
+    final window = Window(width: 200, height: 100, content: root);
+    await window.show();
+    final calls = <String>[];
+
+    root.addController(
+      EventController(phase: EventPhase.capture)
+        ..addHandler(UIElement.pointerDown, (_, args) {
+          calls.add('capture');
+          args.handled = true;
+        }),
+    );
+    child.addHandler(UIElement.pointerDown, (_, __) => calls.add('handler'));
+
+    window.dispatchPointerDown(const Point(1, 1));
+
+    expect(calls, ['capture']);
+  });
+
+  test('the same controller hears the events of several elements', () async {
+    final first = Label(text: 'One');
+    final second = Label(text: 'Two');
+    final root = StackPanel(children: [first, second]);
+    final window = Window(width: 200, height: 100, content: root);
+    await window.show();
+    final calls = <String>[];
+
+    final controller = EventController(phase: EventPhase.target)
+      ..addHandler(UIElement.pointerDown, (_, __) => calls.add('target'));
+    first.addController(controller);
+    second.addController(controller);
+
+    first.raiseEvent(
+      UIElement.pointerDown,
+      PointerEventArgs(pointerId: 1, position: const Point(1, 1)),
+    );
+    second.raiseEvent(
+      UIElement.pointerDown,
+      PointerEventArgs(pointerId: 1, position: const Point(2, 2)),
+    );
+
+    expect(calls, ['target', 'target']);
+  });
+
+  test('a controller can be taken off the element', () async {
+    final child = Label(text: 'target');
+    final root = StackPanel(children: [child]);
+    final window = Window(width: 200, height: 100, content: root);
+    await window.show();
+    final calls = <String>[];
+
+    final controller = EventController(phase: EventPhase.target)
+      ..addHandler(UIElement.pointerDown, (_, __) => calls.add('target'));
+    child.addController(controller);
+    child.removeController(controller);
+
+    window.dispatchPointerDown(const Point(1, 1));
+
+    expect(calls, isEmpty);
+  });
+
+  test('the controller of the window hears the events of the tree', () async {
+    final child = Label(text: 'target');
+    final root = StackPanel(children: [child]);
+    final window = Window(width: 200, height: 100, content: root);
+    final calls = <String>[];
+
+    window.addController(
+      EventController(phase: EventPhase.capture)
+        ..addHandler(UIElement.pointerDown, (_, __) => calls.add('capture')),
+    );
+    window.addController(
+      EventController(phase: EventPhase.bubble)
+        ..addHandler(UIElement.pointerDown, (_, __) => calls.add('bubble')),
+    );
+    await window.show();
+
+    window.dispatchPointerDown(const Point(1, 1));
+
+    expect(calls, ['capture', 'bubble']);
+  });
+
+  test('the controller of the window follows the new content', () async {
+    final window = Window(width: 200, height: 100);
+    final calls = <String>[];
+
+    window.addController(
+      EventController(phase: EventPhase.capture)
+        ..addHandler(UIElement.pointerDown, (_, __) => calls.add('capture')),
+    );
+
+    final first = Label(text: 'One');
+    window.content = first;
+    await window.show();
+    first.raiseEvent(
+      UIElement.pointerDown,
+      PointerEventArgs(pointerId: 1, position: const Point(1, 1)),
+    );
+    expect(calls, ['capture']);
+
+    // The content changes, so the controller moves to the new content.
+    calls.clear();
+    final second = Label(text: 'Two');
+    window.content = second;
+    second.raiseEvent(
+      UIElement.pointerDown,
+      PointerEventArgs(pointerId: 1, position: const Point(1, 1)),
+    );
+    expect(calls, ['capture']);
+
+    // The old content does not call the controller any more.
+    calls.clear();
+    first.raiseEvent(
+      UIElement.pointerDown,
+      PointerEventArgs(pointerId: 1, position: const Point(1, 1)),
+    );
+    expect(calls, isEmpty);
+  });
+
+  test('the controller of the window hears the events of a popup', () async {
+    final window = Window(
+      width: 200,
+      height: 200,
+      content: Label(text: 'Base'),
+    );
+    final calls = <String>[];
+
+    window.addController(
+      EventController(phase: EventPhase.capture)
+        ..addHandler(UIElement.pointerDown, (_, __) => calls.add('capture')),
+    );
+    await window.show();
+
+    window.overlay.open(
+      Label(text: 'Popup'),
+      ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+    );
+    window.updateLayout();
+
+    window.dispatchPointerDown(_centerOf(window.overlay.popupRect));
+
+    expect(calls, ['capture']);
+  });
+
+  test(
+    'a direct event does not reach the controllers of the parents',
+    () async {
+      final child = Label(text: 'target');
+      final root = StackPanel(children: [child]);
+      final window = Window(width: 200, height: 100, content: root);
+      await window.show();
+      final calls = <String>[];
+
+      root.addController(
+        EventController(phase: EventPhase.target)
+          ..addHandler(UIElement.pointerEnter, (_, __) => calls.add('root')),
+      );
+      window.addController(
+        EventController(phase: EventPhase.target)
+          ..addHandler(UIElement.pointerEnter, (_, __) => calls.add('window')),
+      );
+      child.addController(
+        EventController(phase: EventPhase.target)
+          ..addHandler(UIElement.pointerEnter, (_, __) => calls.add('child')),
+      );
+
+      child.raiseEvent(
+        UIElement.pointerEnter,
+        PointerEventArgs(pointerId: 1, position: const Point(1, 1)),
+      );
+
+      expect(calls, ['child']);
+    },
+  );
+
+  test('a tunnel event comes down the tree only', () async {
+    final child = Label(text: 'target');
+    final root = StackPanel(children: [child]);
+    final window = Window(width: 200, height: 100, content: root);
+    await window.show();
+    final calls = <String>[];
+
+    root.addController(
+      EventController(phase: EventPhase.capture)..addHandler(
+        UIElement.previewPointerDown,
+        (_, __) => calls.add('capture'),
+      ),
+    );
+    root.addController(
+      EventController(phase: EventPhase.bubble)..addHandler(
+        UIElement.previewPointerDown,
+        (_, __) => calls.add('bubble'),
+      ),
+    );
+    child.addController(
+      EventController(phase: EventPhase.target)..addHandler(
+        UIElement.previewPointerDown,
+        (_, __) => calls.add('target'),
+      ),
+    );
+
+    window.dispatchPointerDown(const Point(1, 1));
+
+    expect(calls, ['capture']);
+  });
 }
 
 /// The middle of a rectangle.

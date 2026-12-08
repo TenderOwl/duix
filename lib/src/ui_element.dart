@@ -184,6 +184,7 @@ abstract class UIElement extends PropertyOwner implements CssTarget {
   );
 
   final _handlers = <RoutedEvent<dynamic>, List<Object>>{};
+  final _controllers = <EventController>[];
 
   UIElement? _logicalParent;
   WindowHost? _window;
@@ -686,36 +687,103 @@ abstract class UIElement extends PropertyOwner implements CssTarget {
   }
 
   void raiseEvent<T extends RoutedEventArgs>(RoutedEvent<T> event, T args) {
-    final route = _route(event);
     args.originalSource ??= this;
-
-    for (final element in route) {
-      if (args.handled) break;
-      args.source = element;
-      final handlers = element._handlers[event];
-      if (handlers == null) continue;
-      for (final handler in List<Object>.of(handlers)) {
-        (handler as RoutedEventHandler<T>)(element, args);
-        if (args.handled) break;
-      }
+    switch (event.strategy) {
+      case RoutingStrategy.direct:
+        // The event goes to the element alone, so the controllers of the
+        // parents of the element do not see it.
+        _deliver(event, args, this, EventPhase.target, ownHandlers: true);
+        return;
+      case RoutingStrategy.tunnel:
+        // The event comes down the tree, from the root of the tree to the
+        // element.
+        for (final element in _pathToRoot().reversed) {
+          if (args.handled) return;
+          _deliver(event, args, element, EventPhase.capture, ownHandlers: true);
+        }
+        return;
+      case RoutingStrategy.bubble:
+        final path = _pathToRoot();
+        // The event comes down the tree first, so a controller that hears the
+        // event in the capture phase sees it before the target does.
+        for (final element in path.reversed) {
+          if (args.handled) return;
+          _deliver(event, args, element, EventPhase.capture);
+        }
+        // The event comes to the target alone, so the handlers of the target
+        // hear it and the controllers of the target hear it after them.
+        if (args.handled) return;
+        _deliver(event, args, this, EventPhase.target, ownHandlers: true);
+        // The event goes up the tree, from the target to the root of the tree.
+        // The handlers of the target have heard the event already, so they are
+        // not called again, but the controllers of the bubble phase of the
+        // target still hear it.
+        for (final element in path) {
+          if (args.handled) return;
+          _deliver(
+            event,
+            args,
+            element,
+            EventPhase.bubble,
+            ownHandlers: !identical(element, this),
+          );
+        }
+        return;
     }
   }
 
-  /// The elements that get the event, in the order of the strategy.
-  ///
-  /// A direct event goes to the element alone, a tunnel goes from the root of
-  /// the tree down to the element, and a bubble goes from the element up to the
-  /// root of the tree.
-  Iterable<UIElement> _route<T extends RoutedEventArgs>(RoutedEvent<T> event) {
-    // The direct event goes to the element alone, so the tree is not walked.
-    if (event.strategy == RoutingStrategy.direct) return <UIElement>[this];
+  /// The elements from the element to the root of the tree.
+  List<UIElement> _pathToRoot() {
     final path = <UIElement>[];
     UIElement? current = this;
     while (current != null) {
       path.add(current);
       current = current._logicalParent;
     }
-    return event.strategy == RoutingStrategy.tunnel ? path.reversed : path;
+    return path;
+  }
+
+  /// Gives the event to the element and to the controllers of the element.
+  ///
+  /// The handlers of the element hear the event before the controllers of the
+  /// element, and the controllers hear the event in the order they were
+  /// attached. The controllers of the other phases do not hear the event.
+  void _deliver<T extends RoutedEventArgs>(
+    RoutedEvent<T> event,
+    T args,
+    UIElement element,
+    EventPhase phase, {
+    bool ownHandlers = false,
+  }) {
+    args.source = element;
+    if (ownHandlers) {
+      final handlers = element._handlers[event];
+      if (handlers != null) {
+        for (final handler in List<Object>.of(handlers)) {
+          (handler as RoutedEventHandler<T>)(element, args);
+          if (args.handled) return;
+        }
+      }
+    }
+    for (final controller in List<EventController>.of(element._controllers)) {
+      if (controller.phase != phase) continue;
+      controller.handleEvent(event, args);
+      if (args.handled) return;
+    }
+  }
+
+  /// Attaches the controller to the element.
+  ///
+  /// The same controller can be attached to several elements: the controller
+  /// hears the events of every element it is attached to.
+  void addController(EventController controller) {
+    if (_controllers.contains(controller)) return;
+    _controllers.add(controller);
+  }
+
+  /// Takes the controller off the element.
+  void removeController(EventController controller) {
+    _controllers.remove(controller);
   }
 
   void invalidateMeasure() {

@@ -102,6 +102,9 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   FileReader _fileReader;
   double _devicePixelRatio = 1;
   UIElement? _content;
+
+  /// The controllers that hear the events of the window.
+  final _controllers = <EventController>[];
   FlowDirection _flowDirection = FlowDirection.leftToRight;
   Theme? _theme;
   final _implicitStyleProperties = <DuiProperty<dynamic, dynamic>>{};
@@ -502,16 +505,52 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   set content(UIElement? value) {
     if (identical(_content, value)) return;
     _clearHover();
-    _content?.attachToParent(null);
-    _content?.mountTo(null);
+    final old = _content;
+    // The controllers of the window follow the content, so they are taken off
+    // the old content and put on the new one.
+    for (final controller in _controllers) {
+      old?.removeController(controller);
+    }
+    old?.attachToParent(null);
+    old?.mountTo(null);
     _content = value;
     _content?.attachToParent(null);
     _applyFlowDirection(_content);
     _applyTheme(_content);
     _content?.mountTo(this);
+    for (final controller in _controllers) {
+      _content?.addController(controller);
+    }
     // The content of the window changed, so the window is painted whole.
     addFullDamage();
     requestFrame();
+  }
+
+  /// Attaches the controller to the window.
+  ///
+  /// The controller hears the events of the whole tree of the window: the tree
+  /// of the content and the tree of the layer that holds the open popups. The
+  /// controller hears the events in the phase it says, so a controller in the
+  /// capture phase hears the event before the element under the pointer, and a
+  /// controller in the bubble phase hears it after.
+  ///
+  /// The controller follows the content of the window, so it keeps hearing the
+  /// events when the content is replaced.
+  ///
+  /// The same controller can be attached to several windows and to several
+  /// elements at the same time.
+  void addController(EventController controller) {
+    if (_controllers.contains(controller)) return;
+    _controllers.add(controller);
+    _content?.addController(controller);
+    overlay.addController(controller);
+  }
+
+  /// Takes the controller off the window.
+  void removeController(EventController controller) {
+    if (!_controllers.remove(controller)) return;
+    _content?.removeController(controller);
+    overlay.removeController(controller);
   }
 
   Future<void> show() async {
@@ -540,6 +579,10 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     final content = _content;
     this.content = null;
     content?.dispose();
+    for (final controller in _controllers) {
+      overlay.removeController(controller);
+    }
+    _controllers.clear();
     overlay.dispose();
     super.dispose();
   }
