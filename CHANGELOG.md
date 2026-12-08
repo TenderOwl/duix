@@ -13,7 +13,9 @@
   paints the outline button without a fill and with the frame of the theme, and
   the minimal button without the fill and without the frame. A button of the
   window has no fill and no pulse without the solid variant, because the pulse
-  paints the fill.
+  paints the fill. The rule of a theme may name an intent and a variant
+  together, and such a rule names the whole body of the button, so the order
+  of the rules in the sheet does not matter.
 - The class of an element takes the rules of its descendants again now. A rule
   of CSS may name an ancestor, so a change of the class of a button reached the
   text of the button only after the window was painted again. The descendants of

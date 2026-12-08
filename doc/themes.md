@@ -545,9 +545,9 @@ final save = Button(
 
 The button above has no fill, the blue frame of the primary intent and its blue
 text. The theme names the intent and the variant in one rule
-(`button.intent-primary.variant-outline`), and such a rule is heavier than the
-rule of the intent and the rule of the variant apart, so the order of the rules
-in the sheet does not matter.
+(`button.intent-primary.variant-outline`), and such a rule names the whole body
+of the button, so it is heavier than the rule of the intent and the rule of the
+variant apart, and the order of the rules in the sheet does not matter.
 
 The shape of the frame is a thing of its own: the radius of the corners is the
 property `cornerRadius` of the button, and the theme paints it through the
