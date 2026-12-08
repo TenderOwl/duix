@@ -1,6 +1,7 @@
-import 'events.dart';
-import 'geometry.dart';
-import 'ui_element.dart';
+import '../events.dart';
+import '../geometry.dart';
+import '../ui_element.dart';
+import 'event_controller.dart';
 
 /// The phase of a drag.
 enum DragPhase { begin, update, end, cancel }

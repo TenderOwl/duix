@@ -3,7 +3,8 @@ import 'dart:math' as math;
 
 import 'control_look.dart';
 import 'control_template.dart';
-import 'drag_controller.dart';
+import 'controllers/drag_controller.dart';
+import 'controllers/event_controller.dart';
 import 'drawing.dart';
 import 'events.dart';
 import 'geometry.dart';

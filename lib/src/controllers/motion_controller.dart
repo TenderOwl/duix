@@ -1,6 +1,7 @@
-import 'events.dart';
-import 'geometry.dart';
-import 'ui_element.dart';
+import '../events.dart';
+import '../geometry.dart';
+import '../ui_element.dart';
+import 'event_controller.dart';
 
 /// The phase of the movement of the pointer.
 enum MotionPhase { enter, leave, motion }

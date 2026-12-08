@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'button.dart';
 import 'clipboard.dart';
+import 'controllers/event_controller.dart';
 import 'css.dart';
 import 'drawing.dart';
 import 'drawable_image.dart';

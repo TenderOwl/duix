@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'control_look.dart';
+import 'controllers/event_controller.dart';
 import 'css.dart';
 import 'drawing.dart';
 import 'drawable_image.dart';
