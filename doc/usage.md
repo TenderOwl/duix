@@ -485,8 +485,8 @@ does not choose it.
 
 The gesture of the click belongs to the control itself, so the press on the
 text of a row belongs to the control. A control that takes the press of its
-children says so with `takesPressOfChildren`, and a row that answers the press
-by itself — a button in a row — keeps the press to itself.
+children says so with `takesPressOfChildren`, and a row that answers the
+press by itself — a button or a text box in a row — keeps the press to itself.
 
 ## Semantics
 

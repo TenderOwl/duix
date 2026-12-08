@@ -11,7 +11,8 @@
 - A container can say that it answers the press of its children: the new
   `UIElement.takesPressOfChildren` lets the gesture of a list or of a tree
   begin on a press on the text of a row. The press of a row that answers the
-  press itself — a button in a row — belongs to that row and not to the list.
+  press itself — a button, a text box or a combo box in a row — belongs to
+  that row and not to the list.
 - A text that does not fit its room can be cut now: `Ellipsize` is `none`,
   `start`, `middle` and `end`, the same modes as `GtkEllipsizeMode` of GTK, and
   the ellipsis takes the place of the part that is lost. The mode lives in the
