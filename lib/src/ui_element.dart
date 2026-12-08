@@ -453,9 +453,14 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
   /// Takes the rules of the stylesheet of CSS again.
   ///
   /// The id and the classes of the element name the rules that reach it, so a
-  /// change of them changes the look of the element.
+  /// change of them changes the look of the element. A rule may name an
+  /// ancestor as well, so the descendants of the element take their rules
+  /// again too.
   void _applyCssIdentity() {
     _applyThemeStyles(theme);
+    for (final child in logicalChildren) {
+      child._applyCssIdentity();
+    }
     invalidatePaint();
   }
 
