@@ -161,6 +161,10 @@ Future<void> main(List<String> args) async {
       if (details.borderWidth != 0) {
         throw StateError('The minimal button did not lose its frame.');
       }
+      // The row of the buttons fits the window.
+      if (cancel.bounds.right > window.logicalSize.width) {
+        throw StateError('The row of the buttons does not fit the window.');
+      }
       if (notifications.resolvedBoxCheckedFillColor !=
           const Color(0xFF2D72D2)) {
         throw StateError('The theme did not reach the check box.');
