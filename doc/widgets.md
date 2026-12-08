@@ -261,6 +261,16 @@ final watch = EventController(phase: EventPhase.capture)
 slider.addController(watch);
 ```
 
+A widget that drags something takes the controller of a drag: it follows the
+pointer while the button is held, even when the pointer leaves the widget, and
+tells about the drag.
+
+```dart
+final drag = DragController()..addDragListener(_dragged);
+
+slider.addController(drag);
+```
+
 `focus()` takes the keyboard focus, and the ring of the focus is drawn around
 the whole widget. A widget that draws its ring around a part of itself says
 where:

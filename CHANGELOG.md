@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The controller of a drag is there now: `DragController` follows the pointer
+  while the button is held, even when the pointer leaves the element, and tells
+  about the drag through `DragPhase.begin`, `DragPhase.update`,
+  `DragPhase.end` and `DragPhase.cancel`. The scroll bar and the slider drag
+  their thumbs with it, so the gesture is written once.
 - The event controllers are there now: `EventController` is a separate object
   that is attached to an element or to a window and hears the events in the
   phase it names, the way `GtkEventController` does it in GTK. The phases are

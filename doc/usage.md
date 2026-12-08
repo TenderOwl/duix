@@ -233,6 +233,43 @@ A click that comes outside of an open popup is taken by the popup, so a
 controller in the bubble phase does not hear that click, while a controller in
 the capture phase hears it before the popup takes it.
 
+### The controller of a drag
+
+A drag is a gesture of its own: the pointer is pressed, it goes, and it is
+released. The controller of a drag does that work, so a widget that drags
+something does not write the same gesture again and again:
+
+```dart
+final drag = DragController()..addDragListener(_dragged);
+
+slider.addController(drag);
+
+void _dragged(DragEventArgs args) {
+  switch (args.phase) {
+    case DragPhase.begin:
+      _startValue = value;
+      break;
+    case DragPhase.update:
+      value = _valueAt(args.position);
+      break;
+    case DragPhase.end:
+    case DragPhase.cancel:
+      break;
+  }
+}
+```
+
+The controller hears the press in the capture phase, so the drag begins before
+the widget takes the press for itself. The press belongs to the element that
+holds the controller: the press on a child of the element does not start the
+drag, and a disabled element does not drag at all.
+
+While the drag goes, the controller holds the pointer, so the moves and the
+release come to the element even when the pointer left it. `args.delta` is the
+way the pointer went since the last report, and `args.totalDelta` is the whole
+way since the drag began. A widget that leaves the tree cancels the drag with
+`drag.cancel()`.
+
 ## Focus and the keyboard
 
 A control that can take the focus says so with `isFocusable`. The focus
