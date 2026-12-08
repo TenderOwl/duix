@@ -61,6 +61,15 @@ class EventController {
   /// The phase of the propagation in which the controller hears the events.
   EventPhase phase;
 
+  /// The phase of the propagation in which the controller hears [event].
+  ///
+  /// The controller hears every event in [phase]. A controller that hears
+  /// different events in different phases overrides this method: the
+  /// controller of the movement of the pointer hears the entry and the exit of
+  /// the pointer in the phase of the target, and the movement of the pointer
+  /// in the phase of the capture.
+  EventPhase phaseOf(RoutedEvent<dynamic> event) => phase;
+
   final _handlers = <RoutedEvent<dynamic>, List<Object>>{};
   EventHost? _currentHost;
 

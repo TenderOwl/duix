@@ -38,6 +38,7 @@ export 'src/items_control.dart';
 export 'src/list_model.dart';
 export 'src/list_view.dart';
 export 'src/menu.dart';
+export 'src/motion_controller.dart';
 export 'src/observable.dart';
 export 'src/observable_collection.dart';
 export 'src/panel.dart';

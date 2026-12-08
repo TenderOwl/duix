@@ -117,7 +117,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   final PopupLayer overlay = PopupLayer();
   late final FocusManager focusManager = FocusManager(this);
   UIElement? _pointerCapture;
-  Set<Control> _hoveredControls = <Control>{};
+  Set<UIElement> _hoveredElements = <UIElement>{};
   Point _lastPointerPosition = const Point(0, 0);
   TextInputHandler? textInputHandler;
   ClipboardHandler? clipboardHandler;
@@ -687,32 +687,35 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   /// by a control keeps the state of that control, so the events of the pointer
   /// follow the control that holds it.
   void _updateHover(UIElement? target, Point position) {
-    final next = <Control>{};
+    // The pointer is over the element and over the way of that element to the
+    // root of the tree, so every element of the way says that the pointer is
+    // over it.
+    final next = <UIElement>{};
     UIElement? current = target;
     while (current != null) {
-      if (current is Control) next.add(current);
+      next.add(current);
       current = current.logicalParent;
     }
-    for (final control in _hoveredControls.difference(next)) {
-      control.updatePointerOver(false);
-      control.raiseEvent(UIElement.pointerLeave, _pointerArgs(position));
+    for (final element in _hoveredElements.difference(next)) {
+      if (element is Control) element.updatePointerOver(false);
+      element.raiseEvent(UIElement.pointerLeave, _pointerArgs(position));
     }
-    for (final control in next.difference(_hoveredControls)) {
-      control.updatePointerOver(true);
-      control.raiseEvent(UIElement.pointerEnter, _pointerArgs(position));
+    for (final element in next.difference(_hoveredElements)) {
+      if (element is Control) element.updatePointerOver(true);
+      element.raiseEvent(UIElement.pointerEnter, _pointerArgs(position));
     }
-    _hoveredControls = next;
+    _hoveredElements = next;
   }
 
   void _clearHover() {
-    for (final control in _hoveredControls) {
-      control.updatePointerOver(false);
-      control.raiseEvent(
+    for (final element in _hoveredElements) {
+      if (element is Control) element.updatePointerOver(false);
+      element.raiseEvent(
         UIElement.pointerLeave,
         _pointerArgs(_lastPointerPosition),
       );
     }
-    _hoveredControls = <Control>{};
+    _hoveredElements = <UIElement>{};
   }
 
   /// The arguments of the events of the pointer.

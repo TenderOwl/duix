@@ -146,21 +146,22 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
     RoutingStrategy.bubble,
   );
 
-  /// The pointer came over the control.
+  /// The pointer came over the element.
   ///
-  /// The event goes to the control alone: the pointer came over the control
-  /// and not over its parent, so the parent gets an event of its own when the
-  /// pointer comes over it. The state of the pointer over the control
+  /// The event goes to the element alone: the pointer came over the element
+  /// and over the way of that element to the root of the tree, so every
+  /// element of the way says that the pointer is over it and each of them
+  /// gets an event of its own. The state of the pointer over the control
   /// ([Control.isPointerOver]) is already true when the event comes.
   static const pointerEnter = RoutedEvent<PointerEventArgs>(
     'pointerEnter',
     RoutingStrategy.direct,
   );
 
-  /// The pointer left the control.
+  /// The pointer left the element.
   ///
-  /// The event goes to the control alone, like the event of the pointer that
-  /// came over the control. The state of the pointer over the control
+  /// The event goes to the element alone, like the event of the pointer that
+  /// came over the element. The state of the pointer over the control
   /// ([Control.isPointerOver]) is already false when the event comes.
   static const pointerLeave = RoutedEvent<PointerEventArgs>(
     'pointerLeave',
@@ -767,7 +768,7 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
       }
     }
     for (final controller in List<EventController>.of(element._controllers)) {
-      if (controller.phase != phase) continue;
+      if (controller.phaseOf(event) != phase) continue;
       controller.handleEvent(event, args, element);
       if (args.handled) return;
     }
