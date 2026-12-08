@@ -375,6 +375,63 @@ void main() {
 
     expect(calls, ['capture']);
   });
+
+  test('the popup takes the click that comes outside of it', () async {
+    final window = Window(
+      width: 200,
+      height: 200,
+      content: Label(text: 'Base'),
+    );
+    final calls = <String>[];
+
+    window.addController(
+      EventController(phase: EventPhase.capture)
+        ..addHandler(UIElement.pointerDown, (_, __) => calls.add('capture')),
+    );
+    window.addController(
+      EventController(phase: EventPhase.bubble)
+        ..addHandler(UIElement.pointerDown, (_, __) => calls.add('bubble')),
+    );
+    await window.show();
+
+    window.overlay.open(
+      Label(text: 'Popup'),
+      ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+    );
+    window.updateLayout();
+
+    // The click comes outside of the popup, so the popup takes it and the
+    // bubble phase does not come.
+    window.dispatchPointerDown(const Point(150, 150));
+
+    expect(calls, ['capture']);
+    expect(window.overlay.isOpen, isFalse);
+  });
+
+  test('a disposed window does not call its controllers', () async {
+    final content = Label(text: 'Base');
+    final window = Window(width: 200, height: 200, content: content);
+    final calls = <String>[];
+
+    window.addController(
+      EventController(phase: EventPhase.capture)
+        ..addHandler(UIElement.pointerDown, (_, __) => calls.add('capture')),
+    );
+    await window.show();
+
+    window.dispose();
+
+    content.raiseEvent(
+      UIElement.pointerDown,
+      PointerEventArgs(pointerId: 1, position: const Point(1, 1)),
+    );
+    window.overlay.raiseEvent(
+      UIElement.pointerDown,
+      PointerEventArgs(pointerId: 1, position: const Point(1, 1)),
+    );
+
+    expect(calls, isEmpty);
+  });
 }
 
 /// The middle of a rectangle.

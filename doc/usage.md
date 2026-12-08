@@ -229,6 +229,10 @@ window.addController(
 A direct event goes to the target alone, so the controllers of the parents and
 the controller of the window do not hear it.
 
+A click that comes outside of an open popup is taken by the popup, so a
+controller in the bubble phase does not hear that click, while a controller in
+the capture phase hears it before the popup takes it.
+
 ## Focus and the keyboard
 
 A control that can take the focus says so with `isFocusable`. The focus
