@@ -219,6 +219,11 @@ final class Shadow {
 /// they are spread evenly, and with stops every color gets its own position
 /// between zero and one. The backend draws at most four stops, so a gradient
 /// with more colors keeps its first four.
+///
+/// The window keeps the picture of a shape with a gradient, and the picture
+/// keeps the place of the gradient beside the shape. So a shape with a
+/// gradient takes the same picture wherever it stands, and the gradient of the
+/// shape moves with it: build the gradient from the place of the shape.
 final class LinearGradient {
   const LinearGradient({
     required this.from,
