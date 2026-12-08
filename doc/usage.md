@@ -165,9 +165,10 @@ the event sets `args.handled = true`.
 
 Every event knows how it walks the tree. A bubble goes from the target up to
 the root, a tunnel goes from the root down to the target, and a direct event
-goes to the target alone. The events of the pointer that came over a control
-and that left it are direct: the pointer came over the control and not over its
-parent, so the parent gets an event of its own when the pointer comes over it.
+goes to the target alone. The events of the pointer that came over an element
+and that left it are direct: the pointer came over the element and over the way
+of that element to the root of the tree, so every element of the way says that
+the pointer is over it, and each of them gets an event of its own.
 The state of the pointer over the control (`isPointerOver`) is already true
 when the event of the pointer that came over it comes, and it is already false
 when the event of the pointer that left it comes.
@@ -269,6 +270,36 @@ release come to the element even when the pointer left it. `args.delta` is the
 way the pointer went since the last report, and `args.totalDelta` is the whole
 way since the drag began. A widget that leaves the tree cancels the drag with
 `drag.cancel()`.
+
+### The controller of the movement of the pointer
+
+The controller of the movement of the pointer tells when the pointer comes over
+an element and when it leaves it, and how the pointer goes while it is over
+it. It works with any element, not only with a control:
+
+```dart
+final motion = MotionController()..addMotionListener(_moved);
+
+chart.addController(motion);
+
+void _moved(MotionEventArgs args) {
+  switch (args.phase) {
+    case MotionPhase.enter:
+      _showTip(args.position);
+      break;
+    case MotionPhase.motion:
+      _point = args.position;
+      break;
+    case MotionPhase.leave:
+      _hideTip();
+      break;
+  }
+}
+```
+
+The controller hears the pointer over the children of the element as well, so
+a container knows where the pointer is inside it. `args.delta` is the way the
+pointer went since the last report.
 
 ## Focus and the keyboard
 

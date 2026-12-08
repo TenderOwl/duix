@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The controller of the movement of the pointer is there now: `MotionController`
+  tells when the pointer comes over an element and when it leaves it, and how
+  the pointer goes while it is over it. The pointer comes over any element
+  now, not only over a control, so a panel and a chart hear about the pointer
+  too. The controller of a phase may name the phase of every event on its own
+  through `EventController.phaseOf()`.
 - The controller of a drag is there now: `DragController` follows the pointer
   while the button is held, even when the pointer leaves the element, and tells
   about the drag through `DragPhase.begin`, `DragPhase.update`,
