@@ -1,4 +1,5 @@
 import 'drawing.dart';
+import 'ellipsize.dart';
 import 'geometry.dart';
 
 /// A position in a text string, expressed as a UTF-16 code unit offset.
@@ -25,6 +26,7 @@ final class TextLayoutOptions {
     this.fontFamily,
     this.alignment = TextAlignment.start,
     this.direction = FlowDirection.leftToRight,
+    this.ellipsize = Ellipsize.none,
   });
 
   final String text;
@@ -33,6 +35,12 @@ final class TextLayoutOptions {
   final double maxWidth;
   final double scale;
   final TextAlignment alignment;
+
+  /// The way the text is cut when it does not fit the width.
+  ///
+  /// The cut text takes the ellipsis in place of the part it lost, and the
+  /// text of the layout is the cut text.
+  final Ellipsize ellipsize;
 
   /// The direction the layout of the text follows.
   ///
@@ -49,7 +57,8 @@ final class TextLayoutOptions {
       other.maxWidth == maxWidth &&
       other.scale == scale &&
       other.alignment == alignment &&
-      other.direction == direction;
+      other.direction == direction &&
+      other.ellipsize == ellipsize;
 
   @override
   int get hashCode => Object.hash(
@@ -60,6 +69,7 @@ final class TextLayoutOptions {
     scale,
     alignment,
     direction,
+    ellipsize,
   );
 }
 

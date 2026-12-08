@@ -19,6 +19,9 @@ mixin TextRendering on UIElement {
   ///
   /// The room is the width the text may take. An infinite width lets the text
   /// take as much room as it needs, a finite one wraps the text.
+  ///
+  /// The text is cut when it does not fit the room and the element names an
+  /// ellipsis: the cut text takes the ellipsis in place of the part it lost.
   TextLayout textLayout({
     required String text,
     required double fontSize,
@@ -34,6 +37,7 @@ mixin TextRendering on UIElement {
       scale: host?.displayScale ?? 1,
       alignment: alignment,
       direction: flowDirection,
+      ellipsize: ellipsize,
     );
     return _textLayout.resolve(options, factory);
   }
@@ -59,6 +63,7 @@ mixin TextRendering on UIElement {
       scale: host?.displayScale ?? 1,
       alignment: alignment,
       direction: flowDirection,
+      ellipsize: ellipsize,
     );
     final cache = _namedLayouts.putIfAbsent(name, CachedTextLayout.new);
     return cache.resolve(options, factory);

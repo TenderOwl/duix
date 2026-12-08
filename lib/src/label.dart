@@ -1,12 +1,14 @@
 import 'colors.dart';
 import 'control_template.dart';
 import 'drawing.dart';
+import 'ellipsize.dart';
 import 'geometry.dart';
 import 'properties.dart';
 import 'semantics.dart';
 import 'state_value.dart';
 import 'templated_control.dart';
 import 'text_rendering.dart';
+import 'ui_element.dart';
 
 final class Label extends TemplatedControl with TextRendering {
   Label({
@@ -14,11 +16,13 @@ final class Label extends TemplatedControl with TextRendering {
     double fontSize = 14,
     Color color = Colors.black,
     TextAlignment alignment = TextAlignment.start,
+    Ellipsize ellipsize = Ellipsize.none,
   }) : _alignment = alignment,
        super(templateProperty: templateProperty) {
     setValue(textProperty, text);
     setValue(fontSizeProperty, fontSize);
     setValue(colorProperty, StateValue.constant(color));
+    setValue(UIElement.ellipsizeProperty, ellipsize);
   }
 
   static const templateProperty = DuiProperty<Label, ControlTemplate<Label>?>(

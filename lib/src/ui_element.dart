@@ -6,6 +6,7 @@ import 'controllers/event_controller.dart';
 import 'css.dart';
 import 'drawing.dart';
 import 'drawable_image.dart';
+import 'ellipsize.dart';
 import 'events.dart';
 import 'file_dialog.dart';
 import 'file_reader.dart';
@@ -106,6 +107,11 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
     defaultValue: FlowDirection.leftToRight,
     affectsMeasure: true,
     affectsArrange: true,
+  );
+  static const ellipsizeProperty = DuiProperty<UIElement, Ellipsize>(
+    name: 'ellipsize',
+    defaultValue: Ellipsize.none,
+    affectsMeasure: true,
   );
   static const themeProperty = DuiProperty<UIElement, Theme?>(
     name: 'theme',
@@ -479,6 +485,17 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
   /// Whether the layout of this element runs from right to left.
   bool get isRightToLeft => flowDirection == FlowDirection.rightToLeft;
 
+  /// The way a text of the element is cut when it does not fit.
+  ///
+  /// The value is inherited: a child without a value of its own follows the
+  /// value of its parent, so a button that names `Ellipsize.end` cuts the text
+  /// of its label, and a label with a value of its own keeps it.
+  Ellipsize get ellipsize => getValue(ellipsizeProperty);
+
+  set ellipsize(Ellipsize value) {
+    setLocalValue(ellipsizeProperty, value);
+  }
+
   Object? get dataContext => getValue(dataContextProperty);
   set dataContext(Object? value) => setValue(dataContextProperty, value);
 
@@ -851,6 +868,11 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
         child._inheritFlowDirection(flowDirection);
       }
     }
+    if (identical(property, ellipsizeProperty)) {
+      for (final child in logicalChildren) {
+        child._inheritEllipsize(ellipsize);
+      }
+    }
     if (identical(property, themeProperty)) {
       _applyThemeStyles(newValue as Theme?);
       for (final child in logicalChildren) {
@@ -879,6 +901,7 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
     _logicalParent = parent;
     _inheritDataContext(parent?.dataContext);
     _inheritFlowDirection(parent?.flowDirection);
+    _inheritEllipsize(parent?.ellipsize);
     _inheritTheme(parent?.theme);
   }
 
@@ -895,6 +918,14 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
       clearInheritedValue(flowDirectionProperty);
     } else {
       setInheritedValue(flowDirectionProperty, value);
+    }
+  }
+
+  void _inheritEllipsize(Ellipsize? value) {
+    if (value == null) {
+      clearInheritedValue(ellipsizeProperty);
+    } else {
+      setInheritedValue(ellipsizeProperty, value);
     }
   }
 

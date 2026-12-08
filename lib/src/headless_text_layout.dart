@@ -1,8 +1,12 @@
 import 'dart:math' as math;
 
 import 'drawing.dart';
+import 'ellipsize.dart';
 import 'geometry.dart';
 import 'text_layout.dart';
+
+/// The character that stands for the cut part of the text.
+const _ellipsis = '…';
 
 /// Deterministic text layout for unit tests and non-native rendering.
 final class HeadlessTextLayoutFactory implements TextLayoutFactory {
@@ -14,12 +18,7 @@ final class HeadlessTextLayoutFactory implements TextLayoutFactory {
 
 final class HeadlessTextLayout implements TextLayout {
   HeadlessTextLayout._(this.options)
-    : _lines = _wrapLines(
-        options.text,
-        options.maxWidth,
-        options.fontSize * 0.6,
-      ),
-      _lineHeight = options.fontSize * 1.3,
+    : _lineHeight = options.fontSize * 1.3,
       _characterWidth = options.fontSize * 0.6 {
     if (options.fontSize <= 0 || !options.fontSize.isFinite) {
       throw ArgumentError.value(options.fontSize, 'fontSize');
@@ -30,18 +29,64 @@ final class HeadlessTextLayout implements TextLayout {
     if (options.scale <= 0 || !options.scale.isFinite) {
       throw ArgumentError.value(options.scale, 'scale');
     }
+    _text = _cutText(
+      options.text,
+      options.maxWidth,
+      _characterWidth,
+      options.ellipsize,
+    );
+    _lines = _wrapLines(_text, options.maxWidth, _characterWidth);
   }
 
   final TextLayoutOptions options;
+
+  /// The text of the layout.
+  ///
+  /// The text is the cut text when the element names an ellipsis, so the
+  /// offsets of the layout are the offsets of the text on the screen.
+  late final String _text;
 
   /// The visual lines of the text.
   ///
   /// A logical line is broken into the pieces that fit into the width of the
   /// layout, so the lines of the layout are the lines of the screen.
-  final List<_HeadlessLine> _lines;
+  late final List<_HeadlessLine> _lines;
   final double _lineHeight;
   final double _characterWidth;
   bool _isDisposed = false;
+
+  /// Cuts the text so it fits the width, and puts the ellipsis in place of the
+  /// part it lost.
+  ///
+  /// The text is cut at its first line break and then shortened, so the text of
+  /// the layout is one line. The width of a character is the same for every
+  /// character, so the cut is exact enough for the tests.
+  static String _cutText(
+    String text,
+    double maxWidth,
+    double characterWidth,
+    Ellipsize ellipsize,
+  ) {
+    final line = text.split('\n').first;
+    if (ellipsize == Ellipsize.none) return text;
+    if (!maxWidth.isFinite || characterWidth <= 0) return line;
+    final fit = math.max(1, (maxWidth / characterWidth).floor());
+    final total = line.length;
+    if (total <= fit) return line;
+    // The ellipsis takes one character of the room.
+    final room = fit - 1;
+    final head = (room + 1) ~/ 2;
+    final tail = room - head;
+    return switch (ellipsize) {
+      Ellipsize.none => line,
+      Ellipsize.end => '${line.substring(0, room)}$_ellipsis',
+      Ellipsize.start => '$_ellipsis${line.substring(total - room)}',
+      Ellipsize.middle =>
+        tail <= 0
+            ? '${line.substring(0, room)}$_ellipsis'
+            : '${line.substring(0, head)}$_ellipsis${line.substring(total - tail)}',
+    };
+  }
 
   /// Breaks the text into the lines that fit into the width of the layout.
   static List<_HeadlessLine> _wrapLines(
@@ -134,7 +179,7 @@ final class HeadlessTextLayout implements TextLayout {
       final line = _lines[index];
       if (line.length == 0) continue;
       context.drawText(
-        options.text.substring(line.start, line.end),
+        _text.substring(line.start, line.end),
         Point(position.x + _alignmentOffset, position.y + index * _lineHeight),
         fontSize: options.fontSize,
         color: paint.color,
@@ -219,8 +264,8 @@ final class HeadlessTextLayout implements TextLayout {
   }
 
   void _checkOffset(int offset) {
-    if (offset < 0 || offset > options.text.length) {
-      throw RangeError.range(offset, 0, options.text.length, 'offset');
+    if (offset < 0 || offset > _text.length) {
+      throw RangeError.range(offset, 0, _text.length, 'offset');
     }
   }
 

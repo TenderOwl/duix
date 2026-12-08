@@ -28,6 +28,7 @@ export 'src/css_property.dart';
 export 'src/dock_panel.dart';
 export 'src/drawable_image.dart';
 export 'src/drawing.dart';
+export 'src/ellipsize.dart';
 export 'src/events.dart';
 export 'src/file_dialog.dart';
 export 'src/file_reader.dart';

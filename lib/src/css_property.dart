@@ -4,6 +4,7 @@ import 'checkbox.dart';
 import 'combo_box.dart';
 import 'control_look.dart';
 import 'css.dart';
+import 'ellipsize.dart';
 import 'geometry.dart';
 import 'group_box.dart';
 import 'hyperlink.dart';
@@ -548,6 +549,7 @@ final cssTypes = <CssType>[
         'focus-ring-width',
         Control.focusRingWidthProperty,
       ),
+      'ellipsize': _cssEllipsize('ellipsize', UIElement.ellipsizeProperty),
     },
   ),
   CssType(
@@ -891,6 +893,24 @@ CssValueProperty<T, bool> _cssFlag<T>(
   name: name,
   property: property,
   parse: parseCssFlag,
+);
+
+/// Parses the way a text is cut.
+Ellipsize parseCssEllipsize(String text) {
+  final value = text.trim().toLowerCase();
+  for (final mode in Ellipsize.values) {
+    if (mode.name == value) return mode;
+  }
+  throw FormatException('Not a way to cut a text: $text');
+}
+
+CssValueProperty<UIElement, Ellipsize> _cssEllipsize(
+  String name,
+  DuiProperty<UIElement, Ellipsize> property,
+) => CssValueProperty<UIElement, Ellipsize>(
+  name: name,
+  property: property,
+  parse: parseCssEllipsize,
 );
 
 CssValueProperty<T, EdgeInsets> _cssInsets<T>(

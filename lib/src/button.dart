@@ -4,6 +4,7 @@ import 'content_control.dart';
 import 'control_look.dart';
 import 'control_template.dart';
 import 'drawing.dart';
+import 'ellipsize.dart';
 import 'events.dart';
 import 'focus_decoration.dart';
 import 'geometry.dart';
@@ -22,6 +23,7 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
     double? borderWidth,
     bool isDefault = false,
     ButtonVariant variant = ButtonVariant.solid,
+    Ellipsize ellipsize = Ellipsize.none,
     Duration pulseDuration = defaultPulseDuration,
   }) : super(templateProperty: templateProperty) {
     if (onClick != null) addClickHandler(onClick);
@@ -34,6 +36,7 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
     setValue(isDefaultProperty, isDefault);
     setValue(pulseDurationProperty, pulseDuration);
     setValue(variantProperty, variant);
+    setValue(UIElement.ellipsizeProperty, ellipsize);
     addHandler(UIElement.pointerDown, _pointerDown);
     addHandler(UIElement.keyDown, _keyDown);
   }
@@ -425,7 +428,14 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
 
   @override
   Size measureContentCore(Size availableSize) {
-    final childSize = super.measureContentCore(availableSize);
+    // The content is measured in the room it gets: the padding of the button
+    // stands around it, so the text of the button is cut to the room that is
+    // left, and the button never grows past the room of its parent.
+    final room = Size(
+      (availableSize.width - 24).clamp(0, double.infinity),
+      (availableSize.height - 12).clamp(0, double.infinity),
+    );
+    final childSize = super.measureContentCore(room);
     return Size(childSize.width + 24, childSize.height + 12);
   }
 
