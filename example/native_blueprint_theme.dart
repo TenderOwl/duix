@@ -35,6 +35,18 @@ Future<void> main(List<String> args) async {
       ..addCssClass('intent-danger');
     final cancel = Button(content: Label(text: 'Cancel'));
 
+    // The variant of a button says how the theme paints its body: a solid
+    // button is filled with the color of the theme, an outline button keeps
+    // only its frame and a minimal button keeps neither the fill nor the frame.
+    final saveOutline = Button(
+      content: Label(text: 'Save'),
+      variant: ButtonVariant.outline,
+    )..addCssClass('intent-primary');
+    final details = Button(
+      content: Label(text: 'Details'),
+      variant: ButtonVariant.minimal,
+    )..addCssClass('intent-primary');
+
     final notifications = CheckBox(text: 'Notifications', isChecked: true);
     final bluetooth = Switch(text: 'Bluetooth', isChecked: true);
     final quality = RadioGroup<String>(
@@ -62,7 +74,15 @@ Future<void> main(List<String> args) async {
           Box(
             orientation: Orientation.horizontal,
             spacing: 8,
-            children: [save, publish, archive, remove, cancel],
+            children: [
+              save,
+              saveOutline,
+              details,
+              publish,
+              archive,
+              remove,
+              cancel,
+            ],
           ),
         ],
       ),
@@ -129,6 +149,17 @@ Future<void> main(List<String> args) async {
       }
       if ((save.content! as Label).resolvedColor != const Color(0xFFFFFFFF)) {
         throw StateError('The theme did not reach the text of the button.');
+      }
+      if (saveOutline.resolvedBackground != const Color(0x00000000)) {
+        throw StateError('The outline button did not lose its fill.');
+      }
+      if (saveOutline.resolvedBorderColor != const Color(0xFF2D72D2)) {
+        throw StateError(
+          'The outline button did not take the frame of the intent.',
+        );
+      }
+      if (details.borderWidth != 0) {
+        throw StateError('The minimal button did not lose its frame.');
       }
       if (notifications.resolvedBoxCheckedFillColor !=
           const Color(0xFF2D72D2)) {

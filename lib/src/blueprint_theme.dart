@@ -258,6 +258,189 @@ button.intent-danger label {
   color: #ffffff;
 }
 
+/* The outline button: no fill, the frame of the theme and no shadow under it.
+   The button of the default intent keeps the frame of the theme. */
+button.variant-outline {
+  background: transparent;
+  border-color: rgba(69, 78, 91, 0.326);
+  border-width: 1px;
+  look: shadow(transparent, 0, 0, 0);
+}
+
+button.variant-outline:hover {
+  background: rgba(28, 33, 39, 0.05);
+}
+
+button.variant-outline:active {
+  background: rgba(28, 33, 39, 0.1);
+}
+
+button.variant-outline:disabled {
+  background: transparent;
+  border-color: rgba(69, 78, 91, 0.15);
+}
+
+/* The minimal button: neither the fill nor the frame of the theme. */
+button.variant-minimal {
+  background: transparent;
+  border-width: 0px;
+  look: shadow(transparent, 0, 0, 0);
+}
+
+button.variant-minimal:hover {
+  background: rgba(28, 33, 39, 0.05);
+}
+
+button.variant-minimal:active {
+  background: rgba(28, 33, 39, 0.1);
+}
+
+button.variant-minimal:disabled {
+  background: transparent;
+}
+
+/* The outline button of the primary intent: the blue frame of the intent and
+   the blue text of the intent. */
+button.intent-primary.variant-outline {
+  border-color: #2d72d2;
+}
+
+button.intent-primary.variant-outline:hover {
+  background: rgba(45, 114, 210, 0.1);
+}
+
+button.intent-primary.variant-outline:active {
+  background: rgba(45, 114, 210, 0.2);
+}
+
+button.intent-primary.variant-outline:disabled {
+  border-color: rgba(45, 114, 210, 0.5);
+}
+
+button.intent-primary.variant-outline label {
+  color: #2d72d2;
+}
+
+/* The minimal button of the primary intent: the blue text of the intent. */
+button.intent-primary.variant-minimal:hover {
+  background: rgba(45, 114, 210, 0.1);
+}
+
+button.intent-primary.variant-minimal:active {
+  background: rgba(45, 114, 210, 0.2);
+}
+
+button.intent-primary.variant-minimal label {
+  color: #2d72d2;
+}
+
+/* The outline button of the success intent: the green frame of the intent and
+   the green text of the intent. */
+button.intent-success.variant-outline {
+  border-color: #238551;
+}
+
+button.intent-success.variant-outline:hover {
+  background: rgba(35, 133, 81, 0.1);
+}
+
+button.intent-success.variant-outline:active {
+  background: rgba(35, 133, 81, 0.2);
+}
+
+button.intent-success.variant-outline:disabled {
+  border-color: rgba(35, 133, 81, 0.5);
+}
+
+button.intent-success.variant-outline label {
+  color: #238551;
+}
+
+/* The minimal button of the success intent: the green text of the intent. */
+button.intent-success.variant-minimal:hover {
+  background: rgba(35, 133, 81, 0.1);
+}
+
+button.intent-success.variant-minimal:active {
+  background: rgba(35, 133, 81, 0.2);
+}
+
+button.intent-success.variant-minimal label {
+  color: #238551;
+}
+
+/* The outline button of the warning intent: the dark orange frame of the
+   intent and the dark orange text of the intent. The text of the solid button
+   of the intent is black, because the fill of the intent is light. */
+button.intent-warning.variant-outline {
+  border-color: #935610;
+}
+
+button.intent-warning.variant-outline:hover {
+  background: rgba(147, 86, 16, 0.1);
+}
+
+button.intent-warning.variant-outline:active {
+  background: rgba(147, 86, 16, 0.2);
+}
+
+button.intent-warning.variant-outline:disabled {
+  border-color: rgba(147, 86, 16, 0.5);
+}
+
+button.intent-warning.variant-outline label {
+  color: #935610;
+}
+
+/* The minimal button of the warning intent: the dark orange text of the
+   intent. */
+button.intent-warning.variant-minimal:hover {
+  background: rgba(147, 86, 16, 0.1);
+}
+
+button.intent-warning.variant-minimal:active {
+  background: rgba(147, 86, 16, 0.2);
+}
+
+button.intent-warning.variant-minimal label {
+  color: #935610;
+}
+
+/* The outline button of the danger intent: the red frame of the intent and the
+   red text of the intent. */
+button.intent-danger.variant-outline {
+  border-color: #cd4246;
+}
+
+button.intent-danger.variant-outline:hover {
+  background: rgba(205, 66, 70, 0.1);
+}
+
+button.intent-danger.variant-outline:active {
+  background: rgba(205, 66, 70, 0.2);
+}
+
+button.intent-danger.variant-outline:disabled {
+  border-color: rgba(205, 66, 70, 0.5);
+}
+
+button.intent-danger.variant-outline label {
+  color: #cd4246;
+}
+
+/* The minimal button of the danger intent: the red text of the intent. */
+button.intent-danger.variant-minimal:hover {
+  background: rgba(205, 66, 70, 0.1);
+}
+
+button.intent-danger.variant-minimal:active {
+  background: rgba(205, 66, 70, 0.2);
+}
+
+button.intent-danger.variant-minimal label {
+  color: #cd4246;
+}
+
 /* The check box: an empty box with a gray frame, and a blue box with a white
    mark when it is checked. */
 check-box {
@@ -560,6 +743,191 @@ button.intent-danger:disabled {
 
 button.intent-danger label {
   color: #ffffff;
+}
+
+/* The outline button: no fill, the frame of the theme and no shadow under it.
+   The button of the default intent keeps the frame of the theme. */
+button.variant-outline {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.1);
+  border-width: 1px;
+  look: shadow(transparent, 0, 0, 0);
+}
+
+button.variant-outline:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+button.variant-outline:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+button.variant-outline:disabled {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.05);
+}
+
+/* The minimal button: neither the fill nor the frame of the theme. */
+button.variant-minimal {
+  background: transparent;
+  border-width: 0px;
+  look: shadow(transparent, 0, 0, 0);
+}
+
+button.variant-minimal:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+button.variant-minimal:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+button.variant-minimal:disabled {
+  background: transparent;
+}
+
+/* The outline button of the primary intent: the light blue frame of the intent
+   and the light blue text of the intent. */
+button.intent-primary.variant-outline {
+  border-color: #8abbff;
+}
+
+button.intent-primary.variant-outline:hover {
+  background: rgba(138, 187, 255, 0.1);
+}
+
+button.intent-primary.variant-outline:active {
+  background: rgba(138, 187, 255, 0.2);
+}
+
+button.intent-primary.variant-outline:disabled {
+  border-color: rgba(138, 187, 255, 0.5);
+}
+
+button.intent-primary.variant-outline label {
+  color: #8abbff;
+}
+
+/* The minimal button of the primary intent: the light blue text of the
+   intent. */
+button.intent-primary.variant-minimal:hover {
+  background: rgba(138, 187, 255, 0.1);
+}
+
+button.intent-primary.variant-minimal:active {
+  background: rgba(138, 187, 255, 0.2);
+}
+
+button.intent-primary.variant-minimal label {
+  color: #8abbff;
+}
+
+/* The outline button of the success intent: the light green frame of the
+   intent and the light green text of the intent. */
+button.intent-success.variant-outline {
+  border-color: #32a467;
+}
+
+button.intent-success.variant-outline:hover {
+  background: rgba(50, 164, 103, 0.1);
+}
+
+button.intent-success.variant-outline:active {
+  background: rgba(50, 164, 103, 0.2);
+}
+
+button.intent-success.variant-outline:disabled {
+  border-color: rgba(50, 164, 103, 0.5);
+}
+
+button.intent-success.variant-outline label {
+  color: #32a467;
+}
+
+/* The minimal button of the success intent: the light green text of the
+   intent. */
+button.intent-success.variant-minimal:hover {
+  background: rgba(50, 164, 103, 0.1);
+}
+
+button.intent-success.variant-minimal:active {
+  background: rgba(50, 164, 103, 0.2);
+}
+
+button.intent-success.variant-minimal label {
+  color: #32a467;
+}
+
+/* The outline button of the warning intent: the light orange frame of the
+   intent and the light orange text of the intent. */
+button.intent-warning.variant-outline {
+  border-color: #ec9a3c;
+}
+
+button.intent-warning.variant-outline:hover {
+  background: rgba(236, 154, 60, 0.1);
+}
+
+button.intent-warning.variant-outline:active {
+  background: rgba(236, 154, 60, 0.2);
+}
+
+button.intent-warning.variant-outline:disabled {
+  border-color: rgba(236, 154, 60, 0.5);
+}
+
+button.intent-warning.variant-outline label {
+  color: #ec9a3c;
+}
+
+/* The minimal button of the warning intent: the light orange text of the
+   intent. */
+button.intent-warning.variant-minimal:hover {
+  background: rgba(236, 154, 60, 0.1);
+}
+
+button.intent-warning.variant-minimal:active {
+  background: rgba(236, 154, 60, 0.2);
+}
+
+button.intent-warning.variant-minimal label {
+  color: #ec9a3c;
+}
+
+/* The outline button of the danger intent: the light red frame of the intent
+   and the light red text of the intent. */
+button.intent-danger.variant-outline {
+  border-color: #e76a6e;
+}
+
+button.intent-danger.variant-outline:hover {
+  background: rgba(231, 106, 110, 0.1);
+}
+
+button.intent-danger.variant-outline:active {
+  background: rgba(231, 106, 110, 0.2);
+}
+
+button.intent-danger.variant-outline:disabled {
+  border-color: rgba(231, 106, 110, 0.5);
+}
+
+button.intent-danger.variant-outline label {
+  color: #e76a6e;
+}
+
+/* The minimal button of the danger intent: the light red text of the
+   intent. */
+button.intent-danger.variant-minimal:hover {
+  background: rgba(231, 106, 110, 0.1);
+}
+
+button.intent-danger.variant-minimal:active {
+  background: rgba(231, 106, 110, 0.2);
+}
+
+button.intent-danger.variant-minimal label {
+  color: #e76a6e;
 }
 
 /* The check box: an empty box with a thin frame, and a blue box with a white

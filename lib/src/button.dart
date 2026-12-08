@@ -1,4 +1,5 @@
 import 'animation.dart';
+import 'button_variant.dart';
 import 'content_control.dart';
 import 'control_look.dart';
 import 'control_template.dart';
@@ -20,6 +21,7 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
     Color? borderColor,
     double? borderWidth,
     bool isDefault = false,
+    ButtonVariant variant = ButtonVariant.solid,
     Duration pulseDuration = defaultPulseDuration,
   }) : super(templateProperty: templateProperty) {
     if (onClick != null) addClickHandler(onClick);
@@ -31,6 +33,7 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
     addPropertyListener(_propertyChanged);
     setValue(isDefaultProperty, isDefault);
     setValue(pulseDurationProperty, pulseDuration);
+    setValue(variantProperty, variant);
     addHandler(UIElement.pointerDown, _pointerDown);
     addHandler(UIElement.keyDown, _keyDown);
   }
@@ -162,6 +165,20 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   DuiProperty<Button, StateValue<ControlLook>> get lookPropertyOf =>
       lookProperty;
 
+  /// The variant of the body of the button.
+  ///
+  /// The variant says how the theme paints the body of the button: a solid
+  /// button is filled with the color of the theme, an outline button keeps only
+  /// its frame and a minimal button keeps neither the fill nor the frame.
+  ///
+  /// The button takes the class of CSS of its variant by itself, so a theme
+  /// that knows no variant paints every button the same way.
+  static const variantProperty = DuiProperty<Button, ButtonVariant>(
+    name: 'variant',
+    defaultValue: ButtonVariant.solid,
+    affectsPaint: true,
+  );
+
   final _clickHandlers = <void Function()>[];
   ValueAnimation? _pulse;
   double _pulsePhase = 0;
@@ -182,13 +199,15 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   /// The background that fits the state of the button right now.
   ///
   /// The default button takes the background of the default button of the
-  /// theme, and the pulse of the button lightens it.
+  /// theme, and the pulse of the button lightens it. A button of another
+  /// variant has no fill of its own, so it keeps the background of the theme.
   Color get resolvedBackground {
     final normal =
         background.resolve(state) ??
         defaultBackground.resolve(state) ??
         const Color(0xFFE0E0E0);
     if (!isDefault || !state.enabled) return normal;
+    if (variant != ButtonVariant.solid) return normal;
     final base = defaultButtonBackground.resolve(state) ?? normal;
     if (_pulsePhase <= 0) return base;
     return Color.lerp(
@@ -201,6 +220,17 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   /// Whether the button is the default button of its window.
   bool get isDefault => getValue(isDefaultProperty);
   set isDefault(bool value) => setValue(isDefaultProperty, value);
+
+  /// The variant of the body of the button.
+  ///
+  /// The variant says how the theme paints the body of the button: a solid
+  /// button is filled with the color of the theme, an outline button keeps only
+  /// its frame and a minimal button keeps neither the fill nor the frame.
+  ///
+  /// The button takes the class of CSS of its variant by itself, so a theme
+  /// that knows no variant paints every button the same way.
+  ButtonVariant get variant => getValue(variantProperty);
+  set variant(ButtonVariant value) => setValue(variantProperty, value);
 
   /// The background of the default button.
   StateValue<Color> get defaultButtonBackground =>
@@ -223,11 +253,13 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   /// The default button paints the color of the theme by itself. The gradient
   /// of the theme would hide the blue of the default button and the pulse
   /// with it, so the gradient of the default button is the one of its own
-  /// color.
+  /// color. A button of another variant has no fill of its own, so it keeps
+  /// the look of the theme.
   @override
   ControlLook get resolvedLook {
     final base = super.resolvedLook;
     if (!isDefault || !state.enabled) return base;
+    if (variant != ButtonVariant.solid) return base;
     return base.withColor(resolvedBackground);
   }
 
@@ -299,11 +331,36 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
 
   /// The state of the button changed.
   void _propertyChanged(PropertyChangedEvent event) {
-    if (!identical(event.property, isDefaultProperty)) return;
-    if (isDefault) {
+    if (identical(event.property, variantProperty)) {
+      _applyVariantClass();
+    }
+    if (!identical(event.property, isDefaultProperty) &&
+        !identical(event.property, variantProperty)) {
+      return;
+    }
+    // The pulse paints the fill of the button, so a button without a fill of
+    // its own does not pulse.
+    if (isDefault && variant == ButtonVariant.solid) {
       _startPulse();
     } else {
       _stopPulse();
+    }
+  }
+
+  /// Takes the class of CSS of the variant of the button.
+  ///
+  /// The class is the way the theme knows the variant of the button, so the
+  /// button keeps the class of its own variant and takes the classes of the
+  /// other variants away.
+  void _applyVariantClass() {
+    for (final variant in ButtonVariant.values) {
+      final name = variant.cssClass;
+      if (name == null) continue;
+      if (variant == this.variant) {
+        addCssClass(name);
+      } else {
+        removeCssClass(name);
+      }
     }
   }
 
@@ -339,7 +396,7 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
 
   @override
   void onMounted() {
-    if (isDefault) _startPulse();
+    if (isDefault && variant == ButtonVariant.solid) _startPulse();
     super.onMounted();
   }
 

@@ -7,6 +7,7 @@ export 'src/blueprint_theme.dart';
 export 'src/border.dart';
 export 'src/box.dart';
 export 'src/button.dart';
+export 'src/button_variant.dart';
 export 'src/checkable.dart';
 export 'src/checkbox.dart';
 export 'src/clipboard.dart';
