@@ -97,6 +97,16 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 - `Box` — a row or a column of children, the way `GtkBox` of GTK 4 does it:
   the orientation, the spacing, the same size for every child, the margins and
   the methods that add, insert, move and remove a child.
+- `Overlay` — the container that puts its children on top of each other, the way
+  `GtkOverlay` of GTK 4 does it: the main child takes the whole area, and the
+  overlays above it keep their own size and stand where their alignment says.
+
+### Layer 5 — the look and the windows
+
+- `Toast` and `ToastOverlay` — the short notification over the content of the
+  window, the way `AdwToast` and `AdwToastOverlay` of libadwaita do it: a card
+  with a title, an optional description and an optional button with an action,
+  and the layer that shows the toasts over the content, one at a time.
 
 ## What is next
 
@@ -142,7 +152,6 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 | `Dialog` and `MessageBox` | A modal dialog above the window of the program. |
 | `MenuBar` | The menu of the program with its hotkeys. |
 | `StatusBar` | The line of the state at the bottom of the window. |
-| `Toast` and `Notification` | A short message in the corner of the window. |
 | Child windows | Today a process holds one window. |
 
 ### The subsystems that are still missing

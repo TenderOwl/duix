@@ -340,6 +340,55 @@ of them stand at one end of the bar — at the lower end of a vertical one and a
 the right end of a horizontal one — and a click on an arrow scrolls the bar by
 one line (`lineStep`).
 
+## Overlays and toasts
+
+| Widget | What it is |
+|---|---|
+| `Overlay` | A container that puts its children on top of each other. |
+| `Toast` | A short message that stands over the content of a window. |
+| `ToastOverlay` | A container that shows the toasts over its content. |
+
+```dart
+final overlay = Overlay(child: Image(source: picture));
+overlay.addOverlay(
+  Label(text: 'New'),
+  horizontal: HorizontalAlignment.end,
+  vertical: VerticalAlignment.top,
+);
+
+final toasts = ToastOverlay(child: content);
+toasts.addToast(
+  Toast(
+    title: 'The file is saved',
+    description: 'The name of the file is longer now.',
+    buttonLabel: 'Undo',
+    onButtonPressed: (toast) => undo(),
+  ),
+);
+```
+
+`Overlay` follows `GtkOverlay` of GTK 4: the first child is the main child and it
+takes the whole area, and every other child is an overlay above it. An overlay
+keeps the size it asks for and stands where its alignment says; without an
+alignment it stands at the start of the area, at its top. The overlay that was
+added last stands on top of the others and takes the press under itself.
+
+`Toast` follows `AdwToast` of libadwaita: it holds a title, an optional
+description and an optional button with an action, and it is a card — the theme
+paints its body, its frame and the shadow under it. The sign at the end of the
+card closes the toast. `Toast` holds `title`, `description`, `buttonLabel`,
+`timeout`, `background`, `borderColor`, `borderWidth`, `cornerRadius` and
+`padding`. The time of the toast is five seconds by default, and a time of zero
+keeps the toast on the screen until the program takes it away.
+
+`ToastOverlay` follows `AdwToastOverlay`: it holds the content of the window and
+shows the toasts over it, one at a time. A toast that comes while another one is
+shown waits in the queue, and the queue moves on when the toast is gone. The
+toast comes up from the lower edge of the overlay, stands at the bottom of it in
+the middle and is taken away by its own time, by the Escape key or by the sign
+at its end. The content under the toast keeps its room: the toast is measured
+and arranged on its own.
+
 ## The window and the services
 
 | Widget | What it is |

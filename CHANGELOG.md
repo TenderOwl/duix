@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- The container that puts its children on top of each other is there now:
+  `Overlay` follows `GtkOverlay` of GTK 4 — the first child is the main child
+  and it takes the whole area, and every other child is an overlay above it. An
+  overlay keeps the size it asks for and stands where its alignment says, and
+  the overlay that was added last stands on top of the others and takes the
+  press under itself.
+- The short notification is there now: `Toast` follows `AdwToast` of libadwaita
+  — a card with a title, an optional description and an optional button with an
+  action, painted by the theme like the other cards of the set. `ToastOverlay`
+  holds the content of the window and shows the toasts over it, one at a time: a
+  toast that comes while another one is shown waits in the queue, the toast
+  comes up from the lower edge and is taken away by its own time, by the Escape
+  key or by the sign at its end. The theme of Blueprint paints the toast as a
+  white card with a thin frame and a shadow under it, and as a dark card in the
+  dark mode.
+
 - The list and the tree answer the pointer through the controllers now. The
   press chooses the row under the pointer, the release tells the click, and
   the row under the pointer stands out with the new `hoverColor` of the list

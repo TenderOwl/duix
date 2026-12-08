@@ -248,6 +248,21 @@ Every control has its own properties as well: `box-fill-color` and
 `check-mark-color` of a check box, `circle-color` and `dot-color` of a radio
 button, `track-color` and `thumb-color` of a slider and of a switch, and so on.
 
+A rule names a control by its type, and the type of a control is the name that
+the stylesheet uses for it: `window`, `control`, `label`, `button`, `check-box`,
+`radio-button`, `switch`, `slider`, `progress-bar`, `separator`, `border`,
+`text-box`, `text-area`, `combo-box`, `list-box`, `list-view`, `tree-view`,
+`menu`, `menu-item`, `group-box`, `hyperlink`, `scroll-bar` and `toast`. A rule
+may name the ancestors of a control as well, so the text of a toast is painted
+by a rule of the toast:
+
+```css
+toast label.description {
+  color: #5f6b7c;
+  font-size: 13px;
+}
+```
+
 The value of `ellipsize` is `none`, `start`, `middle` or `end`: the text that
 does not fit is cut to one line, and the ellipsis takes the place of the lost
 part — at the start of the text, in its middle or at its end. The value is
@@ -580,6 +595,24 @@ final own = Border(
 The theme paints the colors and the shape of the controls, but the size of a
 control belongs to the control itself: the button of the toolkit keeps its own
 padding, so it is taller than the button of Blueprint.
+
+The toast is a card of the theme: the white body with the thin frame and the
+shadow under it in the light mode, and the dark body with the same frame in the
+dark mode. The title of the toast stands above its description, and the
+description is grayer than the title. The button of the action keeps the blue
+text of the primary intent and no fill, and the sign that closes the toast is
+gray:
+
+```css
+toast {
+  background: #ffffff;
+  border-color: rgba(17, 20, 24, 0.1);
+  border-width: 1px;
+  border-radius: 12px;
+  padding: 12px;
+  look: shadow(#00000026, 8, 0, 2);
+}
+```
 
 The dark theme paints the same controls the way Blueprint paints them in the
 dark mode: the black page, the dark cards and fields, and the light blue of
