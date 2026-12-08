@@ -301,6 +301,10 @@ The controller hears the pointer over the children of the element as well, so
 a container knows where the pointer is inside it. `args.delta` is the way the
 pointer went since the last report.
 
+While a control holds the pointer (a drag), the movement comes to the control
+that holds it, so a controller of an ancestor hears the movement of the drag
+as well, even when the pointer went out of the ancestor.
+
 ## Focus and the keyboard
 
 A control that can take the focus says so with `isFocusable`. The focus
