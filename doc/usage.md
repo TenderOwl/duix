@@ -157,11 +157,25 @@ addHandler(UIElement.keyDown, _keyDown);
 ```
 
 The events of the pointer are `previewPointerDown`, `pointerDown`,
-`pointerMove`, `pointerUp` and `mouseWheel`. The events of the keyboard are
-`keyDown`, `textInput` and `textEditing`. The preview events run before the
-others and on the way down the tree, so a control can take a look at an event
-before it reaches its target. A handler that took the event sets
-`args.handled = true`.
+`pointerMove`, `pointerUp`, `pointerEnter`, `pointerLeave` and `mouseWheel`.
+The events of the keyboard are `keyDown`, `textInput` and `textEditing`. The
+preview events run before the others and on the way down the tree, so a control
+can take a look at an event before it reaches its target. A handler that took
+the event sets `args.handled = true`.
+
+Every event knows how it walks the tree. A bubble goes from the target up to
+the root, a tunnel goes from the root down to the target, and a direct event
+goes to the target alone. The events of the pointer that came over a control
+and that left it are direct: the pointer came over the control and not over its
+parent, so the parent gets an event of its own when the pointer comes over it.
+The state of the pointer over the control (`isPointerOver`) is already true
+when the event of the pointer that came over it comes, and it is already false
+when the event of the pointer that left it comes.
+
+```dart
+button.addHandler(UIElement.pointerEnter, (_, args) => showTip(args.position));
+button.addHandler(UIElement.pointerLeave, (_, __) => hideTip());
+```
 
 `PointerEventArgs` tells where the pointer is, which button it holds and how
 many clicks in a row it made at that place:

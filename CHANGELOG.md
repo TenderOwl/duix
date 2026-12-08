@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The events of the pointer that came over a control and that left it are there
+  now: `UIElement.pointerEnter` and `UIElement.pointerLeave`. The window tells
+  a control that the pointer came over it and that it left, so a tooltip or a
+  drop target does not have to watch the position of every move. The state of
+  the pointer over the control (`isPointerOver`) changes with the event.
+- A direct event goes to the element alone now. The strategy `direct` was
+  declared, but every event that was not a tunnel went up the tree, so a
+  direct event went the same way as a bubble.
 - The window keeps the picture of a shape with a gradient now. The picture in
   the cache keeps the place of the gradient beside the shape, so a control with
   a gradient takes the same picture from the cache wherever it stands. A page
