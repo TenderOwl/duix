@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- The gestures of GTK are there now: `GestureController` is the base of a
+  gesture that watches the press and recognizes its shape, `GestureGroup`
+  is a group of gestures that compete for the pointer, and the ready
+  gestures are `ClickGesture`, `DragGesture` and `SwipeGesture`. The gesture
+  that recognizes its shape first takes the sequence of the pointer, and
+  the other gestures of the group are denied it and hear
+  `GesturePhase.cancel`. The gesture says about itself through
+  `GesturePhase.begin`, `GesturePhase.update`, `GesturePhase.end` and
+  `GesturePhase.cancel`, and its state is `none`, `claimed` or `denied`.
+  The press belongs to the element that holds the gesture, and the pointer
+  is taken only when the gesture recognizes its shape, so the shape is
+  recognized while the pointer is over the element.
 - The controller of the movement of the pointer is there now: `MotionController`
   tells when the pointer comes over an element and when it leaves it, and how
   the pointer goes while it is over it. The pointer comes over any element

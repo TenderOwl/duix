@@ -305,6 +305,69 @@ While a control holds the pointer (a drag), the movement comes to the control
 that holds it, so a controller of an ancestor hears the movement of the drag
 as well, even when the pointer went out of the ancestor.
 
+### The gestures
+
+A gesture recognizes a shape: a click, a drag, a swipe. The gesture watches the
+press and takes the sequence of the pointer when it recognizes its shape, the
+way `GtkGestureController` does it in GTK:
+
+```dart
+final group = GestureGroup();
+final click = ClickGesture(group: group)..addGestureListener(_clicked);
+final drag = DragGesture(group: group)..addGestureListener(_dragged);
+
+panel.addController(click);
+panel.addController(drag);
+
+void _clicked(GestureEventArgs args) {
+  switch (args.phase) {
+    case GesturePhase.begin:
+      _pressed = true;
+      break;
+    case GesturePhase.end:
+      _open();
+      break;
+    case GesturePhase.cancel:
+      _pressed = false;
+      break;
+    case GesturePhase.update:
+      break;
+  }
+}
+```
+
+The gesture says about itself through one listener and four phases:
+`GesturePhase.begin` (the gesture took the sequence of the pointer),
+`GesturePhase.update` (the pointer went), `GesturePhase.end` (the sequence
+ended) and `GesturePhase.cancel` (the gesture did not get the sequence).
+`args.position` is where the pointer is, `args.delta` is the way the pointer
+went since the last report, `args.totalDelta` is the whole way since the
+gesture began, and `args.pressCount` is how many clicks in a row the pointer
+made at that place.
+
+The press belongs to the element that holds the gesture: the press on a child
+of the element does not start the gesture, and a disabled element does not
+gesture at all.
+
+The gestures of one group compete for the pointer: the gesture that recognizes
+its shape first takes the sequence, and the other gestures of the group are
+denied it, so they hear `GesturePhase.cancel`. A gesture without a group
+competes with nobody and always gets the sequence.
+
+The ready gestures are `ClickGesture`, `DragGesture` and `SwipeGesture`. The
+click recognizes its shape when the pointer is released near the place of the
+press (`tolerance`, 4 points by default), the drag recognizes it when the
+pointer goes further than the threshold (`threshold`, 4 points), and the swipe
+wants the pointer to go far enough (`distance`, 40 points) and fast enough
+(`speed`, 0.5 points a millisecond) — a slow drag is not a swipe. The click
+knows its shape only at the release, so `begin` and `end` come together, and
+a drag of the same group wins when the pointer goes far.
+
+The pointer is taken only when the gesture recognizes its shape, so a gesture
+that has to recognize its shape outside of the element cannot: if the pointer
+left the element before the threshold, the shape is not recognized, and the
+next press tells the gesture about the `cancel`.
+
 ## Focus and the keyboard
 
 A control that can take the focus says so with `isFocusable`. The focus
