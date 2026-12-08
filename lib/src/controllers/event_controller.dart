@@ -20,6 +20,13 @@ abstract interface class EventHost {
 
   /// Gives the pointer back.
   void releasePointer();
+
+  /// Whether the press of the source belongs to the element.
+  ///
+  /// The press belongs to the element itself. It belongs to the element as
+  /// well when the source is a child of the element and the element takes the
+  /// press of its children.
+  bool takesPressOf(Object? source);
 }
 
 /// A controller of the events of the tree.

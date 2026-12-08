@@ -825,6 +825,33 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
   /// Whether the element holds the pointer.
   bool get hasPointerCapture => _window?.hasPointerCapture(this) ?? false;
 
+  /// Whether the element takes the press of its children.
+  ///
+  /// A container that answers the press of its children — a list of choices, a
+  /// tree of nodes — says this. A gesture that belongs to the element begins
+  /// on a press on a child as well, and the element hears that press.
+  bool get takesPressOfChildren => false;
+
+  /// Whether the press of the source belongs to the element.
+  ///
+  /// The press belongs to the element itself. It belongs to the element as
+  /// well when the source is a child of the element and the element takes the
+  /// press of its children. The press of a child that answers the press
+  /// itself — a button in a row of a list — belongs to that child and not to
+  /// the element.
+  @override
+  bool takesPressOf(Object? source) {
+    if (identical(source, this)) return true;
+    if (!takesPressOfChildren) return false;
+    if (source is! UIElement) return false;
+    UIElement? current = source;
+    while (current != null && !identical(current, this)) {
+      if (current is Control && current.handlesPointerPress) return false;
+      current = current.logicalParent;
+    }
+    return identical(current, this);
+  }
+
   void invalidateMeasure() {
     _measureValid = false;
     _arrangeValid = false;

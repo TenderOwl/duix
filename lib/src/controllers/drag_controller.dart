@@ -110,7 +110,7 @@ class DragController extends EventController {
     final host = currentHost;
     if (host == null) return;
     // The press belongs to the element that holds the controller.
-    if (!identical(args.originalSource, host)) return;
+    if (!host.takesPressOf(args.originalSource)) return;
     if (!host.isEnabled) return;
     if (!host.capturePointer()) return;
     _isDragging = true;
