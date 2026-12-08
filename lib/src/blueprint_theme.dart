@@ -626,6 +626,31 @@ menu-item {
   separator-color: rgba(17, 20, 24, 0.15);
 }
 
+/* The toast: the white card with the thin frame and the shadow under it. The
+   title stands above the description, and the sign at the end of the card
+   closes the toast. */
+toast {
+  background: #ffffff;
+  border-color: rgba(17, 20, 24, 0.1);
+  border-width: 1px;
+  border-radius: 12px;
+  padding: 12px;
+  look: shadow(#00000026, 8, 0, 2);
+}
+
+toast label.title {
+  font-size: 15px;
+}
+
+toast label.description {
+  color: #5f6b7c;
+  font-size: 13px;
+}
+
+toast label.close {
+  color: #5f6b7c;
+}
+
 /* The group of the controls: the gray title and the thin frame. */
 group-box {
   header-color: #5f6b7c;
@@ -1151,6 +1176,31 @@ menu-item {
   font-size: 14px;
   highlight-color: rgba(143, 153, 168, 0.15);
   separator-color: rgba(255, 255, 255, 0.2);
+}
+
+/* The toast: the dark card with the thin frame and the shadow under it. The
+   title stands above the description, and the sign at the end of the card
+   closes the toast. */
+toast {
+  background: #2f343c;
+  border-color: rgba(255, 255, 255, 0.1);
+  border-width: 1px;
+  border-radius: 12px;
+  padding: 12px;
+  look: shadow(#00000066, 16, 0, 8);
+}
+
+toast label.title {
+  font-size: 15px;
+}
+
+toast label.description {
+  color: #abb3bf;
+  font-size: 13px;
+}
+
+toast label.close {
+  color: #abb3bf;
 }
 
 /* The group of the controls: the gray title and the thin frame. */

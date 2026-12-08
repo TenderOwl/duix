@@ -21,6 +21,7 @@ import 'state_value.dart';
 import 'switch.dart';
 import 'text_area.dart';
 import 'text_box.dart';
+import 'toast.dart';
 import 'tree_view.dart';
 import 'ui_element.dart';
 import 'window.dart';
@@ -804,6 +805,18 @@ final cssTypes = <CssType>[
         'separator-color',
         MenuItem.separatorColorProperty,
       ),
+    },
+  ),
+  CssType(
+    names: const ['toast'],
+    matches: (element) => element is Toast,
+    properties: {
+      'background': _cssPlainColor('background', Toast.backgroundProperty),
+      'border-color': _cssPlainColor('border-color', Toast.borderColorProperty),
+      'border-width': _cssNumber('border-width', Toast.borderWidthProperty),
+      'border-radius': _cssNumber('border-radius', Toast.cornerRadiusProperty),
+      'padding': _cssInsets('padding', Toast.paddingProperty),
+      'look': _cssLook('look', Toast.lookProperty),
     },
   ),
   CssType(
