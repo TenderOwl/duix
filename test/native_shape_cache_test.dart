@@ -147,6 +147,7 @@ _Difference _compareMovedShape(
   double placeTop, {
   double startLeft = _left,
   double startTop = _top,
+  bool withGradient = false,
 }) {
   var cached = nullptr.cast<DuiWindowOpaque>();
   var direct = nullptr.cast<DuiWindowOpaque>();
@@ -168,9 +169,11 @@ _Difference _compareMovedShape(
     expect(direct, isNot(nullptr), reason: bindings.lastError);
     bindings.windowSetBackground(cached, _background);
     bindings.windowSetBackground(direct, _background);
-    // The shape has a shadow and a glow and no gradient, so the drawing of the
-    // shape does not depend on the place of the shape.
-    _fillPaint(paint, withGradient: false);
+    // The shape has a shadow and a glow, and a gradient only when the test
+    // asks for it: the picture of the shape keeps the place of the gradient
+    // beside the shape, so the picture does not depend on the place of the
+    // shape.
+    _fillPaint(paint, withGradient: withGradient);
 
     // The first window draws the shape at its place and then at another one.
     // The cache keeps the drawing of the shape and puts it back at the new
@@ -439,6 +442,29 @@ void main() {
     } finally {
       calloc.free(paint);
       bindings.windowDestroy(host, window);
+      bindings.hostDestroy(host);
+    }
+  });
+
+  test('a shape with a gradient that moves holds the same pixels', () {
+    final host = bindings.hostCreate();
+    expect(host, isNot(nullptr), reason: bindings.lastError);
+    try {
+      // The picture of the shape keeps the place of the gradient beside the
+      // shape, so the shape takes the same picture from the cache wherever it
+      // stands.
+      final difference = _compareMovedShape(
+        bindings,
+        host,
+        _movedLeft,
+        _movedTop,
+        withGradient: true,
+      );
+      // The pixels of the shape meet the pixels of the window in another order,
+      // so the cover of the anti aliasing moves the colors of the shape by two
+      // units at the edges of the shape.
+      expect(difference.biggest, lessThanOrEqualTo(2));
+    } finally {
       bindings.hostDestroy(host);
     }
   });
