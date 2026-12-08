@@ -598,13 +598,15 @@ list-box {
   border-radius: 4px;
 }
 
-/* The chosen item of a list. */
+/* The chosen item of a list and the row under the pointer. */
 list-view {
   selection-color: rgba(45, 114, 210, 0.25);
+  hover-color: rgba(17, 20, 24, 0.06);
 }
 
 tree-view {
   selection-color: rgba(45, 114, 210, 0.25);
+  hover-color: rgba(17, 20, 24, 0.06);
   marker-color: #5f6b7c;
 }
 
@@ -1123,13 +1125,15 @@ list-box {
   border-radius: 4px;
 }
 
-/* The chosen item of a list. */
+/* The chosen item of a list and the row under the pointer. */
 list-view {
   selection-color: rgba(140, 187, 255, 0.25);
+  hover-color: rgba(255, 255, 255, 0.06);
 }
 
 tree-view {
   selection-color: rgba(140, 187, 255, 0.25);
+  hover-color: rgba(255, 255, 255, 0.06);
   marker-color: #abb3bf;
 }
 

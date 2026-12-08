@@ -764,6 +764,7 @@ final cssTypes = <CssType>[
         'selection-color',
         ListView.selectionColorProperty,
       ),
+      'hover-color': _cssColor('hover-color', ListView.hoverColorProperty),
     },
   ),
   CssType(
@@ -774,6 +775,7 @@ final cssTypes = <CssType>[
         'selection-color',
         TreeView.selectionColorProperty,
       ),
+      'hover-color': _cssColor('hover-color', TreeView.hoverColorProperty),
       'marker-color': _cssColor('marker-color', TreeView.markerColorProperty),
     },
   ),
