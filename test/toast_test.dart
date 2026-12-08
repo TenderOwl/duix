@@ -239,6 +239,27 @@ void main() {
       expect(overlay.queuedToasts, isEmpty);
     });
 
+    test('the sign at the end of the card closes the toast', () async {
+      final toast = Toast(title: 'Saved');
+      final overlay = ToastOverlay(child: Label(text: 'content'));
+      final window = Window(width: 400, height: 300, content: overlay);
+      await window.show();
+      overlay.addToast(toast);
+      await Future<void>.delayed(_animation);
+      window.updateLayout();
+
+      final position = Point(
+        toast.closeButton.bounds.left + 4,
+        toast.closeButton.bounds.top + 4,
+      );
+      window.dispatchPointerDown(position);
+      window.dispatchPointerUp(position);
+      await Future<void>.delayed(_animation);
+      window.updateLayout();
+
+      expect(overlay.currentToast, isNull);
+    });
+
     test('the program hears about the toast that is taken away', () async {
       final toast = Toast(title: 'Saved', timeout: Duration.zero);
       final dismissed = <Toast>[];
