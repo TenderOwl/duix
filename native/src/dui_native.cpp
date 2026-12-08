@@ -63,17 +63,33 @@
 #include <utility>
 #include <vector>
 
+// The color of a text that has not been drawn yet. The color of a text comes
+// with the draw call, so a paragraph starts with this color and is built again
+// when the text changes its color.
+constexpr SkColor kDefaultTextColor = 0xFF000000;
+
 struct DuiTextLayout {
   std::string text;
   std::unique_ptr<skia::textlayout::Paragraph> paragraph;
   double scale = 1.0;
   uint32_t utf16_length = 0;
+  // The options of the paragraph. The paragraph is built again when the color
+  // of the text changes, so the options are kept.
+  std::string font_family;
+  SkScalar font_size = 0;
+  SkScalar max_width = 0;
+  int32_t alignment = 0;
+  int32_t direction = 0;
+  // The color of the paragraph. The blob of a paragraph keeps the color it was
+  // built with, so a new color needs a new paragraph.
+  uint32_t color = 0;
+  bool painted = false;
 };
 
 // Cached paragraph for the legacy text drawing path. The path is used for
 // overlays and simple labels that are redrawn every frame, so the shaped
-// paragraph is reused while the text, font size, scale and alignment stay
-// the same. The foreground paint is applied on every draw.
+// paragraph is reused while the text, font size, scale, alignment and color
+// stay the same.
 struct DuiLegacyText {
   std::string text;
   double font_size = 0.0;
@@ -687,13 +703,18 @@ std::unique_ptr<skia::textlayout::Paragraph> create_paragraph(
     SkScalar font_size,
     int32_t alignment,
     int32_t direction,
-    SkScalar max_width) {
+    SkScalar max_width,
+    SkColor color) {
   auto unicode = shared_unicode();
   auto fonts = shared_font_collection();
   if (!unicode || !fonts->getFallbackManager()) return nullptr;
 
   skia::textlayout::TextStyle text_style;
   text_style.setFontSize(font_size);
+  // The color of the text belongs to the style of the paragraph: the blob of a
+  // paragraph keeps the color it was built with, so the color cannot change
+  // while the paragraph lives.
+  text_style.setColor(color);
   if (font_family_length != 0) {
     text_style.setFontFamilies(
         {SkString(font_family, font_family_length)});
@@ -728,6 +749,31 @@ std::unique_ptr<skia::textlayout::Paragraph> create_paragraph(
   // exactly as wide as its box would push its last word onto the next line.
   paragraph->layout(max_width + 1.0f);
   return paragraph;
+}
+
+// Builds the paragraph of a layout again with another color.
+//
+// The blob of a paragraph keeps the color it was built with, and the paragraph
+// paints that blob again and again, so a text that changes its color needs a
+// new paragraph. The options of the paragraph stay the same, so the metrics of
+// the text stay the same too.
+bool rebuild_paragraph(DuiTextLayout* layout, uint32_t rgba) {
+  auto paragraph = create_paragraph(
+      layout->text.data(),
+      layout->text.size(),
+      layout->font_family.data(),
+      layout->font_family.size(),
+      layout->font_size,
+      layout->alignment,
+      layout->direction,
+      layout->max_width,
+      static_cast<SkColor>(rgba));
+  if (!paragraph) {
+    return false;
+  }
+  layout->paragraph = std::move(paragraph);
+  layout->color = rgba;
+  return true;
 }
 
 void write_rect(DuiRect* output, const SkRect& input, double scale) {
@@ -2871,14 +2917,16 @@ int32_t dui_draw_text(
     // width limit and the alignment is applied by shifting the draw origin.
     constexpr SkScalar kUnlimitedWidth = 1.0e6f;
 
-    // The key of the paragraph holds the text, the size of the font and the
-    // scale of the window, so a text that changes its size gets a paragraph
-    // of its own.
+    // The key of the paragraph holds the text, the size of the font, the
+    // scale of the window and the color of the text, so a text that changes
+    // its size or its color gets a paragraph of its own.
     std::string key(value);
     key += '\x1f';
     key += std::to_string(font_size);
     key += '\x1f';
     key += std::to_string(static_cast<double>(scale));
+    key += '\x1f';
+    key += std::to_string(static_cast<double>(rgba));
     // A window with many texts keeps its paragraphs, but the cache does not
     // grow without a bound.
     if (window->legacy_texts.size() >= 256) {
@@ -2895,7 +2943,8 @@ int32_t dui_draw_text(
           static_cast<SkScalar>(font_size * scale),
           0,
           0,
-          kUnlimitedWidth * scale);
+          kUnlimitedWidth * scale,
+          static_cast<SkColor>(rgba));
       if (!cache.paragraph) {
         set_error("SkParagraph creation failed.");
         return 0;
@@ -2922,11 +2971,6 @@ int32_t dui_draw_text(
     const auto utf16_length = utf16_length_of(value);
     *out_width = text_width / scale;
     if (utf16_length == 0) return 1;
-
-    SkPaint paint;
-    paint.setColor(static_cast<SkColor>(rgba));
-    paint.setAntiAlias(true);
-    paragraph->updateForegroundPaint(0, utf16_length, paint);
 
     auto* canvas = window->surface->getCanvas();
     SkAutoCanvasRestore restore(canvas, true);
@@ -2991,15 +3035,28 @@ SdlScope lock;
     }
     layout->utf16_length = static_cast<uint32_t>(utf16_length);
 
+    // The options of the paragraph are kept: the paragraph is built again when
+    // the color of the text changes.
+    if (options->font_family_length != 0) {
+      layout->font_family.assign(
+          options->font_family_utf8, options->font_family_length);
+    }
+    layout->font_size = static_cast<SkScalar>(options->font_size * options->scale);
+    layout->max_width = static_cast<SkScalar>(options->max_width * options->scale);
+    layout->alignment = options->alignment;
+    layout->direction = options->direction;
+    layout->color = kDefaultTextColor;
+
     layout->paragraph = create_paragraph(
         layout->text.data(),
         layout->text.size(),
         options->font_family_utf8,
         options->font_family_length,
-        static_cast<SkScalar>(options->font_size * options->scale),
-        options->alignment,
-        options->direction,
-        static_cast<SkScalar>(options->max_width * options->scale));
+        layout->font_size,
+        layout->alignment,
+        layout->direction,
+        layout->max_width,
+        kDefaultTextColor);
     if (!layout->paragraph) {
       set_error("SkParagraph creation failed.");
       return nullptr;
@@ -3064,13 +3121,25 @@ int32_t dui_text_layout_draw(
     return 0;
   }
   try {
-    SkPaint paint;
-    paint.setColor(static_cast<SkColor>(rgba));
-    paint.setAntiAlias(true);
-    layout->paragraph->updateForegroundPaint(
-        0,
-        layout->utf16_length,
-        paint);
+    if (layout->color != rgba) {
+      if (layout->painted) {
+        // The blob of the paragraph keeps the color it was built with, so the
+        // paragraph is built again with the new color.
+        if (!rebuild_paragraph(layout, rgba)) {
+          set_error("Could not build the paragraph of the text again.");
+          return 0;
+        }
+      } else {
+        // The paragraph was not painted yet, so its blob is built at this paint
+        // and takes the color of the foreground paint.
+        SkPaint paint;
+        paint.setColor(static_cast<SkColor>(rgba));
+        paint.setAntiAlias(true);
+        layout->paragraph->updateForegroundPaint(0, layout->text.size(), paint);
+      }
+      layout->color = rgba;
+    }
+    layout->painted = true;
 
     auto* canvas = window->surface->getCanvas();
     SkAutoCanvasRestore restore(canvas, true);

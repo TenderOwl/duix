@@ -187,6 +187,18 @@ void main() {
     expect(window.resolvedBackground, const Color(0xFF111418));
   });
 
+  test('the change of the theme reaches the controls of the window', () {
+    final label = Label(text: 'Text');
+    final window = _blueprintWindow(label);
+
+    expect(label.color.normal, const Color(0xFF1C2127));
+
+    window.theme = blueprintDarkTheme;
+
+    expect(label.color.normal, const Color(0xFFF6F7F9));
+    expect(window.resolvedBackground, const Color(0xFF111418));
+  });
+
   test('the dark theme paints the button in the dark gray of the palette', () {
     final button = Button(content: Label(text: 'Buy'));
     final window = Window(content: button);
