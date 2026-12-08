@@ -229,4 +229,22 @@ void main() {
     expect(blueprintTheme().name, 'blueprint-light');
     expect(blueprintTheme(isDark: true).name, 'blueprint-dark');
   });
+
+  test('the row under the pointer stands out in the list and the tree', () {
+    final list = ListView<String>(model: ListModel<String>(['one']));
+    _blueprintWindow(list);
+    final tree = TreeView<String>(nodes: [TreeNode<String>('one')]);
+    _blueprintWindow(tree);
+
+    expect(list.resolvedHoverColor, const Color(0x0F111418));
+    expect(tree.resolvedHoverColor, const Color(0x0F111418));
+  });
+
+  test('the dark theme holds the row under the pointer in white', () {
+    final list = ListView<String>(model: ListModel<String>(['one']));
+    final window = Window(content: list);
+    window.theme = blueprintDarkTheme;
+
+    expect(list.resolvedHoverColor, const Color(0x0FFFFFFF));
+  });
 }

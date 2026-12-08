@@ -19,11 +19,15 @@ void main() {
 
       window.dispatchPointerDown(Point(10, 25));
 
+      window.dispatchPointerUp(Point(10, 25));
+
       expect(clicked, ['two']);
       expect(doubleClicked, isEmpty);
       expect(activated, isEmpty);
 
       window.dispatchPointerDown(Point(10, 25));
+
+      window.dispatchPointerUp(Point(10, 25));
 
       expect(clicked, ['two']);
       expect(doubleClicked, ['two']);
@@ -44,6 +48,8 @@ void main() {
 
       window.dispatchPointerDown(Point(10, 25));
 
+      window.dispatchPointerUp(Point(10, 25));
+
       expect(clicked, ['two']);
       expect(activated, ['two']);
     });
@@ -59,7 +65,10 @@ void main() {
       window.updateLayout();
 
       window.dispatchPointerDown(Point(10, 25));
+
+      window.dispatchPointerUp(Point(10, 25));
       window.dispatchPointerDown(Point(10, 25));
+      window.dispatchPointerUp(Point(10, 25));
 
       expect(activated, ['two']);
     });
@@ -75,7 +84,10 @@ void main() {
       window.updateLayout();
 
       window.dispatchPointerDown(Point(10, 25));
+
+      window.dispatchPointerUp(Point(10, 25));
       window.dispatchPointerDown(Point(10, 25));
+      window.dispatchPointerUp(Point(10, 25));
 
       expect(activated, ['two']);
     });
@@ -91,7 +103,10 @@ void main() {
       window.updateLayout();
 
       window.dispatchPointerDown(Point(10, 25));
+
+      window.dispatchPointerUp(Point(10, 25));
       window.dispatchPointerDown(Point(10, 1));
+      window.dispatchPointerUp(Point(10, 1));
 
       expect(doubleClicked, isEmpty);
     });
@@ -123,7 +138,9 @@ void main() {
 
       list.removeItemActivatedHandler(handler);
       window.dispatchPointerDown(Point(10, 25));
+      window.dispatchPointerUp(Point(10, 25));
       window.dispatchPointerDown(Point(10, 25));
+      window.dispatchPointerUp(Point(10, 25));
 
       expect(activated, isEmpty);
     });
@@ -155,10 +172,14 @@ void main() {
 
       window.dispatchPointerDown(place);
 
+      window.dispatchPointerUp(place);
+
       expect(clicked, ['root']);
       expect(activated, isEmpty);
 
       window.dispatchPointerDown(place);
+
+      window.dispatchPointerUp(place);
 
       expect(doubleClicked, ['root']);
       expect(activated, ['root']);
@@ -179,6 +200,8 @@ void main() {
       window.dispatchPointerDown(
         Point(row.bounds.right - 4, row.bounds.top + 4),
       );
+
+      window.dispatchPointerUp(Point(row.bounds.right - 4, row.bounds.top + 4));
 
       expect(activated, ['root']);
     });
@@ -257,11 +280,15 @@ void main() {
 
       window.dispatchPointerDown(place);
 
+      window.dispatchPointerUp(place);
+
       // The marker opens the node and does not choose it.
       expect(tree.isExpanded(root), isTrue);
       expect(activated, isEmpty);
 
       window.dispatchPointerDown(place);
+
+      window.dispatchPointerUp(place);
 
       expect(tree.isExpanded(root), isFalse);
       expect(activated, isEmpty);
