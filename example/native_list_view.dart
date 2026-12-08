@@ -77,7 +77,8 @@ Future<void> main(List<String> args) async {
                 'A list keeps a chain of models: the model holds the items, '
                 'the filter model holds the visible items and the selection '
                 'model holds the chosen ones. The choice moves with the '
-                'items.',
+                'items. The press chooses the row and the release tells the '
+                'click.',
             fontSize: 14,
             color: const Color(0xFF555555),
           ),
@@ -103,7 +104,7 @@ Future<void> main(List<String> args) async {
           ),
         ],
       ),
-    )..theme = aquaLightTheme;
+    )..theme = blueprintTheme(isDark: false);
 
     if (smoke) {
       await host.showWindow(window);
@@ -128,12 +129,18 @@ Future<void> main(List<String> args) async {
       if (list.selectionModel.selectedIndex != 0) {
         throw StateError('The click did not choose the item under it.');
       }
+      window.dispatchPointerUp(
+        Point(list.bounds.left + 10, list.bounds.top + 5),
+      );
       if (clicked.value != 'Themes') {
         throw StateError('The click did not tell the item under it.');
       }
 
       // A double click chooses the item under the pointer.
       window.dispatchPointerDown(
+        Point(list.bounds.left + 10, list.bounds.top + 5),
+      );
+      window.dispatchPointerUp(
         Point(list.bounds.left + 10, list.bounds.top + 5),
       );
       if (doubleClicked.value != 'Themes') {

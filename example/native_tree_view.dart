@@ -53,7 +53,8 @@ Future<void> main(List<String> args) async {
             text:
                 'The tree shows the nodes of the tree and opens the nodes '
                 'with children. The arrows walk through the visible nodes, '
-                'the right arrow opens a node and the left arrow closes it.',
+                'the right arrow opens a node and the left arrow closes it. '
+                'The press chooses the node and the release tells the click.',
             fontSize: 14,
             color: const Color(0xFF555555),
           ),
@@ -72,7 +73,7 @@ Future<void> main(List<String> args) async {
           ),
         ],
       ),
-    )..theme = aquaLightTheme;
+    )..theme = blueprintTheme(isDark: false);
 
     if (smoke) {
       await host.showWindow(window);
@@ -91,9 +92,12 @@ Future<void> main(List<String> args) async {
         TreeView.markerSize,
         TreeView.markerSize,
       );
-      window.dispatchPointerDown(
-        Point(marker.left + marker.width / 2, marker.top + marker.height / 2),
+      final markerPlace = Point(
+        marker.left + marker.width / 2,
+        marker.top + marker.height / 2,
       );
+      window.dispatchPointerDown(markerPlace);
+      window.dispatchPointerUp(markerPlace);
       window.updateLayout();
       if (!tree.isExpanded(root)) {
         throw StateError('The click on the marker did not open the node.');
@@ -133,7 +137,9 @@ Future<void> main(List<String> args) async {
       final openedRow = tree.elementAt(0)!;
       final place = Point(openedRow.bounds.right - 4, openedRow.bounds.top + 4);
       window.dispatchPointerDown(place);
+      window.dispatchPointerUp(place);
       window.dispatchPointerDown(place);
+      window.dispatchPointerUp(place);
       if (doubleClicked.value != 'File system') {
         throw StateError('The double click did not tell the node under it.');
       }
