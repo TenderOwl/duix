@@ -115,6 +115,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   late final FocusManager focusManager = FocusManager(this);
   Control? _pointerCapture;
   Set<Control> _hoveredControls = <Control>{};
+  Point _lastPointerPosition = const Point(0, 0);
   TextInputHandler? textInputHandler;
   ClipboardHandler? clipboardHandler;
   FileDialogHandler? fileDialogHandler;
@@ -625,7 +626,8 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
 
   void dispatchPointerMove(Point position) {
     final target = _pointerCapture ?? _hitTest(position);
-    _updateHover(target);
+    _lastPointerPosition = position;
+    _updateHover(target, position);
     target?.raiseEvent(
       UIElement.pointerMove,
       PointerEventArgs(pointerId: 1, position: position)
@@ -633,7 +635,13 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     );
   }
 
-  void _updateHover(UIElement? target) {
+  /// Tells the controls that the pointer came over them and that it left them.
+  ///
+  /// The state of the pointer over a control goes with the event, so a control
+  /// that the pointer left is not pressed any more. The pointer that is held
+  /// by a control keeps the state of that control, so the events of the pointer
+  /// follow the control that holds it.
+  void _updateHover(UIElement? target, Point position) {
     final next = <Control>{};
     UIElement? current = target;
     while (current != null) {
@@ -642,9 +650,11 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     }
     for (final control in _hoveredControls.difference(next)) {
       control.updatePointerOver(false);
+      control.raiseEvent(UIElement.pointerLeave, _pointerArgs(position));
     }
     for (final control in next.difference(_hoveredControls)) {
       control.updatePointerOver(true);
+      control.raiseEvent(UIElement.pointerEnter, _pointerArgs(position));
     }
     _hoveredControls = next;
   }
@@ -652,9 +662,17 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   void _clearHover() {
     for (final control in _hoveredControls) {
       control.updatePointerOver(false);
+      control.raiseEvent(
+        UIElement.pointerLeave,
+        _pointerArgs(_lastPointerPosition),
+      );
     }
     _hoveredControls = <Control>{};
   }
+
+  /// The arguments of the events of the pointer.
+  PointerEventArgs _pointerArgs(Point position) =>
+      PointerEventArgs(pointerId: 1, position: position);
 
   void dispatchPointerUp(
     Point position, {

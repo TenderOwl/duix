@@ -1,5 +1,12 @@
 import 'geometry.dart';
 
+/// How an event walks the tree of the elements.
+///
+/// A direct event goes to the element alone, so the parents of the element do
+/// not see it. A tunnel goes from the root of the tree down to the element, so
+/// the parents see the event before the element does. A bubble goes from the
+/// element up to the root of the tree, so the parents see the event after the
+/// element does.
 enum RoutingStrategy { direct, bubble, tunnel }
 
 final class RoutedEvent<T extends RoutedEventArgs> {

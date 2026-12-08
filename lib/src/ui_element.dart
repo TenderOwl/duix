@@ -145,6 +145,27 @@ abstract class UIElement extends PropertyOwner implements CssTarget {
     'pointerUp',
     RoutingStrategy.bubble,
   );
+
+  /// The pointer came over the control.
+  ///
+  /// The event goes to the control alone: the pointer came over the control
+  /// and not over its parent, so the parent gets an event of its own when the
+  /// pointer comes over it. The state of the pointer over the control
+  /// ([Control.isPointerOver]) is already true when the event comes.
+  static const pointerEnter = RoutedEvent<PointerEventArgs>(
+    'pointerEnter',
+    RoutingStrategy.direct,
+  );
+
+  /// The pointer left the control.
+  ///
+  /// The event goes to the control alone, like the event of the pointer that
+  /// came over the control. The state of the pointer over the control
+  /// ([Control.isPointerOver]) is already false when the event comes.
+  static const pointerLeave = RoutedEvent<PointerEventArgs>(
+    'pointerLeave',
+    RoutingStrategy.direct,
+  );
   static const mouseWheel = RoutedEvent<MouseWheelEventArgs>(
     'mouseWheel',
     RoutingStrategy.bubble,
@@ -665,15 +686,7 @@ abstract class UIElement extends PropertyOwner implements CssTarget {
   }
 
   void raiseEvent<T extends RoutedEventArgs>(RoutedEvent<T> event, T args) {
-    final path = <UIElement>[];
-    UIElement? current = this;
-    while (current != null) {
-      path.add(current);
-      current = current._logicalParent;
-    }
-    final route = event.strategy == RoutingStrategy.tunnel
-        ? path.reversed
-        : path;
+    final route = _route(event);
     args.originalSource ??= this;
 
     for (final element in route) {
@@ -686,6 +699,23 @@ abstract class UIElement extends PropertyOwner implements CssTarget {
         if (args.handled) break;
       }
     }
+  }
+
+  /// The elements that get the event, in the order of the strategy.
+  ///
+  /// A direct event goes to the element alone, a tunnel goes from the root of
+  /// the tree down to the element, and a bubble goes from the element up to the
+  /// root of the tree.
+  Iterable<UIElement> _route<T extends RoutedEventArgs>(RoutedEvent<T> event) {
+    // The direct event goes to the element alone, so the tree is not walked.
+    if (event.strategy == RoutingStrategy.direct) return <UIElement>[this];
+    final path = <UIElement>[];
+    UIElement? current = this;
+    while (current != null) {
+      path.add(current);
+      current = current._logicalParent;
+    }
+    return event.strategy == RoutingStrategy.tunnel ? path.reversed : path;
   }
 
   void invalidateMeasure() {
