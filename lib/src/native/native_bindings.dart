@@ -108,6 +108,9 @@ final class DuiTextLayoutOptionsStruct extends Struct {
 
   @Int32()
   external int direction;
+
+  @Int32()
+  external int ellipsize;
 }
 
 final class DuiTextMetricsStruct extends Struct {
@@ -1046,7 +1049,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 10;
+  static const int expectedAbiVersion = 11;
 
   final _AbiVersionDart abiVersion;
 
@@ -1407,6 +1410,7 @@ final class NativeBindings {
     String? fontFamily,
     int alignment = 0,
     int direction = 0,
+    int ellipsize = 0,
   }) {
     final textUtf8 = text.toNativeUtf8(allocator: arena);
     final familyUtf8 = fontFamily?.toNativeUtf8(allocator: arena);
@@ -1424,6 +1428,7 @@ final class NativeBindings {
     value.scale = scale;
     value.alignment = alignment;
     value.direction = direction;
+    value.ellipsize = ellipsize;
     final layout = _textLayoutCreate(options);
     if (layout == nullptr) {
       throw StateError('Could not create native text layout: $lastError');

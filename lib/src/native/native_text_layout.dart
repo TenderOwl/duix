@@ -3,6 +3,7 @@ import 'dart:ffi';
 import 'package:ffi/ffi.dart';
 
 import '../drawing.dart';
+import '../ellipsize.dart';
 import '../geometry.dart';
 import '../text_layout.dart';
 import 'native_bindings.dart';
@@ -32,6 +33,12 @@ final class NativeTextLayoutFactory implements TextLayoutFactory {
         fontFamily: options.fontFamily,
         alignment: alignment,
         direction: options.direction == FlowDirection.rightToLeft ? 1 : 0,
+        ellipsize: switch (options.ellipsize) {
+          Ellipsize.none => 0,
+          Ellipsize.start => 1,
+          Ellipsize.middle => 2,
+          Ellipsize.end => 3,
+        },
         arena: arena,
       );
       final metrics = bindings.textLayoutMeasure(handle, arena);

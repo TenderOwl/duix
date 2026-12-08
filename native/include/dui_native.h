@@ -93,6 +93,10 @@ typedef struct DuiTextLayoutOptions {
    * The direction decides the order of the runs inside a line and the side the
    * text starts from. */
   int32_t direction;
+  /* The way the text is cut when it does not fit the width: 0 is no cut, 1 is
+   * the cut at the start, 2 is the cut in the middle and 3 is the cut at the
+   * end. The cut text takes the ellipsis in place of the part it lost. */
+  int32_t ellipsize;
 } DuiTextLayoutOptions;
 
 typedef struct DuiTextMetrics {

@@ -68,6 +68,13 @@
 // when the text changes its color.
 constexpr SkColor kDefaultTextColor = 0xFF000000;
 
+// The layout of the options of a text is a part of the ABI: the Dart side
+// writes the same structure, and the test of the contract checks its size.
+#if defined(_M_X64) || defined(__x86_64__)
+static_assert(sizeof(DuiTextLayoutOptions) == 80,
+              "The options of a text must match the layout of the Dart side.");
+#endif
+
 struct DuiTextLayout {
   std::string text;
   std::unique_ptr<skia::textlayout::Paragraph> paragraph;
@@ -751,6 +758,198 @@ std::unique_ptr<skia::textlayout::Paragraph> create_paragraph(
   return paragraph;
 }
 
+// The character that stands for the cut part of the text.
+constexpr const char* kEllipsis = "\xE2\x80\xA6";
+
+// The width of a paragraph without a limit: the text of such a paragraph takes
+// as much room as it needs and stands on one line.
+constexpr SkScalar kUnlimitedWidth = 1.0e6f;
+
+// The ways a text can be cut: the ellipsis stands at the start of the text, in
+// its middle or at its end.
+enum DuiEllipsize {
+  kEllipsizeNone = 0,
+  kEllipsizeStart = 1,
+  kEllipsizeMiddle = 2,
+  kEllipsizeEnd = 3,
+};
+
+// The width of the part of the text between two offsets.
+//
+// The width is the width of the boxes of the glyphs of the part, so it is the
+// same in both directions of the text.
+SkScalar range_width(skia::textlayout::Paragraph* paragraph,
+                     unsigned start,
+                     unsigned end) {
+  const auto boxes = paragraph->getRectsForRange(
+      start,
+      end,
+      skia::textlayout::RectHeightStyle::kTight,
+      skia::textlayout::RectWidthStyle::kTight);
+  SkScalar width = 0;
+  for (const auto& box : boxes) {
+    width += box.rect.width();
+  }
+  return width;
+}
+
+// The offsets of the clusters of the text.
+//
+// The text may be cut only between the clusters, so a cut never breaks a
+// letter or a symbol.
+std::vector<size_t> cluster_offsets(skia::textlayout::Paragraph* paragraph) {
+  std::vector<size_t> offsets;
+  paragraph->visit(
+      [&offsets](int, const skia::textlayout::Paragraph::VisitorInfo* info) {
+        if (!info) return;
+        for (int index = 0; index < info->count; index++) {
+          offsets.push_back(info->utf8Starts[index]);
+        }
+        offsets.push_back(info->utf8Starts[info->count]);
+      });
+  std::sort(offsets.begin(), offsets.end());
+  offsets.erase(std::unique(offsets.begin(), offsets.end()), offsets.end());
+  return offsets;
+}
+
+// The offset of the cut of the head of the text.
+//
+// The cut is the last offset whose head of the text fits into the room, so the
+// head that stays is as long as it may be.
+size_t cut_head(skia::textlayout::Paragraph* paragraph,
+                const std::vector<size_t>& offsets,
+                SkScalar room) {
+  size_t best = 0;
+  size_t low = 0;
+  size_t high = offsets.size();
+  while (low < high) {
+    const size_t middle = (low + high) / 2;
+    const SkScalar width =
+        range_width(paragraph, 0, static_cast<unsigned>(offsets[middle]));
+    if (width <= room) {
+      best = offsets[middle];
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  return best;
+}
+
+// The offset of the cut of the tail of the text.
+//
+// The cut is the first offset whose tail of the text fits into the room, so the
+// tail that stays is as long as it may be. The tail starts behind the given
+// offset, so the tail and the head of the text never take the same part of
+// the text twice.
+size_t cut_tail(skia::textlayout::Paragraph* paragraph,
+                const std::vector<size_t>& offsets,
+                size_t length,
+                SkScalar room,
+                size_t from) {
+  size_t low = 0;
+  while (low < offsets.size() && offsets[low] < from) ++low;
+  size_t best = length;
+  size_t high = offsets.size();
+  while (low < high) {
+    const size_t middle = (low + high) / 2;
+    const SkScalar width = range_width(
+        paragraph,
+        static_cast<unsigned>(offsets[middle]),
+        static_cast<unsigned>(length));
+    if (width <= room) {
+      best = offsets[middle];
+      high = middle;
+    } else {
+      low = middle + 1;
+    }
+  }
+  return best;
+}
+
+// Cuts the text so it fits the width, and puts the ellipsis in place of the
+// part it lost.
+//
+// The probe measures the text without a width limit, so the text of the probe
+// stands on one line and its clusters are the places where the text may be
+// cut.
+std::string cut_text(skia::textlayout::Paragraph* probe,
+                     const std::string& text,
+                     int32_t ellipsize,
+                     SkScalar max_width,
+                     SkScalar ellipsis_width) {
+  const auto length = static_cast<size_t>(text.size());
+  const auto offsets = cluster_offsets(probe);
+  if (offsets.empty()) return text;
+  // A text that fits the room stays as it is: the ellipsis stands for the
+  // part that is lost, and nothing is lost here.
+  if (probe->getLongestLine() <= max_width) return text;
+  const SkScalar room = max_width - ellipsis_width;
+  if (room <= 0) return kEllipsis;
+  switch (ellipsize) {
+    case kEllipsizeEnd: {
+      // The head of the text stays.
+      const size_t cut = cut_head(probe, offsets, room);
+      return text.substr(0, cut) + kEllipsis;
+    }
+    case kEllipsizeStart: {
+      // The tail of the text stays.
+      const size_t cut = cut_tail(probe, offsets, length, room, 0);
+      return std::string(kEllipsis) + text.substr(cut);
+    }
+    case kEllipsizeMiddle: {
+      // The head and the tail of the text stay, and the tail starts behind the
+      // head, so the part of the text between them is lost only once.
+      const size_t head = cut_head(probe, offsets, room / 2);
+      const SkScalar rest =
+          room - range_width(probe, 0, static_cast<unsigned>(head));
+      const size_t tail = cut_tail(probe, offsets, length, rest, head);
+      return text.substr(0, head) + kEllipsis + text.substr(tail);
+    }
+    default:
+      return text;
+  }
+}
+
+// Cuts the text of the layout so it fits the width.
+//
+// The text is cut at its first line break and then shortened, so the text of
+// the layout is one line. The cut text takes the ellipsis in place of the part
+// it lost.
+std::string cut_layout_text(DuiTextLayout* layout, int32_t ellipsize) {
+  std::string text = layout->text;
+  const auto newline = text.find('\n');
+  if (newline != std::string::npos) {
+    text = text.substr(0, newline);
+  }
+  // The probe measures the clusters of the text without a width limit.
+  auto probe = create_paragraph(
+      text.data(),
+      text.size(),
+      layout->font_family.data(),
+      layout->font_family.size(),
+      layout->font_size,
+      layout->alignment,
+      layout->direction,
+      kUnlimitedWidth,
+      kDefaultTextColor);
+  if (!probe) return std::string();
+  // The ellipsis takes a part of the room of the text.
+  auto ellipsis = create_paragraph(
+      kEllipsis,
+      3,
+      layout->font_family.data(),
+      layout->font_family.size(),
+      layout->font_size,
+      layout->alignment,
+      layout->direction,
+      kUnlimitedWidth,
+      kDefaultTextColor);
+  const SkScalar ellipsis_width = ellipsis ? ellipsis->getLongestLine() : 0;
+  return cut_text(
+      probe.get(), text, ellipsize, layout->max_width, ellipsis_width);
+}
+
 // Builds the paragraph of a layout again with another color.
 //
 // The blob of a paragraph keeps the color it was built with, and the paragraph
@@ -998,7 +1197,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 10; }
+uint32_t dui_abi_version(void) { return 11; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -3003,6 +3202,7 @@ SdlScope lock;
       !std::isfinite(options->scale) || options->scale <= 0 ||
       options->alignment < 0 || options->alignment > 2 ||
       options->direction < 0 || options->direction > 1 ||
+      options->ellipsize < 0 || options->ellipsize > 3 ||
       !std::isfinite(options->font_size * options->scale) ||
       std::isnan(options->max_width * options->scale) ||
       options->max_width * options->scale <= 0) {
@@ -3017,8 +3217,9 @@ SdlScope lock;
     }
     layout->scale = options->scale;
 
+    // The text must be valid UTF-8: the offsets of the text are the offsets of
+    // its code points.
     size_t current = 0;
-    uint64_t utf16_length = 0;
     while (current < layout->text.size()) {
       uint32_t code_point = 0;
       size_t next = 0;
@@ -3026,14 +3227,8 @@ SdlScope lock;
         set_error("Text layout input is not valid UTF-8.");
         return nullptr;
       }
-      utf16_length += code_point > 0xFFFF ? 2 : 1;
-      if (utf16_length > std::numeric_limits<uint32_t>::max()) {
-        set_error("Text layout input is too long.");
-        return nullptr;
-      }
       current = next;
     }
-    layout->utf16_length = static_cast<uint32_t>(utf16_length);
 
     // The options of the paragraph are kept: the paragraph is built again when
     // the color of the text changes.
@@ -3061,6 +3256,33 @@ SdlScope lock;
       set_error("SkParagraph creation failed.");
       return nullptr;
     }
+
+    // The text is cut when it does not fit the width, and the cut text takes
+    // the ellipsis in place of the part it lost.
+    if (options->ellipsize != kEllipsizeNone) {
+      const auto cut = cut_layout_text(layout.get(), options->ellipsize);
+      if (!cut.empty() && cut != layout->text) {
+        layout->text = cut;
+        layout->paragraph = create_paragraph(
+            layout->text.data(),
+            layout->text.size(),
+            layout->font_family.data(),
+            layout->font_family.size(),
+            layout->font_size,
+            layout->alignment,
+            layout->direction,
+            layout->max_width,
+            kDefaultTextColor);
+        if (!layout->paragraph) {
+          set_error("SkParagraph creation failed.");
+          return nullptr;
+        }
+      }
+    }
+
+    // The length of the text is the length of the text on the screen: the cut
+    // text is the text of the layout.
+    layout->utf16_length = utf16_length_of(layout->text);
     return layout.release();
   } catch (const std::exception& error) {
     set_error(error.what());
