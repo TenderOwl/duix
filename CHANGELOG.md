@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- The variants of a button are there now: `ButtonVariant` is `solid`, `outline`
+  and `minimal`, and the button holds one of them through `Button.variant`. The
+  variant is a class of CSS in the stylesheet of the theme, so the theme
+  decides how the variant looks, the way it decides the look of an intent. The
+  button takes the class of its variant by itself (`variant-outline`,
+  `variant-minimal`), and a rule of the theme may name an intent and a variant
+  together (`button.intent-primary.variant-outline`), so the outline button of
+  an intent takes the frame and the text of the intent. The theme of Blueprint
+  paints the outline button without a fill and with the frame of the theme, and
+  the minimal button without the fill and without the frame. A button of the
+  window has no fill and no pulse without the solid variant, because the pulse
+  paints the fill.
+- The class of an element takes the rules of its descendants again now. A rule
+  of CSS may name an ancestor, so a change of the class of a button reached the
+  text of the button only after the window was painted again. The descendants of
+  the element take their rules again with it, and the same holds for the class
+  of an intent.
 - The change of the theme repaints the text of the window now. The text kept
   the color of the old theme until the window was moved or resized: the
   paragraph of a text remembers the color of its text blob, so the blob of the

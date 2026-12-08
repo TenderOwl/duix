@@ -523,6 +523,37 @@ The rules of the intents of the theme are these:
 A button without a class is the button of the default intent: the light fill of
 the palette, the thin frame and the shadow under it.
 
+The variant of a button says how the theme paints its body, and the theme holds
+the rules of the three variants of Blueprint:
+
+| Variant | The button |
+| --- | --- |
+| `ButtonVariant.solid` | the fill of the theme, its frame and the shadow under it |
+| `ButtonVariant.outline` | no fill, the frame of the theme and no shadow |
+| `ButtonVariant.minimal` | no fill, no frame and no shadow |
+
+The variant is a class of CSS (`variant-outline`, `variant-minimal`), so the
+button takes the class of its variant by itself and the theme decides how the
+variant looks:
+
+```dart
+final save = Button(
+  content: Label(text: 'Save'),
+  variant: ButtonVariant.outline,
+)..addCssClass('intent-primary');
+```
+
+The button above has no fill, the blue frame of the primary intent and its blue
+text. The theme names the intent and the variant in one rule
+(`button.intent-primary.variant-outline`), and such a rule is heavier than the
+rule of the intent and the rule of the variant apart, so the order of the rules
+in the sheet does not matter.
+
+The shape of the frame is a thing of its own: the radius of the corners is the
+property `cornerRadius` of the button, and the theme paints it through the
+rule `border-radius`. The style and the shape of a button are different things,
+as they are in GTK.
+
 The colors of Blueprint are mixed with `color-mix` and `oklch`, and the parser
 of the toolkit takes plain colors, so the theme holds the colors that the mixes
 come to. The palette of the theme is the palette of Blueprint 6, so a program

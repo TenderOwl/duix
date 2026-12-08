@@ -114,8 +114,12 @@ RadioGroup<String>(
 ```
 
 `Button` holds `background`, `cornerRadius`, `borderColor` and `borderWidth`,
-and it calls `onClick` on the click and on the Space and Enter keys. A button
-with `isDefault` is the default button of its window: it pulses the way the
+and it calls `onClick` on the click and on the Space and Enter keys. The
+variant of a button says how the theme paints its body: `variant` is
+`ButtonVariant.solid` (the default), `ButtonVariant.outline` or
+`ButtonVariant.minimal`. The variant is a class of CSS, so the theme decides
+how it looks. A button with `isDefault` is the default button of its window:
+it pulses the way the
 default button of Mac OS X pulses, and the Return key takes it even when the
 focus stands somewhere else. The color of the default button is
 `defaultButtonBackground` and the time of the pulse is `pulseDuration`.

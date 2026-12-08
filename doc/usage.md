@@ -118,6 +118,12 @@ A theme of a window wins over a theme of the application, and a theme of an
 element wins over a theme of its parent. `doc/themes.md` describes the whole
 mechanism.
 
+A theme may also hold a table of styles of CSS, and a class of CSS names a
+group of controls: the class `intent-primary` names the intent of a button and
+the class `variant-outline` names its variant. The button takes the class of
+its own variant by itself, so a program writes `variant: ButtonVariant.outline`
+and the theme paints the button the way it wants.
+
 A change of the theme repaints the window at once: the theme paints the
 background of the window and the look of every control, and the text of a
 control takes the color of the theme in the same frame.
