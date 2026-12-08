@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'control_look.dart';
 import 'control_template.dart';
+import 'drag_controller.dart';
 import 'drawing.dart';
 import 'events.dart';
 import 'geometry.dart';
@@ -47,9 +48,16 @@ final class ScrollBar extends TemplatedControl
     setValue(valueProperty, value);
     setValue(viewportSizeProperty, viewportSize);
     setValue(thicknessProperty, thickness);
-    addHandler(UIElement.pointerDown, _pointerDown);
     addHandler(UIElement.pointerMove, _pointerMove);
     addHandler(UIElement.pointerUp, _pointerUp);
+    // The press on the arrow or on the track belongs to the bar itself, so
+    // the bar takes it before the controller of the drag sees it.
+    addController(
+      EventController(phase: EventPhase.capture)
+        ..addHandler(UIElement.pointerDown, _pointerDown),
+    );
+    _drag = DragController()..addDragListener(_dragged);
+    addController(_drag);
   }
 
   /// The look of the thumb of the scroll bar.
@@ -209,8 +217,7 @@ final class ScrollBar extends TemplatedControl
   );
 
   Orientation _orientation;
-  bool _isDragging = false;
-  Point _dragStartPosition = const Point(0, 0);
+  late final DragController _drag;
   double _dragStartValue = 0;
   Timer? _repeatTimer;
 
@@ -563,11 +570,7 @@ final class ScrollBar extends TemplatedControl
     }
     final thumb = thumbRect;
     if (thumb.contains(args.position)) {
-      _isDragging = true;
-      _dragStartPosition = args.position;
-      _dragStartValue = value;
-      capturePointer();
-      args.handled = true;
+      // The controller of the drag takes the press and drags the thumb.
       return;
     }
     final page = viewportSize > 0 ? viewportSize : 1;
@@ -585,30 +588,38 @@ final class ScrollBar extends TemplatedControl
       // The pointer left the bar, so the held arrow stops scrolling.
       _stopArrowRepeat();
     }
-    if (!_isDragging) return;
-    final length = scrollTrackLength;
-    final scrollable = length - _thumbLength(length);
-    final range = maximum - minimum;
-    if (scrollable > 0 && range > 0) {
-      final delta = orientation == Orientation.vertical
-          ? args.position.y - _dragStartPosition.y
-          : args.position.x - _dragStartPosition.x;
-      // The thumb of a horizontal bar of a right to left tree starts at the
-      // right edge, so a drag to the right lowers the value.
-      final signed = orientation == Orientation.horizontal && isRightToLeft
-          ? -delta
-          : delta;
-      _setValue(_dragStartValue + signed * range / scrollable);
-    }
-    args.handled = true;
   }
 
   void _pointerUp(Object sender, PointerEventArgs args) {
     _stopArrowRepeat();
-    if (!_isDragging) return;
-    _isDragging = false;
-    releasePointer();
-    args.handled = true;
+  }
+
+  /// Drags the thumb of the bar with the pointer.
+  void _dragged(DragEventArgs args) {
+    switch (args.phase) {
+      case DragPhase.begin:
+        _dragStartValue = value;
+        break;
+      case DragPhase.update:
+        final length = scrollTrackLength;
+        final scrollable = length - _thumbLength(length);
+        final range = maximum - minimum;
+        if (scrollable > 0 && range > 0) {
+          final delta = orientation == Orientation.vertical
+              ? args.totalDelta.y
+              : args.totalDelta.x;
+          // The thumb of a horizontal bar of a right to left tree starts at the
+          // right edge, so a drag to the right lowers the value.
+          final signed = orientation == Orientation.horizontal && isRightToLeft
+              ? -delta
+              : delta;
+          _setValue(_dragStartValue + signed * range / scrollable);
+        }
+        break;
+      case DragPhase.end:
+      case DragPhase.cancel:
+        break;
+    }
   }
 
   /// Scrolls the bar by one line toward the start or toward the end.
@@ -644,7 +655,7 @@ final class ScrollBar extends TemplatedControl
 
   @override
   void onUnmounted() {
-    _isDragging = false;
+    _drag.cancel();
     _stopArrowRepeat();
   }
 

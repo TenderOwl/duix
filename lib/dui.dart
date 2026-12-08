@@ -18,6 +18,7 @@ export 'src/control_template.dart';
 export 'src/css.dart';
 export 'src/css_property.dart';
 export 'src/dock_panel.dart';
+export 'src/drag_controller.dart';
 export 'src/drawable_image.dart';
 export 'src/drawing.dart';
 export 'src/events.dart';

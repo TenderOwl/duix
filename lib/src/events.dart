@@ -15,6 +15,22 @@ enum RoutingStrategy { direct, bubble, tunnel }
 /// the target phase, and goes up the tree in the bubble phase.
 enum EventPhase { capture, target, bubble }
 
+/// The element that a controller listens through.
+///
+/// The tree tells the controller the element that is speaking, so a controller
+/// that needs the element knows where it works. The controller of a drag takes
+/// the pointer through the element.
+abstract interface class EventHost {
+  /// Whether the element takes the input.
+  bool get isEnabled;
+
+  /// Takes the pointer, so the moves and the release come to the element.
+  bool capturePointer();
+
+  /// Gives the pointer back.
+  void releasePointer();
+}
+
 /// A controller of the events of the tree.
 ///
 /// The controller is a separate object: the same controller can be attached to
@@ -46,6 +62,14 @@ class EventController {
   EventPhase phase;
 
   final _handlers = <RoutedEvent<dynamic>, List<Object>>{};
+  EventHost? _currentHost;
+
+  /// The element that the controller hears the event through.
+  ///
+  /// The tree sets the element while the controller handles the event, so a
+  /// controller that needs the element (the controller of a drag takes the
+  /// pointer) knows where it works. The element is null outside of an event.
+  EventHost? get currentHost => _currentHost;
 
   /// Subscribes the controller to the event.
   void addHandler<T extends RoutedEventArgs>(
@@ -66,16 +90,26 @@ class EventController {
   /// Gives the event to the handlers of the controller.
   ///
   /// The tree calls the method when the event comes to the phase of the
-  /// controller. The controller takes the event when a handler of the
-  /// controller took it.
-  bool handleEvent<T extends RoutedEventArgs>(RoutedEvent<T> event, T args) {
-    final handlers = _handlers[event];
-    if (handlers == null) return false;
-    for (final handler in List<Object>.of(handlers)) {
-      (handler as RoutedEventHandler<T>)(this, args);
-      if (args.handled) return true;
+  /// controller, and tells the controller the element that is speaking. The
+  /// controller takes the event when a handler of the controller took it.
+  bool handleEvent<T extends RoutedEventArgs>(
+    RoutedEvent<T> event,
+    T args,
+    EventHost host,
+  ) {
+    final previous = _currentHost;
+    _currentHost = host;
+    try {
+      final handlers = _handlers[event];
+      if (handlers == null) return false;
+      for (final handler in List<Object>.of(handlers)) {
+        (handler as RoutedEventHandler<T>)(this, args);
+        if (args.handled) return true;
+      }
+      return false;
+    } finally {
+      _currentHost = previous;
     }
-    return false;
   }
 }
 

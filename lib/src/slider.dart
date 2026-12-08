@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'control_look.dart';
 import 'control_template.dart';
+import 'drag_controller.dart';
 import 'drawing.dart';
 import 'events.dart';
 import 'focus_decoration.dart';
@@ -43,9 +44,9 @@ final class Slider extends TemplatedControl with ControlLookMixin<Slider> {
     if (onChanged != null) addChangedHandler(onChanged);
     addPropertyListener(_propertyChanged);
     addHandler(UIElement.pointerDown, _pointerDown);
-    addHandler(UIElement.pointerMove, _pointerMove);
-    addHandler(UIElement.pointerUp, _pointerUp);
     addHandler(UIElement.keyDown, _keyDown);
+    _drag = DragController()..addDragListener(_dragged);
+    addController(_drag);
   }
 
   /// The look of the thumb of the slider.
@@ -166,7 +167,7 @@ final class Slider extends TemplatedControl with ControlLookMixin<Slider> {
   );
 
   final _changedHandlers = <void Function(double value)>[];
-  bool _isDragging = false;
+  late final DragController _drag;
 
   /// The template of the slider.
   ///
@@ -421,8 +422,6 @@ final class Slider extends TemplatedControl with ControlLookMixin<Slider> {
     if (!isEnabled) return;
     if (args.button != PointerButton.primary) return;
     focus();
-    _isDragging = true;
-    capturePointer();
     // The thumb keeps its place when it is grabbed, and a click on the track
     // moves it to the clicked place.
     if (!thumbRect.contains(args.position)) {
@@ -431,17 +430,10 @@ final class Slider extends TemplatedControl with ControlLookMixin<Slider> {
     args.handled = true;
   }
 
-  void _pointerMove(Object sender, PointerEventArgs args) {
-    if (!_isDragging) return;
+  /// Moves the thumb of the slider with the pointer.
+  void _dragged(DragEventArgs args) {
+    if (args.phase != DragPhase.update) return;
     _setValue(_valueAt(args.position));
-    args.handled = true;
-  }
-
-  void _pointerUp(Object sender, PointerEventArgs args) {
-    if (!_isDragging) return;
-    _isDragging = false;
-    releasePointer();
-    args.handled = true;
   }
 
   void _keyDown(Object sender, KeyEventArgs args) {
@@ -564,7 +556,7 @@ final class Slider extends TemplatedControl with ControlLookMixin<Slider> {
 
   @override
   void onUnmounted() {
-    _isDragging = false;
+    _drag.cancel();
   }
 
   static String _formatValue(double value) {

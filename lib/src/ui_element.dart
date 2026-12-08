@@ -65,9 +65,9 @@ abstract interface class WindowHost {
   FileReader get fileReader;
 
   double get displayScale;
-  bool capturePointer(Control control) => false;
-  void releasePointer(Control control) {}
-  bool hasPointerCapture(Control control) => false;
+  bool capturePointer(UIElement element) => false;
+  void releasePointer(UIElement element) {}
+  bool hasPointerCapture(UIElement element) => false;
   void startTextInput(Control control) {}
   void stopTextInput(Control control) {}
   void updateTextInputArea(Control control, Rect area, double cursorX) {}
@@ -85,7 +85,7 @@ abstract interface class WindowHost {
   }) => Future<String?>.value();
 }
 
-abstract class UIElement extends PropertyOwner implements CssTarget {
+abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
   /// The width that the frame adds around the bounds of a changed element.
   ///
   /// A control paints a shadow and a halo outside of its bounds, so the
@@ -367,6 +367,7 @@ abstract class UIElement extends PropertyOwner implements CssTarget {
     );
   }
 
+  @override
   bool get isEnabled => _isEnabled;
   set isEnabled(bool value) {
     if (_isEnabled == value) return;
@@ -767,7 +768,7 @@ abstract class UIElement extends PropertyOwner implements CssTarget {
     }
     for (final controller in List<EventController>.of(element._controllers)) {
       if (controller.phase != phase) continue;
-      controller.handleEvent(event, args);
+      controller.handleEvent(event, args, element);
       if (args.handled) return;
     }
   }
@@ -785,6 +786,20 @@ abstract class UIElement extends PropertyOwner implements CssTarget {
   void removeController(EventController controller) {
     _controllers.remove(controller);
   }
+
+  /// Takes the pointer, so the moves and the release come to the element.
+  ///
+  /// The element holds the pointer until it gives it back with
+  /// [releasePointer] or until the pointer is released.
+  @override
+  bool capturePointer() => _window?.capturePointer(this) ?? false;
+
+  /// Gives the pointer back.
+  @override
+  void releasePointer() => _window?.releasePointer(this);
+
+  /// Whether the element holds the pointer.
+  bool get hasPointerCapture => _window?.hasPointerCapture(this) ?? false;
 
   void invalidateMeasure() {
     _measureValid = false;
@@ -1162,9 +1177,6 @@ abstract class Control extends UIElement {
   bool get handlesPointerPress => false;
 
   bool focus() => _window?.requestFocus(this) ?? false;
-  bool capturePointer() => _window?.capturePointer(this) ?? false;
-  void releasePointer() => _window?.releasePointer(this);
-  bool get hasPointerCapture => _window?.hasPointerCapture(this) ?? false;
 
   void updateFocus(bool value) {
     if (_isFocused == value) return;

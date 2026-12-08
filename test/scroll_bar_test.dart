@@ -69,6 +69,19 @@ void main() {
       expect(bar.value, 0);
     });
 
+    test('a click on the track does not take the pointer', () async {
+      final bar = ScrollBar(minimum: 0, maximum: 50, viewportSize: 50);
+      final window = Window(width: 200, height: 100, content: bar);
+      await window.show();
+      window.updateLayout();
+
+      // The click on the track belongs to the bar itself, so the bar scrolls
+      // by a page and does not drag the thumb.
+      window.dispatchPointerDown(const Point(100, 80));
+
+      expect(window.hasPointerCapture(bar), isFalse);
+    });
+
     test('the value stays inside the range', () async {
       final bar = ScrollBar(minimum: 10, maximum: 50, viewportSize: 50);
       final window = Window(width: 200, height: 100, content: bar);

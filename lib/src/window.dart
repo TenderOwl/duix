@@ -116,7 +116,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   @override
   final PopupLayer overlay = PopupLayer();
   late final FocusManager focusManager = FocusManager(this);
-  Control? _pointerCapture;
+  UIElement? _pointerCapture;
   Set<Control> _hoveredControls = <Control>{};
   Point _lastPointerPosition = const Point(0, 0);
   TextInputHandler? textInputHandler;
@@ -605,20 +605,22 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   void validateFocus() => focusManager.validate();
 
   @override
-  bool capturePointer(Control control) {
-    if (!control.isMounted || !identical(control.window, this)) return false;
-    _pointerCapture = control;
+  bool capturePointer(UIElement element) {
+    if (!element.isMounted || !identical(element.window, this)) return false;
+    // A disabled element does not take the pointer.
+    if (!element.isEnabled) return false;
+    _pointerCapture = element;
     return true;
   }
 
   @override
-  void releasePointer(Control control) {
-    if (identical(_pointerCapture, control)) _pointerCapture = null;
+  void releasePointer(UIElement element) {
+    if (identical(_pointerCapture, element)) _pointerCapture = null;
   }
 
   @override
-  bool hasPointerCapture(Control control) =>
-      identical(_pointerCapture, control);
+  bool hasPointerCapture(UIElement element) =>
+      identical(_pointerCapture, element);
 
   void dispatchPointerDown(
     Point position, {
