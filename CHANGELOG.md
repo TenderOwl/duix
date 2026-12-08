@@ -7,6 +7,11 @@
   about the drag through `DragPhase.begin`, `DragPhase.update`,
   `DragPhase.end` and `DragPhase.cancel`. The scroll bar and the slider drag
   their thumbs with it, so the gesture is written once.
+- The pointer capture moved from `Control` to `UIElement`: any element can hold
+  the pointer now, and a disabled element does not take it. An element that
+  leaves the tree gives the pointer back, and the controllers of the element
+  hear about it through `EventController.onElementUnmounted()`. The tree tells
+  a controller which element is speaking through `EventController.currentHost`.
 - The event controllers are there now: `EventController` is a separate object
   that is attached to an element or to a window and hears the events in the
   phase it names, the way `GtkEventController` does it in GTK. The phases are
