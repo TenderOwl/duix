@@ -90,6 +90,42 @@ void main() {
     }
   });
 
+  test('the theme change repaints the button and its text', () async {
+    final host = await SdlSkiaHost.initialize();
+    final button = Button(content: Label(text: 'Buy'));
+    final window = Window(width: 200, height: 100, content: button);
+    window.theme = blueprintLightTheme;
+    try {
+      await host.showWindow(window);
+      window.updateLayout();
+      host.presentWindow(window);
+
+      final bindings = NativeBindings.open();
+      final handle = host.nativeHandle(window);
+
+      // The button of the default intent is the fill of the palette, and the
+      // text of the button is the text of the program.
+      final light = _readPixels(bindings, handle);
+      expect(light.count(0xfff7f8f8), greaterThan(0));
+      expect(light.count(0xff1c2127), greaterThan(0));
+
+      window.theme = blueprintDarkTheme;
+      host.presentWindow(window);
+
+      // The button takes the fill of the dark palette, and its text takes the
+      // text of the dark palette. The fill of the light palette and the text
+      // of the light palette are gone.
+      final dark = _readPixels(bindings, handle);
+      expect(dark.count(0xff303740), greaterThan(0));
+      expect(dark.count(0xfff6f7f9), greaterThan(0));
+      expect(dark.count(0xfff7f8f8), 0);
+      expect(dark.count(0xff1c2127), 0);
+    } finally {
+      await host.closeWindow(window);
+      host.dispose();
+    }
+  });
+
   test('the text of the plain path takes the color of the draw', () async {
     final host = await SdlSkiaHost.initialize();
     final window = Window(width: 200, height: 100);
