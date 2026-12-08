@@ -469,6 +469,25 @@ list.activateOnSingleClick = true;
 The tree stands on the same contract and tells apart when a node stands open
 and when it is closed.
 
+## The pointer of a control with items
+
+The pointer of a list and of a tree belongs to them: the press chooses the row
+under the pointer, the release tells the click, and the row under the pointer
+stands out with the color of `hoverColor`.
+
+```dart
+list.hoverColor = StateValue.constant(const Color(0x14000000));
+```
+
+The click comes on the release, the way GTK tells it, while the choice of the
+row stays on the press. The marker of the tree opens the node on the press and
+does not choose it.
+
+The gesture of the click belongs to the control itself, so the press on the
+text of a row belongs to the control. A control that takes the press of its
+children says so with `takesPressOfChildren`, and a row that answers the press
+by itself — a button in a row — keeps the press to itself.
+
 ## Semantics
 
 The tree of semantics describes the program for assistive technologies. A

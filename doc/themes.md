@@ -240,6 +240,7 @@ A stylesheet writes the properties of the toolkit:
 | `look` | the gradient, the shine and the shadow of the body |
 | `padding` | the space inside the frame |
 | `selection-color` | the fill of the chosen items |
+| `hover-color` | the fill of the row under the pointer |
 | `focus-ring-color`, `focus-ring-width` | the ring of the focus |
 | `ellipsize` | the way the text is cut when it does not fit |
 

@@ -238,6 +238,12 @@ filter and the model of the choice. The list takes the focus, the arrows move
 the choice, Space and Enter choose the chosen item, and a double click
 chooses the item under the pointer.
 
+The pointer of the list and of the tree belongs to them: the press chooses the
+row under the pointer, the release tells the click, and the row under the
+pointer stands out with the color of `hoverColor`. The click comes on the
+release, the way GTK tells it. The marker of the tree opens the node on the
+press and does not choose it.
+
 The tree shows the visible nodes of the tree. A node with children stands out
 with a marker: the marker and the right arrow open the node, the left arrow
 closes it or goes to its parent, the space bar opens and closes it, and Enter

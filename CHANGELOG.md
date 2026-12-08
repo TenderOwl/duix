@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- The list and the tree answer the pointer through the controllers now. The
+  press chooses the row under the pointer, the release tells the click, and
+  the row under the pointer stands out with the new `hoverColor` of the list
+  and of the tree. The click comes on the release now, the way GTK tells it,
+  while the choice of the row stays on the press. The marker of the tree still
+  opens the node on the press and does not choose it.
+- A container can say that it answers the press of its children: the new
+  `UIElement.takesPressOfChildren` lets the gesture of a list or of a tree
+  begin on a press on the text of a row. The press of a row that answers the
+  press itself — a button in a row — belongs to that row and not to the list.
 - A text that does not fit its room can be cut now: `Ellipsize` is `none`,
   `start`, `middle` and `end`, the same modes as `GtkEllipsizeMode` of GTK, and
   the ellipsis takes the place of the part that is lost. The mode lives in the
