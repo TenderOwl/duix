@@ -39,7 +39,8 @@ typedef MotionListener = void Function(MotionEventArgs args);
 /// The pointer comes and goes to the element alone, so the entry and the exit
 /// of the pointer come in the phase of the target. The movement of the
 /// pointer comes to the whole way of the pointer, so the controller hears it
-/// in the phase of the capture.
+/// in the phase of the capture. The phase of the controller does not change
+/// that: the controller refuses another phase.
 class MotionController extends EventController {
   MotionController() {
     addHandler(UIElement.pointerEnter, _enter);
@@ -53,6 +54,15 @@ class MotionController extends EventController {
 
   /// Whether the pointer is over the element now.
   bool get isPointerOver => _isPointerOver;
+
+  @override
+  set phase(EventPhase value) {
+    throw UnsupportedError(
+      'The controller of the movement of the pointer hears the entry and the '
+      'exit of the pointer in the phase of the target and the movement of the '
+      'pointer in the phase of the capture.',
+    );
+  }
 
   @override
   EventPhase phaseOf(RoutedEvent<dynamic> event) {

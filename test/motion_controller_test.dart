@@ -136,6 +136,67 @@ void main() {
     expect(controller.phaseOf(UIElement.pointerDown), EventPhase.bubble);
     expect(controller.phaseOf(UIElement.pointerMove), EventPhase.bubble);
   });
+
+  test('the controller of the movement refuses another phase', () {
+    final controller = MotionController();
+
+    expect(() => controller.phase = EventPhase.bubble, throwsUnsupportedError);
+  });
+
+  test('the controller knows that the pointer is over the element', () async {
+    final target = Label(text: 'target');
+    final window = Window(width: 200, height: 100, content: target);
+    await window.show();
+    window.updateLayout();
+
+    final controller = MotionController();
+    target.addController(controller);
+
+    expect(controller.isPointerOver, isFalse);
+
+    window.dispatchPointerMove(_centerOf(target.bounds));
+    expect(controller.isPointerOver, isTrue);
+
+    window.dispatchPointerMove(const Point(500, 500));
+    expect(controller.isPointerOver, isFalse);
+  });
+
+  test('the listener can be taken off the movement', () async {
+    final target = Label(text: 'target');
+    final window = Window(width: 200, height: 100, content: target);
+    await window.show();
+    window.updateLayout();
+    final calls = <String>[];
+
+    void listener(MotionEventArgs args) => calls.add(args.phase.name);
+
+    final controller = MotionController()..addMotionListener(listener);
+    target.addController(controller);
+
+    window.dispatchPointerMove(_centerOf(target.bounds));
+    expect(calls, ['enter', 'motion']);
+
+    controller.removeMotionListener(listener);
+    window.dispatchPointerMove(const Point(500, 500));
+    expect(calls, ['enter', 'motion']);
+  });
+
+  test('the pointer does not come over a disabled element', () async {
+    final child = Label(text: 'child');
+    final parent = StackPanel(children: [child])..isEnabled = false;
+    final window = Window(width: 200, height: 100, content: parent);
+    await window.show();
+    window.updateLayout();
+    final calls = <String>[];
+
+    parent.addHandler(UIElement.pointerEnter, (_, __) => calls.add('parent'));
+    child.addHandler(UIElement.pointerEnter, (_, __) => calls.add('child'));
+
+    window.dispatchPointerMove(_centerOf(child.bounds));
+
+    // The disabled element does not let the pointer through to its children.
+    expect(calls, isEmpty);
+  });
 }
 
 /// The middle of a rectangle.
