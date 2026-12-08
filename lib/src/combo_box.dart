@@ -233,6 +233,11 @@ final class ComboBox<T> extends TemplatedControl
       defaultBackground.resolve(state) ??
       const Color(0xFFFFFFFF);
 
+  /// The field answers the press itself: the press opens the list of the
+  /// choices, so the press belongs to the field and not to the container of it.
+  @override
+  bool get handlesPointerPress => true;
+
   /// The color of the frame of the field.
   StateValue<Color> get borderColor => getValue(borderColorProperty);
   set borderColor(StateValue<Color> value) =>

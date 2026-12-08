@@ -1241,12 +1241,16 @@ abstract class Control extends UIElement {
     focused: isFocused,
   );
 
-  /// Whether the control takes the press state of the pointer.
+  /// Whether the control handles the press of the pointer itself.
   ///
   /// A control that declares this keeps [isPressed] up to date: the state
   /// appears with the pointer down and disappears with the pointer up or when
   /// the pointer leaves the control. Controls that only show something, like
   /// a label, leave it alone.
+  ///
+  /// The control also keeps the press to itself: the press belongs to the
+  /// control and not to the container of it, so a container that takes the
+  /// press of its children leaves this control alone.
   bool get handlesPointerPress => false;
 
   bool focus() => _window?.requestFocus(this) ?? false;

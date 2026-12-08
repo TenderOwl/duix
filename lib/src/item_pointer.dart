@@ -47,9 +47,17 @@ mixin ItemPointer<T> on ItemsControl<T>, ItemSignals<T> {
 
   /// The index of the row under the pointer.
   ///
-  /// The index is null when the pointer is not over a row of the control.
-  int? get hoverIndex => _hoverIndex;
-  int? _hoverIndex;
+  /// The index is null when the pointer is not over a row of the control. The
+  /// index is found by the place of the pointer, so it stays right when the
+  /// items of the control change under the pointer.
+  int? get hoverIndex {
+    final position = _pointerPosition;
+    if (position == null) return null;
+    return indexAt(position);
+  }
+
+  /// The place of the pointer over the control.
+  Point? _pointerPosition;
 
   /// The control takes the press of its children.
   ///
@@ -57,6 +65,13 @@ mixin ItemPointer<T> on ItemsControl<T>, ItemSignals<T> {
   /// belongs to the control even when the row holds a text of its own.
   @override
   bool get takesPressOfChildren => true;
+
+  /// The control handles the press of the pointer itself.
+  ///
+  /// The control chooses the row under the pointer, so the press belongs to
+  /// the control and not to the container of it.
+  @override
+  bool get handlesPointerPress => true;
 
   /// The index of the row the pointer was pressed on.
   int? _pressedIndex;
@@ -94,7 +109,7 @@ mixin ItemPointer<T> on ItemsControl<T>, ItemSignals<T> {
   /// The control calls the method before it paints the chosen rows, so the
   /// chosen row stands over the row under the pointer.
   void paintItemHover(DrawingContext context) {
-    final index = _hoverIndex;
+    final index = hoverIndex;
     if (index == null) return;
     if (selectionModel.selectedIndexes.contains(index)) return;
     final element = elementAt(index);
@@ -127,15 +142,15 @@ mixin ItemPointer<T> on ItemsControl<T>, ItemSignals<T> {
     switch (args.phase) {
       case MotionPhase.enter:
       case MotionPhase.motion:
-        _setHover(indexAt(args.position));
+        _setPointerPosition(args.position);
       case MotionPhase.leave:
-        _setHover(null);
+        _setPointerPosition(null);
     }
   }
 
-  void _setHover(int? index) {
-    if (_hoverIndex == index) return;
-    _hoverIndex = index;
+  void _setPointerPosition(Point? position) {
+    if (_pointerPosition == position) return;
+    _pointerPosition = position;
     invalidatePaint();
   }
 }

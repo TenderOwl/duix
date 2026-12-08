@@ -603,6 +603,11 @@ abstract class TextEditor extends TemplatedControl {
   @override
   SemanticsRole get semanticsRole => SemanticsRole.textBox;
 
+  /// The field answers the press itself: the caret goes to the place of the
+  /// press, so the press belongs to the field and not to the container of it.
+  @override
+  bool get handlesPointerPress => true;
+
   @override
   String get semanticsValue => text;
 
