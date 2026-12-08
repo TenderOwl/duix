@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- A text that does not fit its room can be cut now: `Ellipsize` is `none`,
+  `start`, `middle` and `end`, the same modes as `GtkEllipsizeMode` of GTK, and
+  the ellipsis takes the place of the part that is lost. The mode lives in the
+  inherited property `UIElement.ellipsize`, so a button that names a mode cuts
+  the text of its label, and a label with a mode of its own keeps it. The cut
+  text stands on one line, so a long text does not grow the button. The theme
+  writes the same in its stylesheet with the property `ellipsize`, the way GTK
+  does it with the style classes `.start`, `.middle` and `.end`.
 - The variants of a button are there now: `ButtonVariant` is `solid`, `outline`
   and `minimal`, and the button holds one of them through `Button.variant`. The
   variant is a class of CSS in the stylesheet of the theme, so the theme

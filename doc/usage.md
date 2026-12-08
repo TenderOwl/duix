@@ -66,6 +66,22 @@ The value that the program set wins, and the theme of the window wins over
 the theme of the application. `getValueSource` tells which layer a value
 comes from.
 
+A text that does not fit its room is cut when the control names the way of the
+cut. `ellipsize` is `Ellipsize.none` (the default), `Ellipsize.start`,
+`Ellipsize.middle` or `Ellipsize.end`, and the ellipsis takes the place of the
+part that is lost:
+
+```dart
+Button(
+  content: Label(text: 'A long text of the button'),
+  ellipsize: Ellipsize.end,
+);
+```
+
+The value is inherited: the mode of a button reaches the text of its label, and
+a label with a mode of its own keeps it. A theme writes the same in its
+stylesheet, with the property `ellipsize`: `label { ellipsize: end; }`.
+
 ### The states of a control
 
 A control is in a state at every moment: it is enabled or not, the pointer is

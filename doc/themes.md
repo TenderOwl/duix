@@ -241,10 +241,20 @@ A stylesheet writes the properties of the toolkit:
 | `padding` | the space inside the frame |
 | `selection-color` | the fill of the chosen items |
 | `focus-ring-color`, `focus-ring-width` | the ring of the focus |
+| `ellipsize` | the way the text is cut when it does not fit |
 
 Every control has its own properties as well: `box-fill-color` and
 `check-mark-color` of a check box, `circle-color` and `dot-color` of a radio
 button, `track-color` and `thumb-color` of a slider and of a switch, and so on.
+
+The value of `ellipsize` is `none`, `start`, `middle` or `end`: the text that
+does not fit is cut to one line, and the ellipsis takes the place of the lost
+part — at the start of the text, in its middle or at its end. The value is
+inherited, so a rule on a button reaches the text of its label:
+
+```css
+button.narrow label { ellipsize: end; }
+```
 
 The fill of the checked control is a property of its own, because the fill of
 the resting control and the fill of the checked one are often two different

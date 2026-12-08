@@ -86,6 +86,13 @@ Hyperlink(
 `text`, `fontSize`, `color` and `isUnderlined`; it takes the focus, the click
 and the Space and Enter keys call it.
 
+A text that does not fit its room can be cut. `ellipsize` is `Ellipsize.none`
+(the default), `Ellipsize.start`, `Ellipsize.middle` or `Ellipsize.end`, and
+the ellipsis takes the place of the part that is lost: at the start of the
+text, in its middle or at its end. The cut text stands on one line, so a long
+text does not grow the control. The value is inherited: a button that names a
+mode cuts the text of its label, and a label with a mode of its own keeps it.
+
 ## Buttons and switches
 
 | Widget | What it is |
@@ -113,8 +120,8 @@ RadioGroup<String>(
 );
 ```
 
-`Button` holds `background`, `cornerRadius`, `borderColor` and `borderWidth`,
-and it calls `onClick` on the click and on the Space and Enter keys. The
+`Button` holds `background`, `cornerRadius`, `borderColor`, `borderWidth` and
+`ellipsize`, and it calls `onClick` on the click and on the Space and Enter keys. The
 variant of a button says how the theme paints its body: `variant` is
 `ButtonVariant.solid` (the default), `ButtonVariant.outline` or
 `ButtonVariant.minimal`. The variant is a class of CSS, so the theme decides
