@@ -11,12 +11,15 @@ import 'hyperlink.dart';
 import 'label.dart';
 import 'list_view.dart';
 import 'menu.dart';
+import 'navigation_split_view.dart';
+import 'overlay_split_view.dart';
 import 'progress_bar.dart';
 import 'properties.dart';
 import 'radio_button.dart';
 import 'scroll_bar.dart';
 import 'separator.dart';
 import 'slider.dart';
+import 'split_view_base.dart';
 import 'state_value.dart';
 import 'switch.dart';
 import 'text_area.dart';
@@ -857,6 +860,50 @@ final cssTypes = <CssType>[
       'thumb-color': _cssColor('thumb-color', ScrollBar.thumbColorProperty),
       'arrow-color': _cssColor('arrow-color', ScrollBar.arrowColorProperty),
       'look': _cssLook('look', ScrollBar.lookProperty),
+    },
+  ),
+  CssType(
+    names: const ['navigation-split-view', 'navigation-splitview'],
+    matches: (element) => element is NavigationSplitView,
+    properties: {
+      'background': _cssPlainColor(
+        'background',
+        NavigationSplitView.sidebarBackgroundProperty,
+      ),
+      'handle-color': _cssColor(
+        'handle-color',
+        SplitViewBase.handleColorProperty,
+      ),
+      'shadow-color': _cssPlainColor(
+        'shadow-color',
+        SplitViewBase.shadowColorProperty,
+      ),
+      'shadow-blur': _cssNumber(
+        'shadow-blur',
+        SplitViewBase.shadowBlurProperty,
+      ),
+    },
+  ),
+  CssType(
+    names: const ['overlay-split-view', 'overlay-splitview'],
+    matches: (element) => element is OverlaySplitView,
+    properties: {
+      'background': _cssPlainColor(
+        'background',
+        OverlaySplitView.overlayBackgroundProperty,
+      ),
+      'handle-color': _cssColor(
+        'handle-color',
+        SplitViewBase.handleColorProperty,
+      ),
+      'shadow-color': _cssPlainColor(
+        'shadow-color',
+        SplitViewBase.shadowColorProperty,
+      ),
+      'shadow-blur': _cssNumber(
+        'shadow-blur',
+        SplitViewBase.shadowBlurProperty,
+      ),
     },
   ),
 ];

@@ -535,6 +535,25 @@ separator {
   thickness: 1px;
 }
 
+/* The sidebar of the window: the gray of the palette under the page, the
+   thin border between it and the content and the shadow under the panel that
+   steps over the content. */
+navigation-split-view {
+  background: #edeff2;
+  handle-color: rgba(17, 20, 24, 0.15);
+  shadow-color: rgba(17, 20, 24, 0.2);
+  shadow-blur: 12px;
+}
+
+/* The panel that stands over the content: the white card with the shadow
+   under it. */
+overlay-split-view {
+  background: #ffffff;
+  handle-color: rgba(17, 20, 24, 0.15);
+  shadow-color: rgba(17, 20, 24, 0.25);
+  shadow-blur: 12px;
+}
+
 /* The card: the white body, the thin frame and the shadow under it. */
 border {
   color: #ffffff;
@@ -1085,6 +1104,25 @@ progress-bar.intent-primary {
 separator {
   color: rgba(255, 255, 255, 0.2);
   thickness: 1px;
+}
+
+/* The sidebar of the window: the dark gray of the palette over the page, the
+   thin border between it and the content and the shadow under the panel that
+   steps over the content. */
+navigation-split-view {
+  background: #1c2127;
+  handle-color: rgba(255, 255, 255, 0.2);
+  shadow-color: rgba(0, 0, 0, 0.5);
+  shadow-blur: 12px;
+}
+
+/* The panel that stands over the content: the dark card with the shadow
+   under it. */
+overlay-split-view {
+  background: #252a31;
+  handle-color: rgba(255, 255, 255, 0.2);
+  shadow-color: rgba(0, 0, 0, 0.6);
+  shadow-blur: 12px;
 }
 
 /* The card: the dark body, the thin frame and the shadow under it. */
