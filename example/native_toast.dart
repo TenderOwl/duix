@@ -5,8 +5,10 @@ import 'package:duix/native.dart';
 
 /// The toast over the content of the window.
 ///
-/// The overlay shows the toasts over the content, one at a time. A toast that
-/// comes while another one is shown waits for its turn.
+/// The overlay shows the toasts over the content in a stack: the newest toast
+/// stands at the bottom and the older ones stand above it. A toast that comes
+/// while the stack is full waits for its turn, and a toast with a high
+/// priority comes at once and takes the place of the oldest toast.
 Future<void> main(List<String> args) async {
   SdlSkiaHost? host;
   Application? application;
@@ -49,11 +51,20 @@ Future<void> main(List<String> args) async {
       );
     });
 
-    // The button shows two toasts at once: the second one waits for its turn.
-    final queue = Button(content: Label(text: 'Show two toasts'));
-    queue.addClickHandler(() {
+    // The button shows two toasts at once: they stand in a stack.
+    final stack = Button(content: Label(text: 'Show two toasts'));
+    stack.addClickHandler(() {
       overlay.addToast(Toast(title: 'The first toast'));
       overlay.addToast(Toast(title: 'The second toast'));
+    });
+
+    // The button shows a toast with a high priority: it comes at once and
+    // takes the place of the oldest toast of the stack.
+    final urgent = Button(content: Label(text: 'Show an important toast'));
+    urgent.addClickHandler(() {
+      overlay.addToast(
+        Toast(title: 'The important toast', priority: ToastPriority.high),
+      );
     });
 
     // The content of the window stands under the toasts.
@@ -72,7 +83,8 @@ Future<void> main(List<String> args) async {
         ),
         simple,
         withAction,
-        queue,
+        stack,
+        urgent,
         status,
       ],
     );
@@ -119,17 +131,48 @@ Future<void> main(List<String> args) async {
         throw StateError('The theme did not reach the title of the toast.');
       }
 
-      // The toast that waits for its turn comes when the first one is gone.
+      // The second toast stands in the stack below the first one.
       final second = Toast(title: 'The second toast');
       overlay.addToast(second);
-      if (overlay.currentToast != toast) {
-        throw StateError('The toast took the place of the one that is shown.');
-      }
-      overlay.dismissToast(toast);
       await Future<void>.delayed(const Duration(milliseconds: 400));
       window.updateLayout();
-      if (overlay.currentToast != second) {
-        throw StateError('The toast that waited did not come.');
+      if (overlay.visibleToasts.length != 2) {
+        throw StateError('The second toast did not come into the stack.');
+      }
+      if (second.bounds.bottom <= toast.bounds.bottom) {
+        throw StateError(
+          'The second toast does not stand below the first one.',
+        );
+      }
+      final gap = second.bounds.top - toast.bounds.bottom;
+      if ((gap - ToastOverlay.defaultStackGap).abs() > 0.001) {
+        throw StateError('The room between the toasts of the stack is wrong.');
+      }
+
+      // The stack is full now, so the toast with the high priority takes the
+      // place of the oldest toast of the stack.
+      final third = Toast(title: 'The third toast');
+      overlay.addToast(third);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      window.updateLayout();
+      if (overlay.visibleToasts.length != 3) {
+        throw StateError('The third toast did not come into the stack.');
+      }
+      final important = Toast(
+        title: 'The important toast',
+        priority: ToastPriority.high,
+      );
+      overlay.addToast(important);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      window.updateLayout();
+      if (overlay.currentToast != important) {
+        throw StateError('The toast with the high priority did not come.');
+      }
+      if (overlay.queuedToasts.length != 1 ||
+          overlay.queuedToasts.first != toast) {
+        throw StateError(
+          'The oldest toast of the stack did not wait in the queue.',
+        );
       }
 
       // The Escape key takes the toast away.
