@@ -13,6 +13,7 @@ import 'label.dart';
 import 'properties.dart';
 import 'semantics.dart';
 import 'state_value.dart';
+import 'toast_priority.dart';
 import 'ui_element.dart';
 
 /// A short message that stands over the content of a window.
@@ -30,11 +31,13 @@ final class Toast extends Control with ControlLookMixin<Toast> {
     String buttonLabel = '',
     void Function(Toast toast)? onButtonPressed,
     Duration timeout = defaultTimeout,
+    ToastPriority priority = ToastPriority.normal,
   }) {
     setValue(titleProperty, title);
     setValue(descriptionProperty, description);
     setValue(buttonLabelProperty, buttonLabel);
     setValue(timeoutProperty, timeout);
+    setValue(priorityProperty, priority);
     if (onButtonPressed != null) addButtonPressedHandler(onButtonPressed);
 
     _titleLabel = Label(text: title, ellipsize: Ellipsize.end)
@@ -110,6 +113,9 @@ final class Toast extends Control with ControlLookMixin<Toast> {
   /// The text of the button of a toast.
   static const defaultButtonLabel = '';
 
+  /// The priority of a toast that says nothing about it.
+  static const ToastPriority defaultPriority = ToastPriority.normal;
+
   /// The title of the toast.
   static const titleProperty = DuiProperty<Toast, String>(
     name: 'title',
@@ -138,6 +144,12 @@ final class Toast extends Control with ControlLookMixin<Toast> {
   static const timeoutProperty = DuiProperty<Toast, Duration>(
     name: 'timeout',
     defaultValue: defaultTimeout,
+  );
+
+  /// The priority of the toast.
+  static const priorityProperty = DuiProperty<Toast, ToastPriority>(
+    name: 'priority',
+    defaultValue: defaultPriority,
   );
 
   /// The fill of the toast.
@@ -233,6 +245,15 @@ final class Toast extends Control with ControlLookMixin<Toast> {
   /// The time the toast stays on the screen.
   Duration get timeout => getValue(timeoutProperty);
   set timeout(Duration value) => setValue(timeoutProperty, value);
+
+  /// The priority of the toast.
+  ///
+  /// The priority says how the toast comes into the layer of toasts: a toast
+  /// with the normal priority waits for its turn when the stack of the layer
+  /// is full, and a toast with the high priority comes at once and takes the
+  /// place of the oldest toast of the stack.
+  ToastPriority get priority => getValue(priorityProperty);
+  set priority(ToastPriority value) => setValue(priorityProperty, value);
 
   /// The fill of the toast.
   Color get background => getValue(backgroundProperty);
@@ -469,12 +490,18 @@ final class Toast extends Control with ControlLookMixin<Toast> {
 /// A container that shows the toasts over its content.
 ///
 /// The overlay follows `AdwToastOverlay` of libadwaita: it holds a single main
-/// child and shows the toasts over it, one at a time. A toast that comes while
-/// another one is shown waits in the queue, and the queue moves on when the
-/// toast is gone.
+/// child and shows the toasts over it. The toasts stand in a stack at the
+/// bottom of the overlay, in the middle: the newest toast stands at the bottom
+/// and the older ones stand above it, so a few toasts are seen at the same
+/// time.
 ///
-/// The toast stands at the bottom of the overlay, in the middle, and comes up
-/// from the lower edge when it appears. The Escape key takes the toast away.
+/// A toast that comes while the stack is full waits in the queue, and the
+/// queue moves on when a toast of the stack is gone. A toast with a high
+/// priority comes at once even then: it takes the place of the oldest toast
+/// of the stack, and that toast waits in the queue.
+///
+/// Every toast comes up from the lower edge when it appears and goes down the
+/// same way when it leaves. The Escape key takes the newest toast away.
 final class ToastOverlay extends Control {
   ToastOverlay({UIElement? child}) {
     if (child != null) this.child = child;
@@ -490,15 +517,20 @@ final class ToastOverlay extends Control {
   /// The room between the toast and the edges of the overlay.
   static const defaultToastMargin = EdgeInsets.only(bottom: 12);
 
+  /// The number of the toasts that stand on the screen at the same time.
+  static const int defaultMaxVisibleToasts = 3;
+
+  /// The room between the toasts of the stack.
+  static const double defaultStackGap = 8;
+
   UIElement? _child;
-  Toast? _current;
-  Toast? _leaving;
+  final _stack = <_ToastEntry>[];
   final _queue = <Toast>[];
   final _dismissedHandlers = <void Function(Toast toast)>[];
-  ValueAnimation? _animation;
-  Timer? _timeout;
-  double _factor = 1;
+  Rect? _area;
   EdgeInsets _toastMargin = defaultToastMargin;
+  int _maxVisibleToasts = defaultMaxVisibleToasts;
+  double _stackGap = defaultStackGap;
 
   /// The room between the toast and the edges of the overlay.
   ///
@@ -508,6 +540,38 @@ final class ToastOverlay extends Control {
   set toastMargin(EdgeInsets value) {
     if (_toastMargin == value) return;
     _toastMargin = value;
+    invalidateArrange();
+  }
+
+  /// The number of the toasts that stand on the screen at the same time.
+  ///
+  /// A toast that comes while the stack is full waits in the queue, unless it
+  /// has a high priority.
+  int get maxVisibleToasts => _maxVisibleToasts;
+  set maxVisibleToasts(int value) {
+    if (value < 1) {
+      throw ArgumentError.value(
+        value,
+        'maxVisibleToasts',
+        'The layer shows at least one toast.',
+      );
+    }
+    if (_maxVisibleToasts == value) return;
+    _maxVisibleToasts = value;
+    _promoteNext();
+    invalidateMeasure();
+  }
+
+  /// The room between the toasts of the stack.
+  ///
+  /// The room keeps the toasts of the stack apart from each other.
+  double get stackGap => _stackGap;
+  set stackGap(double value) {
+    if (value < 0) {
+      throw ArgumentError.value(value, 'stackGap', 'The room is not negative.');
+    }
+    if (_stackGap == value) return;
+    _stackGap = value;
     invalidateArrange();
   }
 
@@ -530,49 +594,81 @@ final class ToastOverlay extends Control {
   }
 
   /// The toast that is shown right now.
-  Toast? get currentToast => _current;
+  ///
+  /// It is the newest toast of the stack.
+  Toast? get currentToast => _stack.isEmpty ? null : _stack.first.toast;
+
+  /// The toasts that stand on the screen.
+  ///
+  /// The list holds the newest toast first, so it goes from the bottom of the
+  /// stack to its top.
+  List<Toast> get visibleToasts =>
+      _stack.map((entry) => entry.toast).toList(growable: false);
 
   /// The toasts that wait for their turn.
   List<Toast> get queuedToasts => List<Toast>.unmodifiable(_queue);
 
   /// Whether the overlay shows a toast or waits for one.
-  bool get hasToasts => _current != null || _queue.isNotEmpty;
+  bool get hasToasts => _stack.isNotEmpty || _queue.isNotEmpty;
 
   /// The share of the way of the toast that is shown.
   ///
   /// The share is zero when the toast is under the lower edge of the overlay
   /// and one when it stands in its place.
-  double get showFactor => _factor;
+  double get showFactor => _stack.isEmpty ? 1 : _stack.first.factor;
 
   /// Shows a toast over the content.
   ///
-  /// A toast that comes while another one is shown waits in the queue. A
-  /// toast that waits for its turn moves to the head of the queue, so it
-  /// comes as soon as it can. A toast that is shown already begins its time
-  /// again.
+  /// The toast comes into the stack at once, when the stack has room for it.
+  /// A toast that comes while the stack is full waits in the queue, unless it
+  /// has a high priority: such a toast takes the place of the oldest toast of
+  /// the stack, and that toast waits in the queue.
+  ///
+  /// A toast that is shown already begins its time again, and a toast that
+  /// waits for its turn moves to the front of its place in the queue, so it
+  /// comes as soon as it can.
   void addToast(Toast toast) {
-    if (identical(_current, toast)) {
-      _startTimeout(toast);
+    final entry = _entryOf(toast);
+    if (entry != null) {
+      // The toast stands on the screen: its time begins again.
+      _startTimeout(entry);
       return;
     }
-    _queue.remove(toast);
-    if (_current != null) {
-      _queue.insert(0, toast);
+    if (_queue.contains(toast)) {
+      // The toast waits for its turn: it comes as soon as it can.
+      _queue.remove(toast);
+      _bump(toast);
       return;
     }
-    _show(toast);
+    toast._dismissHandler = _dismissToast;
+    if (_stack.length < _maxVisibleToasts) {
+      _show(toast);
+      return;
+    }
+    if (toast.priority == ToastPriority.high) {
+      // The toast comes at once and takes the place of the oldest toast of
+      // the stack, and that toast waits in the queue.
+      final oldest = _stack.last;
+      _show(toast);
+      _dismissEntry(oldest, toQueue: true);
+      return;
+    }
+    _enqueue(toast);
   }
 
   /// Takes a toast away.
   ///
   /// A toast that waits for its turn leaves the queue at once, and a toast
-  /// that is shown goes down first.
+  /// that stands on the screen goes down first.
   void dismissToast(Toast toast) {
-    if (identical(_current, toast)) {
-      _dismissCurrent();
+    final entry = _entryOf(toast);
+    if (entry != null) {
+      _dismissEntry(entry);
       return;
     }
     if (_queue.remove(toast)) {
+      toast._dismissHandler = null;
+      _detach(toast);
       _notifyDismissed(toast);
     }
   }
@@ -582,11 +678,12 @@ final class ToastOverlay extends Control {
     final waiting = List<Toast>.of(_queue);
     _queue.clear();
     for (final toast in waiting) {
+      toast._dismissHandler = null;
+      _detach(toast);
       _notifyDismissed(toast);
     }
-    final current = _current;
-    if (current != null) {
-      _dismissCurrent();
+    for (final entry in List<_ToastEntry>.of(_stack)) {
+      _dismissEntry(entry);
     }
   }
 
@@ -607,7 +704,7 @@ final class ToastOverlay extends Control {
   @override
   Iterable<UIElement> get logicalChildren => [
     if (_child != null) _child!,
-    if (_current != null) _current!,
+    for (final entry in _stack) entry.toast,
   ];
 
   @override
@@ -616,21 +713,23 @@ final class ToastOverlay extends Control {
       _child = null;
       return;
     }
-    if (identical(_current, child)) {
-      _current = null;
-    }
+    final index = _stack.indexWhere((entry) => identical(entry.toast, child));
+    if (index < 0) return;
+    final entry = _stack.removeAt(index);
+    entry.timer?.cancel();
+    entry.timer = null;
+    entry.factorAnimation?.stop();
+    entry.placeAnimation?.stop();
   }
 
   @override
   Size measureCore(Size availableSize) {
     final size = _child?.measure(availableSize) ?? Size.zero;
-    final toast = _current;
-    if (toast != null) {
-      // The toast does not take the room of the content: it is measured on
-      // its own and stands over it.
-      toast.measure(
-        Size(math.min(maxToastWidth, availableSize.width), double.infinity),
-      );
+    // The toasts do not take the room of the content: they are measured on
+    // their own and stand over it.
+    final width = math.min(maxToastWidth, availableSize.width);
+    for (final entry in _stack) {
+      entry.toast.measure(Size(width, double.infinity));
     }
     return size;
   }
@@ -638,27 +737,39 @@ final class ToastOverlay extends Control {
   @override
   void arrangeCore(Rect finalRect) {
     _child?.arrange(finalRect);
-    final toast = _current;
-    if (toast == null) return;
+    if (_stack.isEmpty) return;
     final area = finalRect.deflate(toastMargin);
-    final size = toast.desiredSize;
-    final width = math.min(size.width, area.width);
-    final height = math.min(size.height, area.height);
-    final left = area.left + (area.width - width) / 2;
-    // The toast comes up from the lower edge of the overlay.
-    final top = area.bottom - height + (1 - _factor) * height;
-    toast.arrange(Rect.fromLTWH(left, top, width, height));
+    _area = area;
+    // The newest toast of the stack stands at the bottom of the overlay and
+    // the older ones stand above it.
+    var place = area.bottom;
+    for (final entry in _stack) {
+      final size = entry.toast.desiredSize;
+      final width = math.min(size.width, area.width);
+      final height = math.min(size.height, area.height);
+      entry.width = width;
+      entry.height = height;
+      final left = area.left + (area.width - width) / 2;
+      _moveTo(entry, place);
+      // The toast comes up from the lower edge of the overlay.
+      final bottom = entry.place + (1 - entry.factor) * height;
+      entry.toast.arrange(Rect.fromLTWH(left, bottom - height, width, height));
+      place -= height + stackGap;
+    }
   }
 
   @override
   void renderCore(DrawingContext context) {
     _child?.render(context);
-    final toast = _current;
-    if (toast == null) return;
-    // The toast goes out of the overlay, so it is cut by the edge of it.
+    if (_stack.isEmpty) return;
+    // The toasts go out of the overlay, so they are cut by the edge of it.
     context.pushClipRect(bounds);
     try {
-      toast.render(context);
+      // The oldest toast of the stack is drawn first and the newest one
+      // stands on top of it.
+      for (final entry in _stack.reversed) {
+        entry.toast.render(context);
+      }
     } finally {
       context.popClip();
     }
@@ -666,9 +777,10 @@ final class ToastOverlay extends Control {
 
   @override
   UIElement? hitTestCore(Point position) {
-    final toast = _current;
-    if (toast != null) {
-      final hit = toast.hitTest(position);
+    // The newest toast of the stack stands on top of the others.
+    for (final entry in _stack) {
+      if (entry.leaving) continue;
+      final hit = entry.toast.hitTest(position);
       if (hit != null) return hit;
     }
     return _child?.hitTest(position);
@@ -676,80 +788,140 @@ final class ToastOverlay extends Control {
 
   @override
   void onUnmounted() {
-    _timeout?.cancel();
-    _timeout = null;
-    _animation?.stop();
+    for (final entry in _stack) {
+      entry.timer?.cancel();
+      entry.timer = null;
+      entry.factorAnimation?.stop();
+      entry.placeAnimation?.stop();
+    }
     super.onUnmounted();
   }
 
   @override
   void onDisposed() {
-    _timeout?.cancel();
-    _timeout = null;
-    _animation?.dispose();
-    _animation = null;
+    for (final entry in _stack) {
+      entry.timer?.cancel();
+      entry.timer = null;
+      entry.factorAnimation?.dispose();
+      entry.placeAnimation?.dispose();
+    }
     super.onDisposed();
   }
 
   /// Shows a toast and starts its time.
   void _show(Toast toast) {
-    _current = toast;
+    final entry = _ToastEntry(toast);
+    _stack.insert(0, entry);
     toast
       ..attachToParent(this)
       ..mountTo(window);
     toast._dismissHandler = _dismissToast;
-    _startTimeout(toast);
+    _measureEntry(entry);
+    _startTimeout(entry);
     // The toast begins under the lower edge of the overlay and comes up.
-    _factor = 0;
-    _animateTo(1, from: 0);
+    _animateFactor(entry, 1, from: 0);
+    // The toasts that stand above the new one move up to make room for it.
+    _updatePlaces();
     invalidateMeasure();
   }
 
-  /// The toast that is shown goes down.
-  void _dismissCurrent() {
-    final toast = _current;
-    if (toast == null) return;
-    _timeout?.cancel();
-    _timeout = null;
-    _leaving = toast;
-    if (_factor <= 0) {
+  /// The toast of the stack goes down.
+  ///
+  /// A toast that waits for its turn again goes to the queue when it is gone.
+  void _dismissEntry(_ToastEntry entry, {bool toQueue = false}) {
+    if (entry.leaving) return;
+    entry.leaving = true;
+    entry.toQueue = toQueue;
+    entry.timer?.cancel();
+    entry.timer = null;
+    if (entry.factor <= 0) {
       // The toast is already under the lower edge, so it leaves at once.
-      _removeLeaving();
+      _removeEntry(entry);
       return;
     }
-    _animateTo(0, from: _factor);
+    _animateFactor(entry, 0, from: entry.factor);
   }
 
   /// A toast is taken away.
-  void _dismissToast(Toast toast) {
-    if (identical(_current, toast)) {
-      _dismissCurrent();
-      return;
-    }
-    if (_queue.remove(toast)) {
-      _notifyDismissed(toast);
-    }
-  }
+  void _dismissToast(Toast toast) => dismissToast(toast);
 
   /// The toast that went down leaves the overlay.
-  void _removeLeaving() {
-    final toast = _leaving;
-    if (toast == null) return;
-    _leaving = null;
-    if (identical(_current, toast)) _current = null;
-    toast._dismissHandler = null;
-    toast
-      ..attachToParent(null)
-      ..mountTo(null);
-    _notifyDismissed(toast);
-    _showNext();
+  void _removeEntry(_ToastEntry entry) {
+    if (!_stack.remove(entry)) return;
+    final toast = entry.toast;
+    entry.timer?.cancel();
+    entry.timer = null;
+    entry.factorAnimation?.stop();
+    entry.placeAnimation?.stop();
+    _detach(toast);
+    if (entry.toQueue) {
+      // The place of the toast belongs to the toast that waits, and the toast
+      // itself waits for its turn again.
+      _promoteNext();
+      _enqueue(toast);
+    } else {
+      toast._dismissHandler = null;
+      _notifyDismissed(toast);
+      _promoteNext();
+    }
+    // The toasts that stand above the toast that is gone move down.
+    _updatePlaces();
     invalidateMeasure();
   }
 
-  /// The next toast of the queue comes up.
-  void _showNext() {
-    if (_current != null || _queue.isEmpty) return;
+  /// The next toast of the queue comes into the stack.
+  void _promoteNext() {
+    if (_stack.length >= _maxVisibleToasts) return;
+    if (_queue.isEmpty) return;
     _show(_queue.removeAt(0));
+  }
+
+  /// Puts a toast into the queue.
+  ///
+  /// A toast with a high priority stands before the toasts with a normal
+  /// priority, so it comes as soon as it can.
+  void _enqueue(Toast toast) {
+    if (toast.priority == ToastPriority.high) {
+      var index = 0;
+      while (index < _queue.length &&
+          _queue[index].priority == ToastPriority.high) {
+        index++;
+      }
+      _queue.insert(index, toast);
+      return;
+    }
+    _queue.add(toast);
+  }
+
+  /// Moves a toast that waits for its turn to the front of its place in the
+  /// queue.
+  void _bump(Toast toast) {
+    _queue.remove(toast);
+    if (toast.priority == ToastPriority.high) {
+      _queue.insert(0, toast);
+      return;
+    }
+    var index = 0;
+    while (index < _queue.length &&
+        _queue[index].priority == ToastPriority.high) {
+      index++;
+    }
+    _queue.insert(index, toast);
+  }
+
+  /// The toast of the stack that is asked for.
+  _ToastEntry? _entryOf(Toast toast) {
+    for (final entry in _stack) {
+      if (identical(entry.toast, toast)) return entry;
+    }
+    return null;
+  }
+
+  /// The toast leaves the tree of the overlay.
+  void _detach(Toast toast) {
+    toast
+      ..attachToParent(null)
+      ..mountTo(null);
   }
 
   /// The toast is taken away, and the program hears about it.
@@ -767,44 +939,147 @@ final class ToastOverlay extends Control {
   }
 
   /// The time of the toast begins.
-  void _startTimeout(Toast toast) {
-    _timeout?.cancel();
-    _timeout = null;
-    final timeout = toast.timeout;
+  void _startTimeout(_ToastEntry entry) {
+    entry.timer?.cancel();
+    entry.timer = null;
+    final timeout = entry.toast.timeout;
     if (timeout <= Duration.zero) return;
-    _timeout = Timer(timeout, () {
-      _timeout = null;
-      dismissToast(toast);
+    entry.timer = Timer(timeout, () {
+      entry.timer = null;
+      _dismissEntry(entry);
     });
   }
 
-  /// The toast moves.
-  void _animateTo(double target, {double? from}) {
-    _animation?.stop();
+  /// The toast comes up or goes down.
+  void _animateFactor(_ToastEntry entry, double target, {double? from}) {
+    entry.factorAnimation?.stop();
     final animation = ValueAnimation(
       duration: animationDuration,
       easing: easeOutCubic,
-      onChanged: _onAnimation,
+      onChanged: (value) => _onFactorChanged(entry, value),
     );
-    _animation = animation;
+    entry.factorAnimation = animation;
     animation.animateTo(target, from: from);
   }
 
   /// The animation of the toast moved.
-  void _onAnimation(double value) {
-    _factor = value;
+  void _onFactorChanged(_ToastEntry entry, double value) {
+    entry.factor = value;
     invalidateArrange();
-    if (value <= 0 && _leaving != null) {
-      _removeLeaving();
+    if (value <= 0 && entry.leaving) {
+      _removeEntry(entry);
     }
+  }
+
+  /// Moves a toast to the place the stack gives it.
+  ///
+  /// The toast keeps the place it has for a while and moves to the new one,
+  /// so the stack slides instead of jumping.
+  void _moveTo(_ToastEntry entry, double target) {
+    if (!entry.placed) {
+      // The toast comes into the stack and stands in its place at once.
+      entry.placed = true;
+      entry.place = target;
+      entry.target = target;
+      return;
+    }
+    if (entry.target == target) return;
+    entry.target = target;
+    var animation = entry.placeAnimation;
+    if (animation == null) {
+      animation = ValueAnimation(
+        duration: animationDuration,
+        easing: easeOutCubic,
+        onChanged: (value) {
+          entry.place = value;
+          invalidateArrange();
+        },
+      );
+      animation.jumpTo(entry.place);
+      entry.placeAnimation = animation;
+    }
+    animation.animateTo(target);
+  }
+
+  /// Counts the places of the toasts of the stack.
+  ///
+  /// The places are counted before the layout runs, so the toasts start to
+  /// move at once, and the layout only corrects them when the room of the
+  /// overlay changes.
+  void _updatePlaces() {
+    final area = _area;
+    if (area == null) return;
+    var place = area.bottom;
+    for (final entry in _stack) {
+      _moveTo(entry, place);
+      place -= entry.height + stackGap;
+    }
+  }
+
+  /// Measures the toast of the entry, so the stack knows the room it takes
+  /// before the layout runs.
+  void _measureEntry(_ToastEntry entry) {
+    final area = _area;
+    if (area == null) return;
+    final toast = entry.toast;
+    toast.measure(Size(math.min(maxToastWidth, area.width), double.infinity));
+    entry.width = math.min(toast.desiredSize.width, area.width);
+    entry.height = math.min(toast.desiredSize.height, area.height);
   }
 
   /// The Escape key takes the toast away.
   void _keyDown(Object sender, KeyEventArgs args) {
     if (args.key != 'escape') return;
-    final toast = _current;
+    final toast = currentToast;
     if (toast == null) return;
     dismissToast(toast);
     args.handled = true;
   }
+}
+
+/// A toast of the stack of the layer.
+///
+/// The entry holds the state of one toast of the stack: the time of the toast,
+/// the share of the way it came and the place it stands at.
+final class _ToastEntry {
+  _ToastEntry(this.toast);
+
+  /// The toast of the entry.
+  final Toast toast;
+
+  /// The timer that takes the toast away.
+  Timer? timer;
+
+  /// The animation of the way of the toast.
+  ValueAnimation? factorAnimation;
+
+  /// The animation of the place of the toast.
+  ValueAnimation? placeAnimation;
+
+  /// The share of the way of the toast.
+  ///
+  /// The share is zero when the toast is under the lower edge of the layer and
+  /// one when it stands in its place.
+  double factor = 0;
+
+  /// The place the toast stands at right now.
+  double place = 0;
+
+  /// The place the stack gives the toast.
+  double target = 0;
+
+  /// The width of the toast.
+  double width = 0;
+
+  /// The height of the toast.
+  double height = 0;
+
+  /// Whether the toast stands in the stack already.
+  bool placed = false;
+
+  /// Whether the toast goes down.
+  bool leaving = false;
+
+  /// Whether the toast waits for its turn again when it goes down.
+  bool toQueue = false;
 }

@@ -76,6 +76,7 @@ export 'src/template_part.dart';
 export 'src/templated_control.dart';
 export 'src/theme.dart';
 export 'src/toast.dart';
+export 'src/toast_priority.dart';
 export 'src/tree_node.dart';
 export 'src/tree_view.dart';
 export 'src/label.dart';
