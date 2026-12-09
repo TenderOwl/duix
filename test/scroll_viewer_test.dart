@@ -126,7 +126,12 @@ void main() {
     nestedWindow.updateLayout();
 
     expect(nestedViewer.verticalOffset, 48);
-    expect(nestedContent.bounds.top, nestedViewer.bounds.top - 48);
+    // The content of the viewer rests on the pixels of the screen, so it
+    // follows the offset within a pixel.
+    expect(
+      nestedContent.bounds.top,
+      closeTo(nestedViewer.bounds.top - 48, 0.5),
+    );
   });
 
   test('keyboard scrolling bubbles from a focused descendant', () {

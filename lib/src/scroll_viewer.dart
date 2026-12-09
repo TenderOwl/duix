@@ -176,6 +176,25 @@ final class ScrollViewer extends ContentControl {
     return true;
   }
 
+  /// The size of a pixel of the screen in the units of the viewer.
+  ///
+  /// The window keeps the drawings of the shapes in a cache, and a drawing is
+  /// only used again when the shape stands at the same place in the pixels of
+  /// the screen. The content of the viewer therefore rests on the pixels of
+  /// the screen, so the shapes of the content keep their drawing while the
+  /// content moves.
+  double get _pixelGrid {
+    final scale = window?.displayScale ?? 1;
+    if (scale <= 0 || !scale.isFinite) return 1;
+    return 1 / scale;
+  }
+
+  /// Rests the place of the content on the pixels of the screen.
+  double _restOnPixels(double value) {
+    final grid = _pixelGrid;
+    return (value / grid).roundToDouble() * grid;
+  }
+
   bool scrollBy({double horizontal = 0, double vertical = 0}) {
     if (!horizontal.isFinite || !vertical.isFinite) {
       throw ArgumentError('Scroll deltas must be finite.');
@@ -375,10 +394,13 @@ final class ScrollViewer extends ContentControl {
     final contentLeft = isRightToLeft
         ? finalRect.right - contentWidth + _horizontalOffset
         : finalRect.left - _horizontalOffset;
+    // The content rests on the pixels of the screen, so the shapes that it
+    // draws keep their place in the cache of the drawings of the window while
+    // the content moves.
     content?.arrange(
       Rect.fromLTWH(
-        contentLeft,
-        finalRect.top - _verticalOffset,
+        _restOnPixels(contentLeft),
+        _restOnPixels(finalRect.top - _verticalOffset),
         contentWidth,
         contentHeight,
       ),
