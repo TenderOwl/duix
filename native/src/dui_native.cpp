@@ -288,6 +288,10 @@ struct DuiWindow {
   uint32_t shape_cache_misses = 0;
   uint32_t shape_cache_direct = 0;
   uint32_t shape_cache_evictions = 0;
+  // The surface that draws the shadows of the shapes in a smaller size. The
+  // surface grows with the shadow that needs it and is used again and again,
+  // so a frame does not make a surface for every shadow.
+  sk_sp<SkSurface> shadow_surface;
   // The size of the window of the last live resize.
   //
   // A resize comes as two events of the system, and the second one tells the
@@ -2538,7 +2542,11 @@ bool has_shadow(const DuiPaint* paint) {
 }
 
 // The paint of the shadow: the silhouette of the shape, blurred and shifted.
-SkPaint make_shadow_paint(const DuiPaint* paint) {
+//
+// The scale of the blur is the share of the blur that the painting keeps: a
+// shadow that is drawn in a smaller size is blurred in a smaller size, so it
+// is as soft as the shadow of the full size when it is stretched back.
+SkPaint make_shadow_paint(const DuiPaint* paint, double blur_scale = 1.0) {
   SkPaint result = make_paint(paint);
   result.setStyle(SkPaint::kFill_Style);
   result.setShader(nullptr);
@@ -2550,7 +2558,7 @@ SkPaint make_shadow_paint(const DuiPaint* paint) {
   if (paint->shadow_blur > 0) {
     // The blur of Skia is the standard deviation, the radius of the shadow is
     // twice it.
-    const auto sigma = static_cast<SkScalar>(paint->shadow_blur / 2);
+    const auto sigma = static_cast<SkScalar>(paint->shadow_blur / 2 * blur_scale);
     result.setMaskFilter(SkMaskFilter::MakeBlur(
         kNormal_SkBlurStyle, sigma, false));
   }
@@ -2616,6 +2624,264 @@ void draw_with_shadow(
         static_cast<SkScalar>(paint->shadow_dy));
     draw(canvas, make_shadow_paint(paint));
     canvas->restore();
+  }
+  draw(canvas, make_paint(paint));
+}
+
+// The number of the times the shadow of a shape is drawn smaller than the
+// shape and is stretched back afterwards.
+constexpr int kShadowReduction = 4;
+
+// The smallest size of a shape in the pixels of the window whose shadow is
+// drawn in a smaller size. A shape that is smaller than that has no room for
+// a shadow that keeps its shape.
+constexpr SkScalar kShadowMinShapeSize = 16;
+
+// Whether the paint of a shape covers the pixels under it whole.
+//
+// The shadow of a shape is only seen around the shape, because the shape
+// covers the pixels under it. A shape that lets the pixels under it through
+// needs the shadow under it, so the shadow of such a shape is stretched back
+// over the whole shape.
+bool paint_covers_under(const DuiPaint* paint) {
+  if (paint == nullptr) return false;
+  if (paint_opacity(paint) < 1.0) return false;
+  if (has_gradient(paint)) {
+    const int count =
+      std::min<int>(paint->gradient_stop_count, DUI_GRADIENT_MAX_STOPS);
+    for (int index = 0; index < count; index++) {
+      if (SkColorGetA(paint->gradient_colors[index]) != 0xFF) return false;
+    }
+    return true;
+  }
+  return SkColorGetA(paint->rgba) == 0xFF;
+}
+
+// The parts of the window that hold the shadow of a shape.
+//
+// The shadow of a shape is only seen around the shape, because the shape
+// covers the pixels under it. The parts are the frame around the shape, and
+// the shadow is stretched back only into the frame. The stretch of the shadow
+// costs as much as the pixels of the frame, so the frame keeps the shadow
+// cheap.
+struct DuiShadowParts {
+  SkRect rects[4];
+  int count = 0;
+};
+
+DuiShadowParts shadow_parts(
+    const SkRect& bounds,
+    double margin_x,
+    double margin_y,
+    bool around) {
+  DuiShadowParts parts;
+  if (!around) {
+    auto whole = bounds;
+    whole.outset(margin_x, margin_y);
+    parts.rects[0] = whole;
+    parts.count = 1;
+    return parts;
+  }
+  // The frame is four parts that do not lie over each other: the upper and
+  // the lower part reach over the corners, and the left and the right part
+  // stand between them.
+  parts.rects[0] = SkRect::MakeLTRB(
+      bounds.left() - margin_x,
+      bounds.top() - margin_y,
+      bounds.right() + margin_x,
+      bounds.top());
+  parts.rects[1] = SkRect::MakeLTRB(
+      bounds.left() - margin_x,
+      bounds.bottom(),
+      bounds.right() + margin_x,
+      bounds.bottom() + margin_y);
+  parts.rects[2] = SkRect::MakeLTRB(
+      bounds.left() - margin_x,
+      bounds.top(),
+      bounds.left(),
+      bounds.bottom());
+  parts.rects[3] = SkRect::MakeLTRB(
+      bounds.right(),
+      bounds.top(),
+      bounds.right() + margin_x,
+      bounds.bottom());
+  parts.count = 4;
+  return parts;
+}
+
+// Draws the shadow of a shape in a smaller size and stretches it back.
+//
+// The blur of the shadow is the most expensive part of the drawing of a
+// shape, and the blur does not need the pixels of the full size of the shape:
+// a shadow that is drawn a quarter as big and is stretched back looks the same
+// and costs a sixteenth of the pixels.
+//
+// The shadow is only seen around the shape, because the shape covers the
+// pixels under it, so the shadow is stretched back only into the frame around
+// the shape. The frame keeps the stretch of the shadow cheap.
+//
+// The shadow is drawn on an empty surface and put back on the window, so a
+// paint with a blend mode keeps its shadow in the full size of the shape: the
+// blend mode mixes the shadow with the pixels under it.
+//
+// Returns false when the shadow cannot be drawn in a smaller size, and the
+// caller draws the shadow in the full size of the shape then.
+template <typename Draw>
+bool draw_shadow_smaller(
+    SkCanvas* canvas,
+    DuiWindow* window,
+    const DuiPaint* paint,
+    const SkRect& bounds,
+    const Draw& draw) {
+  if (window == nullptr || paint == nullptr || window->surface == nullptr) {
+    return false;
+  }
+  // The shadow is mixed with the pixels under it when the paint has a blend
+  // mode, and a shadow that is drawn on an empty surface keeps no mix.
+  if (paint->blend_mode != 0) return false;
+  const double blur = paint->shadow_blur;
+  if (!std::isfinite(blur) || blur <= 0) return false;
+  if (!std::isfinite(paint->shadow_dx) ||
+      !std::isfinite(paint->shadow_dy)) {
+    return false;
+  }
+  // The matrix that maps the place of the shape to the pixels of the window.
+  const auto matrix = canvas->getLocalToDeviceAs3x3();
+  SkRect device_bounds;
+  if (!matrix.mapRect(&device_bounds, bounds)) return false;
+  // The shape keeps its shape in the smaller drawing, so a small shape keeps
+  // its shadow in the full size.
+  if (device_bounds.width() < kShadowMinShapeSize ||
+      device_bounds.height() < kShadowMinShapeSize) {
+    return false;
+  }
+  // The blur of Skia is the standard deviation, and the shadow spreads over
+  // three of them.
+  const auto sigma = static_cast<SkScalar>(blur / 2);
+  const auto spread = 3 * sigma;
+  // The shadow stands beside the shape, so the shadow covers the place of the
+  // shape, the place of the shift and the room of the blur.
+  const auto offset = matrix.mapVector(
+      static_cast<SkScalar>(paint->shadow_dx),
+      static_cast<SkScalar>(paint->shadow_dy));
+  const auto region = SkRect::MakeLTRB(
+      device_bounds.left() + offset.x() - spread,
+      device_bounds.top() + offset.y() - spread,
+      device_bounds.right() + offset.x() + spread,
+      device_bounds.bottom() + offset.y() + spread);
+  const auto left = static_cast<int32_t>(std::floor(region.left()));
+  const auto top = static_cast<int32_t>(std::floor(region.top()));
+  const auto right = static_cast<int32_t>(std::ceil(region.right()));
+  const auto bottom = static_cast<int32_t>(std::ceil(region.bottom()));
+  const auto width = right - left;
+  const auto height = bottom - top;
+  if (width <= 0 || height <= 0) return false;
+  const auto small_width =
+    (width + kShadowReduction - 1) / kShadowReduction;
+  const auto small_height =
+    (height + kShadowReduction - 1) / kShadowReduction;
+  // The surface of the smaller shadow grows with the shadow, so it is made
+  // again only when a bigger shadow needs it.
+  if (!window->shadow_surface ||
+      window->shadow_surface->width() < small_width ||
+      window->shadow_surface->height() < small_height) {
+    const auto& info = window->surface->imageInfo();
+    window->shadow_surface = SkSurfaces::Raster(SkImageInfo::Make(
+        small_width,
+        small_height,
+        info.colorType(),
+        info.alphaType()));
+  }
+  if (!window->shadow_surface) return false;
+  auto* small_canvas = window->shadow_surface->getCanvas();
+  // The smaller surface holds the part of the window that the shadow covers,
+  // so the pixels of the smaller surface are the pixels of the window in a
+  // quarter of their size.
+  const auto small_matrix = SkMatrix::MakeAll(
+      matrix.getScaleX() / kShadowReduction,
+      matrix.getSkewX() / kShadowReduction,
+      (matrix.getTranslateX() - left) / kShadowReduction,
+      matrix.getSkewY() / kShadowReduction,
+      matrix.getScaleY() / kShadowReduction,
+      (matrix.getTranslateY() - top) / kShadowReduction,
+      0,
+      0,
+      1);
+  // The shadow is drawn on an empty surface.
+  small_canvas->save();
+  small_canvas->resetMatrix();
+  small_canvas->clipRect(
+      SkRect::MakeXYWH(0, 0, small_width, small_height),
+      SkClipOp::kIntersect,
+      false);
+  small_canvas->clear(0x00000000);
+  small_canvas->restore();
+  // The shadow is blurred in the smaller size, so the shadow is as soft as the
+  // shadow of the full size when it is stretched back.
+  small_canvas->save();
+  small_canvas->setMatrix(small_matrix);
+  small_canvas->translate(
+      static_cast<SkScalar>(paint->shadow_dx),
+      static_cast<SkScalar>(paint->shadow_dy));
+  draw(small_canvas, make_shadow_paint(paint, 1.0 / kShadowReduction));
+  small_canvas->restore();
+  auto image = window->shadow_surface->makeImageSnapshot(
+      SkIRect::MakeXYWH(0, 0, small_width, small_height));
+  if (!image) return false;
+  // The smaller drawing is stretched back over the parts of the window that
+  // hold the shadow.
+  SkMatrix inverse;
+  if (!matrix.invert(&inverse)) return false;
+  const auto parts = shadow_parts(
+      device_bounds,
+      spread + std::abs(offset.x()),
+      spread + std::abs(offset.y()),
+      paint_covers_under(paint));
+  for (int index = 0; index < parts.count; index++) {
+    const auto device_rect = parts.rects[index];
+    SkRect destination;
+    if (!inverse.mapRect(&destination, device_rect)) continue;
+    // The place of the part in the smaller drawing.
+    const auto source = SkRect::MakeXYWH(
+        (device_rect.left() - left) / kShadowReduction,
+        (device_rect.top() - top) / kShadowReduction,
+        device_rect.width() / kShadowReduction,
+        device_rect.height() / kShadowReduction);
+    canvas->drawImageRect(
+        image,
+        source,
+        destination,
+        SkSamplingOptions(SkFilterMode::kLinear, SkMipmapMode::kNone),
+        nullptr,
+        SkCanvas::kFast_SrcRectConstraint);
+  }
+  return true;
+}
+
+// Draws the shape three times: the shadow under it, the glow around its
+// outline and the shape itself.
+//
+// The shadow of the shape is drawn in a smaller size and is stretched back,
+// so the blur of the shadow costs a fraction of the pixels of the shape. The
+// bounds are the place of the shape, so the shadow knows where it stands.
+template <typename Draw>
+void draw_shape_with_effects(
+    SkCanvas* canvas,
+    DuiWindow* window,
+    const DuiPaint* paint,
+    const SkRect& bounds,
+    const Draw& draw) {
+  if (has_shadow(paint) &&
+      !draw_shadow_smaller(canvas, window, paint, bounds, draw)) {
+    canvas->save();
+    canvas->translate(
+        static_cast<SkScalar>(paint->shadow_dx),
+        static_cast<SkScalar>(paint->shadow_dy));
+    draw(canvas, make_shadow_paint(paint));
+    canvas->restore();
+  }
+  if (has_glow(paint)) {
+    draw(canvas, make_glow_paint(paint));
   }
   draw(canvas, make_paint(paint));
 }
@@ -2803,6 +3069,7 @@ void shape_image_size(
 // the whole window draws the same pixels in every frame, so its drawing is
 // worth keeping. The budget of the cache is the limit of the size of an image.
 sk_sp<SkImage> render_shape_image(
+    DuiWindow* window,
     const SkImageInfo& base_info,
     const DuiPaint* paint,
     const SkRect& rect,
@@ -2842,9 +3109,11 @@ sk_sp<SkImage> render_shape_image(
   canvas->translate(
       (margin_device + frac_x) / scale,
       (margin_device + frac_y) / scale);
-  draw_with_effects(
+  draw_shape_with_effects(
       canvas,
+      window,
       paint,
+      shape,
       [shape, radius_x, radius_y, rounded](SkCanvas* target, const SkPaint& v) {
         if (rounded) {
           const auto rrect = SkRRect::MakeRectXY(
@@ -2895,7 +3164,7 @@ void draw_rect_with_effects(
     (has_gradient(paint) || has_shadow(paint) || has_glow(paint));
   if (!cacheable || window == nullptr || !window->cache_enabled ||
       window->surface == nullptr) {
-    draw_with_effects(canvas, paint, draw_shape);
+    draw_shape_with_effects(canvas, window, paint, rect, draw_shape);
     return;
   }
   window->shape_cache_draws++;
@@ -2928,10 +3197,11 @@ void draw_rect_with_effects(
     if (window->shape_cache_pixels + pixels > shape_cache_limit(window)) {
       // The drawing does not fit the cache, so the shape is drawn at once.
       window->shape_cache_direct++;
-      draw_with_effects(canvas, paint, draw_shape);
+      draw_shape_with_effects(canvas, window, paint, rect, draw_shape);
       return;
     }
     const auto image = render_shape_image(
+      window,
       window->surface->imageInfo(),
       &moved,
       rect,
@@ -2946,7 +3216,7 @@ void draw_rect_with_effects(
       &cached.top);
     if (image == nullptr) {
       window->shape_cache_direct++;
-      draw_with_effects(canvas, paint, draw_shape);
+      draw_shape_with_effects(canvas, window, paint, rect, draw_shape);
       return;
     }
     cached.image = image;
