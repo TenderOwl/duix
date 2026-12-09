@@ -747,7 +747,6 @@ final class ToastOverlay extends Control {
       final size = entry.toast.desiredSize;
       final width = math.min(size.width, area.width);
       final height = math.min(size.height, area.height);
-      entry.width = width;
       entry.height = height;
       final left = area.left + (area.width - width) / 2;
       _moveTo(entry, place);
@@ -1023,7 +1022,6 @@ final class ToastOverlay extends Control {
     if (area == null) return;
     final toast = entry.toast;
     toast.measure(Size(math.min(maxToastWidth, area.width), double.infinity));
-    entry.width = math.min(toast.desiredSize.width, area.width);
     entry.height = math.min(toast.desiredSize.height, area.height);
   }
 
@@ -1067,9 +1065,6 @@ final class _ToastEntry {
 
   /// The place the stack gives the toast.
   double target = 0;
-
-  /// The width of the toast.
-  double width = 0;
 
   /// The height of the toast.
   double height = 0;
