@@ -54,6 +54,7 @@
 #include <cstring>
 #include <functional>
 #include <limits>
+#include <list>
 #include <memory>
 #include <mutex>
 #include <new>
@@ -232,6 +233,10 @@ struct DuiCachedShape {
   // The place of the image in the window, in the pixels of the window.
   int32_t left = 0;
   int32_t top = 0;
+  // The number of the pixels that the image takes.
+  size_t pixels = 0;
+  // The place of the drawing in the order of the use of the drawings.
+  std::list<DuiShapeKey>::iterator order;
 };
 
 struct DuiWindow {
@@ -267,10 +272,22 @@ struct DuiWindow {
   double content_scale = 1.0;
   // The cached drawings of the shapes of the window.
   std::unordered_map<DuiShapeKey, DuiCachedShape, DuiShapeKeyHash> shape_cache;
+  // The order of the use of the cached drawings. The drawing that was used
+  // last stands in front, and the drawing that was used the longest ago
+  // stands at the back, so a full cache drops the drawing that nobody needs.
+  std::list<DuiShapeKey> shape_cache_order;
   // The number of the pixels that the cache of the window holds.
   size_t shape_cache_pixels = 0;
   // Whether the window keeps the cached drawings.
   bool cache_enabled = true;
+  // The counters of the cache of the drawings. They tell how the window keeps
+  // the drawings of the shapes: how many shapes it drew, how many of them took
+  // their picture from the cache and how many it had to draw at once.
+  uint32_t shape_cache_draws = 0;
+  uint32_t shape_cache_hits = 0;
+  uint32_t shape_cache_misses = 0;
+  uint32_t shape_cache_direct = 0;
+  uint32_t shape_cache_evictions = 0;
   // The size of the window of the last live resize.
   //
   // A resize comes as two events of the system, and the second one tells the
@@ -2261,6 +2278,7 @@ SdlScope lock;
   if (window->content_scale != static_cast<double>(scale)) {
     window->content_scale = static_cast<double>(scale);
     window->shape_cache.clear();
+    window->shape_cache_order.clear();
     window->shape_cache_pixels = 0;
   }
   canvas->scale(scale, scale);
@@ -2358,6 +2376,7 @@ int32_t dui_window_set_cache_enabled(DuiWindow* window, int32_t enabled) {
   window->cache_enabled = enabled != 0;
   if (!window->cache_enabled) {
     window->shape_cache.clear();
+    window->shape_cache_order.clear();
     window->shape_cache_pixels = 0;
   }
   return 1;
@@ -2628,6 +2647,45 @@ constexpr size_t kShapeCacheEntryLimit = 512;
 // The number of the pixels that the cache of a window may hold.
 constexpr size_t kShapeCachePixelLimit = 4 * 1024 * 1024;
 
+// The number of the pixels that the cache of a window may hold.
+//
+// The drawing of a shape that covers the whole window is as big as the window
+// itself, so the budget of the cache grows with the window. The floor keeps
+// the budget of a small window, where the drawings of the shapes are small.
+size_t shape_cache_limit(const DuiWindow* window) {
+  const auto pixels = static_cast<size_t>(window->pixel_width) *
+    static_cast<size_t>(window->pixel_height);
+  return std::max(kShapeCachePixelLimit, pixels * 2);
+}
+
+// Drops the drawings that the window does not need any more.
+//
+// The cache keeps the drawings in the order of their use, and a full cache
+// drops the drawing that was used the longest time ago. A shape that moves,
+// like the handle of a scroll bar, draws a new drawing in every frame, and
+// the drawing it used before is of no use any more, so it does not push the
+// drawings of the other shapes out of the cache.
+void evict_shape_cache(DuiWindow* window, size_t wanted_pixels) {
+  auto& cache = window->shape_cache;
+  auto& order = window->shape_cache_order;
+  const auto drop_the_last = [&cache, &order, window]() {
+    const auto key = order.back();
+    order.pop_back();
+    const auto found = cache.find(key);
+    if (found == cache.end()) return;
+    window->shape_cache_pixels -= found->second.pixels;
+    cache.erase(found);
+    window->shape_cache_evictions++;
+  };
+  while (cache.size() >= kShapeCacheEntryLimit && !order.empty()) {
+    drop_the_last();
+  }
+  while (window->shape_cache_pixels + wanted_pixels > shape_cache_limit(window) &&
+      !order.empty()) {
+    drop_the_last();
+  }
+}
+
 // The space around the shape that the shadow, the glow and the stroke take.
 double shape_margin(const DuiPaint* paint) {
   double margin = 0;
@@ -2720,8 +2778,9 @@ void shape_image_size(
 // The image holds the drawing of the shape, and the place of the image in the
 // window is given back. The shape keeps the part of a pixel that it has in
 // the window, so the drawing of the cache is the same drawing as the drawing
-// of the window. The image is a null image when it does not fit the window,
-// since a drawing that is larger than the window is of no use to the cache.
+// of the window. The image may be larger than the window: a shape that spans
+// the whole window draws the same pixels in every frame, so its drawing is
+// worth keeping. The budget of the cache is the limit of the size of an image.
 sk_sp<SkImage> render_shape_image(
     const SkImageInfo& base_info,
     const DuiPaint* paint,
@@ -2731,8 +2790,6 @@ sk_sp<SkImage> render_shape_image(
     bool rounded,
     double scale,
     double margin,
-    int32_t pixel_width,
-    int32_t pixel_height,
     double frac_x,
     double frac_y,
     int32_t* out_left,
@@ -2746,7 +2803,6 @@ sk_sp<SkImage> render_shape_image(
     static_cast<int32_t>(std::ceil(rect.height() * scale)) +
     2 * margin_device + 2;
   if (width <= 0 || height <= 0) return nullptr;
-  if (width > pixel_width || height > pixel_height) return nullptr;
   // The surface of the window is made without a color space, so the drawing of
   // the cache uses the same color space as the surface of the window.
   const auto info = SkImageInfo::Make(
@@ -2821,6 +2877,7 @@ void draw_rect_with_effects(
     draw_with_effects(canvas, paint, draw_shape);
     return;
   }
+  window->shape_cache_draws++;
   // The gradient of the paint is moved to the origin of the shape, so the
   // picture of the shape keeps the place of the gradient beside the shape and
   // the cache can hold the picture of the shape that moves.
@@ -2829,16 +2886,12 @@ void draw_rect_with_effects(
   const auto margin = shape_margin(paint);
   const auto key = make_shape_key(
     &moved, rect, radius_x, radius_y, rounded, scale);
+  // The budget of the cache grows with the window, because the drawing of a
+  // shape that covers the whole window is as big as the window itself.
   auto& cache = window->shape_cache;
   auto found = cache.find(key);
   if (found == cache.end()) {
-    // The cache does not grow without a bound: a window with many controls and
-    // many themes starts over when the cache is full.
-    if (cache.size() >= kShapeCacheEntryLimit ||
-        window->shape_cache_pixels >= kShapeCachePixelLimit) {
-      cache.clear();
-      window->shape_cache_pixels = 0;
-    }
+    window->shape_cache_misses++;
     DuiCachedShape cached;
     // The drawing of the shape is made only when it fits the cache: a shape
     // that does not fit is drawn at once, and the work of the picture is not
@@ -2848,8 +2901,12 @@ void draw_rect_with_effects(
     shape_image_size(rect, margin, scale, &image_width, &image_height);
     const auto pixels = static_cast<size_t>(image_width) *
       static_cast<size_t>(image_height);
-    if (window->shape_cache_pixels + pixels > kShapeCachePixelLimit) {
+    // The cache does not grow without a bound: the drawings that the window
+    // does not need any more are dropped to make room for the new one.
+    evict_shape_cache(window, pixels);
+    if (window->shape_cache_pixels + pixels > shape_cache_limit(window)) {
       // The drawing does not fit the cache, so the shape is drawn at once.
+      window->shape_cache_direct++;
       draw_with_effects(canvas, paint, draw_shape);
       return;
     }
@@ -2862,19 +2919,30 @@ void draw_rect_with_effects(
       rounded,
       scale,
       margin,
-      window->pixel_width,
-      window->pixel_height,
       key.frac_x,
       key.frac_y,
       &cached.left,
       &cached.top);
     if (image == nullptr) {
+      window->shape_cache_direct++;
       draw_with_effects(canvas, paint, draw_shape);
       return;
     }
     cached.image = image;
+    cached.pixels = pixels;
     window->shape_cache_pixels += pixels;
+    // The new drawing stands in front of the order, so it is the last one to
+    // be dropped when the cache is full.
+    window->shape_cache_order.push_front(key);
+    cached.order = window->shape_cache_order.begin();
     found = cache.emplace(key, cached).first;
+  } else {
+    window->shape_cache_hits++;
+    // The drawing was used again, so it stands in front of the order.
+    window->shape_cache_order.splice(
+      window->shape_cache_order.begin(),
+      window->shape_cache_order,
+      found->second.order);
   }
   // A shape that moves takes the image of the cache to its own place. The
   // place of the image is a whole number of the pixels of the window, and the
