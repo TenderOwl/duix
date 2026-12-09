@@ -114,6 +114,14 @@ void main() {
       },
     );
 
+    test('the toast holds its priority', () {
+      expect(Toast(title: 'Saved').priority, ToastPriority.normal);
+      expect(
+        Toast(title: 'Saved', priority: ToastPriority.high).priority,
+        ToastPriority.high,
+      );
+    });
+
     test('the action of the toast runs when the button is pressed', () async {
       var pressed = 0;
       final toast = Toast(
@@ -194,22 +202,187 @@ void main() {
       expect(content.bounds.size, room);
     });
 
+    test('the second toast stands in the stack with the first one', () async {
+      final first = Toast(title: 'First');
+      final second = Toast(title: 'Second');
+      final overlay = ToastOverlay(child: Label(text: 'content'));
+      final window = Window(width: 400, height: 300, content: overlay);
+      await window.show();
+
+      overlay.addToast(first);
+      overlay.addToast(second);
+
+      // The stack has room for both toasts, so both stand on the screen.
+      expect(overlay.visibleToasts, [second, first]);
+      expect(overlay.queuedToasts, isEmpty);
+      expect(overlay.currentToast, same(second));
+    });
+
+    test('the toasts of the stack stand one above the other', () async {
+      final first = Toast(title: 'First');
+      final second = Toast(title: 'Second');
+      final overlay = ToastOverlay(child: Label(text: 'content'));
+      final window = Window(width: 400, height: 300, content: overlay);
+      await window.show();
+      overlay.addToast(first);
+      overlay.addToast(second);
+      await Future<void>.delayed(_animation);
+      window.updateLayout();
+
+      // The newest toast stands at the bottom of the overlay and the older
+      // one stands above it, with the room of the stack between them.
+      expect(
+        second.bounds.bottom,
+        closeTo(
+          overlay.bounds.bottom - ToastOverlay.defaultToastMargin.bottom,
+          0.001,
+        ),
+      );
+      expect(
+        first.bounds.bottom,
+        closeTo(second.bounds.top - ToastOverlay.defaultStackGap, 0.001),
+      );
+      expect(first.bounds.top, lessThan(second.bounds.top));
+    });
+
+    test('the toast waits for its turn when the stack is full', () async {
+      final toasts = [
+        Toast(title: 'First'),
+        Toast(title: 'Second'),
+        Toast(title: 'Third'),
+        Toast(title: 'Fourth'),
+      ];
+      final overlay = ToastOverlay(child: Label(text: 'content'));
+      final window = Window(width: 400, height: 300, content: overlay);
+      await window.show();
+      for (final toast in toasts) {
+        overlay.addToast(toast);
+      }
+
+      // The stack holds three toasts, and the fourth one waits.
+      expect(overlay.visibleToasts.length, 3);
+      expect(overlay.queuedToasts, [toasts[3]]);
+      expect(overlay.currentToast, same(toasts[2]));
+    });
+
     test(
-      'the toast that waits for its turn comes after the first one',
+      'the toast with a high priority takes the place of the oldest toast',
       () async {
-        final first = Toast(title: 'First');
-        final second = Toast(title: 'Second');
+        final first = Toast(title: 'First', timeout: Duration.zero);
+        final second = Toast(title: 'Second', timeout: Duration.zero);
+        final third = Toast(title: 'Third', timeout: Duration.zero);
+        final urgent = Toast(
+          title: 'Urgent',
+          timeout: Duration.zero,
+          priority: ToastPriority.high,
+        );
         final overlay = ToastOverlay(child: Label(text: 'content'));
         final window = Window(width: 400, height: 300, content: overlay);
         await window.show();
-
         overlay.addToast(first);
         overlay.addToast(second);
+        overlay.addToast(third);
 
-        expect(overlay.currentToast, same(first));
-        expect(overlay.queuedToasts, [second]);
+        overlay.addToast(urgent);
+        await Future<void>.delayed(_animation);
+        window.updateLayout();
+
+        // The toast with the high priority comes at once, and the oldest
+        // toast of the stack waits in the queue.
+        expect(overlay.currentToast, same(urgent));
+        expect(overlay.visibleToasts, [urgent, third, second]);
+        expect(overlay.queuedToasts, [first]);
       },
     );
+
+    test('the toast of the queue comes when a place frees up', () async {
+      final first = Toast(title: 'First', timeout: Duration.zero);
+      final second = Toast(title: 'Second', timeout: Duration.zero);
+      final third = Toast(title: 'Third', timeout: Duration.zero);
+      final fourth = Toast(title: 'Fourth', timeout: Duration.zero);
+      final overlay = ToastOverlay(child: Label(text: 'content'));
+      final window = Window(width: 400, height: 300, content: overlay);
+      await window.show();
+      overlay.addToast(first);
+      overlay.addToast(second);
+      overlay.addToast(third);
+      overlay.addToast(fourth);
+      expect(overlay.queuedToasts, [fourth]);
+
+      overlay.dismissToast(third);
+      await Future<void>.delayed(_animation);
+      window.updateLayout();
+
+      // The place of the toast that is gone belongs to the toast that waited.
+      expect(overlay.visibleToasts, [fourth, second, first]);
+      expect(overlay.queuedToasts, isEmpty);
+    });
+
+    test('the escape key takes the newest toast away', () async {
+      final button = Button(content: Label(text: 'press'));
+      final first = Toast(title: 'First', timeout: Duration.zero);
+      final second = Toast(title: 'Second', timeout: Duration.zero);
+      final overlay = ToastOverlay(child: button);
+      final window = Window(width: 400, height: 300, content: overlay);
+      await window.show();
+      overlay.addToast(first);
+      overlay.addToast(second);
+      button.focus();
+
+      window.dispatchKeyDown('escape');
+      await Future<void>.delayed(_animation);
+      window.updateLayout();
+
+      // The newest toast of the stack goes down, and the older one stays.
+      expect(overlay.currentToast, same(first));
+      expect(overlay.visibleToasts, [first]);
+    });
+
+    test('every toast of the stack has its own time', () async {
+      final quick = Toast(
+        title: 'Quick',
+        timeout: const Duration(milliseconds: 60),
+      );
+      final slow = Toast(
+        title: 'Slow',
+        timeout: const Duration(milliseconds: 800),
+      );
+      final overlay = ToastOverlay(child: Label(text: 'content'));
+      final window = Window(width: 400, height: 300, content: overlay);
+      await window.show();
+      overlay.addToast(quick);
+      overlay.addToast(slow);
+
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      window.updateLayout();
+
+      // The quick toast is gone and the slow one stands.
+      expect(overlay.visibleToasts, [slow]);
+    });
+
+    test('the toast that is shown again begins its time again', () async {
+      final toast = Toast(
+        title: 'Saved',
+        timeout: const Duration(milliseconds: 500),
+      );
+      final dismissed = <Toast>[];
+      final overlay = ToastOverlay(child: Label(text: 'content'))
+        ..addToastDismissedHandler(dismissed.add);
+      final window = Window(width: 400, height: 300, content: overlay);
+      await window.show();
+      overlay.addToast(toast);
+
+      // The toast comes again before its time is over, so its time begins
+      // again.
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      overlay.addToast(toast);
+      await Future<void>.delayed(const Duration(milliseconds: 650));
+
+      expect(dismissed, isEmpty);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+
+      expect(dismissed, [toast]);
+    });
 
     test('the escape key takes the toast away', () async {
       final button = Button(content: Label(text: 'press'));
@@ -243,7 +416,7 @@ void main() {
       expect(overlay.currentToast, isNull);
     });
 
-    test('the toast that waits comes when the first one is gone', () async {
+    test('the toast that is taken away leaves the stack', () async {
       final first = Toast(title: 'First', timeout: Duration.zero);
       final second = Toast(title: 'Second', timeout: Duration.zero);
       final overlay = ToastOverlay(child: Label(text: 'content'));
@@ -257,6 +430,7 @@ void main() {
       window.updateLayout();
 
       expect(overlay.currentToast, same(second));
+      expect(overlay.visibleToasts, [second]);
       expect(overlay.queuedToasts, isEmpty);
     });
 
