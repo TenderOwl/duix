@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 import urllib.request
@@ -74,8 +75,12 @@ class Report:
 
 
 def run(arguments: list[str]) -> subprocess.CompletedProcess:
+    # The program is looked up in the PATH with its own rules: on Windows the
+    # Dart SDK is reached through a batch file, and a program without a path
+    # is not found by the system the way a shell finds it.
+    program = shutil.which(arguments[0]) or arguments[0]
     return subprocess.run(
-        arguments,
+        [program, *arguments[1:]],
         cwd=ROOT,
         capture_output=True,
         text=True,
