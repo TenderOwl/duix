@@ -106,7 +106,8 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 - `Toast` and `ToastOverlay` — the short notification over the content of the
   window, the way `AdwToast` and `AdwToastOverlay` of libadwaita do it: a card
   with a title, an optional description and an optional button with an action,
-  and the layer that shows the toasts over the content, one at a time.
+  and the layer that shows the toasts over the content in a stack, with a
+  priority for the toast.
 
 ## What is next
 

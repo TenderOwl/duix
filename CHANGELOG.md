@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- The toasts stand in a stack now, and the toast has a priority. `ToastOverlay`
+  shows a few toasts at the same time: the newest toast stands at the bottom of
+  the window and the older ones stand above it, with the room of the stack
+  between them (`maxVisibleToasts` — three by default, `stackGap` — the room
+  between the toasts). Every toast of the stack lives its own time. A toast that
+  comes while the stack is full waits in the queue, and the queue moves on when
+  a place frees up. A toast with the high priority (`ToastPriority.high`, the
+  `priority` of the toast) comes at once even then: it takes the place of the
+  oldest toast of the stack, and that toast waits in the queue. The Escape key
+  takes the newest toast of the stack away.
 - The container that puts its children on top of each other is there now:
   `Overlay` follows `GtkOverlay` of GTK 4 — the first child is the main child
   and it takes the whole area, and every other child is an overlay above it. An
@@ -11,12 +21,11 @@
 - The short notification is there now: `Toast` follows `AdwToast` of libadwaita
   — a card with a title, an optional description and an optional button with an
   action, painted by the theme like the other cards of the set. `ToastOverlay`
-  holds the content of the window and shows the toasts over it, one at a time: a
-  toast that comes while another one is shown waits in the queue, the toast
-  comes up from the lower edge and is taken away by its own time, by the Escape
-  key or by the sign at its end. The theme of Blueprint paints the toast as a
-  white card with a thin frame and a shadow under it, and as a dark card in the
-  dark mode.
+  holds the content of the window and shows the toasts over it: the toast comes
+  up from the lower edge and is taken away by its own time, by the Escape key
+  or by the sign at its end. The theme of Blueprint paints the toast as a white
+  card with a thin frame and a shadow under it, and as a dark card in the dark
+  mode.
 
 - The list and the tree answer the pointer through the controllers now. The
   press chooses the row under the pointer, the release tells the click, and

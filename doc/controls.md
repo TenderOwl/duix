@@ -377,17 +377,24 @@ added last stands on top of the others and takes the press under itself.
 description and an optional button with an action, and it is a card — the theme
 paints its body, its frame and the shadow under it. The sign at the end of the
 card closes the toast. `Toast` holds `title`, `description`, `buttonLabel`,
-`timeout`, `background`, `borderColor`, `borderWidth`, `cornerRadius` and
-`padding`. The time of the toast is five seconds by default, and a time of zero
-keeps the toast on the screen until the program takes it away.
+`timeout`, `priority`, `background`, `borderColor`, `borderWidth`,
+`cornerRadius` and `padding`. The time of the toast is five seconds by default,
+and a time of zero keeps the toast on the screen until the program takes it
+away.
 
 `ToastOverlay` follows `AdwToastOverlay`: it holds the content of the window and
-shows the toasts over it, one at a time. A toast that comes while another one is
-shown waits in the queue, and the queue moves on when the toast is gone. The
-toast comes up from the lower edge of the overlay, stands at the bottom of it in
-the middle and is taken away by its own time, by the Escape key or by the sign
-at its end. The content under the toast keeps its room: the toast is measured
-and arranged on its own.
+shows the toasts over it in a stack. The newest toast stands at the bottom of
+the overlay in the middle, and the older ones stand above it, so a few toasts
+are seen at the same time. The stack holds three toasts by default
+(`maxVisibleToasts`), and the room between them is `stackGap`. A toast that
+comes while the stack is full waits in the queue, and the queue moves on when a
+place frees up. A toast with the high priority (`ToastPriority.high`, the
+`priority` of the toast) comes at once even then: it takes the place of the
+oldest toast of the stack, and that toast waits in the queue. The toast comes up
+from the lower edge of the overlay and is taken away by its own time, by the
+Escape key — it takes the newest toast of the stack — or by the sign at its end.
+The content under the toasts keeps its room: the toasts are measured and
+arranged on their own.
 
 ## The window and the services
 
