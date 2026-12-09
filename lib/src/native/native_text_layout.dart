@@ -19,6 +19,11 @@ final class NativeTextLayoutFactory implements TextLayoutFactory {
 
   @override
   TextLayout create(TextLayoutOptions options) {
+    // The native part cannot build a layout without a width, so a text that has
+    // no room gets an empty layout instead of a failure.
+    if (options.maxWidth.isNaN || options.maxWidth <= 0) {
+      return const EmptyTextLayout();
+    }
     return using((arena) {
       // A layout without a width limit has no line to align the text in: the
       // text fills the whole line, so the alignment would move it away.

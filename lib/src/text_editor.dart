@@ -375,9 +375,13 @@ abstract class TextEditor extends TemplatedControl {
 
   /// The layout of the text for the measure.
   TextLayout layoutForMeasure(Size availableSize) {
+    final options = _optionsFor(text, availableSize);
+    // A field without a room for its text has no text.
+    if (options.maxWidth.isNaN || options.maxWidth <= 0) {
+      return const EmptyTextLayout();
+    }
     final host = window;
     final factory = host?.textLayoutFactory ?? _headlessFactory;
-    final options = _optionsFor(text, availableSize);
     if (_renderLayout.matches(options, factory)) {
       _measureLayout.dispose();
       return _renderLayout.current!;
@@ -387,9 +391,13 @@ abstract class TextEditor extends TemplatedControl {
 
   /// The layout of the text for the render.
   TextLayout layoutForRender(String displayText) {
+    final options = _optionsFor(displayText, _textPart.bounds.size);
+    // A field without a room for its text has no text.
+    if (options.maxWidth.isNaN || options.maxWidth <= 0) {
+      return const EmptyTextLayout();
+    }
     final host = window;
     final factory = host?.textLayoutFactory ?? _headlessFactory;
-    final options = _optionsFor(displayText, _textPart.bounds.size);
     if (_measureLayout.matches(options, factory)) {
       _renderLayout.dispose();
       return _measureLayout.current!;
