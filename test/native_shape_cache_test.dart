@@ -522,6 +522,75 @@ void main() {
     }
   });
 
+  test('a full cache drops the drawings that nobody needs', () {
+    final host = bindings.hostCreate();
+    expect(host, isNot(nullptr), reason: bindings.lastError);
+    var window = nullptr.cast<DuiWindowOpaque>();
+    final paint = calloc<DuiPaintStruct>();
+    try {
+      window = bindings.windowCreate(
+        host,
+        'Shape eviction'.toNativeUtf8(),
+        200,
+        120,
+      );
+      expect(window, isNot(nullptr), reason: bindings.lastError);
+      bindings.windowSetBackground(window, _background);
+      _fillPaint(paint, withGradient: true);
+      // The shape keeps only its gradient: a shadow and a glow are blurred,
+      // and the blur of every one of the shapes of the test would cost more
+      // time than the test should take.
+      paint.ref
+        ..shadowRgba = 0
+        ..glowRgba = 0;
+
+      // Every shape has its own size, so every shape has its own drawing.
+      for (var index = 0; index < 520; index++) {
+        expect(
+          bindings.windowBeginFrame(window),
+          1,
+          reason: bindings.lastError,
+        );
+        bindings.drawRoundedRect(
+          window,
+          _left,
+          _top,
+          10 + index * 0.1,
+          10,
+          4,
+          4,
+          paint,
+        );
+      }
+      final full = using((arena) => bindings.shapeCacheStats(window, arena));
+      expect(full.draws, 520);
+      expect(full.entries, lessThanOrEqualTo(512));
+      expect(full.evictions, greaterThan(0));
+
+      // The cache keeps the drawings of the shapes of the last frames, and the
+      // shape that stands at the same place takes the same drawing again.
+      final before = using((arena) => bindings.shapeCacheStats(window, arena));
+      expect(bindings.windowBeginFrame(window), 1, reason: bindings.lastError);
+      bindings.drawRoundedRect(
+        window,
+        _left,
+        _top,
+        10 + 519 * 0.1,
+        10,
+        4,
+        4,
+        paint,
+      );
+      final after = using((arena) => bindings.shapeCacheStats(window, arena));
+      expect(after.hits, before.hits + 1);
+      expect(after.misses, before.misses);
+    } finally {
+      calloc.free(paint);
+      bindings.windowDestroy(host, window);
+      bindings.hostDestroy(host);
+    }
+  });
+
   test('the window reads its pixels and refuses a broken region', () {
     final host = bindings.hostCreate();
     expect(host, isNot(nullptr), reason: bindings.lastError);
