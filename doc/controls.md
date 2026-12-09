@@ -396,6 +396,59 @@ Escape key — it takes the newest toast of the stack — or by the sign at its 
 The content under the toasts keeps its room: the toasts are measured and
 arranged on their own.
 
+## The split views
+
+| Widget | What it is |
+|---|---|
+| `NavigationSplitView` | A window with a sidebar and a content area. |
+| `OverlaySplitView` | A content area with a panel that stands over it. |
+
+```dart
+final split = NavigationSplitView(
+  sidebar: sidebar,
+  content: content,
+);
+
+final overlay = OverlaySplitView(
+  content: page,
+  overlay: panel,
+  overlayWidth: 260,
+);
+```
+
+`NavigationSplitView` follows `AdwNavigationSplitView` of libadwaita: the
+sidebar stands at the start of the window and the content takes the rest of it.
+The border between them can be dragged, so the width of the sidebar follows
+the pointer. It holds `sidebarWidth` (240), `minSidebarWidth` (180),
+`maxSidebarWidth` (320), `minContentWidth` (360) and `breakpoint` (400).
+
+A narrow window has no room for two parts: the sidebar steps over the content
+and stands above it as a panel, and the content takes the whole width. The
+split view collapses itself when the window is narrower than the `breakpoint`,
+and a program can collapse it at any time with the `collapsed` property. A
+collapsed sidebar is shown with `showSidebar()` and taken away with
+`hideSidebar()`; the panel slides in and out. `isCollapsed` tells whether the
+sidebar stands over the content right now, and `isSidebarShown` tells whether
+it is shown at all.
+
+`OverlaySplitView` follows `AdwOverlaySplitView` of libadwaita: the content
+takes the window and the overlay stands at the end of it. When the window is
+wide enough for both parts, the content gives the overlay its room and the two
+stand side by side. When the window is narrow, the overlay steps over the
+content and stands above it, and the content takes the whole width. It holds
+`overlayWidth` (320), `minOverlayWidth` (200), `maxOverlayWidth` (480) and
+`minContentWidth` (360). `showOverlay()` and `hideOverlay()` move the panel,
+and the `collapsed` property puts it over the content at any time.
+
+The sidebar stands at the left edge of the window in a tree with the left to
+right direction and at its right edge in a tree with the right to left
+direction; the same holds for the panel of the overlay.
+
+A theme paints the parts of a split view with the rules of CSS: the type
+`navigation-split-view` gives the background of the sidebar, the color of the
+border between the parts, the color of the shadow and its blur, and the type
+`overlay-split-view` does the same for the panel.
+
 ## The window and the services
 
 | Widget | What it is |

@@ -2,6 +2,17 @@
 
 ## 0.3.0
 
+- The window of the application and the panel over the content are here now:
+  `NavigationSplitView` follows `AdwNavigationSplitView` of libadwaita — the
+  sidebar stands at the start of the window, the border between the parts is
+  dragged, and a narrow window makes the sidebar step over the content;
+  `OverlaySplitView` follows `AdwOverlaySplitView` — the panel stands at the
+  end of the window and steps over the content when the window is too narrow
+  for both parts. A panel that has no room stands over its neighbour with a
+  shadow under it, and it slides in and out. The theme paints the parts of a
+  split view with the rules of CSS: `background`, `handle-color`,
+  `shadow-color` and `shadow-blur`.
+
 - The shadow of a shape is drawn a quarter as big and stretched back now. The blur
   of a shadow went over the whole area of the shape, although the shadow is seen
   only around the shape: a card of 2464×300 pixels cost 30 ms. The silhouette of

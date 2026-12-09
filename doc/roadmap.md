@@ -14,7 +14,7 @@ is the short version of it for the reader of the package.
 Layers 0 and 1 are closed, and layer 2 is nearly closed: the set has a list,
 a tree, a menu and a field with a drop-down list. The next widgets of the
 layer are the tabs with their headers and the table with its columns, and
-layer 3 has begun with the box.
+layer 3 has begun with the box and the two kinds of a split view.
 
 The set of widgets is in [controls.md](controls.md), the mechanics of the
 library are in [usage.md](usage.md).
@@ -112,6 +112,18 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 - `Overlay` — the container that puts its children on top of each other, the way
   `GtkOverlay` of GTK 4 does it: the main child takes the whole area, and the
   overlays above it keep their own size and stand where their alignment says.
+
+### The split views
+
+- `NavigationSplitView` — a window with a sidebar and a content area, the way
+  `AdwNavigationSplitView` of libadwaita does it: the sidebar stands at the
+  start of the window, the border between the parts is dragged, and a narrow
+  window makes the sidebar step over the content and stand above it.
+- `OverlaySplitView` — a content area with a panel that stands over it, the way
+  `AdwOverlaySplitView` of libadwaita does it: the panel stands at the end of
+  the window, and it steps over the content when the window is too narrow for
+  both parts. The panel that has no room stands over its neighbour with a
+  shadow under it, and it slides in and out.
 
 ### Layer 5 — the look and the windows
 
