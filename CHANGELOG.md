@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0
+## 0.4.0
 
 - The window of the application and the panel over the content are here now:
   `NavigationSplitView` follows `AdwNavigationSplitView` of libadwaita — the
@@ -12,6 +12,8 @@
   shadow under it, and it slides in and out. The theme paints the parts of a
   split view with the rules of CSS: `background`, `handle-color`,
   `shadow-color` and `shadow-blur`.
+
+## 0.3.0
 
 - The shadow of a shape is drawn a quarter as big and stretched back now. The blur
   of a shadow went over the whole area of the shape, although the shadow is seen
