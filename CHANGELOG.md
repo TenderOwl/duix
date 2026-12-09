@@ -15,6 +15,9 @@
   grew to 12: `dui_window_shape_cache_stats` tells how the cache of a window
   works, and `SdlSkiaHost.shapeCacheStatsFor` reads the counters.
 
+- The example of the settings page takes the theme of the command line now
+  (`--blueprint`, `--aqua`), so the scroll of the page can be seen in the
+  themes of the set.
 - The toasts stand in a stack now, and the toast has a priority. `ToastOverlay`
   shows a few toasts at the same time: the newest toast stands at the bottom of
   the window and the older ones stand above it, with the room of the stack

@@ -91,6 +91,10 @@ Future<void> main(List<String> args) async {
     height: 420,
     content: DockPanel(children: [header, footer, scrollViewer]),
   );
+  // The flag --blueprint and the flag --aqua paint the window in the theme,
+  // so the scroll of the page can be seen in the themes of the set.
+  final theme = _themeOf(args);
+  if (theme != null) window.theme = theme;
 
   final application = Application(host: host);
   try {
@@ -207,6 +211,16 @@ Future<void> main(List<String> args) async {
   } finally {
     host.dispose();
   }
+}
+
+/// The theme of the window of the example.
+///
+/// The flags of the command line name the theme: `--blueprint` and `--aqua`.
+/// Without them the window keeps the theme of the set.
+Theme? _themeOf(List<String> args) {
+  if (args.contains('--blueprint')) return blueprintLightTheme;
+  if (args.contains('--aqua')) return aquaLightTheme;
+  return null;
 }
 
 UIElement _settingsSection({
