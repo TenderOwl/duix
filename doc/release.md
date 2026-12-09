@@ -116,9 +116,10 @@ ninja dui_native
 ### Linux x64 and macOS arm64 — the native job of the CI
 
 The library of these two platforms is built by the native job of the
-workflow `.github/workflows/ci.yml`. It compiles SDL3 and Skia from source,
-so it takes about fifteen to twenty minutes per platform. The job runs on
-demand and once a week, never on every push.
+workflow `.github/workflows/ci.yml`. It compiles SDL3 and Skia from source, so
+the whole run takes about a quarter of an hour: the macOS runner needs about
+ten minutes, the others a few. The job runs on demand and once a week, never
+on every push.
 
 Start it on the branch of the release:
 
@@ -162,6 +163,12 @@ load it. The preflight says when a library is too old:
 python tools/release_check.py
 ```
 
+The check looks at the date of the file, so a library that was merely copied
+after that commit passes it without being built again. The size of the file
+is worth a look: the artifact of the run and the file of the staging folder
+have to be the same file. The sha256 of every library of the distribution
+lands in `dist-manifest.json` when the distribution is assembled.
+
 ## 5. Assemble the distribution
 
 ```bash
@@ -181,6 +188,11 @@ The script:
 - assembles `../duix-publish` with the sources of `lib/`, `bin/setup_native.dart`,
   the guides of `doc/`, the examples and the libraries of every platform of
   the staging folder.
+
+The folder of the platform the script runs on is deleted and filled again
+with the library that the script has built itself, so an artifact of that
+platform that was put there by hand is replaced silently. The folders of the
+other platforms stay as they are.
 
 The folder of the publication lives outside the repository on purpose: pub
 hides everything that the ignore rules of the repository exclude, and
