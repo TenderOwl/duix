@@ -2642,10 +2642,14 @@ constexpr SkScalar kShadowMinShapeSize = 16;
 // The shadow of a shape is only seen around the shape, because the shape
 // covers the pixels under it. A shape that lets the pixels under it through
 // needs the shadow under it, so the shadow of such a shape is stretched back
-// over the whole shape.
+// over the whole shape. A shape that is stroked instead of filled does not
+// cover the pixels under it either.
 bool paint_covers_under(const DuiPaint* paint) {
   if (paint == nullptr) return false;
   if (paint_opacity(paint) < 1.0) return false;
+  if (std::isfinite(paint->stroke_width) && paint->stroke_width > 0) {
+    return false;
+  }
   if (has_gradient(paint)) {
     const int count =
       std::min<int>(paint->gradient_stop_count, DUI_GRADIENT_MAX_STOPS);
@@ -2664,8 +2668,13 @@ bool paint_covers_under(const DuiPaint* paint) {
 // the shadow is stretched back only into the frame. The stretch of the shadow
 // costs as much as the pixels of the frame, so the frame keeps the shadow
 // cheap.
+//
+// The corners of a rounded shape stand apart from the frame: the shape curves
+// away from the corner of its box, and the shadow is seen there too. The
+// corners get a part of their own, and the cut of that part lies inside the
+// shape, where the shape covers it.
 struct DuiShadowParts {
-  SkRect rects[4];
+  SkRect rects[8];
   int count = 0;
 };
 
@@ -2673,6 +2682,8 @@ DuiShadowParts shadow_parts(
     const SkRect& bounds,
     double margin_x,
     double margin_y,
+    double radius_x,
+    double radius_y,
     bool around) {
   DuiShadowParts parts;
   if (!around) {
@@ -2706,6 +2717,31 @@ DuiShadowParts shadow_parts(
       bounds.right() + margin_x,
       bounds.bottom());
   parts.count = 4;
+  // The corners of a rounded shape: the shadow is seen between the curve and
+  // the corner of the box of the shape.
+  if (radius_x > 0 && radius_y > 0) {
+    parts.rects[4] = SkRect::MakeLTRB(
+        bounds.left(),
+        bounds.top(),
+        bounds.left() + radius_x,
+        bounds.top() + radius_y);
+    parts.rects[5] = SkRect::MakeLTRB(
+        bounds.right() - radius_x,
+        bounds.top(),
+        bounds.right(),
+        bounds.top() + radius_y);
+    parts.rects[6] = SkRect::MakeLTRB(
+        bounds.left(),
+        bounds.bottom() - radius_y,
+        bounds.left() + radius_x,
+        bounds.bottom());
+    parts.rects[7] = SkRect::MakeLTRB(
+        bounds.right() - radius_x,
+        bounds.bottom() - radius_y,
+        bounds.right(),
+        bounds.bottom());
+    parts.count = 8;
+  }
   return parts;
 }
 
@@ -2732,6 +2768,8 @@ bool draw_shadow_smaller(
     DuiWindow* window,
     const DuiPaint* paint,
     const SkRect& bounds,
+    double radius_x,
+    double radius_y,
     const Draw& draw) {
   if (window == nullptr || paint == nullptr || window->surface == nullptr) {
     return false;
@@ -2836,6 +2874,8 @@ bool draw_shadow_smaller(
       device_bounds,
       spread + std::abs(offset.x()),
       spread + std::abs(offset.y()),
+      matrix.mapVector(static_cast<SkScalar>(radius_x), 0).x(),
+      matrix.mapVector(0, static_cast<SkScalar>(radius_y)).y(),
       paint_covers_under(paint));
   for (int index = 0; index < parts.count; index++) {
     const auto device_rect = parts.rects[index];
@@ -2870,9 +2910,18 @@ void draw_shape_with_effects(
     DuiWindow* window,
     const DuiPaint* paint,
     const SkRect& bounds,
+    double radius_x,
+    double radius_y,
     const Draw& draw) {
   if (has_shadow(paint) &&
-      !draw_shadow_smaller(canvas, window, paint, bounds, draw)) {
+      !draw_shadow_smaller(
+          canvas,
+          window,
+          paint,
+          bounds,
+          radius_x,
+          radius_y,
+          draw)) {
     canvas->save();
     canvas->translate(
         static_cast<SkScalar>(paint->shadow_dx),
@@ -3114,6 +3163,8 @@ sk_sp<SkImage> render_shape_image(
       window,
       paint,
       shape,
+      radius_x,
+      radius_y,
       [shape, radius_x, radius_y, rounded](SkCanvas* target, const SkPaint& v) {
         if (rounded) {
           const auto rrect = SkRRect::MakeRectXY(
@@ -3164,7 +3215,7 @@ void draw_rect_with_effects(
     (has_gradient(paint) || has_shadow(paint) || has_glow(paint));
   if (!cacheable || window == nullptr || !window->cache_enabled ||
       window->surface == nullptr) {
-    draw_shape_with_effects(canvas, window, paint, rect, draw_shape);
+    draw_shape_with_effects(canvas, window, paint, rect, radius_x, radius_y, draw_shape);
     return;
   }
   window->shape_cache_draws++;
@@ -3197,7 +3248,7 @@ void draw_rect_with_effects(
     if (window->shape_cache_pixels + pixels > shape_cache_limit(window)) {
       // The drawing does not fit the cache, so the shape is drawn at once.
       window->shape_cache_direct++;
-      draw_shape_with_effects(canvas, window, paint, rect, draw_shape);
+      draw_shape_with_effects(canvas, window, paint, rect, radius_x, radius_y, draw_shape);
       return;
     }
     const auto image = render_shape_image(
@@ -3216,7 +3267,7 @@ void draw_rect_with_effects(
       &cached.top);
     if (image == nullptr) {
       window->shape_cache_direct++;
-      draw_shape_with_effects(canvas, window, paint, rect, draw_shape);
+      draw_shape_with_effects(canvas, window, paint, rect, radius_x, radius_y, draw_shape);
       return;
     }
     cached.image = image;
