@@ -12,7 +12,7 @@ void main(List<String> arguments) {
   }
   final library = NativeBindings.open(libraryPath: arguments.first);
   final abi = library.abiVersion();
-  if (abi != 6) {
+  if (abi != NativeBindings.expectedAbiVersion) {
     throw StateError('Unexpected ABI version $abi.');
   }
 
