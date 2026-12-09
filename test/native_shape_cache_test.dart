@@ -67,28 +67,51 @@ List<int> _readPixels(
 /// The pixels of the window hold eight bits for every color, so the difference
 /// of the colors is the difference of the biggest of their channels.
 class _Difference {
-  _Difference(this.differing, this.biggest);
+  _Difference(
+    this.differing,
+    this.biggest,
+    this.left,
+    this.top,
+    this.right,
+    this.bottom,
+  );
 
   /// The number of the pixels that differ.
   final int differing;
 
   /// The difference of the biggest channel of the colors that differ.
   final int biggest;
+
+  /// The place of the pixels that differ, in the pixels of the window.
+  final int left;
+  final int top;
+  final int right;
+  final int bottom;
 }
 
-_Difference _compare(List<int> first, List<int> second) {
+_Difference _compare(List<int> first, List<int> second, int width) {
   var differing = 0;
   var biggest = 0;
+  var left = 1 << 30;
+  var top = 1 << 30;
+  var right = -1;
+  var bottom = -1;
   for (var index = 0; index < first.length; index++) {
     if (first[index] == second[index]) continue;
     differing++;
+    final x = index % width;
+    final y = index ~/ width;
+    if (x < left) left = x;
+    if (x > right) right = x;
+    if (y < top) top = y;
+    if (y > bottom) bottom = y;
     for (final shift in [24, 16, 8, 0]) {
       final delta =
           ((first[index] >> shift) & 0xFF) - ((second[index] >> shift) & 0xFF);
       if (delta.abs() > biggest) biggest = delta.abs();
     }
   }
-  return _Difference(differing, biggest);
+  return _Difference(differing, biggest, left, top, right, bottom);
 }
 
 /// The difference of two drawings of a window in a region of it.
@@ -105,11 +128,19 @@ _Difference _compareRegion(
 ) {
   var differing = 0;
   var biggest = 0;
+  var minX = 1 << 30;
+  var minY = 1 << 30;
+  var maxX = -1;
+  var maxY = -1;
   for (var y = top; y < bottom; y++) {
     for (var x = left; x < right; x++) {
       final index = y * width + x;
       if (first[index] == second[index]) continue;
       differing++;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
       for (final shift in [24, 16, 8, 0]) {
         final delta =
             ((first[index] >> shift) & 0xFF) -
@@ -118,7 +149,7 @@ _Difference _compareRegion(
       }
     }
   }
-  return _Difference(differing, biggest);
+  return _Difference(differing, biggest, minX, minY, maxX, maxY);
 }
 
 /// The color of the background of the window of the tests.
@@ -133,6 +164,14 @@ const _height = 50.0;
 /// The other place of the shape of the tests, in the units of the window.
 const _movedLeft = 60.0;
 const _movedTop = 40.0;
+
+/// The shadow of the paint of the tests.
+///
+/// The blur of the shadow is the standard deviation of the blur, and the
+/// shadow stands beside the shape.
+const _shadowSigma = 3;
+const _shadowShiftX = 2.0;
+const _shadowShiftY = 4.0;
 
 /// Compares a shape that moved with the same shape drawn without the cache.
 ///
@@ -309,11 +348,40 @@ void main() {
         paint,
       );
       final third = _readPixels(bindings, window);
-      final difference = _compare(first, third);
+      final difference = _compare(first, third, metrics.physicalWidth);
       expect(difference.biggest, lessThanOrEqualTo(2));
-      // The pixels that differ are the pixels of the outline of the shape.
+      // The pixels that differ are the pixels of the outline of the shape and
+      // the soft edge of the shadow around it. The shadow is drawn in a
+      // quarter of the size and is stretched back, and the shadow of the
+      // cached drawing is stretched back on the pixels of the image, so the
+      // colors of the soft edge of the shadow are rounded once more.
       final outline = 2 * (_width + _height) * scale * 3;
-      expect(difference.differing, lessThan(outline.floor()));
+      // The shadow spreads over three of its sigmas around the shape.
+      final shadow = 2 * (_width + _height) * scale * 3 * 3;
+      expect(difference.differing, lessThan((outline + shadow).floor()));
+      // The pixels that differ stand around the shape, so they do not reach
+      // beyond the shadow of the shape.
+      final reach = 3 + 3 * _shadowSigma;
+      expect(
+        difference.left,
+        greaterThanOrEqualTo((_left * scale - reach).floor()),
+      );
+      expect(
+        difference.top,
+        greaterThanOrEqualTo((_top * scale - reach).floor()),
+      );
+      expect(
+        difference.right,
+        lessThanOrEqualTo(
+          ((_left + _width) * scale + reach + _shadowShiftX * scale).ceil(),
+        ),
+      );
+      expect(
+        difference.bottom,
+        lessThanOrEqualTo(
+          ((_top + _height) * scale + reach + _shadowShiftY * scale).ceil(),
+        ),
+      );
 
       // The middle of the shape is covered whole, so its pixels are the same.
       final middle =
@@ -429,11 +497,34 @@ void main() {
       // The gradient of the shape changes fast, so the cover of the anti
       // aliasing moves the colors of the gradient by two units at the edges of
       // the shape.
-      final difference = _compare(first, second);
+      final difference = _compare(first, second, metrics.physicalWidth);
       expect(difference.biggest, lessThanOrEqualTo(2));
+      // The pixels that differ are the pixels of the outline of the shape and
+      // the soft edge of the shadow around it, as in the test of the shape
+      // without a gradient.
+      final outline = 2 * (_width + _height) * scale * 3;
+      final shadow = 2 * (_width + _height) * scale * 3 * 3;
+      expect(difference.differing, lessThan((outline + shadow).floor()));
+      final reach = 3 + 3 * _shadowSigma;
       expect(
-        difference.differing,
-        lessThan((2 * (_width + _height) * scale * 3).floor()),
+        difference.left,
+        greaterThanOrEqualTo((_left * scale - reach).floor()),
+      );
+      expect(
+        difference.top,
+        greaterThanOrEqualTo((_top * scale - reach).floor()),
+      );
+      expect(
+        difference.right,
+        lessThanOrEqualTo(
+          ((_left + _width) * scale + reach + _shadowShiftX * scale).ceil(),
+        ),
+      );
+      expect(
+        difference.bottom,
+        lessThanOrEqualTo(
+          ((_top + _height) * scale + reach + _shadowShiftY * scale).ceil(),
+        ),
       );
       final middle =
           ((_top + _height / 2) * scale).floor() * metrics.physicalWidth +
