@@ -122,6 +122,10 @@ dart pub publish --directory ../duix-publish
 The version of the package lives in `pubspec.yaml`. A release bumps it and
 adds the changes to `CHANGELOG.md`.
 
+The whole runbook of a release — the build of the library of every platform,
+the artifacts of the CI, the check of the distribution and the publication —
+is in [release.md](release.md).
+
 ## A compiled program
 
 A compiled executable keeps no package configuration, so it cannot find the
@@ -182,7 +186,7 @@ dependencies to install. The import table is checked by the packaging script.
 
 - A process holds one native host: SDL has a single global event queue, and
   the host owns every window of the application.
-- The native ABI is version 9. A change of the ABI means a new build of the
+- The native ABI is version 12. A change of the ABI means a new build of the
   library for every platform, so the version of the ABI grows only when the
   boundary between the Dart part and the native part really changes.
 - There is no GPU backend yet: the rendering goes through the CPU of Skia.
