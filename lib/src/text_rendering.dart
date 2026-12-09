@@ -28,6 +28,9 @@ mixin TextRendering on UIElement {
     required double maxWidth,
     TextAlignment alignment = TextAlignment.start,
   }) {
+    // A control without a room for its text has no text: the backend cannot
+    // build a layout without a width, and there is nothing to draw anyway.
+    if (maxWidth.isNaN || maxWidth <= 0) return const EmptyTextLayout();
     final host = window;
     final factory = host?.textLayoutFactory ?? _headlessFactory;
     final options = TextLayoutOptions(
@@ -54,6 +57,8 @@ mixin TextRendering on UIElement {
     required double maxWidth,
     TextAlignment alignment = TextAlignment.start,
   }) {
+    // A control without a room for its text has no text.
+    if (maxWidth.isNaN || maxWidth <= 0) return const EmptyTextLayout();
     final host = window;
     final factory = host?.textLayoutFactory ?? _headlessFactory;
     final options = TextLayoutOptions(

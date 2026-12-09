@@ -109,6 +109,16 @@ Future<void> main(List<String> args) async {
         throw StateError('The border of the split view did not follow.');
       }
 
+      // The window is narrower than the sidebar and the room of the content
+      // together: the sidebar gives the room to the content and the text of
+      // its buttons has no room at all. The window must live through it.
+      host.resizeWindow(window, 405, 560);
+      _waitForSize(host, window, 405, 560);
+      window.updateLayout();
+      if (split.isCollapsed) {
+        throw StateError('The window collapsed the split view too early.');
+      }
+
       // The narrow window has no room for the sidebar, so it steps over the
       // content. The window of the system is resized here, so the split view
       // takes the same size as in a real program.

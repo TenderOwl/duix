@@ -114,6 +114,46 @@ abstract interface class TextLayoutFactory {
   TextLayout create(TextLayoutOptions options);
 }
 
+/// A text layout without a room for the text.
+///
+/// A control that is measured with no room for its text asks for a layout that
+/// has no size: there is nothing to draw and nothing to measure, and the
+/// backend is not asked for a layout that it cannot build.
+final class EmptyTextLayout implements TextLayout {
+  const EmptyTextLayout();
+
+  @override
+  double get width => 0;
+
+  @override
+  double get height => 0;
+
+  @override
+  double get baseline => 0;
+
+  @override
+  bool get isDisposed => false;
+
+  @override
+  void draw(
+    DrawingContext context,
+    Point position, {
+    Paint paint = const Paint(Color(0xFF000000)),
+  }) {}
+
+  @override
+  TextPosition hitTest(Point position) => const TextPosition(0);
+
+  @override
+  Rect caretRect(int offset) => Rect.zero;
+
+  @override
+  List<Rect> selectionRects(int start, int end) => const [];
+
+  @override
+  void dispose() {}
+}
+
 /// A text layout that is reused while its options stay equal.
 ///
 /// The layout of a text is expensive, so a control keeps the layout of its

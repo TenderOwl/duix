@@ -97,6 +97,34 @@ void main() {
     // The text does not fit into the width, so it is wrapped into two lines.
     expect(size.height, 26);
   });
+
+  test(
+    'a label without a room does not ask the backend for a layout',
+    () async {
+      final factory = _CountingTextLayoutFactory();
+      final text = Label(text: 'aaaa', fontSize: 10);
+      final window = Window(
+        width: 200,
+        height: 100,
+        textLayoutFactory: factory,
+        content: text,
+      );
+      await window.show();
+      final before = factory.created.length;
+
+      // The label is measured without a room for its text. The backend cannot
+      // build a layout without a width, so the label asks for nothing.
+      final size = text.measure(const Size(0, 100));
+
+      expect(size.width, 0);
+      expect(size.height, 0);
+      expect(
+        factory.created,
+        hasLength(before),
+        reason: 'The backend is not asked for a layout without a width.',
+      );
+    },
+  );
 }
 
 final class _CountingTextLayoutFactory implements TextLayoutFactory {

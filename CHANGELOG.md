@@ -2,6 +2,13 @@
 
 ## 0.4.0
 
+- The text of a control without a room for it does not break the window any
+  more. The backend cannot build a text layout without a width, so a label that
+  was squeezed to nothing asked for a layout it could not get, and the window
+  fell during a live resize — when the panel of a split view was squeezed to a
+  sliver and the text of its buttons had no room at all. A control without a
+  room is measured as nothing and is not drawn.
+
 - The window of the application and the panel over the content are here now:
   `NavigationSplitView` follows `AdwNavigationSplitView` of libadwaita — the
   sidebar stands at the start of the window, the border between the parts is
