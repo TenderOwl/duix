@@ -50,6 +50,7 @@ export 'src/navigation_split_view.dart';
 export 'src/observable.dart';
 export 'src/observable_collection.dart';
 export 'src/overlay.dart';
+export 'src/overlay_split_view.dart';
 export 'src/panel.dart';
 export 'src/path.dart';
 export 'src/picture.dart';
