@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - The shadow of a shape is drawn a quarter as big and stretched back now. The blur
   of a shadow went over the whole area of the shape, although the shadow is seen
