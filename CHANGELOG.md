@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- The shadow of a shape is drawn a quarter as big and stretched back now. The blur
+  of a shadow went over the whole area of the shape, although the shadow is seen
+  only around the shape: a card of 2464×300 pixels cost 30 ms. The silhouette of
+  the shape lies on a surface a quarter as big, the blur is a quarter as weak, and
+  the picture is stretched back with a smooth filter — and only into the frame
+  around the shape, because the shape covers the pixels under itself. A card of
+  that size costs 4 ms now, and the page of the settings without the cache of the
+  drawings went from 140 ms to 24 ms a frame. The soft edge of the shadow is a
+  couple of units of a color wider than before. A shape that lets the pixels
+  under it through keeps the shadow of the full size, and so do the outline of a
+  shape and its glow.
+
 - The scroll of a page does not stutter any more in the native backend, and the
   themes of Blueprint and Aqua are the smoothest of all now. The window keeps
   the drawings of the shapes, and the drawing of a shape that spans the whole

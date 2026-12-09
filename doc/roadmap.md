@@ -59,6 +59,11 @@ library are in [usage.md](usage.md).
   scrollable area rests on the pixels of the screen, so the shapes of a page
   keep their drawings while the page moves. The counters of the cache are
   readable (`dui_window_shape_cache_stats`).
+- **The shadow of a shape.** The shadow is drawn a quarter as big and stretched
+  back: the blur of a shadow went over the whole area of the shape, although the
+  shadow is seen only around it. The picture is stretched back only into the frame
+  around the shape, because the shape covers the pixels under itself, and a shape
+  that lets the pixels under it through keeps the shadow of the full size.
 - **The native ABI**, the reproducible release bundle and the continuous
   integration on three systems.
 
