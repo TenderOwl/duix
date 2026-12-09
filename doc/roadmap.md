@@ -53,7 +53,12 @@ library are in [usage.md](usage.md).
   depend on the place of the shape, so a page that scrolls takes the pixels of
   its shapes from the cache instead of drawing them again, and the cache
   survives a new surface of the window, so a resize does not throw the pictures
-  away.
+  away. The drawing of a shape may be bigger than the window, so a card that
+  spans the window keeps its drawing too, and a full cache drops the drawing
+  that was used the longest time ago instead of starting over. The content of a
+  scrollable area rests on the pixels of the screen, so the shapes of a page
+  keep their drawings while the page moves. The counters of the cache are
+  readable (`dui_window_shape_cache_stats`).
 - **The native ABI**, the reproducible release bundle and the continuous
   integration on three systems.
 

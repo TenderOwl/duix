@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- The scroll of a page does not stutter any more in the native backend, and the
+  themes of Blueprint and Aqua are the smoothest of all now. The window keeps
+  the drawings of the shapes, and the drawing of a shape that spans the whole
+  window stays in the cache too: before, a card as wide as the window was
+  drawn with its shadow again in every frame, and the blur of a shadow is
+  expensive. A full cache drops the drawing that was used the longest time ago
+  instead of starting over, so a shape that moves does not push the drawings
+  of the other shapes away. The content of a scrollable area rests on the
+  pixels of the screen, so the shapes of a page keep their drawings while the
+  page moves, even when the page moves by a fraction of a pixel. The native ABI
+  grew to 12: `dui_window_shape_cache_stats` tells how the cache of a window
+  works, and `SdlSkiaHost.shapeCacheStatsFor` reads the counters.
+
 - The toasts stand in a stack now, and the toast has a priority. `ToastOverlay`
   shows a few toasts at the same time: the newest toast stands at the bottom of
   the window and the older ones stand above it, with the room of the stack
