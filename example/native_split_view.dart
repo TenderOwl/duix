@@ -110,8 +110,10 @@ Future<void> main(List<String> args) async {
       }
 
       // The narrow window has no room for the sidebar, so it steps over the
-      // content.
-      window.resize(360, 560);
+      // content. The window of the system is resized here, so the split view
+      // takes the same size as in a real program.
+      host.resizeWindow(window, 360, 560);
+      _waitForSize(host, window, 360, 560);
       window.updateLayout();
       if (!split.isCollapsed) {
         throw StateError('The narrow window did not collapse the split view.');
@@ -147,6 +149,29 @@ Future<void> main(List<String> args) async {
   } finally {
     host.dispose();
   }
+}
+
+/// Waits until the window of the system takes the new size.
+///
+/// The resize of the window comes as an event of the system, so the window is
+/// painted when the events are served. The size of the window of the system is
+/// rounded to its pixels, so the size of the content is compared with a
+/// tolerance of a pixel.
+void _waitForSize(
+  SdlSkiaHost host,
+  Window window,
+  double width,
+  double height,
+) {
+  for (var round = 0; round < 200; round++) {
+    final size = window.logicalSize;
+    if ((size.width - width).abs() <= 1 && (size.height - height).abs() <= 1) {
+      return;
+    }
+    host.waitForEvent(window);
+    host.presentWindow(window);
+  }
+  throw StateError('The window did not take the new size.');
 }
 
 /// The theme of the window of the example.
