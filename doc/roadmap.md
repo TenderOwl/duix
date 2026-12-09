@@ -63,7 +63,9 @@ library are in [usage.md](usage.md).
   back: the blur of a shadow went over the whole area of the shape, although the
   shadow is seen only around it. The picture is stretched back only into the frame
   around the shape, because the shape covers the pixels under itself, and a shape
-  that lets the pixels under it through keeps the shadow of the full size.
+  that lets the pixels under it through keeps the shadow of the full size. The
+  corners of a rounded shape get a part of their own, so the shadow reaches them
+  too.
 - **The native ABI**, the reproducible release bundle and the continuous
   integration on three systems.
 

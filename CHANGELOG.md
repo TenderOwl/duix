@@ -12,7 +12,9 @@
   drawings went from 140 ms to 24 ms a frame. The soft edge of the shadow is a
   couple of units of a color wider than before. A shape that lets the pixels
   under it through keeps the shadow of the full size, and so do the outline of a
-  shape and its glow.
+  shape and its glow. The corners of a rounded shape get a part of their own,
+  so the shadow reaches them too. The tool `tool/native_shadow_benchmark.dart`
+  measures the cost of the shadow.
 
 - The scroll of a page does not stutter any more in the native backend, and the
   themes of Blueprint and Aqua are the smoothest of all now. The window keeps
