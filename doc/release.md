@@ -66,7 +66,7 @@ is not released yet. It is renamed to the version of the release, and the
 older sections stay below it:
 
 ```markdown
-## 0.3.0
+## 0.4.0
 ```
 
 The flag `--version` of the packaging script writes the version into
