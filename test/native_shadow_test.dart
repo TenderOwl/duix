@@ -75,6 +75,7 @@ void _fillPaint(
   Pointer<DuiHostOpaque> host, {
   required double opacity,
   required bool withShadow,
+  double radius = 4,
 }) {
   var window = nullptr.cast<DuiWindowOpaque>();
   final paint = calloc<DuiPaintStruct>();
@@ -84,7 +85,16 @@ void _fillPaint(
     bindings.windowSetBackground(window, _background);
     _fillPaint(paint, opacity: opacity, withShadow: withShadow);
     expect(bindings.windowBeginFrame(window), 1, reason: bindings.lastError);
-    bindings.drawRoundedRect(window, _left, _top, _width, _height, 4, 4, paint);
+    bindings.drawRoundedRect(
+      window,
+      _left,
+      _top,
+      _width,
+      _height,
+      radius,
+      radius,
+      paint,
+    );
     final metrics = using((arena) => bindings.windowMetrics(window, arena));
     return (
       pixels: _readPixels(bindings, window),
@@ -125,6 +135,48 @@ void main() {
       final middle =
           pixels[row * width + ((_left + _width / 2) * scale).floor()];
       expect(_red(middle), equals(_red(_body)));
+    } finally {
+      bindings.hostDestroy(host);
+    }
+  });
+
+  test('the shadow of a rounded shape reaches its corners', () {
+    final host = bindings.hostCreate();
+    try {
+      final drawing = _drawShape(
+        bindings,
+        host,
+        opacity: 1,
+        withShadow: true,
+        radius: _height / 2,
+      );
+      final pixels = drawing.pixels;
+      final width = drawing.width;
+      final scale = drawing.scale;
+
+      // The shape is a capsule: it curves away from the corner of its box,
+      // and the shadow is seen between the curve and the corner. The pixels of
+      // the corner that lie outside the curve are darker than the background.
+      final radius = _height / 2;
+      final centerX = (_left + radius) * scale;
+      final centerY = (_top + radius) * scale;
+      // The pixels of the corner that stand outside the curve of the capsule
+      // and outside the smooth edge of the shape.
+      final reach = radius * scale + 2;
+      var darker = 0;
+      for (var y = (_top * scale).floor(); y < centerY; y++) {
+        for (var x = (_left * scale).floor(); x < centerX; x++) {
+          final dx = x + 0.5 - centerX;
+          final dy = y + 0.5 - centerY;
+          if (dx * dx + dy * dy > reach * reach) {
+            if (_red(pixels[y * width + x]) < _red(_background)) darker++;
+          }
+        }
+      }
+      expect(darker, greaterThan(0));
+
+      // The pixels far from the shape are the background.
+      expect(pixels[2 * width + 2], equals(_background));
     } finally {
       bindings.hostDestroy(host);
     }
