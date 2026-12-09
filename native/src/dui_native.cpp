@@ -1214,7 +1214,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 11; }
+uint32_t dui_abi_version(void) { return 12; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -2046,6 +2046,27 @@ int32_t dui_window_get_metrics(
   out_metrics->physical_height = height;
   out_metrics->display_scale = window_display_scale(window->window);
   out_metrics->pixel_density = window_pixel_density(window->window);
+  return 1;
+}
+
+int32_t dui_window_shape_cache_stats(
+    DuiWindow* window,
+    DuiShapeCacheStats* out_stats) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !out_stats) {
+    set_error("Invalid shape cache statistics arguments.");
+    return 0;
+  }
+  std::memset(out_stats, 0, sizeof(*out_stats));
+  out_stats->struct_size = sizeof(*out_stats);
+  out_stats->draws = window->shape_cache_draws;
+  out_stats->hits = window->shape_cache_hits;
+  out_stats->misses = window->shape_cache_misses;
+  out_stats->direct = window->shape_cache_direct;
+  out_stats->evictions = window->shape_cache_evictions;
+  out_stats->entries = static_cast<uint32_t>(window->shape_cache.size());
+  out_stats->pixels = static_cast<uint32_t>(window->shape_cache_pixels);
   return 1;
 }
 

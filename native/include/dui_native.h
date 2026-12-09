@@ -79,6 +79,29 @@ typedef struct DuiWindowMetrics {
   double pixel_density;
 } DuiWindowMetrics;
 
+/* The counters of the cache of the drawings of a window. The counters tell how
+ * the window keeps the drawings of the shapes: how many shapes it drew, how
+ * many of them took their drawing from the cache and how many it had to draw
+ * at once, because their drawing does not fit the cache. */
+typedef struct DuiShapeCacheStats {
+  uint32_t struct_size;
+  /* The shapes with a shadow, a glow or a gradient that the window drew. */
+  uint32_t draws;
+  /* The shapes that took their drawing from the cache. */
+  uint32_t hits;
+  /* The shapes whose drawing was not in the cache. */
+  uint32_t misses;
+  /* The shapes that were drawn at once, because their drawing does not fit the
+   * cache. */
+  uint32_t direct;
+  /* The times the cache was emptied, because it grew over its budget. */
+  uint32_t evictions;
+  /* The drawings that the cache holds. */
+  uint32_t entries;
+  /* The pixels that the cache holds. */
+  uint32_t pixels;
+} DuiShapeCacheStats;
+
 typedef struct DuiTextLayoutOptions {
   uint32_t struct_size;
   const char* text_utf8;
@@ -302,6 +325,12 @@ DUI_API double dui_window_get_content_scale(const DuiWindow* window);
 DUI_API int32_t dui_window_get_metrics(
     const DuiWindow* window,
     DuiWindowMetrics* out_metrics);
+/* The counters of the cache of the drawings of the window. The counters are
+ * kept since the window was made, so a caller can watch how the window keeps
+ * the drawings of the shapes. */
+DUI_API int32_t dui_window_shape_cache_stats(
+    DuiWindow* window,
+    DuiShapeCacheStats* out_stats);
 DUI_API void dui_window_set_background(DuiWindow* window, uint32_t rgba);
 /* Whether the window is on the screen. A window is created hidden and is
  * shown with its first frame, so a window is never visible without content. */

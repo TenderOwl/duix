@@ -210,6 +210,19 @@ final class SdlSkiaHost
     });
   }
 
+  /// The counters of the cache of the drawings of the window.
+  ///
+  /// The counters tell how the backend keeps the drawings of the shapes: how
+  /// many shapes it drew, how many of them took their drawing from the cache
+  /// and how many it had to draw at once, because their drawing does not fit
+  /// the cache. The counters are kept since the window was made, so a caller
+  /// can watch the cache by taking the counters twice.
+  NativeShapeCacheStats? shapeCacheStatsFor(Window window) {
+    final session = _sessions[window];
+    if (session == null || !session.open) return null;
+    return using((arena) => bindings.shapeCacheStats(session.pointer, arena));
+  }
+
   @override
   Future<void> showWindow(Window window) async {
     _checkNotDisposed();

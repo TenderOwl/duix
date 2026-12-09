@@ -75,6 +75,32 @@ final class DuiWindowMetricsStruct extends Struct {
   external double pixelDensity;
 }
 
+final class DuiShapeCacheStatsStruct extends Struct {
+  @Uint32()
+  external int structSize;
+
+  @Uint32()
+  external int draws;
+
+  @Uint32()
+  external int hits;
+
+  @Uint32()
+  external int misses;
+
+  @Uint32()
+  external int direct;
+
+  @Uint32()
+  external int evictions;
+
+  @Uint32()
+  external int entries;
+
+  @Uint32()
+  external int pixels;
+}
+
 final class DuiFileDialogFilterStruct extends Struct {
   external Pointer<Utf8> nameUtf8;
   external Pointer<Utf8> specUtf8;
@@ -412,6 +438,53 @@ final class NativeWindowMetrics {
   final double pixelDensity;
 }
 
+/// The counters of the cache of the drawings of a window.
+///
+/// The counters tell how the native backend keeps the drawings of the shapes:
+/// how many shapes it drew, how many of them took their drawing from the cache
+/// and how many it had to draw at once, because their drawing does not fit the
+/// cache. The counters are kept since the window was made.
+final class NativeShapeCacheStats {
+  const NativeShapeCacheStats({
+    required this.draws,
+    required this.hits,
+    required this.misses,
+    required this.direct,
+    required this.evictions,
+    required this.entries,
+    required this.pixels,
+  });
+
+  /// The shapes with a shadow, a glow or a gradient that the window drew.
+  final int draws;
+
+  /// The shapes that took their drawing from the cache.
+  final int hits;
+
+  /// The shapes whose drawing was not in the cache.
+  final int misses;
+
+  /// The shapes that were drawn at once, because their drawing does not fit the
+  /// cache.
+  final int direct;
+
+  /// The times the cache was emptied, because it grew over its budget.
+  final int evictions;
+
+  /// The drawings that the cache holds.
+  final int entries;
+
+  /// The pixels that the cache holds.
+  final int pixels;
+
+  @override
+  String toString() {
+    return 'Native shape cache: draws=$draws, hits=$hits, misses=$misses, '
+        'direct=$direct, evictions=$evictions, entries=$entries, '
+        'pixels=$pixels';
+  }
+}
+
 typedef _AbiVersionNative = Uint32 Function();
 typedef _LastErrorNative = Pointer<Utf8> Function();
 typedef _ClipboardSetNative = Int32 Function(Pointer<Utf8>);
@@ -480,6 +553,8 @@ typedef _FileDialogFreePathNative = Void Function(Pointer<Utf8>);
 typedef _WindowContentScaleNative = Double Function(Pointer<DuiWindowOpaque>);
 typedef _WindowMetricsNative =
     Int32 Function(Pointer<DuiWindowOpaque>, Pointer<DuiWindowMetricsStruct>);
+typedef _ShapeCacheStatsNative =
+    Int32 Function(Pointer<DuiWindowOpaque>, Pointer<DuiShapeCacheStatsStruct>);
 typedef _WindowBackgroundNative =
     Void Function(Pointer<DuiWindowOpaque>, Uint32);
 typedef _FrameNative = Int32 Function(Pointer<DuiWindowOpaque>);
@@ -652,6 +727,8 @@ typedef _FileDialogFreePathDart = void Function(Pointer<Utf8>);
 typedef _WindowContentScaleDart = double Function(Pointer<DuiWindowOpaque>);
 typedef _WindowMetricsDart =
     int Function(Pointer<DuiWindowOpaque>, Pointer<DuiWindowMetricsStruct>);
+typedef _ShapeCacheStatsDart =
+    int Function(Pointer<DuiWindowOpaque>, Pointer<DuiShapeCacheStatsStruct>);
 typedef _WindowBackgroundDart = void Function(Pointer<DuiWindowOpaque>, int);
 typedef _WindowTextInputAreaNative =
     Int32 Function(
@@ -909,6 +986,10 @@ final class NativeBindings {
           .lookupFunction<_WindowMetricsNative, _WindowMetricsDart>(
             'dui_window_get_metrics',
           ),
+      _windowShapeCacheStats = library
+          .lookupFunction<_ShapeCacheStatsNative, _ShapeCacheStatsDart>(
+            'dui_window_shape_cache_stats',
+          ),
       windowSetBackground = library
           .lookupFunction<_WindowBackgroundNative, _WindowBackgroundDart>(
             'dui_window_set_background',
@@ -1049,7 +1130,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 11;
+  static const int expectedAbiVersion = 12;
 
   final _AbiVersionDart abiVersion;
 
@@ -1084,6 +1165,7 @@ final class NativeBindings {
   final _FileDialogFreePathDart _fileDialogFreePath;
   final _WindowContentScaleDart windowGetContentScale;
   final _WindowMetricsDart _windowGetMetrics;
+  final _ShapeCacheStatsDart _windowShapeCacheStats;
   final _WindowBackgroundDart windowSetBackground;
   final _FrameDart windowIsVisible;
   final _FrameDart windowStartTextInput;
@@ -1326,6 +1408,28 @@ final class NativeBindings {
       physicalHeight: value.physicalHeight,
       displayScale: value.displayScale,
       pixelDensity: value.pixelDensity,
+    );
+  }
+
+  NativeShapeCacheStats shapeCacheStats(
+    Pointer<DuiWindowOpaque> window,
+    Arena arena,
+  ) {
+    final stats = arena<DuiShapeCacheStatsStruct>();
+    if (_windowShapeCacheStats(window, stats) == 0) {
+      throw StateError(
+        'Could not read native shape cache statistics: $lastError',
+      );
+    }
+    final value = stats.ref;
+    return NativeShapeCacheStats(
+      draws: value.draws,
+      hits: value.hits,
+      misses: value.misses,
+      direct: value.direct,
+      evictions: value.evictions,
+      entries: value.entries,
+      pixels: value.pixels,
     );
   }
 
