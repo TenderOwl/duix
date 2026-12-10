@@ -449,6 +449,49 @@ A theme paints the parts of a split view with the rules of CSS: the type
 border between the parts, the color of the shadow and its blur, and the type
 `overlay-split-view` does the same for the panel.
 
+## The breakpoints
+
+| Widget | What it is |
+|---|---|
+| `BreakpointView` | A view that changes the state of other widgets when the window crosses a breakpoint. |
+
+```dart
+final split = NavigationSplitView(sidebar: sidebar, content: content);
+
+final view = BreakpointView(
+  content: split,
+  breakpoints: [
+    Breakpoint(
+      condition: const BreakpointCondition.maxWidth(600),
+      setters: [
+        BreakpointSetter(split, NavigationSplitView.sidebarWidthProperty, 200),
+      ],
+    ),
+  ],
+);
+```
+
+`BreakpointView` follows `AdwBreakpointView` of libadwaita: it holds the content
+of the window and watches the size of the window. Every breakpoint of the view
+has a condition and a list of setters. The condition of a breakpoint is one of
+`BreakpointCondition.maxWidth`, `minWidth`, `maxHeight` and `minHeight`: the
+condition of the width is met while the width of the window is at most the value
+of it, the condition of the height works the same way.
+
+While the condition of a breakpoint is met, every setter of it writes its value
+into the property of its target. When the condition is not met any more, the
+value that the property had before comes back. A program that changes the
+property while the breakpoint is applied loses its change: the value of the
+breakpoint comes back.
+
+The value of a setter must have the type of the property: a setter that writes a
+word into a property of a fraction is refused right away. A whole number fits
+into a property of fractions, so `300` writes `300.0` into it.
+
+`isApplied(breakpoint)` tells whether the breakpoint is applied right now, and
+the list of the breakpoints may be replaced at any time: the values of the
+properties that no breakpoint writes into any more come back then.
+
 ## The window and the services
 
 | Widget | What it is |

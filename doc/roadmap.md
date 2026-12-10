@@ -125,6 +125,15 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   both parts. The panel that has no room stands over its neighbour with a
   shadow under it, and it slides in and out.
 
+### The breakpoints
+
+- `BreakpointView` — a view that changes the state of other widgets when the
+  window crosses a breakpoint, the way `AdwBreakpointView` of libadwaita does
+  it: every breakpoint has a condition on the size of the window and a list of
+  setters, and the setters write their values into the properties of the
+  widgets while the condition is met. The value that a property had before
+  comes back when the condition is not met any more.
+
 ### Layer 5 — the look and the windows
 
 - `Toast` and `ToastOverlay` — the short notification over the content of the

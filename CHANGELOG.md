@@ -2,6 +2,18 @@
 
 ## 0.4.0
 
+- The window of the application can change the state of its widgets when it
+  crosses a breakpoint: `BreakpointView` follows `AdwBreakpointView` of
+  libadwaita — it holds the content of the window and watches the size of the
+  window, every breakpoint of it has a condition on that size and a list of
+  setters, and the setters write their values into the properties of the
+  widgets while the condition is met. The value that a property had before
+  comes back when the condition is not met any more.
+
+- The panel that stands over the content of a split view closes when the mouse
+  clicks outside of it, and the click does not reach the content under the
+  panel, as it does not reach the content under a popup.
+
 - The text of a control without a room for it does not break the window any
   more. The backend cannot build a text layout without a width, so a label that
   was squeezed to nothing asked for a layout it could not get, and the window
