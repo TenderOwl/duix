@@ -146,6 +146,49 @@ void main() {
       expect(overlay.bounds.right, closeTo(500, 0.001));
     });
 
+    test('the panel closes when the mouse clicks outside of it', () async {
+      final content = Label(text: 'content');
+      final overlay = Label(text: 'overlay');
+      final split = OverlaySplitView(content: content, overlay: overlay);
+      final window = Window(width: 500, height: 400, content: split);
+      await window.show();
+      window.updateLayout();
+
+      expect(split.isOverlayShown, isTrue);
+
+      // A click inside of the panel leaves it alone.
+      window.dispatchPointerDown(const Point(300, 200));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      window.updateLayout();
+      expect(split.isOverlayShown, isTrue);
+
+      // A click outside of the panel closes it.
+      window.dispatchPointerDown(const Point(100, 200));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      window.updateLayout();
+      expect(split.isOverlayShown, isFalse);
+    });
+
+    test('the click outside of the panel does not reach the content', () async {
+      final content = Label(text: 'content');
+      final overlay = Label(text: 'overlay');
+      var clicks = 0;
+      content.addHandler(UIElement.pointerDown, (_, __) => clicks++);
+      final split = OverlaySplitView(content: content, overlay: overlay);
+      final window = Window(width: 500, height: 400, content: split);
+      await window.show();
+      window.updateLayout();
+
+      window.dispatchPointerDown(const Point(100, 200));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      window.updateLayout();
+
+      expect(split.isOverlayShown, isFalse);
+      // The click belongs to the panel that closes, so the content under it
+      // does not see it.
+      expect(clicks, 0);
+    });
+
     test('the overlay can be replaced', () async {
       final first = Label(text: 'first');
       final second = Label(text: 'second');

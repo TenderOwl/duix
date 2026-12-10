@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'animation.dart';
+import 'controllers/event_controller.dart';
 import 'drawing.dart';
+import 'events.dart';
 import 'geometry.dart';
 import 'properties.dart';
 import 'split_handle.dart';
@@ -21,10 +23,18 @@ import 'ui_element.dart';
 /// side.
 abstract class SplitViewBase extends Control {
   SplitViewBase({UIElement? first, UIElement? second, bool panelShown = false})
-    : _first = first,
-      _second = second,
-      _isPanelShown = panelShown {
+    : _isPanelShown = panelShown {
     _handle = SplitHandle(onDragged: _dragged)..attachToParent(this);
+    // The parts belong to the split view, so the split view hears the events
+    // of a part as well.
+    firstPane = first;
+    secondPane = second;
+    // The press outside of the panel belongs to the split view itself, so the
+    // panel closes before the content under it sees the press.
+    addController(
+      EventController(phase: EventPhase.capture)
+        ..addHandler(UIElement.pointerDown, _pointerDown),
+    );
   }
 
   /// The color of the line of the border.
@@ -203,6 +213,12 @@ abstract class SplitViewBase extends Control {
     if (_second != null) _second!,
     _handle,
   ];
+
+  @override
+  void removeChild(UIElement child) {
+    if (identical(_first, child)) firstPane = null;
+    if (identical(_second, child)) secondPane = null;
+  }
 
   @override
   void onUnmounted() {
@@ -394,6 +410,17 @@ abstract class SplitViewBase extends Control {
     if (_revealValue == value) return;
     _revealValue = value;
     invalidateArrange();
+  }
+
+  /// Closes the panel that stands over the other part.
+  ///
+  /// The press outside of the panel belongs to the split view: the panel
+  /// closes, and the press does not reach the content under it.
+  void _pointerDown(Object sender, PointerEventArgs args) {
+    if (!isFloating || !_isPanelShown) return;
+    if (sizedRect.contains(args.position)) return;
+    hidePanel();
+    args.handled = true;
   }
 
   /// Moves the border with the pointer.
