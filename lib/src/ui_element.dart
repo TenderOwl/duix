@@ -22,10 +22,25 @@ import 'text_layout.dart';
 import 'theme.dart';
 import 'widget_state.dart';
 
+/// Called when the window takes a new size.
+typedef SizeChangedListener = void Function(Size size);
+
 abstract interface class WindowHost {
   void requestFrame();
   bool requestFocus(Control control);
   void validateFocus() {}
+
+  /// The size of the content of the window.
+  Size get logicalSize;
+
+  /// Adds a listener that hears about the new size of the window.
+  ///
+  /// The listener is called when the window takes a new size. A host that
+  /// never changes the size of the window ignores the listener.
+  void addSizeChangedListener(SizeChangedListener listener) {}
+
+  /// Takes the listener off the window.
+  void removeSizeChangedListener(SizeChangedListener listener) {}
 
   /// Adds the region of an element that changed to the damaged region of the
   /// window.

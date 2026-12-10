@@ -125,6 +125,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   FileDialogHandler? fileDialogHandler;
   final _scheduler = FrameScheduler();
   final _clickWatch = Stopwatch()..start();
+  final _sizeChangedListeners = <SizeChangedListener>[];
   _Click? _lastClick;
   bool _isVisible = false;
 
@@ -169,6 +170,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
       defaultBackground.resolve(_restingState) ??
       Color.white;
 
+  @override
   Size get logicalSize => _logicalSize;
   double get devicePixelRatio => _devicePixelRatio;
   bool get isVisible => _isVisible;
@@ -592,8 +594,31 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     final size = Size(width, height);
     if (_logicalSize == size) return;
     _logicalSize = size;
+    // The listeners hear about the new size before the tree is measured again,
+    // so a widget that watches the size changes its state in the same frame.
+    for (final listener in List<SizeChangedListener>.of(
+      _sizeChangedListeners,
+    )) {
+      listener(size);
+    }
     _content?.invalidateMeasure();
     requestFrame();
+  }
+
+  /// Adds a listener that hears about the new size of the window.
+  ///
+  /// The listener is called when the window takes a new size. A window that was
+  /// made with a size does not call the listener: the size of the window is
+  /// known from the start.
+  @override
+  void addSizeChangedListener(SizeChangedListener listener) {
+    _sizeChangedListeners.add(listener);
+  }
+
+  /// Takes the listener off the window.
+  @override
+  void removeSizeChangedListener(SizeChangedListener listener) {
+    _sizeChangedListeners.remove(listener);
   }
 
   @override

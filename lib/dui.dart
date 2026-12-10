@@ -6,6 +6,8 @@ export 'src/aqua_theme.dart';
 export 'src/blueprint_theme.dart';
 export 'src/border.dart';
 export 'src/box.dart';
+export 'src/breakpoint.dart';
+export 'src/breakpoint_view.dart';
 export 'src/button.dart';
 export 'src/button_variant.dart';
 export 'src/checkable.dart';
