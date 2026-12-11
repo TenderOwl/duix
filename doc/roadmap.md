@@ -221,6 +221,15 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   and the layer that shows the toasts over the content in a stack, with a
   priority for the toast.
 
+### Layer 6 — the editor of a document
+
+- `Document` — the model of a document with markup: the text, the named styles
+  (`TextTag` and `TextTagTable`), the named anchors (`TextMark` and
+  `TextMarkTable`), the blocks (`DocumentBlock`), the objects inside the text
+  (`TextEmbed`) and the look of a piece of text (`TextStyle`). The text is the
+  spine of the document and everything else is a range over it, so the ranges
+  move with the text and the undo takes them back with it.
+
 ## What is next
 
 ### Layer 3 — the layout
@@ -257,7 +266,6 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 
 | What | What it is |
 |---|---|
-| `Document` | The model of a document: the text, the named styles, the named anchors, the blocks and the objects. |
 | The file of a document | JSON that keeps the text, the blocks, the ranges of the markup, the objects and the anchors, and keeps the parts it does not know. |
 | `DocumentBuilder` | The way a program writes a document: it keeps the text, the blocks and the tags in step, so a reader of Markdown or of HTML does not count the places of the text by hand. |
 | `TextView` | The control that shows a document and lets a person write it: the blocks stand one under another, and the markup gives the parts of the text their look. |

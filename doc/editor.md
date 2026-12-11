@@ -368,18 +368,30 @@ rules of that move are the same in all three cases.
 Let the change replace the text from `start` to `end` with a text of `added`
 characters. The text that was after `end` moves by `added - (end - start)`.
 
-For a range from `a` to `b`:
+For a range from `a` to `b` and a change that replaces the text from
+`start` to `end` with `added` characters:
 
-| The range | Where it goes |
+| The change | The range |
 |---|---|
-| `b <= start` | it stays: the change is after it |
-| `a >= end` | it moves by `added - (end - start)` |
-| `a < start < b` | its end goes to `start + added` |
-| `start <= a < b <= end` | it collapses to `start + added` |
-| `a <= start` and `b > end` | it keeps its start and moves its end |
+| the text was written at `start`, and `start < a` | the range moves by `added` |
+| the text was written at `start`, and `start == a` | the range grows: the new text joins it at the start |
+| the text was written at `start`, and `a < start < b` | the range grows: the new text is inside it |
+| the text was written at `start`, and `start == b` | the range stays: the new text is after it |
+| the text was written at `start`, and `start > b` | the range stays |
+| the text was replaced from `start` to `end`, and `b <= start` | the range stays |
+| the text was replaced from `start` to `end`, and `a >= end` | the range moves by `added - (end - start)` |
+| the range holds the text that went away | it keeps the text that came in the place of the text that went away |
 
-A range that covers the changed text keeps covering it: the text that came
-instead stands in the place of the text that went away.
+The text that is written at the start of a range joins the range, and the
+text that is written at the end of it does not. This is the rule of GTK: the
+letters that come in front of a bold word are bold, and the letters that come
+after it are not.
+
+The blocks and the objects keep their own rule. A block takes the text that
+is written at its start and at its end, so the paragraph grows with the
+letters that come to it. An object takes no text at all: the letters that
+come at its place push it away, and the object keeps its place in the text
+of the document.
 
 For a mark at the place `m`:
 
@@ -392,10 +404,13 @@ For a mark at the place `m`:
 
 The undo takes the change back, and the ranges walk the same way in the
 other direction: the text that came is taken away and the text that went
-comes back, so the ranges that moved forward move back. The stack of the undo
-keeps the text and the markup in one order, so a change of the markup that
-came after a change of the text is taken back first, and the ranges are in
-the state they were in when the change of the text was made.
+comes back, so the ranges that moved forward move back. The change that was
+taken back says the same thing as the change that was made: the text from
+the start of the change to the end of it was replaced by the text that came.
+The stack of the undo keeps the text and the markup in one order, so a change
+of the markup that came after a change of the text is taken back first, and
+the ranges are in the state they were in when the change of the text was
+made.
 
 The toolkit's `TextBuffer` tells about a change of the text with the place
 of the change, the text that went away and the text that came:
