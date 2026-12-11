@@ -50,6 +50,41 @@ Future<void> main(List<String> args) async {
       color: const Color(0xFF555555),
     );
 
+    final toolbar = Box(
+      orientation: Orientation.horizontal,
+      spacing: 8,
+      children: [
+        Button(
+          content: Label(text: 'Bold', fontSize: 14),
+          onClick: view.toggleBold,
+        ),
+        Button(
+          content: Label(text: 'Italic', fontSize: 14),
+          onClick: view.toggleItalic,
+        ),
+        Button(
+          content: Label(text: 'Underline', fontSize: 14),
+          onClick: view.toggleUnderline,
+        ),
+        Button(
+          content: Label(text: 'Heading', fontSize: 14),
+          onClick: () => view.setHeadingLevel(1),
+        ),
+        Button(
+          content: Label(text: 'Quote', fontSize: 14),
+          onClick: view.toggleQuote,
+        ),
+        Button(
+          content: Label(text: 'List', fontSize: 14),
+          onClick: view.toggleBulletList,
+        ),
+        Button(
+          content: Label(text: 'Clear', fontSize: 14),
+          onClick: view.removeMarkup,
+        ),
+      ],
+    );
+
     final root = Box(
       spacing: 12,
       margins: const EdgeInsets.all(24),
@@ -64,6 +99,7 @@ Future<void> main(List<String> args) async {
           fontSize: 14,
           color: const Color(0xFF555555),
         ),
+        toolbar,
         view,
         status,
       ],
@@ -107,6 +143,24 @@ Future<void> main(List<String> args) async {
       window.updateLayout();
       if (document.text.endsWith('!')) {
         throw StateError('The undo did not take the change back.');
+      }
+
+      // The command of the control changes the markup of the document.
+      document.buffer.selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 3,
+      );
+      view.toggleBold();
+      window.updateLayout();
+      if (!view.isBold || document.styleAt(0).bold != true) {
+        throw StateError('The command of the control did not change the text.');
+      }
+
+      // The command of the block changes the kind of the block.
+      view.toggleQuote();
+      window.updateLayout();
+      if (!view.isQuote) {
+        throw StateError('The command of the block did not change the kind.');
       }
 
       for (var frame = 0; frame < 3 && host.isOpen(window); frame++) {

@@ -210,6 +210,92 @@ final class TextView extends TemplatedControl {
   /// The part of the control that holds the document.
   UIElement get contentPart => _contentPart;
 
+  /// Adds the bold to the chosen text, or takes it away.
+  void toggleBold() => _toggleTag(Document.strongTag);
+
+  /// Adds the slanting to the chosen text, or takes it away.
+  void toggleItalic() => _toggleTag(Document.emphasisTag);
+
+  /// Adds the underline to the chosen text, or takes it away.
+  void toggleUnderline() => _toggleTag(Document.underlineTag);
+
+  /// Adds the strike through to the chosen text, or takes it away.
+  void toggleStrikethrough() => _toggleTag(Document.strikeTag);
+
+  /// Adds the monospaced font to the chosen text, or takes it away.
+  void toggleCode() => _toggleTag(Document.codeTag);
+
+  /// Makes the chosen block a heading of the level.
+  ///
+  /// The level of zero makes the block a paragraph again.
+  void setHeadingLevel(int level) {
+    if (_readOnly) return;
+    _document.setHeadingLevel(level);
+  }
+
+  /// Makes the chosen block a quote, or a paragraph when it is a quote.
+  void toggleQuote() {
+    if (_readOnly) return;
+    _document.toggleQuote();
+  }
+
+  /// Makes the chosen block an item of a list of dots.
+  void toggleBulletList() {
+    if (_readOnly) return;
+    _document.toggleList();
+  }
+
+  /// Makes the chosen block an item of a list that counts.
+  void toggleOrderedList() {
+    if (_readOnly) return;
+    _document.toggleList(ordered: true);
+  }
+
+  /// Takes the markup away from the chosen text.
+  void removeMarkup() {
+    if (_readOnly) return;
+    _document.removeMarkup();
+  }
+
+  /// Whether the chosen text is bold.
+  bool get isBold => _document.isTagActive(Document.strongTag);
+
+  /// Whether the chosen text is slanted.
+  bool get isItalic => _document.isTagActive(Document.emphasisTag);
+
+  /// Whether the chosen text is underlined.
+  bool get isUnderlined => _document.isTagActive(Document.underlineTag);
+
+  /// Whether the chosen text is struck through.
+  bool get isStrikethrough => _document.isTagActive(Document.strikeTag);
+
+  /// Whether the chosen text is monospaced.
+  bool get isCode => _document.isTagActive(Document.codeTag);
+
+  /// Whether the chosen block is a quote.
+  bool get isQuote => _document.currentBlockType == BlockTypes.quote;
+
+  /// Whether the chosen block is an item of a list of dots.
+  bool get isBulletList =>
+      _document.currentBlockType == BlockTypes.listItem &&
+      _document.currentBlockAttributes['ordered'] != true;
+
+  /// Whether the chosen block is an item of a list that counts.
+  bool get isOrderedList =>
+      _document.currentBlockType == BlockTypes.listItem &&
+      _document.currentBlockAttributes['ordered'] == true;
+
+  /// The level of the heading that holds the chosen text.
+  ///
+  /// The level is zero when the chosen text is not a heading.
+  int get headingLevel => _document.currentHeadingLevel;
+
+  /// Adds the tag to the chosen text, or takes it away.
+  void _toggleTag(String name) {
+    if (_readOnly) return;
+    _document.toggleTag(name);
+  }
+
   @override
   ControlTemplate<TextView>? get template =>
       super.template as ControlTemplate<TextView>?;
@@ -641,10 +727,36 @@ final class TextView extends TemplatedControl {
         if (!_readOnly) _insertBreak();
       case 'a' when shortcut:
         _document.buffer.selectAll();
-      case 'c' when shortcut:
-        _copySelection();
+      case 'b' when shortcut:
+        toggleBold();
+      case 'i' when shortcut:
+        toggleItalic();
+      case 'u' when shortcut:
+        toggleUnderline();
+      case 'e' when shortcut:
+        toggleCode();
+      case 'x' when shortcut && args.shiftPressed:
+        toggleStrikethrough();
       case 'x' when shortcut:
         _cutSelection();
+      case '7' when shortcut && args.shiftPressed:
+        toggleOrderedList();
+      case '8' when shortcut && args.shiftPressed:
+        toggleBulletList();
+      case '1' when shortcut && args.altPressed:
+        setHeadingLevel(1);
+      case '2' when shortcut && args.altPressed:
+        setHeadingLevel(2);
+      case '3' when shortcut && args.altPressed:
+        setHeadingLevel(3);
+      case '4' when shortcut && args.altPressed:
+        setHeadingLevel(4);
+      case '5' when shortcut && args.altPressed:
+        setHeadingLevel(5);
+      case '6' when shortcut && args.altPressed:
+        setHeadingLevel(6);
+      case 'c' when shortcut:
+        _copySelection();
       case 'v' when shortcut:
         _paste();
       case 'z' when shortcut && !args.shiftPressed:

@@ -79,6 +79,33 @@ final class Document extends ObservableObject {
   /// The name of the property that changes when the marks change.
   static const marksProperty = 'marks';
 
+  /// The name of the tag that makes the text bold.
+  static const String strongTag = 'strong';
+
+  /// The name of the tag that makes the text slanted.
+  static const String emphasisTag = 'emphasis';
+
+  /// The name of the tag that makes the text underlined.
+  static const String underlineTag = 'underline';
+
+  /// The name of the tag that strikes the text through.
+  static const String strikeTag = 'strike';
+
+  /// The name of the tag that makes the text monospaced.
+  static const String codeTag = 'code';
+
+  /// The name of the tag that makes the text a link.
+  static const String linkTag = 'link';
+
+  /// The look of the tags of the toolkit.
+  static final Map<String, TextStyle> tagLooks = <String, TextStyle>{
+    strongTag: TextStyle(bold: true),
+    emphasisTag: TextStyle(italic: true),
+    underlineTag: TextStyle(underline: true),
+    strikeTag: TextStyle(strikethrough: true),
+    codeTag: TextStyle(fontFamily: 'monospace'),
+  };
+
   /// The text of the document and the choice in it.
   final TextBuffer buffer;
 
@@ -182,13 +209,15 @@ final class Document extends ObservableObject {
 
   /// Adds the look of the tag to the range of the text.
   ///
-  /// The tag is made when the table does not hold it yet. The ranges of the
+  /// The tag is made when the table does not hold it yet, and the tag of the
+  /// toolkit comes with its look: the tag `strong` is bold, the tag
+  /// `emphasis` is slanted, the tag `code` is monospaced. The ranges of the
   /// tag that lie inside the range are taken away, so the tag stands in the
   /// range once and not many times.
   void applyTag(String name, int start, int end) {
     _validateRange(start, end);
     if (!tagTable.contains(name)) {
-      tagTable.add(TextTag(name, TextStyle()));
+      tagTable.add(TextTag(name, tagLooks[name] ?? TextStyle()));
     }
     _changeMarkup(() {
       _ranges.removeWhere(
@@ -234,6 +263,139 @@ final class Document extends ObservableObject {
         (range) => range.tag == null && _isInside(range, start, end),
       );
     });
+  }
+
+  /// Adds the tag to the chosen text, or takes it away when the text has it.
+  ///
+  /// The chosen text that is a caret takes the tag for the text that comes
+  /// after it: the tag waits at the caret, the way the mark waits in an
+  /// editor of a code. The letters that come there take the tag with them.
+  void toggleTag(String name) {
+    final range = selection;
+    if (range.isCollapsed) {
+      _toggleTagAt(name, range.extentOffset);
+      return;
+    }
+    if (isTagActive(name)) {
+      removeTag(name, range.start, range.end);
+      return;
+    }
+    applyTag(name, range.start, range.end);
+  }
+
+  /// Whether the tag holds the chosen text.
+  ///
+  /// The chosen text that is a caret knows the tag that waits at it, so a
+  /// button of the program may show the state of the command.
+  bool isTagActive(String name) {
+    final range = selection;
+    if (range.isCollapsed) {
+      return _waitingRangeAt(name, range.extentOffset) != null;
+    }
+    for (final item in _ranges) {
+      if (item.tag != name) continue;
+      if (item.start <= range.start && item.end >= range.end) return true;
+    }
+    return false;
+  }
+
+  /// Takes the markup away from the chosen text.
+  ///
+  /// The tags of the chosen text and the look of its ranges go away, and the
+  /// kind of the block stays as it is.
+  void removeMarkup() {
+    final range = selection;
+    _changeMarkup(() {
+      _ranges.removeWhere(
+        (item) => item.start >= range.start && item.end <= range.end,
+      );
+    });
+  }
+
+  /// Makes the chosen block a heading of the level.
+  ///
+  /// The level of zero makes the block a paragraph again.
+  void setHeadingLevel(int level) {
+    final blocks = _blocksOfSelection();
+    if (blocks.isEmpty) return;
+    _changeMarkup(() {
+      for (final block in blocks) {
+        if (level <= 0) {
+          block.type = BlockTypes.paragraph;
+          block.attributes = const <String, Object?>{};
+          continue;
+        }
+        block.type = BlockTypes.heading;
+        block.attributes = Map<String, Object?>.unmodifiable(<String, Object?>{
+          'level': level,
+        });
+      }
+    });
+  }
+
+  /// Makes the chosen block a quote, or a paragraph when it is a quote.
+  void toggleQuote() {
+    final blocks = _blocksOfSelection();
+    if (blocks.isEmpty) return;
+    final isQuote = blocks.every((block) => block.type == BlockTypes.quote);
+    _changeMarkup(() {
+      for (final block in blocks) {
+        block.type = isQuote ? BlockTypes.paragraph : BlockTypes.quote;
+        block.attributes = const <String, Object?>{};
+      }
+    });
+  }
+
+  /// Makes the chosen block an item of a list, or a paragraph when it is one.
+  ///
+  /// The [ordered] tells whether the list counts its items or not.
+  void toggleList({bool ordered = false}) {
+    final blocks = _blocksOfSelection();
+    if (blocks.isEmpty) return;
+    final isList = blocks.every(
+      (block) =>
+          block.type == BlockTypes.listItem &&
+          block.attributes['ordered'] == ordered,
+    );
+    _changeMarkup(() {
+      for (final block in blocks) {
+        if (isList) {
+          block.type = BlockTypes.paragraph;
+          block.attributes = const <String, Object?>{};
+          continue;
+        }
+        block.type = BlockTypes.listItem;
+        block.attributes = Map<String, Object?>.unmodifiable(<String, Object?>{
+          'ordered': ordered,
+        });
+      }
+    });
+  }
+
+  /// The kind of the block that holds the chosen text.
+  String? get currentBlockType {
+    final blocks = _blocksOfSelection();
+    if (blocks.isEmpty) return null;
+    return blocks.first.type;
+  }
+
+  /// The attributes of the block that holds the chosen text.
+  Map<String, Object?> get currentBlockAttributes {
+    final blocks = _blocksOfSelection();
+    if (blocks.isEmpty) return const <String, Object?>{};
+    return blocks.first.attributes;
+  }
+
+  /// The level of the heading that holds the chosen text.
+  ///
+  /// The level is zero when the chosen text is not a heading.
+  int get currentHeadingLevel {
+    final blocks = _blocksOfSelection();
+    if (blocks.isEmpty) return 0;
+    final block = blocks.first;
+    if (block.type != BlockTypes.heading) return 0;
+    final level = block.attributes['level'];
+    return level is int ? level : 1;
   }
 
   /// Puts the block into the document.
@@ -332,6 +494,63 @@ final class Document extends ObservableObject {
   /// Whether the range lies inside the other range.
   static bool _isInside(TextStyleRange range, int start, int end) =>
       range.start >= start && range.end <= end;
+
+  /// The range that waits at the place with the tag.
+  ///
+  /// The range is empty: it holds no text, and it takes the letters that come
+  /// at its place.
+  TextStyleRange? _waitingRangeAt(String name, int offset) {
+    for (final range in _ranges) {
+      if (range.tag != name) continue;
+      if (range.start != offset || range.end != offset) continue;
+      return range;
+    }
+    return null;
+  }
+
+  /// Adds the tag at the place of the caret, or takes it away.
+  void _toggleTagAt(String name, int offset) {
+    final waiting = _waitingRangeAt(name, offset);
+    if (waiting != null) {
+      _changeMarkup(() {
+        _ranges.remove(waiting);
+      });
+      return;
+    }
+    if (!tagTable.contains(name)) {
+      tagTable.add(TextTag(name, tagLooks[name] ?? TextStyle()));
+    }
+    _changeMarkup(() {
+      _ranges.add(TextStyleRange(start: offset, end: offset, tag: name));
+    });
+  }
+
+  /// The blocks that hold the chosen text.
+  List<DocumentBlock> _blocksOfSelection() {
+    final range = selection;
+    final result = <DocumentBlock>[];
+    if (range.isCollapsed) {
+      final offset = range.extentOffset;
+      for (final block in _blocks) {
+        if (block.start <= offset && offset < block.end) {
+          result.add(block);
+          return result;
+        }
+      }
+      for (final block in _blocks) {
+        if (block.end == offset) {
+          result.add(block);
+          return result;
+        }
+      }
+      return result;
+    }
+    for (final block in _blocks) {
+      if (block.start >= range.end || block.end <= range.start) continue;
+      result.add(block);
+    }
+    return result;
+  }
 
   void _validateRange(int start, int end) {
     if (start < 0 || end > buffer.text.length || start > end) {

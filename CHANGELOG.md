@@ -2,6 +2,18 @@
 
 ## 0.4.0
 
+- The commands of the writing are ready: `Document.toggleTag` adds a tag to the
+  chosen text or takes it away, `setHeadingLevel`, `toggleQuote` and
+  `toggleList` change the kind of the block, and `removeMarkup` takes the
+  markup of the chosen text away. The tags of the toolkit come with their own
+  look: `strong` is bold, `emphasis` is slanted, `code` is monospaced. A caret
+  without a choice takes the tag for the text that comes after it, the way the
+  mark waits in an editor of a code. The `TextView` holds the commands of the
+  writing and the state of them, and the keys work: `Ctrl+B` is bold, `Ctrl+I`
+  is slanted, `Ctrl+U` is underlined, `Ctrl+E` is monospaced, `Ctrl+Shift+X` is
+  struck through, `Ctrl+Alt+1` to `Ctrl+Alt+6` are the headings, `Ctrl+Shift+7`
+  is the numbered list and `Ctrl+Shift+8` is the list of dots.
+
 - The new `TextView` shows a document and lets a person write it: the blocks of
   the document stand one under another, the markup of the document gives the
   parts of the text their look, and the caret, the choice, the keyboard, the

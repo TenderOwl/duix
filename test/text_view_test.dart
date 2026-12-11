@@ -149,5 +149,103 @@ void main() {
       expect(view.isScrollBarVisible, isTrue);
       expect(view.verticalScrollBar.bounds.left, greaterThan(0));
     });
+
+    test('Ctrl+B makes the chosen text bold', () {
+      final view = TextView(document: _documentOf(['one two']), fontSize: 10);
+      final window = Window(width: 200, height: 200, content: view);
+      window.updateLayout();
+      view.focus();
+      view.document.buffer.selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 3,
+      );
+
+      window.dispatchKeyDown('b', controlPressed: true);
+
+      expect(view.isBold, isTrue);
+      expect(view.document.styleAt(0).bold, isTrue);
+      expect(view.document.styleAt(4).bold, isNull);
+    });
+
+    test('Ctrl+I makes the chosen text slanted', () {
+      final view = TextView(document: _documentOf(['one two']), fontSize: 10);
+      final window = Window(width: 200, height: 200, content: view);
+      window.updateLayout();
+      view.focus();
+      view.document.buffer.selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 3,
+      );
+
+      window.dispatchKeyDown('i', controlPressed: true);
+
+      expect(view.isItalic, isTrue);
+      expect(view.document.styleAt(0).italic, isTrue);
+    });
+
+    test('Ctrl+Alt+1 makes the block a heading', () {
+      final view = TextView(document: _documentOf(['Title']), fontSize: 10);
+      final window = Window(width: 200, height: 200, content: view);
+      window.updateLayout();
+      view.focus();
+      view.document.buffer.moveCaret(2);
+
+      window.dispatchKeyDown('1', controlPressed: true, altPressed: true);
+
+      expect(view.headingLevel, 1);
+      expect(view.document.blocks.first.type, BlockTypes.heading);
+    });
+
+    test('Ctrl+Shift+8 makes the block an item of a list', () {
+      final view = TextView(document: _documentOf(['An item']), fontSize: 10);
+      final window = Window(width: 200, height: 200, content: view);
+      window.updateLayout();
+      view.focus();
+      view.document.buffer.moveCaret(2);
+
+      window.dispatchKeyDown('8', controlPressed: true, shiftPressed: true);
+
+      expect(view.isBulletList, isTrue);
+      expect(view.document.blocks.first.type, BlockTypes.listItem);
+    });
+
+    test('the command of the control changes the markup of the document', () {
+      final view = TextView(document: _documentOf(['one two']), fontSize: 10);
+      final window = Window(width: 200, height: 200, content: view);
+      window.updateLayout();
+      view.document.buffer.selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 3,
+      );
+
+      view.toggleBold();
+      view.toggleUnderline();
+      view.toggleCode();
+
+      expect(view.document.styleAt(0).bold, isTrue);
+      expect(view.document.styleAt(0).underline, isTrue);
+      expect(view.document.styleAt(0).fontFamily, 'monospace');
+    });
+
+    test('the control that may not be changed keeps the markup', () {
+      final view = TextView(
+        document: _documentOf(['one two']),
+        fontSize: 10,
+        readOnly: true,
+      );
+      final window = Window(width: 200, height: 200, content: view);
+      window.updateLayout();
+      view.focus();
+      view.document.buffer.selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 3,
+      );
+
+      window.dispatchKeyDown('b', controlPressed: true);
+      view.toggleQuote();
+
+      expect(view.document.styleAt(0).bold, isNull);
+      expect(view.document.blocks.first.type, BlockTypes.paragraph);
+    });
   });
 }
