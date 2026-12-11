@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'control_look.dart';
 import 'controllers/event_controller.dart';
 import 'css.dart';
+import 'cursor.dart';
 import 'drawing.dart';
 import 'drawable_image.dart';
 import 'ellipsize.dart';
@@ -151,6 +152,10 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
     name: 'ellipsize',
     defaultValue: Ellipsize.none,
     affectsMeasure: true,
+  );
+  static const cursorProperty = DuiProperty<UIElement, Cursor>(
+    name: 'cursor',
+    defaultValue: Cursor.arrow,
   );
   static const themeProperty = DuiProperty<UIElement, Theme?>(
     name: 'theme',
@@ -533,6 +538,17 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
 
   set ellipsize(Ellipsize value) {
     setLocalValue(ellipsizeProperty, value);
+  }
+
+  /// The shape of the pointer of the mouse over the element.
+  ///
+  /// The value is inherited: a child without a value of its own follows the
+  /// value of its parent, so the I-beam of a field of text reaches the parts
+  /// of the field, and the hand of a link reaches the text of the link.
+  Cursor get cursor => getValue(cursorProperty);
+
+  set cursor(Cursor value) {
+    setLocalValue(cursorProperty, value);
   }
 
   Object? get dataContext => getValue(dataContextProperty);
@@ -939,6 +955,11 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
         child._inheritEllipsize(ellipsize);
       }
     }
+    if (identical(property, cursorProperty)) {
+      for (final child in logicalChildren) {
+        child._inheritCursor(cursor);
+      }
+    }
     if (identical(property, themeProperty)) {
       _applyThemeStyles(newValue as Theme?);
       for (final child in logicalChildren) {
@@ -968,6 +989,7 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
     _inheritDataContext(parent?.dataContext);
     _inheritFlowDirection(parent?.flowDirection);
     _inheritEllipsize(parent?.ellipsize);
+    _inheritCursor(parent?.cursor);
     _inheritTheme(parent?.theme);
   }
 
@@ -992,6 +1014,15 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
       clearInheritedValue(ellipsizeProperty);
     } else {
       setInheritedValue(ellipsizeProperty, value);
+    }
+  }
+
+  /// The shape of the pointer of the parent reaches the child.
+  void _inheritCursor(Cursor? value) {
+    if (value == null) {
+      clearInheritedValue(cursorProperty);
+    } else {
+      setInheritedValue(cursorProperty, value);
     }
   }
 

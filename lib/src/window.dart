@@ -5,6 +5,7 @@ import 'button.dart';
 import 'clipboard.dart';
 import 'controllers/event_controller.dart';
 import 'css.dart';
+import 'cursor.dart';
 import 'drawing.dart';
 import 'drawable_image.dart';
 import 'events.dart';
@@ -125,6 +126,15 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   TextInputHandler? textInputHandler;
   ClipboardHandler? clipboardHandler;
   FileDialogHandler? fileDialogHandler;
+
+  /// The handler that takes the shape of the pointer of the mouse.
+  ///
+  /// The host of the window sets the handler, and the window tells it the
+  /// shape that fits the place where the pointer stands.
+  void Function(Cursor cursor)? cursorHandler;
+
+  UIElement? _cursorElement;
+  Cursor _cursor = Cursor.arrow;
   final _scheduler = FrameScheduler();
   final _clickWatch = Stopwatch()..start();
   final _sizeChangedListeners = <SizeChangedListener>[];
@@ -558,6 +568,9 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   set content(UIElement? value) {
     if (identical(_content, value)) return;
     _clearHover();
+    // The element under the pointer is gone, so the pointer takes the usual
+    // shape again.
+    _updateCursor(null);
     final old = _content;
     // The controllers of the window follow the content, so they are taken off
     // the old content and put on the new one.
@@ -746,9 +759,14 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   }
 
   void dispatchPointerMove(Point position) {
-    final target = _pointerCapture ?? _hitTest(position);
+    final hit = _hitTest(position);
+    final target = _pointerCapture ?? hit;
     _lastPointerPosition = position;
     _updateHover(target, position);
+    // The shape of the pointer follows the element under it, and the pointer
+    // that is held by a control does not change the shape of the place where
+    // the pointer stands.
+    _updateCursor(hit);
     target?.raiseEvent(
       UIElement.pointerMove,
       PointerEventArgs(pointerId: 1, position: position)
@@ -792,6 +810,33 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
       );
     }
     _hoveredElements = <UIElement>{};
+  }
+
+  /// The shape of the pointer follows the element under it.
+  ///
+  /// The window tells the host the shape that fits the element under the
+  /// pointer, and the host shows it in the system of the window.
+  void _updateCursor(UIElement? target) {
+    _watchCursorElement(target);
+    final cursor = target?.cursor ?? Cursor.arrow;
+    if (cursor == _cursor) return;
+    _cursor = cursor;
+    cursorHandler?.call(cursor);
+  }
+
+  /// The window watches the element under the pointer, so the shape follows
+  /// the change of the shape of that element.
+  void _watchCursorElement(UIElement? element) {
+    if (identical(_cursorElement, element)) return;
+    _cursorElement?.removePropertyListener(_cursorChanged);
+    _cursorElement = element;
+    element?.addPropertyListener(_cursorChanged);
+  }
+
+  /// The element under the pointer took another shape.
+  void _cursorChanged(PropertyChangedEvent event) {
+    if (!identical(event.property, UIElement.cursorProperty)) return;
+    _updateCursor(_cursorElement);
   }
 
   /// The arguments of the events of the pointer.

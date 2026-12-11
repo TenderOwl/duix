@@ -47,6 +47,24 @@ enum DuiEventType {
   DUI_EVENT_MOUSE_WHEEL = 10
 };
 
+/* The shape of the pointer of the mouse. The values match the Dart Cursor, so
+ * a shape goes to the system as it is. */
+enum DuiCursor {
+  DUI_CURSOR_ARROW = 0,
+  DUI_CURSOR_TEXT = 1,
+  DUI_CURSOR_WAIT = 2,
+  DUI_CURSOR_PROGRESS = 3,
+  DUI_CURSOR_CROSSHAIR = 4,
+  DUI_CURSOR_MOVE = 5,
+  DUI_CURSOR_RESIZE_HORIZONTAL = 6,
+  DUI_CURSOR_RESIZE_VERTICAL = 7,
+  DUI_CURSOR_RESIZE_TOP_LEFT = 8,
+  DUI_CURSOR_RESIZE_TOP_RIGHT = 9,
+  DUI_CURSOR_POINTER = 10,
+  DUI_CURSOR_NOT_ALLOWED = 11,
+  DUI_CURSOR_COUNT = 12
+};
+
 typedef struct DuiEvent {
   uint32_t struct_size;
   uint32_t type;
@@ -332,6 +350,10 @@ DUI_API int32_t dui_window_shape_cache_stats(
     DuiWindow* window,
     DuiShapeCacheStats* out_stats);
 DUI_API void dui_window_set_background(DuiWindow* window, uint32_t rgba);
+/* Sets the shape of the pointer of the mouse over the window. The shape is one
+ * of DuiCursor. The cursor of the system is made once and kept, so a change of
+ * the shape costs nothing. The function returns 1 when the shape was set. */
+DUI_API int32_t dui_window_set_cursor(DuiWindow* window, int32_t shape);
 /* Whether the window is on the screen. A window is created hidden and is
  * shown with its first frame, so a window is never visible without content. */
 DUI_API int32_t dui_window_is_visible(const DuiWindow* window);

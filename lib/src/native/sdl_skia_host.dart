@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 
+import '../cursor.dart';
 import '../drawable_image.dart';
 import '../drawing.dart';
 import '../events.dart';
@@ -247,12 +248,20 @@ final class SdlSkiaHost
       window.textInputHandler = this;
       window.clipboardHandler = this;
       window.fileDialogHandler = this;
+      window.cursorHandler = (cursor) => _setCursor(window, cursor);
       window.setFrameRequestHandler(_wakeUp);
       await window.show();
       presentWindow(window);
     } finally {
       calloc.free(title);
     }
+  }
+
+  /// Shows the shape of the pointer of the mouse in the system.
+  void _setCursor(Window window, Cursor cursor) {
+    final session = _sessions[window];
+    if (session == null) return;
+    bindings.windowSetCursor(session.pointer, cursor.index);
   }
 
   @override
@@ -262,6 +271,7 @@ final class SdlSkiaHost
     window.textInputHandler = null;
     window.clipboardHandler = null;
     window.fileDialogHandler = null;
+    window.cursorHandler = null;
     window.setFrameRequestHandler(null);
   }
 
@@ -624,6 +634,7 @@ final class SdlSkiaHost
     window.textInputHandler = null;
     window.clipboardHandler = null;
     window.fileDialogHandler = null;
+    window.cursorHandler = null;
     window.setFrameRequestHandler(null);
   }
 

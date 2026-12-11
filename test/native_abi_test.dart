@@ -183,6 +183,44 @@ void main() {
     });
   });
 
+  test('the shape of the pointer is set in the system', () {
+    final host = bindings.hostCreate();
+    expect(host, isNot(nullptr), reason: bindings.lastError);
+    if (host == nullptr) return;
+    var window = nullptr.cast<DuiWindowOpaque>();
+    try {
+      using((arena) {
+        window = bindings.windowCreate(
+          host,
+          'Cursor'.toNativeUtf8(allocator: arena),
+          160,
+          80,
+        );
+        expect(window, isNot(nullptr), reason: bindings.lastError);
+        if (window == nullptr) return;
+
+        // Every shape of the toolkit has a cursor of the system, and the
+        // cursor is made once and kept, so the second call costs nothing.
+        for (var shape = 0; shape < 12; shape++) {
+          expect(
+            bindings.windowSetCursor(window, shape),
+            1,
+            reason: 'The shape $shape was not set: ${bindings.lastError}',
+          );
+          expect(bindings.windowSetCursor(window, shape), 1);
+        }
+
+        expect(bindings.windowSetCursor(window, 12), 0);
+        expect(bindings.lastError, contains('Unknown shape'));
+        expect(bindings.windowSetCursor(nullptr, 0), 0);
+        expect(bindings.lastError, contains('Invalid window'));
+      });
+    } finally {
+      bindings.windowDestroy(host, window);
+      bindings.hostDestroy(host);
+    }
+  });
+
   test('null frame and metrics arguments return errors', () {
     expect(bindings.windowBeginFrame(nullptr), 0);
     expect(bindings.lastError, isNotEmpty);

@@ -253,6 +253,9 @@ struct DuiWindow {
   bool frame_active = false;
   // The window stays hidden until the first frame is on the screen.
   bool shown = false;
+  // The cursors of the system that the window used. Every shape is made once
+  // and kept, so a change of the shape of the pointer costs nothing.
+  SDL_Cursor* cursors[DUI_CURSOR_COUNT] = {};
   // The shaped paragraphs of the window. Every text of the window keeps its
   // own paragraph, so a frame that draws many texts does not shape them
   // again and again.
@@ -1200,6 +1203,10 @@ DuiUiaSnapshot accessibility_snapshot(DuiWindow* window) {
 
 void destroy_window_resources(DuiWindow* window) {
   window->surface.reset();
+  for (auto& cursor : window->cursors) {
+    if (cursor) SDL_DestroyCursor(cursor);
+    cursor = nullptr;
+  }
   if (window->window && SDL_TextInputActive(window->window)) {
     SDL_StopTextInput(window->window);
   }
@@ -1218,7 +1225,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 12; }
+uint32_t dui_abi_version(void) { return 13; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -2087,6 +2094,67 @@ int32_t dui_window_is_visible(const DuiWindow* window) {
 void dui_window_set_background(DuiWindow* window, uint32_t rgba) {
 SdlScope lock;
   if (window) window->background_rgba = rgba;
+}
+
+namespace {
+
+// The cursor of the system that fits the shape of the toolkit.
+SDL_SystemCursor system_cursor_of(int32_t shape) {
+  switch (shape) {
+    case DUI_CURSOR_TEXT:
+      return SDL_SYSTEM_CURSOR_TEXT;
+    case DUI_CURSOR_WAIT:
+      return SDL_SYSTEM_CURSOR_WAIT;
+    case DUI_CURSOR_PROGRESS:
+      return SDL_SYSTEM_CURSOR_PROGRESS;
+    case DUI_CURSOR_CROSSHAIR:
+      return SDL_SYSTEM_CURSOR_CROSSHAIR;
+    case DUI_CURSOR_MOVE:
+      return SDL_SYSTEM_CURSOR_MOVE;
+    case DUI_CURSOR_RESIZE_HORIZONTAL:
+      return SDL_SYSTEM_CURSOR_EW_RESIZE;
+    case DUI_CURSOR_RESIZE_VERTICAL:
+      return SDL_SYSTEM_CURSOR_NS_RESIZE;
+    case DUI_CURSOR_RESIZE_TOP_LEFT:
+      return SDL_SYSTEM_CURSOR_NWSE_RESIZE;
+    case DUI_CURSOR_RESIZE_TOP_RIGHT:
+      return SDL_SYSTEM_CURSOR_NESW_RESIZE;
+    case DUI_CURSOR_POINTER:
+      return SDL_SYSTEM_CURSOR_POINTER;
+    case DUI_CURSOR_NOT_ALLOWED:
+      return SDL_SYSTEM_CURSOR_NOT_ALLOWED;
+    default:
+      return SDL_SYSTEM_CURSOR_DEFAULT;
+  }
+}
+
+}  // namespace
+
+int32_t dui_window_set_cursor(DuiWindow* window, int32_t shape) {
+  SdlScope lock;
+  clear_error();
+  if (!window) {
+    set_error("Invalid window for the shape of the pointer.");
+    return 0;
+  }
+  if (shape < 0 || shape >= DUI_CURSOR_COUNT) {
+    set_error("Unknown shape of the pointer.");
+    return 0;
+  }
+  SDL_Cursor* cursor = window->cursors[shape];
+  if (!cursor) {
+    cursor = SDL_CreateSystemCursor(system_cursor_of(shape));
+    if (!cursor) {
+      set_sdl_error();
+      return 0;
+    }
+    window->cursors[shape] = cursor;
+  }
+  if (!SDL_SetCursor(cursor)) {
+    set_sdl_error();
+    return 0;
+  }
+  return 1;
 }
 
 int32_t dui_window_start_text_input(DuiWindow* window) {

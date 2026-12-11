@@ -557,6 +557,7 @@ typedef _ShapeCacheStatsNative =
     Int32 Function(Pointer<DuiWindowOpaque>, Pointer<DuiShapeCacheStatsStruct>);
 typedef _WindowBackgroundNative =
     Void Function(Pointer<DuiWindowOpaque>, Uint32);
+typedef _WindowCursorNative = Int32 Function(Pointer<DuiWindowOpaque>, Int32);
 typedef _FrameNative = Int32 Function(Pointer<DuiWindowOpaque>);
 typedef _WindowPushClipNative =
     Int32 Function(Pointer<DuiWindowOpaque>, Double, Double, Double, Double);
@@ -730,6 +731,7 @@ typedef _WindowMetricsDart =
 typedef _ShapeCacheStatsDart =
     int Function(Pointer<DuiWindowOpaque>, Pointer<DuiShapeCacheStatsStruct>);
 typedef _WindowBackgroundDart = void Function(Pointer<DuiWindowOpaque>, int);
+typedef _WindowCursorDart = int Function(Pointer<DuiWindowOpaque>, int);
 typedef _WindowTextInputAreaNative =
     Int32 Function(
       Pointer<DuiWindowOpaque>,
@@ -994,6 +996,10 @@ final class NativeBindings {
           .lookupFunction<_WindowBackgroundNative, _WindowBackgroundDart>(
             'dui_window_set_background',
           ),
+      windowSetCursor = library
+          .lookupFunction<_WindowCursorNative, _WindowCursorDart>(
+            'dui_window_set_cursor',
+          ),
       windowIsVisible = library.lookupFunction<_FrameNative, _FrameDart>(
         'dui_window_is_visible',
       ),
@@ -1130,7 +1136,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 12;
+  static const int expectedAbiVersion = 13;
 
   final _AbiVersionDart abiVersion;
 
@@ -1167,6 +1173,7 @@ final class NativeBindings {
   final _WindowMetricsDart _windowGetMetrics;
   final _ShapeCacheStatsDart _windowShapeCacheStats;
   final _WindowBackgroundDart windowSetBackground;
+  final _WindowCursorDart windowSetCursor;
   final _FrameDart windowIsVisible;
   final _FrameDart windowStartTextInput;
   final _FrameDart windowStopTextInput;
