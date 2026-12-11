@@ -52,6 +52,9 @@ class DatePicker extends PickerField {
   /// The height of the row of the names of the days.
   static const double weekHeight = 20;
 
+  /// The room around the content of the calendar.
+  static const double popupPadding = 8;
+
   /// The names of the months.
   static const List<String> monthNames = [
     'January',
@@ -82,6 +85,7 @@ class DatePicker extends PickerField {
   DatePickerFormatter? _format;
 
   late final _CalendarPanel _calendar = _CalendarPanel(
+    owner: this,
     firstWeekday: firstWeekday,
     month: _initialMonth(),
     onDaySelected: _daySelected,
@@ -183,6 +187,7 @@ class DatePicker extends PickerField {
 /// month. The panel is the content of the popup of the field of a date.
 final class _CalendarPanel extends Control with TextRendering {
   _CalendarPanel({
+    required this.owner,
     required this.onDaySelected,
     required this.onMonthChanged,
     required this.month,
@@ -191,17 +196,11 @@ final class _CalendarPanel extends Control with TextRendering {
     addHandler(UIElement.pointerDown, _pointerDown);
   }
 
-  /// The color of the days of the month.
-  static const Color dayColor = Color(0xFF1C2127);
-
-  /// The color of the days of the other months.
-  static const Color otherDayColor = Color(0xFFABB3BF);
-
-  /// The color of the chosen day.
-  static const Color selectedDayColor = Color(0xFFFFFFFF);
-
-  /// The fill of the chosen day.
-  static const Color selectedDayBackground = Color(0xFF215DB0);
+  /// The field that owns the calendar.
+  ///
+  /// The calendar takes the colors of the field, so a theme paints the popup
+  /// of the choice with the rules of the field itself.
+  final PickerField owner;
 
   final void Function(DateTime day) onDaySelected;
   final void Function(DateTime month) onMonthChanged;
@@ -221,16 +220,24 @@ final class _CalendarPanel extends Control with TextRendering {
   /// The number of the rows of the days of the month.
   static const int _weeksInMonth = 6;
 
+  /// The room around the content of the panel.
+  static const double _padding = DatePicker.popupPadding;
+
+  /// The area of the content of the panel.
+  Rect get _content => bounds.deflate(const EdgeInsets.all(_padding));
+
   @override
   Size measureCore(Size availableSize) => Size(
-    DatePicker.cellWidth * _daysInWeek,
+    DatePicker.cellWidth * _daysInWeek + _padding * 2,
     DatePicker.headerHeight +
         DatePicker.weekHeight +
-        DatePicker.cellHeight * _weeksInMonth,
+        DatePicker.cellHeight * _weeksInMonth +
+        _padding * 2,
   );
 
   @override
   void renderCore(DrawingContext context) {
+    drawPickerPopupSurface(context, bounds, owner);
     _drawHeader(context);
     _drawWeekdays(context);
     _drawDays(context);
@@ -239,6 +246,7 @@ final class _CalendarPanel extends Control with TextRendering {
   /// Draws the name of the month and the arrows that change it.
   void _drawHeader(DrawingContext context) {
     final headerHeight = DatePicker.headerHeight;
+    final area = _content;
     final layout = textLayout(
       text: '${DatePicker.monthNames[month.month - 1]} ${month.year}',
       fontSize: 13,
@@ -248,14 +256,14 @@ final class _CalendarPanel extends Control with TextRendering {
       layout.draw(
         context,
         Point(
-          bounds.left + (bounds.width - layout.width) / 2,
-          bounds.top + (headerHeight - layout.height) / 2,
+          area.left + (area.width - layout.width) / 2,
+          area.top + (headerHeight - layout.height) / 2,
         ),
-        paint: Paint(dayColor),
+        paint: Paint(owner.popupTextColor),
       );
     }
-    _drawArrow(context, bounds.left + 10, pointsLeft: true);
-    _drawArrow(context, bounds.right - 10, pointsLeft: false);
+    _drawArrow(context, area.left + 10, pointsLeft: true);
+    _drawArrow(context, area.right - 10, pointsLeft: false);
   }
 
   /// Draws the arrow that changes the month.
@@ -264,7 +272,7 @@ final class _CalendarPanel extends Control with TextRendering {
     double center, {
     required bool pointsLeft,
   }) {
-    final middle = bounds.top + DatePicker.headerHeight / 2;
+    final middle = _content.top + DatePicker.headerHeight / 2;
     final half = 5.0;
     final path = Path();
     if (pointsLeft) {
@@ -280,12 +288,13 @@ final class _CalendarPanel extends Control with TextRendering {
         ..lineTo(Point(center - half * 0.6, middle + half))
         ..close();
     }
-    context.drawPath(path, Paint(dayColor));
+    context.drawPath(path, Paint(owner.popupTextColor));
   }
 
   /// Draws the names of the days of the week.
   void _drawWeekdays(DrawingContext context) {
-    final top = bounds.top + DatePicker.headerHeight;
+    final content = _content;
+    final top = content.top + DatePicker.headerHeight;
     for (var index = 0; index < _daysInWeek; index++) {
       final name =
           DatePicker.weekdayNames[(index + firstWeekday - 1) % _daysInWeek];
@@ -298,26 +307,27 @@ final class _CalendarPanel extends Control with TextRendering {
       layout.draw(
         context,
         Point(
-          bounds.left +
+          content.left +
               index * DatePicker.cellWidth +
               (DatePicker.cellWidth - layout.width) / 2,
           top + (DatePicker.weekHeight - layout.height) / 2,
         ),
-        paint: Paint(otherDayColor),
+        paint: Paint(owner.popupMutedColor),
       );
     }
   }
 
   /// Draws the days of the month.
   void _drawDays(DrawingContext context) {
-    final top = bounds.top + DatePicker.headerHeight + DatePicker.weekHeight;
+    final content = _content;
+    final top = content.top + DatePicker.headerHeight + DatePicker.weekHeight;
     final first = _firstDayOfGrid();
     for (var index = 0; index < _daysInWeek * _weeksInMonth; index++) {
       final day = first.add(Duration(days: index));
       final column = index % _daysInWeek;
       final row = index ~/ _daysInWeek;
       final area = Rect.fromLTWH(
-        bounds.left + column * DatePicker.cellWidth,
+        content.left + column * DatePicker.cellWidth,
         top + row * DatePicker.cellHeight,
         DatePicker.cellWidth,
         DatePicker.cellHeight,
@@ -329,7 +339,7 @@ final class _CalendarPanel extends Control with TextRendering {
           area.deflate(const EdgeInsets.all(2)),
           4,
           4,
-          Paint(selectedDayBackground),
+          Paint(owner.popupChosenBackground),
         );
       }
       final layout = textLayout(
@@ -345,7 +355,9 @@ final class _CalendarPanel extends Control with TextRendering {
           area.top + (area.height - layout.height) / 2,
         ),
         paint: Paint(
-          chosen ? selectedDayColor : (inMonth ? dayColor : otherDayColor),
+          chosen
+              ? owner.popupChosenColor
+              : (inMonth ? owner.popupTextColor : owner.popupMutedColor),
         ),
       );
     }

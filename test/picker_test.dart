@@ -9,12 +9,14 @@ Point dayPosition(UIElement calendar, DateTime day) {
   final index = day.difference(gridStart).inDays;
   final column = index % 7;
   final row = index ~/ 7;
+  final left = calendar.bounds.left + DatePicker.popupPadding;
   final top =
-      calendar.bounds.top + DatePicker.headerHeight + DatePicker.weekHeight;
+      calendar.bounds.top +
+      DatePicker.popupPadding +
+      DatePicker.headerHeight +
+      DatePicker.weekHeight;
   return Point(
-    calendar.bounds.left +
-        column * DatePicker.cellWidth +
-        DatePicker.cellWidth / 2,
+    left + column * DatePicker.cellWidth + DatePicker.cellWidth / 2,
     top + row * DatePicker.cellHeight + DatePicker.cellHeight / 2,
   );
 }
@@ -23,11 +25,11 @@ Point dayPosition(UIElement calendar, DateTime day) {
 Point hourPosition(UIElement panel, int hour) {
   final column = hour % TimePicker.columns;
   final row = hour ~/ TimePicker.columns;
+  final left = panel.bounds.left + TimePicker.popupPadding;
+  final top = panel.bounds.top + TimePicker.popupPadding;
   return Point(
-    panel.bounds.left +
-        column * TimePicker.cellWidth +
-        TimePicker.cellWidth / 2,
-    panel.bounds.top + row * TimePicker.cellHeight + TimePicker.cellHeight / 2,
+    left + column * TimePicker.cellWidth + TimePicker.cellWidth / 2,
+    top + row * TimePicker.cellHeight + TimePicker.cellHeight / 2,
   );
 }
 
@@ -36,10 +38,14 @@ Point minutePosition(UIElement panel, int minute) {
   final index = minute ~/ TimePicker.defaultMinuteStep;
   final column = index % TimePicker.columns;
   final row = index ~/ TimePicker.columns;
-  final left = panel.bounds.left + TimePicker.cellWidth * TimePicker.columns;
+  final left =
+      panel.bounds.left +
+      TimePicker.popupPadding +
+      TimePicker.cellWidth * TimePicker.columns;
+  final top = panel.bounds.top + TimePicker.popupPadding;
   return Point(
     left + column * TimePicker.cellWidth + TimePicker.cellWidth / 2,
-    panel.bounds.top + row * TimePicker.cellHeight + TimePicker.cellHeight / 2,
+    top + row * TimePicker.cellHeight + TimePicker.cellHeight / 2,
   );
 }
 
@@ -47,11 +53,13 @@ Point minutePosition(UIElement panel, int minute) {
 Point swatchPosition(UIElement panel, int index) {
   final column = index % ColorPicker.gridColumns;
   final row = index ~/ ColorPicker.gridColumns;
+  final left = panel.bounds.left + ColorPicker.popupPadding;
+  final top = panel.bounds.top + ColorPicker.popupPadding;
   return Point(
-    panel.bounds.left +
+    left +
         column * (ColorPicker.gridSwatchSize + ColorPicker.gridSwatchGap) +
         ColorPicker.gridSwatchSize / 2,
-    panel.bounds.top +
+    top +
         row * (ColorPicker.gridSwatchSize + ColorPicker.gridSwatchGap) +
         ColorPicker.gridSwatchSize / 2,
   );
@@ -294,6 +302,81 @@ void main() {
 
       expect(picker.resolvedBackground, const Color(0xFFFFFFFF));
       expect(picker.resolvedColor, const Color(0xFF1C2127));
+    });
+
+    test('the popup of the choice stands on a surface', () async {
+      final picker = DatePicker(date: DateTime(2026, 12, 12));
+      final window = Window(
+        width: 400,
+        height: 300,
+        content: StackPanel(children: [picker]),
+      )..theme = blueprintTheme(isDark: false);
+      await window.show();
+      window.updateLayout();
+      picker.openPicker();
+      window.updateLayout();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+
+      // The calendar stands on a card of its own: the fill of it and the
+      // frame around it.
+      final surface = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .where((command) => command.paint.color.value == 0xFFFFFFFF)
+          .where((command) => command.rect.height > 100)
+          .single;
+      final calendar = window.overlay.content!;
+      expect(surface.rect.left, closeTo(calendar.bounds.left, 0.0001));
+      expect(surface.rect.width, closeTo(calendar.bounds.width, 0.0001));
+
+      final frame = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .where((command) => command.paint.strokeWidth == 1)
+          .where((command) => command.rect.height > 100)
+          .single;
+      expect(frame.paint.color.value, 0x33111418);
+    });
+
+    test('the theme paints the popup of the choice', () async {
+      final picker = DatePicker(date: DateTime(2026, 12, 12));
+      final window = Window(
+        width: 400,
+        height: 300,
+        content: StackPanel(children: [picker]),
+      )..theme = blueprintTheme(isDark: true);
+      await window.show();
+      window.updateLayout();
+
+      expect(picker.popupBackground, const Color(0xFF2F343C));
+      expect(picker.popupTextColor, const Color(0xFFF6F7F9));
+      expect(picker.popupChosenBackground, const Color(0xFF3584E4));
+    });
+
+    test('the program paints the popup of the choice', () async {
+      final picker = DatePicker(date: DateTime(2026, 12, 12));
+      final window = Window(
+        width: 400,
+        height: 300,
+        content: StackPanel(children: [picker]),
+      );
+      await window.show();
+      window.updateLayout();
+      picker.openPicker();
+      window.updateLayout();
+
+      picker.popupBackground = const Color(0xFF00FF00);
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+
+      expect(
+        renderer.commands
+            .whereType<DrawRoundedRectCommand>()
+            .where((command) => command.paint.color.value == 0xFF00FF00)
+            .where((command) => command.rect.height > 100),
+        isNotEmpty,
+      );
     });
   });
 }

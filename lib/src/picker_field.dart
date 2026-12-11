@@ -130,6 +130,79 @@ abstract class PickerField extends Control
     affectsPaint: true,
   );
 
+  /// The color of the fill of the popup of the choice.
+  static const Color defaultPopupBackground = Color(0xFFFFFFFF);
+
+  /// The color of the frame of the popup of the choice.
+  static const Color defaultPopupBorderColor = Color(0x33111418);
+
+  /// The width of the frame of the popup of the choice.
+  static const double defaultPopupBorderWidth = 1;
+
+  /// The color of the text of the popup of the choice.
+  static const Color defaultPopupTextColor = Color(0xFF1C2127);
+
+  /// The color of the text that stands back.
+  static const Color defaultPopupMutedColor = Color(0xFFABB3BF);
+
+  /// The color of the text of the chosen value.
+  static const Color defaultPopupChosenColor = Color(0xFFFFFFFF);
+
+  /// The fill of the chosen value.
+  static const Color defaultPopupChosenBackground = Color(0xFF215DB0);
+
+  /// The radius of the corners of the popup of the choice.
+  static const double popupCornerRadius = 4;
+
+  /// The fill of the popup of the choice.
+  static const popupBackgroundProperty = DuiProperty<PickerField, Color>(
+    name: 'popupBackground',
+    defaultValue: defaultPopupBackground,
+    affectsPaint: true,
+  );
+
+  /// The color of the frame of the popup of the choice.
+  static const popupBorderColorProperty = DuiProperty<PickerField, Color>(
+    name: 'popupBorderColor',
+    defaultValue: defaultPopupBorderColor,
+    affectsPaint: true,
+  );
+
+  /// The width of the frame of the popup of the choice.
+  static const popupBorderWidthProperty = DuiProperty<PickerField, double>(
+    name: 'popupBorderWidth',
+    defaultValue: defaultPopupBorderWidth,
+    affectsPaint: true,
+  );
+
+  /// The color of the text of the popup of the choice.
+  static const popupTextColorProperty = DuiProperty<PickerField, Color>(
+    name: 'popupTextColor',
+    defaultValue: defaultPopupTextColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the text that stands back.
+  static const popupMutedColorProperty = DuiProperty<PickerField, Color>(
+    name: 'popupMutedColor',
+    defaultValue: defaultPopupMutedColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the text of the chosen value.
+  static const popupChosenColorProperty = DuiProperty<PickerField, Color>(
+    name: 'popupChosenColor',
+    defaultValue: defaultPopupChosenColor,
+    affectsPaint: true,
+  );
+
+  /// The fill of the chosen value.
+  static const popupChosenBackgroundProperty = DuiProperty<PickerField, Color>(
+    name: 'popupChosenBackground',
+    defaultValue: defaultPopupChosenBackground,
+    affectsPaint: true,
+  );
+
   final _valueHandlers = <void Function(PickerField field)>[];
 
   UIElement? _pickerContent;
@@ -190,6 +263,38 @@ abstract class PickerField extends Control
   /// The color of the frame of the field that fits the state of it.
   Color get resolvedBorderColor =>
       borderColor.resolve(state) ?? defaultBorderColor;
+
+  /// The fill of the popup of the choice.
+  Color get popupBackground => getValue(popupBackgroundProperty);
+  set popupBackground(Color value) => setValue(popupBackgroundProperty, value);
+
+  /// The color of the frame of the popup of the choice.
+  Color get popupBorderColor => getValue(popupBorderColorProperty);
+  set popupBorderColor(Color value) =>
+      setValue(popupBorderColorProperty, value);
+
+  /// The width of the frame of the popup of the choice.
+  double get popupBorderWidth => getValue(popupBorderWidthProperty);
+  set popupBorderWidth(double value) =>
+      setValue(popupBorderWidthProperty, value);
+
+  /// The color of the text of the popup of the choice.
+  Color get popupTextColor => getValue(popupTextColorProperty);
+  set popupTextColor(Color value) => setValue(popupTextColorProperty, value);
+
+  /// The color of the text that stands back.
+  Color get popupMutedColor => getValue(popupMutedColorProperty);
+  set popupMutedColor(Color value) => setValue(popupMutedColorProperty, value);
+
+  /// The color of the text of the chosen value.
+  Color get popupChosenColor => getValue(popupChosenColorProperty);
+  set popupChosenColor(Color value) =>
+      setValue(popupChosenColorProperty, value);
+
+  /// The fill of the chosen value.
+  Color get popupChosenBackground => getValue(popupChosenBackgroundProperty);
+  set popupChosenBackground(Color value) =>
+      setValue(popupChosenBackgroundProperty, value);
 
   /// The width of the frame of the field.
   double get borderWidth => getValue(borderWidthProperty);
@@ -265,6 +370,29 @@ abstract class PickerField extends Control
     _overlay = null;
     invalidatePaint();
   }
+
+  @override
+  void onDuiPropertyChanged<T>(
+    DuiProperty<dynamic, T> property,
+    T oldValue,
+    T newValue,
+  ) {
+    super.onDuiPropertyChanged(property, oldValue, newValue);
+    if (!_isPopupProperty(property)) return;
+    // The panel of the popup takes the colors of the field, so it paints
+    // itself again when they change.
+    _pickerContent?.invalidatePaint();
+  }
+
+  /// Whether the property paints the popup of the choice.
+  bool _isPopupProperty(DuiProperty<dynamic, dynamic> property) =>
+      identical(property, popupBackgroundProperty) ||
+      identical(property, popupBorderColorProperty) ||
+      identical(property, popupBorderWidthProperty) ||
+      identical(property, popupTextColorProperty) ||
+      identical(property, popupMutedColorProperty) ||
+      identical(property, popupChosenColorProperty) ||
+      identical(property, popupChosenBackgroundProperty);
 
   void _pointerDown(Object sender, PointerEventArgs args) {
     if (!isEnabled) return;
@@ -392,4 +520,26 @@ abstract class PickerField extends Control
 
   @override
   void onDisposed() => releaseTextLayout();
+}
+
+/// Draws the surface of the popup of a field of a choice.
+///
+/// The surface is the fill and the frame of the panel of the popup. The panel
+/// takes the colors of the field that owns it, so a theme paints the popup of
+/// the choice with the rules of the field itself.
+void drawPickerPopupSurface(
+  DrawingContext context,
+  Rect area,
+  PickerField owner, {
+  double radius = PickerField.popupCornerRadius,
+}) {
+  context.drawRoundedRect(area, radius, radius, Paint(owner.popupBackground));
+  final width = owner.popupBorderWidth;
+  if (width <= 0) return;
+  context.drawRoundedRect(
+    area,
+    radius,
+    radius,
+    Paint(owner.popupBorderColor, strokeWidth: width),
+  );
 }

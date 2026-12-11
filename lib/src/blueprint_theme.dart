@@ -658,6 +658,13 @@ picker-field {
   border-width: 1px;
   border-radius: 4px;
   font-size: 14px;
+  popup-background: #ffffff;
+  popup-border-color: rgba(17, 20, 24, 0.2);
+  popup-border-width: 1px;
+  popup-text-color: #1c2127;
+  popup-muted-color: #abb3bf;
+  popup-chosen-color: #ffffff;
+  popup-chosen-background: #215db0;
 }
 
 /* The field of the search: the sign that takes the text away. */
@@ -1405,6 +1412,13 @@ picker-field {
   border-width: 1px;
   border-radius: 4px;
   font-size: 14px;
+  popup-background: #2f343c;
+  popup-border-color: rgba(255, 255, 255, 0.1);
+  popup-border-width: 1px;
+  popup-text-color: #f6f7f9;
+  popup-muted-color: #abb3bf;
+  popup-chosen-color: #ffffff;
+  popup-chosen-background: #3584e4;
 }
 
 /* The field of the search: the sign that takes the text away. */

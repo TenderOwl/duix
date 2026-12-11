@@ -536,6 +536,34 @@ Map<String, CssPropertyBinding> _pickerFieldProperties() => {
   'font-size': _cssNumber('font-size', PickerField.fontSizeProperty),
   'padding': _cssInsets('padding', PickerField.paddingProperty),
   'look': _cssLook('look', PickerField.lookProperty),
+  'popup-background': _cssPlainColor(
+    'popup-background',
+    PickerField.popupBackgroundProperty,
+  ),
+  'popup-border-color': _cssPlainColor(
+    'popup-border-color',
+    PickerField.popupBorderColorProperty,
+  ),
+  'popup-border-width': _cssNumber(
+    'popup-border-width',
+    PickerField.popupBorderWidthProperty,
+  ),
+  'popup-text-color': _cssPlainColor(
+    'popup-text-color',
+    PickerField.popupTextColorProperty,
+  ),
+  'popup-muted-color': _cssPlainColor(
+    'popup-muted-color',
+    PickerField.popupMutedColorProperty,
+  ),
+  'popup-chosen-color': _cssPlainColor(
+    'popup-chosen-color',
+    PickerField.popupChosenColorProperty,
+  ),
+  'popup-chosen-background': _cssPlainColor(
+    'popup-chosen-background',
+    PickerField.popupChosenBackgroundProperty,
+  ),
 };
 
 /// The CSS properties of a type of control.

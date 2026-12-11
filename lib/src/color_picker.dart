@@ -55,7 +55,10 @@ class ColorPicker extends PickerField {
     affectsMeasure: true,
   );
 
-  late final _ColorGrid _grid = _ColorGrid(onColorSelected: _colorSelected);
+  late final _ColorGrid _grid = _ColorGrid(
+    owner: this,
+    onColorSelected: _colorSelected,
+  );
 
   final _colorHandlers = <void Function(ColorPicker picker)>[];
 
@@ -107,6 +110,9 @@ class ColorPicker extends PickerField {
   /// The number of the swatches in a row of the grid.
   static const int gridColumns = 8;
 
+  /// The room around the content of the grid.
+  static const double popupPadding = 8;
+
   /// The room at the start of the field that the swatch takes.
   @override
   double get leadingRoom => swatchSize;
@@ -145,13 +151,19 @@ class ColorPicker extends PickerField {
 /// The panel holds the palette of the program in rows of swatches. The panel
 /// is the content of the popup of the field of a color.
 final class _ColorGrid extends Control {
-  _ColorGrid({required this.onColorSelected, List<Color>? palette})
-    : palette = palette ?? ColorPicker.defaultPalette {
+  _ColorGrid({
+    required this.owner,
+    required this.onColorSelected,
+    List<Color>? palette,
+  }) : palette = palette ?? ColorPicker.defaultPalette {
     addHandler(UIElement.pointerDown, _pointerDown);
   }
 
-  /// The color of the frame of the chosen swatch.
-  static const Color chosenBorderColor = Color(0xFF215DB0);
+  /// The field that owns the grid.
+  ///
+  /// The grid takes the colors of the field, so a theme paints the popup of
+  /// the choice with the rules of the field itself.
+  final PickerField owner;
 
   final void Function(Color color) onColorSelected;
 
@@ -161,6 +173,12 @@ final class _ColorGrid extends Control {
   /// The chosen color.
   Color? selected;
 
+  /// The room around the content of the panel.
+  static const double _padding = ColorPicker.popupPadding;
+
+  /// The area of the content of the panel.
+  Rect get _content => bounds.deflate(const EdgeInsets.all(_padding));
+
   @override
   Size measureCore(Size availableSize) {
     final columns = ColorPicker.gridColumns;
@@ -168,13 +186,14 @@ final class _ColorGrid extends Control {
     final gap = ColorPicker.gridSwatchGap;
     final rows = (palette.length + columns - 1) ~/ columns;
     return Size(
-      size * columns + gap * (columns - 1),
-      size * rows + gap * (rows - 1),
+      size * columns + gap * (columns - 1) + _padding * 2,
+      size * rows + gap * (rows - 1) + _padding * 2,
     );
   }
 
   @override
   void renderCore(DrawingContext context) {
+    drawPickerPopupSurface(context, bounds, owner);
     for (var index = 0; index < palette.length; index++) {
       final area = _swatchArea(index);
       final color = palette[index];
@@ -184,7 +203,7 @@ final class _ColorGrid extends Control {
           area.deflate(const EdgeInsets.all(1)),
           3,
           3,
-          Paint(chosenBorderColor, strokeWidth: 2),
+          Paint(owner.popupChosenBackground, strokeWidth: 2),
         );
       }
     }
@@ -198,8 +217,8 @@ final class _ColorGrid extends Control {
     final column = index % columns;
     final row = index ~/ columns;
     return Rect.fromLTWH(
-      bounds.left + column * (size + gap),
-      bounds.top + row * (size + gap),
+      _content.left + column * (size + gap),
+      _content.top + row * (size + gap),
       size,
       size,
     );

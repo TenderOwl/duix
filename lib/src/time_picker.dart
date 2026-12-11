@@ -34,6 +34,9 @@ class TimePicker extends PickerField {
   /// The number of the columns of the grid.
   static const int columns = 4;
 
+  /// The room around the content of the list.
+  static const double popupPadding = 8;
+
   /// The chosen hour.
   static const hourProperty = DuiProperty<TimePicker, int>(
     name: 'hour',
@@ -61,6 +64,7 @@ class TimePicker extends PickerField {
   );
 
   late final _TimePanel _panel = _TimePanel(
+    owner: this,
     minuteStep: minuteStep,
     onHourSelected: _hourSelected,
     onMinuteSelected: _minuteSelected,
@@ -142,6 +146,7 @@ class TimePicker extends PickerField {
 /// right. The panel is the content of the popup of the field of a time.
 final class _TimePanel extends Control with TextRendering {
   _TimePanel({
+    required this.owner,
     required this.onHourSelected,
     required this.onMinuteSelected,
     required this.minuteStep,
@@ -149,14 +154,11 @@ final class _TimePanel extends Control with TextRendering {
     addHandler(UIElement.pointerDown, _pointerDown);
   }
 
-  /// The color of the numbers.
-  static const Color numberColor = Color(0xFF1C2127);
-
-  /// The color of the chosen number.
-  static const Color chosenNumberColor = Color(0xFFFFFFFF);
-
-  /// The fill of the chosen number.
-  static const Color chosenNumberBackground = Color(0xFF215DB0);
+  /// The field that owns the list.
+  ///
+  /// The list takes the colors of the field, so a theme paints the popup of
+  /// the choice with the rules of the field itself.
+  final PickerField owner;
 
   final void Function(int hour) onHourSelected;
   final void Function(int minute) onMinuteSelected;
@@ -195,17 +197,24 @@ final class _TimePanel extends Control with TextRendering {
     return (count + TimePicker.columns - 1) ~/ TimePicker.columns;
   }
 
+  /// The room around the content of the panel.
+  static const double _padding = TimePicker.popupPadding;
+
+  /// The area of the content of the panel.
+  Rect get _content => bounds.deflate(const EdgeInsets.all(_padding));
+
   @override
   Size measureCore(Size availableSize) {
     final rows = _hourRows > _minuteRows ? _hourRows : _minuteRows;
     return Size(
-      TimePicker.cellWidth * TimePicker.columns * 2,
-      TimePicker.cellHeight * rows,
+      TimePicker.cellWidth * TimePicker.columns * 2 + _padding * 2,
+      TimePicker.cellHeight * rows + _padding * 2,
     );
   }
 
   @override
   void renderCore(DrawingContext context) {
+    drawPickerPopupSurface(context, bounds, owner);
     _drawHours(context);
     _drawMinutes(context);
   }
@@ -221,7 +230,7 @@ final class _TimePanel extends Control with TextRendering {
   /// Draws the grid of the minutes.
   void _drawMinutes(DrawingContext context) {
     final values = _minuteValues;
-    final left = bounds.left + TimePicker.cellWidth * TimePicker.columns;
+    final left = _content.left + TimePicker.cellWidth * TimePicker.columns;
     for (var index = 0; index < values.length; index++) {
       final area = _cellArea(index, gridLeft: left);
       _drawNumber(
@@ -239,7 +248,7 @@ final class _TimePanel extends Control with TextRendering {
     final row = index ~/ TimePicker.columns;
     return Rect.fromLTWH(
       gridLeft + column * TimePicker.cellWidth,
-      bounds.top + row * TimePicker.cellHeight,
+      _content.top + row * TimePicker.cellHeight,
       TimePicker.cellWidth,
       TimePicker.cellHeight,
     );
@@ -257,7 +266,7 @@ final class _TimePanel extends Control with TextRendering {
         area.deflate(const EdgeInsets.all(2)),
         4,
         4,
-        Paint(chosenNumberBackground),
+        Paint(owner.popupChosenBackground),
       );
     }
     final layout = textLayout(
@@ -272,16 +281,17 @@ final class _TimePanel extends Control with TextRendering {
         area.left + (area.width - layout.width) / 2,
         area.top + (area.height - layout.height) / 2,
       ),
-      paint: Paint(chosen ? chosenNumberColor : numberColor),
+      paint: Paint(chosen ? owner.popupChosenColor : owner.popupTextColor),
     );
   }
 
   void _pointerDown(Object sender, PointerEventArgs args) {
     if (!isEnabled) return;
     if (args.button != PointerButton.primary) return;
-    final hoursRight = bounds.left + TimePicker.cellWidth * TimePicker.columns;
+    final content = _content;
+    final hoursRight = content.left + TimePicker.cellWidth * TimePicker.columns;
     if (args.position.x < hoursRight) {
-      final index = _indexAt(args.position, bounds.left);
+      final index = _indexAt(args.position, content.left);
       if (index < 0 || index >= _hours) return;
       onHourSelected(index);
       return;
@@ -295,7 +305,7 @@ final class _TimePanel extends Control with TextRendering {
   /// The number of the cell under the position.
   int _indexAt(Point position, double gridLeft) {
     final column = ((position.x - gridLeft) / TimePicker.cellWidth).floor();
-    final row = ((position.y - bounds.top) / TimePicker.cellHeight).floor();
+    final row = ((position.y - _content.top) / TimePicker.cellHeight).floor();
     if (column < 0 || column >= TimePicker.columns) return -1;
     if (row < 0) return -1;
     return row * TimePicker.columns + column;
