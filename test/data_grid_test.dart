@@ -1004,4 +1004,72 @@ void main() {
       expect(stripes, isEmpty);
     });
   });
+
+  group('The width of the columns', () {
+    test(
+      'the border between the columns changes the width of the column',
+      () async {
+        final table = _table();
+        final window = Window(width: 400, height: 200, content: table.grid);
+        await window.show();
+        window.updateLayout();
+
+        final header = table.grid.headerRect(0);
+        final border = Point(header.right, header.top + 4);
+        window.dispatchPointerDown(border);
+        window.dispatchPointerMove(Point(border.x + 40, border.y));
+        window.dispatchPointerUp(Point(border.x + 40, border.y));
+
+        expect(table.grid.columnWidth(0), 120 + 40);
+        expect(table.grid.columnWidth(1), 80);
+      },
+    );
+
+    test('the width of a column can be set by the program', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      expect(table.grid.setColumnWidth(0, 200), isTrue);
+      expect(table.grid.columnWidth(0), 200);
+      expect(table.grid.contentWidth, 200 + 80);
+
+      // The width is not less than the smallest one.
+      table.grid.setColumnWidth(0, 1);
+      expect(table.grid.columnWidth(0), DataGrid.minimumColumnWidth);
+    });
+
+    test(
+      'the table has no borders when the columns cannot be resized',
+      () async {
+        final table = _table();
+        table.grid.canResizeColumns = false;
+        final window = Window(width: 400, height: 200, content: table.grid);
+        await window.show();
+        window.updateLayout();
+
+        final header = table.grid.headerRect(0);
+        final border = Point(header.right, header.top + 4);
+        window.dispatchPointerDown(border);
+        window.dispatchPointerMove(Point(border.x + 40, border.y));
+        window.dispatchPointerUp(Point(border.x + 40, border.y));
+
+        expect(table.grid.columnWidth(0), 120);
+      },
+    );
+
+    test('the border of a column stands at the edge of the column', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      final header = table.grid.headerRect(0);
+      final border = Point(header.right, header.top + 4);
+      window.dispatchPointerMove(border);
+
+      expect(window.cursor, Cursor.resizeHorizontal);
+    });
+  });
 }

@@ -18,7 +18,8 @@ class FileRow {
 /// columns are given by the program, and a click on the header of a column
 /// stands the rows in the order of that column. A click on a row chooses it,
 /// and a double click tells about the chosen row. The secondary button of the
-/// pointer opens the menu of the row under it.
+/// pointer opens the menu of the row under it, and the border between the
+/// columns changes the width of the column.
 Future<void> main(List<String> args) async {
   final host = await SdlSkiaHost.initialize(
     diagnosticsEnabled: args.contains('--diagnostics'),
@@ -249,6 +250,18 @@ Future<void> main(List<String> args) async {
 
       if (grid.selectedRows.length != model.items.length) {
         throw StateError('The control with A did not choose every row.');
+      }
+
+      // The border between the columns changes the width of the column.
+      final firstHeader = grid.headerRect(0);
+      final border = Point(firstHeader.right, firstHeader.top + 4);
+      final width = grid.columnWidth(0);
+      window.dispatchPointerDown(border);
+      window.dispatchPointerMove(Point(border.x + 30, border.y));
+      window.dispatchPointerUp(Point(border.x + 30, border.y));
+
+      if (grid.columnWidth(0) <= width) {
+        throw StateError('The border did not change the width of the column.');
       }
 
       for (var frame = 0; frame < 3 && host.isOpen(window); frame++) {

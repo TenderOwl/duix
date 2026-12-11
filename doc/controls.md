@@ -377,6 +377,13 @@ Every second row can take a stripe, the way a table of Blueprint has them:
 `alternatingRowColor` is the color of the background of the odd rows, and it
 is empty by default.
 
+The user changes the width of a column by dragging the border between the
+columns in the strip of the headers: the pointer over the border takes the
+shape of the change of the width, and the column beside the border takes the
+new width. The program sets the width itself with `setColumnWidth` and reads
+it with `columnWidth`, and a table that does not want the borders says so with
+`canResizeColumns`.
+
 The table scrolls inside its own area: the strip of the headers stays where it
 is, and the rows go under it. The wheel scrolls the rows, a scroll bar stands
 at the right of the rows while the table has more rows than it can show, and

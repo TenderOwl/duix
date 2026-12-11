@@ -17,6 +17,7 @@ import 'properties.dart';
 import 'scroll_bar.dart';
 import 'selection_model.dart';
 import 'semantics.dart';
+import 'split_handle.dart';
 import 'state_value.dart';
 import 'text_layout.dart';
 import 'text_rendering.dart';
@@ -377,7 +378,12 @@ final class DataGrid<T> extends TemplatedControl
   bool _isHorizontalScrollBarVisible = false;
   bool _isSyncingScrollBar = false;
   final _columnOffsets = <double>[];
+  final _columnWidths = <double>[];
+  final _handles = <SplitHandle>[];
   double _contentWidth = 0;
+  int _resizeIndex = -1;
+  double _resizeStartWidth = 0;
+  bool _canResizeColumns = true;
   final _cellLayouts = <_CellKey, CachedTextLayout>{};
   final _headerLayouts = <int, CachedTextLayout>{};
   final _cellElements = <_CellKey, UIElement>{};
@@ -666,6 +672,49 @@ final class DataGrid<T> extends TemplatedControl
   /// The width of all the columns of the table.
   double get contentWidth => _contentWidth;
 
+  /// The smallest width of a column of the table.
+  static const double minimumColumnWidth = 24;
+
+  /// The width of the column with the given number.
+  ///
+  /// The width is the one that the program gave the column, unless the user
+  /// has dragged the border of the column.
+  double columnWidth(int index) {
+    if (index < 0 || index >= _columnWidths.length) return 0;
+    return _columnWidths[index];
+  }
+
+  /// Sets the width of the column with the given number.
+  ///
+  /// The width is not less than `minimumColumnWidth`, and the table is
+  /// measured again, so the columns take their new places.
+  bool setColumnWidth(int index, double width) {
+    if (index < 0 || index >= _columnWidths.length) return false;
+    if (!width.isFinite) {
+      throw ArgumentError.value(width, 'width', 'Must be finite.');
+    }
+    final next = math.max(minimumColumnWidth, width).toDouble();
+    if (next == _columnWidths[index]) return false;
+    _columnWidths[index] = next;
+    _updateColumnOffsets();
+    invalidateMeasure();
+    invalidatePaint();
+    return true;
+  }
+
+  /// Whether the user can change the width of the columns.
+  ///
+  /// The user changes the width of a column by dragging the border between
+  /// the columns in the strip of the headers. A table that does not allow it
+  /// has no borders to drag.
+  bool get canResizeColumns => _canResizeColumns;
+  set canResizeColumns(bool value) {
+    if (_canResizeColumns == value) return;
+    _canResizeColumns = value;
+    _syncColumnHandles();
+    invalidatePaint();
+  }
+
   /// The height of the part of the table that shows the rows.
   double get viewportHeight => bodyArea.height;
 
@@ -723,6 +772,8 @@ final class DataGrid<T> extends TemplatedControl
     _verticalOffset = nextVertical;
     invalidatePaint();
     _syncScrollBars();
+    // The borders between the columns stand where the columns stand.
+    _placeColumnHandles();
     return true;
   }
 
@@ -998,10 +1049,24 @@ final class DataGrid<T> extends TemplatedControl
   /// Counts the place of every column in the content of the table.
   void _rebuildColumnOffsets() {
     _columnOffsets.clear();
+    _columnWidths.clear();
     var offset = 0.0;
     for (final column in _columns) {
       _columnOffsets.add(offset);
+      _columnWidths.add(column.width);
       offset += column.width;
+    }
+    _contentWidth = offset;
+    _syncColumnHandles();
+  }
+
+  /// Counts the place of every column again, after the width of a column
+  /// changed.
+  void _updateColumnOffsets() {
+    var offset = 0.0;
+    for (var index = 0; index < _columnWidths.length; index++) {
+      _columnOffsets[index] = offset;
+      offset += _columnWidths[index];
     }
     _contentWidth = offset;
   }
@@ -1121,6 +1186,8 @@ final class DataGrid<T> extends TemplatedControl
     if (value == _horizontalOffset) return;
     _horizontalOffset = value.clamp(0.0, maxHorizontalOffset).toDouble();
     invalidatePaint();
+    // The borders between the columns stand where the columns stand.
+    _placeColumnHandles();
   }
 
   void _pointerMove(Object sender, PointerEventArgs args) {
@@ -1385,6 +1452,7 @@ final class DataGrid<T> extends TemplatedControl
     // The widgets of the cells belong to the rows that the table shows, so
     // they are built while the table is placed.
     _syncCellElements();
+    _placeColumnHandles();
     _syncScrollBars();
   }
 
@@ -1419,6 +1487,10 @@ final class DataGrid<T> extends TemplatedControl
 
   @override
   UIElement? hitTestContentCore(Point position) {
+    for (final handle in _handles.reversed) {
+      final hit = handle.hitTest(position);
+      if (hit != null) return hit;
+    }
     if (_isVerticalScrollBarVisible) {
       final hit = _scrollBar.hitTest(position);
       if (hit != null) return hit;
@@ -1438,6 +1510,7 @@ final class DataGrid<T> extends TemplatedControl
   @override
   Iterable<UIElement> get logicalChildren sync* {
     yield* super.logicalChildren;
+    yield* _handles;
     yield* _cellElements.values;
   }
 
@@ -1460,6 +1533,8 @@ final class DataGrid<T> extends TemplatedControl
       // The widgets of the cells belong to the rows that the table shows, so
       // they are built and put in their places before they are drawn.
       _syncCellElements();
+      // The borders between the columns stand where the columns stand.
+      _placeColumnHandles();
       for (final element in _cellElements.values) {
         element.render(context);
       }
@@ -1490,6 +1565,10 @@ final class DataGrid<T> extends TemplatedControl
     try {
       for (var index = 0; index < _columns.length; index++) {
         _renderColumnHeader(context, index);
+      }
+      // The borders between the columns stand in the strip of the headers.
+      for (final handle in _handles) {
+        handle.render(context);
       }
     } finally {
       context.popClip();
@@ -1554,6 +1633,59 @@ final class DataGrid<T> extends TemplatedControl
       ((_verticalOffset + viewport) / rowHeight).ceil(),
     );
     return [for (var row = first; row <= last; row++) row];
+  }
+
+  /// Builds the borders between the columns of the table.
+  ///
+  /// Every border is a thin line with a wider band around it, so the border
+  /// can be caught with the pointer. The border follows the pointer while the
+  /// button is held, and the column beside it takes the new width.
+  void _syncColumnHandles() {
+    final wanted = canResizeColumns ? math.max(0, _columns.length - 1) : 0;
+    while (_handles.length > wanted) {
+      _handles.removeLast().dispose();
+    }
+    while (_handles.length < wanted) {
+      final index = _handles.length;
+      final handle = SplitHandle(
+        onDragged: (delta) => _resizeColumn(index, delta),
+      );
+      handle.addHandler(UIElement.pointerDown, (sender, args) {
+        _resizeIndex = index;
+        _resizeStartWidth = _columnWidths[index];
+      });
+      handle
+        ..attachToParent(this)
+        ..mountTo(window);
+      _handles.add(handle);
+    }
+  }
+
+  /// Puts the borders between the columns in their places.
+  void _placeColumnHandles() {
+    final area = headerArea;
+    final divider = dividerColor;
+    for (var index = 0; index < _handles.length; index++) {
+      final handle = _handles[index];
+      handle.color = divider;
+      final right = _columnLeft(index) + _columnWidths[index];
+      handle.measure(Size(handle.width, area.height));
+      handle.arrange(
+        Rect.fromLTWH(
+          right - handle.width / 2,
+          area.top,
+          handle.width,
+          area.height,
+        ),
+      );
+    }
+  }
+
+  /// The border between the columns was taken, so the drag changes the width
+  /// of the column beside it.
+  void _resizeColumn(int index, double delta) {
+    if (index != _resizeIndex) return;
+    setColumnWidth(index, _resizeStartWidth + delta);
   }
 
   /// Builds the widgets of the cells of the rows that stand in the visible
@@ -1750,6 +1882,10 @@ final class DataGrid<T> extends TemplatedControl
   void onDisposed() {
     _releaseLayouts();
     _releaseCellElements();
+    for (final handle in _handles) {
+      handle.dispose();
+    }
+    _handles.clear();
     _contextPopup?.close();
     super.onDisposed();
   }

@@ -2,6 +2,12 @@
 
 ## 0.4.0
 
+- The columns of the table change their width now: the user drags the border
+  between the columns in the strip of the headers, and the column beside the
+  border takes the new width. The program sets the width itself with
+  `setColumnWidth` and reads it with `columnWidth`, and `canResizeColumns`
+  tells the table whether the borders are there.
+
 - The table chooses many rows now: the model of the choice of `DataGrid` keeps
   many rows by default, `Shift` with the arrows extends the choice, and
   `Ctrl+A` chooses every row. A plain click chooses one row and drops the
