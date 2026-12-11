@@ -272,6 +272,56 @@ Button(
 );
 ```
 
+## The tabs
+
+| Widget | What it is |
+|---|---|
+| `TabControl` | The pages of a notebook under their headers. |
+| `Tab` | One page of a notebook: its content and the data of its header. |
+
+```dart
+final tabs = TabControl(
+  tabs: [
+    Tab(
+      title: 'Overview',
+      icon: 'house',
+      content: Label(text: 'The first page'),
+    ),
+    Tab(
+      title: 'Files',
+      icon: 'folder',
+      content: Label(text: 'The second page'),
+    ),
+  ],
+);
+```
+
+The control holds the pages of a notebook: every page has a header, and the
+control shows the content of the chosen page under the headers of all of them.
+A click on a header chooses its page, and the keyboard moves the choice with
+the arrows and with the page up and the page down keys, the way a notebook of
+GTK moves it.
+
+The headers are drawn by the control itself, so a page holds the data of its
+header: the title and the icon. The icon is the name of an icon of the theme of
+the icons, so the header shows the icon of the set of the program.
+
+The control is the place of the headers, so the headers can stand at the top of
+the control, at its bottom or at its side: `tabPosition` is `TabPosition.top`,
+`TabPosition.bottom`, `TabPosition.left` or `TabPosition.right`.
+
+The theme paints the headers through the properties of the control:
+`labelColor` and `selectedLabelColor` are the colors of the titles, and
+`underlineColor` is the color of the line under the chosen header. A table of
+styles of CSS paints them the same way:
+
+```css
+tab-control {
+  label-color: #f6f7f9;
+  underline-color: #8abbff;
+}
+```
+
 ## Lists and the choice
 
 | Widget | What it is |

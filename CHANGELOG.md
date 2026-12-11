@@ -12,6 +12,14 @@
   show an icon instead of its text, and the icon stands in the middle of the
   button.
 
+- The pages of a notebook are here now: `TabControl` holds the pages, and
+  every page (`Tab`) has a header with a title and an icon. A click on a
+  header chooses its page, the arrows and the page up and the page down keys
+  move the choice, and the headers can stand at the top, at the bottom or at
+  the side of the control. The theme paints the headers the way it paints the
+  text of the program, and the line under the chosen header is the line of the
+  accent of the theme.
+
 - The theme paints the icons now: the stylesheet knows the type `icon`, so a
   rule paints an icon the way it paints the text of the program, and a rule that
   names an ancestor paints the icon of a button by the intent of the button. The

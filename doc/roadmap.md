@@ -12,8 +12,8 @@ is the short version of it for the reader of the package.
 ## Where the project is
 
 Layers 0 and 1 are closed, and layer 2 is nearly closed: the set has a list,
-a tree, a menu and a field with a drop-down list. The next widgets of the
-layer are the tabs with their headers and the table with its columns, and
+a tree, a menu, a field with a drop-down list and the pages of a notebook with
+their headers. The next widget of the layer is the table with its columns, and
 layer 3 has begun with the box and the two kinds of a split view.
 
 The set of widgets is in [controls.md](controls.md), the mechanics of the
@@ -99,6 +99,9 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 - `Menu`, `PopupMenu` and `ContextMenu` — the menu of the window.
 - `TreeView` — the nodes of a tree with the marker of a node that has
   children.
+- `TabControl` — the pages of a notebook under their headers: the title and the
+  icon of every page, the choice of the page by a click and by the keyboard,
+  and the place of the headers at the top, at the bottom or at the side.
 - **The signals of the items.** The list and the tree stand on one contract:
   an item is clicked, double-clicked or chosen, and the tree tells apart when
   a node stands open and when it is closed. The models tell about their items
@@ -190,7 +193,6 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 
 | Widget | What it is |
 |---|---|
-| `TabControl` | Tabs with their headers and the content of the chosen tab. |
 | `DataGrid` | A table with columns, sorting and a choice. The heaviest part of the layer. |
 
 ### Layer 3 — the layout
