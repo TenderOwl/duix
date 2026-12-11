@@ -2,6 +2,17 @@
 
 ## 0.4.0
 
+- The table is here now: `DataGrid` shows the rows of a model in the columns
+  that the program gives, the way a table of GTK and a table of Blueprint are.
+  The rows come from the chain of the models — the model, the filter model and
+  the model of the choice — so the table sorts and chooses the same way a list
+  does. A click on the header of a column stands the rows in the order of that
+  column, and the next click on the same header turns the order around; the
+  chosen rows stay chosen when the table is sorted, because the sort is only
+  the order the rows stand in. A click on a row chooses it, the keyboard moves
+  the choice, and the theme paints the table through the type `data-grid` of
+  the stylesheet. The cells of the table hold a text.
+
 - The icons are here now: `IconTheme` holds the named icons of a window and of
   a program, and the control asks for an icon by its name — `Icon(iconName:
   'plus')`. The icon takes the color of the control that holds it, so a theme

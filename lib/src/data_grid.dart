@@ -1,0 +1,1105 @@
+import 'dart:math' as math;
+
+import 'controllers/click_gesture.dart';
+import 'controllers/gesture.dart';
+import 'drawing.dart';
+import 'ellipsize.dart';
+import 'events.dart';
+import 'filter_model.dart';
+import 'geometry.dart';
+import 'item_signals.dart';
+import 'list_model.dart';
+import 'path.dart';
+import 'properties.dart';
+import 'selection_model.dart';
+import 'semantics.dart';
+import 'state_value.dart';
+import 'text_layout.dart';
+import 'text_rendering.dart';
+import 'templated_control.dart';
+import 'ui_element.dart';
+import 'widget_state.dart';
+
+/// The way the rows of a table stand.
+enum DataGridSortDirection {
+  /// The rows stand as the model gives them.
+  none,
+
+  /// The rows stand from the smallest to the largest.
+  ascending,
+
+  /// The rows stand from the largest to the smallest.
+  descending,
+}
+
+/// The text of a cell of a table.
+typedef DataGridCellText<T> = String Function(T item);
+
+/// The key of the sort of a column.
+///
+/// The key of a row is the value that the sort of the column compares. The
+/// keys of two rows are compared as numbers when both of them are numbers, as
+/// dates when both of them are dates, and as texts otherwise.
+typedef DataGridSortKey<T> = Object? Function(T item);
+
+/// The comparison of two rows of a column.
+typedef DataGridComparator<T> = int Function(T first, T second);
+
+/// A listener that hears about the change of the sort of a table.
+typedef DataGridSortChangedListener =
+    void Function(int columnIndex, DataGridSortDirection direction);
+
+/// A column of a table.
+///
+/// The column holds the title of its header, the text of its cells and the
+/// width it takes. A column with a key of the sort or with a comparison of its
+/// own can be sorted: a click on its header stands the rows in the order of
+/// the column.
+final class DataGridColumn<T> {
+  const DataGridColumn({
+    required this.title,
+    required this.value,
+    this.width = defaultWidth,
+    this.sortKey,
+    this.comparator,
+    this.alignment = TextAlignment.start,
+  });
+
+  /// The width of a column that the program did not measure.
+  static const double defaultWidth = 120;
+
+  /// The title of the header of the column.
+  final String title;
+
+  /// The text of the cell of the column in a row.
+  final DataGridCellText<T> value;
+
+  /// The width of the column.
+  final double width;
+
+  /// The key of the sort of the column.
+  ///
+  /// A column without a key of the sort and without a comparison of its own
+  /// stands in the order of the model, and a click on its header does nothing.
+  final DataGridSortKey<T>? sortKey;
+
+  /// The comparison of two rows of the column.
+  ///
+  /// The comparison takes the rows themselves, so a program compares the rows
+  /// as it needs. It wins over the key of the sort.
+  final DataGridComparator<T>? comparator;
+
+  /// The alignment of the text of the cells of the column.
+  final TextAlignment alignment;
+
+  /// Whether the rows can stand in the order of the column.
+  bool get isSortable => sortKey != null || comparator != null;
+}
+
+/// A table of rows and columns.
+///
+/// The table is a list with many columns, the way a table of GTK and a table
+/// of Blueprint are: the rows come from the chain of the models, the columns
+/// are given by the program, and the header of a column stands the rows in the
+/// order of that column.
+///
+/// The chain of the models looks like this:
+///
+/// ```text
+/// DataGrid
+///  └── selectionModel — the chosen rows
+///       └── filterModel — the visible rows
+///            └── model — the rows
+/// ```
+///
+/// The indexes of the model of the choice are the indexes of the visible rows,
+/// the same as the indexes of a list. The sort of the table does not change
+/// them: the sorted order is only the order the rows stand in, so the chosen
+/// rows stay chosen when the table is sorted.
+///
+/// The table draws the header of the columns and the rows of the table itself,
+/// so the text of a cell is the value of its column. A cell with a widget of
+/// its own is not done yet.
+///
+/// The table takes the keyboard focus, the arrows move the choice, Space and
+/// Enter choose the chosen row, and the ring of the focus stands around the
+/// chosen row.
+final class DataGrid<T> extends TemplatedControl
+    with TextRendering, ItemSignals<T> {
+  DataGrid({
+    ListModel<T>? model,
+    FilterModel<T>? filterModel,
+    SelectionModel? selectionModel,
+    List<DataGridColumn<T>> columns = const [],
+    double fontSize = defaultFontSize,
+    double rowHeight = defaultRowHeight,
+    double headerHeight = defaultHeaderHeight,
+    double cellPadding = defaultCellPadding,
+  }) : _model = model,
+       _filterModel = filterModel,
+       _selectionModel = selectionModel ?? SelectionModel(),
+       _columns = List<DataGridColumn<T>>.of(columns) {
+    setValue(fontSizeProperty, fontSize);
+    setValue(rowHeightProperty, rowHeight);
+    setValue(headerHeightProperty, headerHeight);
+    setValue(cellPaddingProperty, cellPadding);
+    // The text of a cell that does not fit its column is cut with an
+    // ellipsis, the way the text of a cell of GTK is cut.
+    ellipsize = Ellipsize.end;
+    _checkSources();
+    _selectionModel.addSelectionChangedListener(_selectionChanged);
+    final click = _GridClickGesture(onItemPressed: _pressed);
+    click.addGestureListener(_clicked);
+    addController(click);
+    addHandler(UIElement.pointerMove, _pointerMove);
+    addHandler(UIElement.pointerLeave, _pointerLeave);
+    addHandler(UIElement.pointerDown, _pointerDown);
+    addHandler(UIElement.pointerUp, _pointerUp);
+    addHandler(UIElement.keyDown, _keyDown);
+    _attach();
+  }
+
+  /// The size of the font of the texts of the table.
+  static const double defaultFontSize = 14;
+
+  /// The height of a row of the table.
+  static const double defaultRowHeight = 28;
+
+  /// The height of the strip of the headers of the columns.
+  static const double defaultHeaderHeight = 32;
+
+  /// The room between the text of a cell and the line of its column.
+  static const double defaultCellPadding = 8;
+
+  /// The size of the mark that shows the sort of a column.
+  static const double sortIndicatorSize = 8;
+
+  /// The color of the text of the cells of the table.
+  static const defaultLabelColor = StateValue.constant(Color(0xFF000000));
+
+  /// The color of the text of the titles of the columns.
+  static const defaultHeaderLabelColor = StateValue.constant(Color(0xFF000000));
+
+  /// The color of the background of the strip of the headers.
+  static const defaultHeaderBackgroundColor = Color(0x00000000);
+
+  /// The color of the lines between the rows and under the headers.
+  static const defaultDividerColor = Color(0xFFC8C8CC);
+
+  /// The color of the background of the chosen rows.
+  static const defaultSelectionColor = StateValue.constant(Color(0x33007AFF));
+
+  /// The color of the background of the row under the pointer.
+  static const defaultHoverColor = StateValue.constant(Color(0x14000000));
+
+  /// The color of the mark that shows the sort of a column.
+  static const defaultSortIndicatorColor = Color(0xFF000000);
+
+  /// The size of the font of the texts of the table.
+  static const fontSizeProperty = DuiProperty<DataGrid, double>(
+    name: 'fontSize',
+    defaultValue: defaultFontSize,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The height of a row of the table.
+  static const rowHeightProperty = DuiProperty<DataGrid, double>(
+    name: 'rowHeight',
+    defaultValue: defaultRowHeight,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The height of the strip of the headers of the columns.
+  static const headerHeightProperty = DuiProperty<DataGrid, double>(
+    name: 'headerHeight',
+    defaultValue: defaultHeaderHeight,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The room between the text of a cell and the line of its column.
+  static const cellPaddingProperty = DuiProperty<DataGrid, double>(
+    name: 'cellPadding',
+    defaultValue: defaultCellPadding,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The color of the text of the cells of the table.
+  ///
+  /// The value holds the color of the text in every state of the table, so a
+  /// theme can tell how the text looks under the pointer.
+  static const labelColorProperty = DuiProperty<DataGrid, StateValue<Color>>(
+    name: 'labelColor',
+    defaultValue: defaultLabelColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the text of the titles of the columns.
+  ///
+  /// The value holds the color of the title in every state of the header, so a
+  /// theme can tell how the title looks under the pointer.
+  static const headerLabelColorProperty =
+      DuiProperty<DataGrid, StateValue<Color>>(
+        name: 'headerLabelColor',
+        defaultValue: defaultHeaderLabelColor,
+        affectsPaint: true,
+      );
+
+  /// The color of the background of the strip of the headers.
+  static const headerBackgroundColorProperty = DuiProperty<DataGrid, Color>(
+    name: 'headerBackgroundColor',
+    defaultValue: defaultHeaderBackgroundColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the lines between the rows and under the headers.
+  static const dividerColorProperty = DuiProperty<DataGrid, Color>(
+    name: 'dividerColor',
+    defaultValue: defaultDividerColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the background of the chosen rows.
+  static const selectionColorProperty =
+      DuiProperty<DataGrid, StateValue<Color>>(
+        name: 'selectionColor',
+        defaultValue: defaultSelectionColor,
+        affectsPaint: true,
+      );
+
+  /// The color of the background of the row under the pointer.
+  static const hoverColorProperty = DuiProperty<DataGrid, StateValue<Color>>(
+    name: 'hoverColor',
+    defaultValue: defaultHoverColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the mark that shows the sort of a column.
+  static const sortIndicatorColorProperty = DuiProperty<DataGrid, Color>(
+    name: 'sortIndicatorColor',
+    defaultValue: defaultSortIndicatorColor,
+    affectsPaint: true,
+  );
+
+  /// Whether a single click chooses the row.
+  ///
+  /// The property is off by default: a row is chosen by the keyboard or by a
+  /// double click, the way a desktop toolkit does it.
+  static const activateOnSingleClickProperty = DuiProperty<DataGrid, bool>(
+    name: 'activateOnSingleClick',
+    defaultValue: false,
+  );
+
+  ListModel<T>? _model;
+  FilterModel<T>? _filterModel;
+  SelectionModel _selectionModel;
+  List<DataGridColumn<T>> _columns;
+  List<T> _visibleItems = const [];
+  List<int> _order = const [];
+  List<int> _rowByVisible = const [];
+  int _sortColumnIndex = -1;
+  DataGridSortDirection _sortDirection = DataGridSortDirection.none;
+  int _hoveredRow = -1;
+  int _hoveredColumn = -1;
+  int _pressedRow = -1;
+  int _pressedColumn = -1;
+  final _cellLayouts = <_CellKey, CachedTextLayout>{};
+  final _headerLayouts = <int, CachedTextLayout>{};
+  final _sortListeners = <DataGridSortChangedListener>[];
+
+  /// The model with the rows of the table.
+  ListModel<T>? get model => _model;
+  set model(ListModel<T>? value) {
+    if (identical(_model, value)) return;
+    _model = value;
+    _checkSources();
+    _attach();
+  }
+
+  /// The model with the visible rows of the table.
+  ///
+  /// The filter model wraps the model of the table and holds the rows that
+  /// pass its filter. Without a filter model the table shows the rows of the
+  /// model itself.
+  FilterModel<T>? get filterModel => _filterModel;
+  set filterModel(FilterModel<T>? value) {
+    if (identical(_filterModel, value)) return;
+    _filterModel = value;
+    _checkSources();
+    _attach();
+  }
+
+  /// The model of the chosen rows.
+  SelectionModel get selectionModel => _selectionModel;
+  set selectionModel(SelectionModel value) {
+    if (identical(_selectionModel, value)) return;
+    _selectionModel.removeSelectionChangedListener(_selectionChanged);
+    _selectionModel = value;
+    value.addSelectionChangedListener(_selectionChanged);
+    value.source = _source;
+    invalidatePaint();
+  }
+
+  /// The columns of the table.
+  List<DataGridColumn<T>> get columns =>
+      List<DataGridColumn<T>>.unmodifiable(_columns);
+  set columns(List<DataGridColumn<T>> value) {
+    _columns = List<DataGridColumn<T>>.of(value);
+    // The sorted column may be gone, so the rows stand as the model gives
+    // them again.
+    if (_sortColumnIndex >= _columns.length) {
+      _sortColumnIndex = -1;
+      _sortDirection = DataGridSortDirection.none;
+    }
+    _applySort();
+    _headerLayouts.clear();
+    invalidateMeasure();
+    invalidatePaint();
+  }
+
+  /// The size of the font of the texts of the table.
+  double get fontSize => getValue(fontSizeProperty);
+  set fontSize(double value) => setValue(fontSizeProperty, value);
+
+  /// The height of a row of the table.
+  double get rowHeight => getValue(rowHeightProperty);
+  set rowHeight(double value) => setValue(rowHeightProperty, value);
+
+  /// The height of the strip of the headers of the columns.
+  double get headerHeight => getValue(headerHeightProperty);
+  set headerHeight(double value) => setValue(headerHeightProperty, value);
+
+  /// The room between the text of a cell and the line of its column.
+  double get cellPadding => getValue(cellPaddingProperty);
+  set cellPadding(double value) => setValue(cellPaddingProperty, value);
+
+  /// The color of the text of the cells of the table.
+  StateValue<Color> get labelColor => getValue(labelColorProperty);
+  set labelColor(StateValue<Color> value) =>
+      setValue(labelColorProperty, value);
+
+  /// The color of the text of the titles of the columns.
+  StateValue<Color> get headerLabelColor => getValue(headerLabelColorProperty);
+  set headerLabelColor(StateValue<Color> value) =>
+      setValue(headerLabelColorProperty, value);
+
+  /// The color of the background of the strip of the headers.
+  Color get headerBackgroundColor => getValue(headerBackgroundColorProperty);
+  set headerBackgroundColor(Color value) =>
+      setValue(headerBackgroundColorProperty, value);
+
+  /// The color of the lines between the rows and under the headers.
+  Color get dividerColor => getValue(dividerColorProperty);
+  set dividerColor(Color value) => setValue(dividerColorProperty, value);
+
+  /// The color of the background of the chosen rows.
+  StateValue<Color> get selectionColor => getValue(selectionColorProperty);
+  set selectionColor(StateValue<Color> value) =>
+      setValue(selectionColorProperty, value);
+
+  /// The color of the background of the row under the pointer.
+  StateValue<Color> get hoverColor => getValue(hoverColorProperty);
+  set hoverColor(StateValue<Color> value) =>
+      setValue(hoverColorProperty, value);
+
+  /// The color of the mark that shows the sort of a column.
+  Color get sortIndicatorColor => getValue(sortIndicatorColorProperty);
+  set sortIndicatorColor(Color value) =>
+      setValue(sortIndicatorColorProperty, value);
+
+  /// Whether a single click chooses the row.
+  @override
+  bool get activateOnSingleClick => getValue(activateOnSingleClickProperty);
+  @override
+  set activateOnSingleClick(bool value) =>
+      setValue(activateOnSingleClickProperty, value);
+
+  /// The color of the text of the cells that fits the state of the table.
+  Color get resolvedLabelColor =>
+      labelColor.resolve(state) ??
+      defaultLabelColor.resolve(state) ??
+      const Color(0xFF000000);
+
+  /// The color of the background of the chosen rows that fits the state of the
+  /// table.
+  Color get resolvedSelectionColor =>
+      selectionColor.resolve(state) ??
+      defaultSelectionColor.resolve(state) ??
+      const Color(0x33007AFF);
+
+  /// The color of the background of the row under the pointer that fits the
+  /// state of the table.
+  Color get resolvedHoverColor =>
+      hoverColor.resolve(state) ??
+      defaultHoverColor.resolve(state) ??
+      const Color(0x14000000);
+
+  /// The number of the rows of the table.
+  int get rowCount => _order.length;
+
+  /// The rows of the table in the order they stand in.
+  List<T> get items =>
+      List<T>.unmodifiable([for (final index in _order) _visibleItems[index]]);
+
+  /// The item of the row with the given number.
+  ///
+  /// The number counts the rows of the table in the order they stand in, so a
+  /// sorted table counts its rows in the order of the sort.
+  T? itemAt(int row) {
+    if (row < 0 || row >= _order.length) return null;
+    return _visibleItems[_order[row]];
+  }
+
+  /// The row that is chosen now, -1 when nothing is chosen.
+  int get selectedRow {
+    final index = _selectionModel.selectedIndex;
+    if (index < 0 || index >= _rowByVisible.length) return -1;
+    return _rowByVisible[index];
+  }
+
+  /// The item that is chosen now.
+  T? get selectedItem {
+    final row = selectedRow;
+    if (row < 0) return null;
+    return itemAt(row);
+  }
+
+  /// The rows that are chosen now.
+  List<int> get selectedRows => List<int>.unmodifiable([
+    for (final index in _selectionModel.selectedIndexes)
+      if (index < _rowByVisible.length) _rowByVisible[index],
+  ]);
+
+  /// The column that the rows stand in the order of, null when they are not
+  /// sorted.
+  DataGridColumn<T>? get sortColumn {
+    if (_sortColumnIndex < 0 || _sortColumnIndex >= _columns.length) {
+      return null;
+    }
+    return _columns[_sortColumnIndex];
+  }
+
+  set sortColumn(DataGridColumn<T>? value) {
+    if (value == null) {
+      _setSort(-1, DataGridSortDirection.none);
+      return;
+    }
+    final index = _columns.indexOf(value);
+    if (index < 0) return;
+    sortColumnIndex = index;
+  }
+
+  /// The number of the column that the rows stand in the order of, -1 when
+  /// they are not sorted.
+  int get sortColumnIndex => _sortColumnIndex;
+
+  set sortColumnIndex(int value) {
+    if (value < 0) {
+      _setSort(-1, DataGridSortDirection.none);
+      return;
+    }
+    if (value >= _columns.length) return;
+    final direction = _sortDirection == DataGridSortDirection.none
+        ? DataGridSortDirection.ascending
+        : _sortDirection;
+    _setSort(value, direction);
+  }
+
+  /// The way the rows stand.
+  DataGridSortDirection get sortDirection => _sortDirection;
+  set sortDirection(DataGridSortDirection value) {
+    if (_sortColumnIndex < 0) {
+      _setSort(-1, value);
+      return;
+    }
+    _setSort(_sortColumnIndex, value);
+  }
+
+  /// Adds a listener that hears about the change of the sort of the table.
+  void addSortChangedListener(DataGridSortChangedListener listener) =>
+      _sortListeners.add(listener);
+
+  /// Takes a listener away.
+  void removeSortChangedListener(DataGridSortChangedListener listener) =>
+      _sortListeners.remove(listener);
+
+  /// The place of the strip of the headers of the columns.
+  Rect get headerArea =>
+      Rect.fromLTWH(bounds.left, bounds.top, bounds.width, headerHeight);
+
+  /// The place of the body of the table, under the strip of the headers.
+  Rect get bodyArea => Rect.fromLTWH(
+    bounds.left,
+    bounds.top + headerHeight,
+    bounds.width,
+    math.max(0, bounds.height - headerHeight),
+  );
+
+  /// The place of the header of the column with the given number.
+  ///
+  /// The number counts the columns of the table. A column that is not there
+  /// has no place, so its place is empty.
+  Rect headerRect(int column) {
+    if (column < 0 || column >= _columns.length) return Rect.zero;
+    final area = headerArea;
+    var offset = area.left;
+    for (var index = 0; index < column; index++) {
+      offset += _columns[index].width;
+    }
+    return Rect.fromLTWH(offset, area.top, _columns[column].width, area.height);
+  }
+
+  /// The place of the row with the given number.
+  ///
+  /// The number counts the rows of the table in the order they stand in. A row
+  /// that is not there has no place, so its place is empty.
+  Rect rowRect(int row) {
+    if (row < 0 || row >= _order.length) return Rect.zero;
+    return Rect.fromLTWH(
+      bounds.left,
+      bounds.top + headerHeight + row * rowHeight,
+      bounds.width,
+      rowHeight,
+    );
+  }
+
+  @override
+  SemanticsRole get semanticsRole => SemanticsRole.list;
+
+  @override
+  String get semanticsValue {
+    final count = rowCount;
+    if (count == 0) return '';
+    final row = selectedRow;
+    if (row < 0) return '0 of $count';
+    return '${row + 1} of $count';
+  }
+
+  /// The ring of the focus stands around the chosen row.
+  @override
+  Rect get focusRingBounds {
+    final row = selectedRow;
+    if (row < 0) return bounds;
+    return rowRect(row);
+  }
+
+  /// The model the table shows the rows of.
+  SelectionSource? get _source => _filterModel ?? _model;
+
+  void _checkSources() {
+    final model = _model;
+    final filter = _filterModel;
+    if (model != null && filter != null && !identical(filter.source, model)) {
+      throw ArgumentError(
+        'The filter model of the table must wrap the model of the table.',
+      );
+    }
+  }
+
+  void _attach() {
+    _source?.removeItemsChangedListener(_itemsChanged);
+    _selectionModel.source = _source;
+    _source?.addItemsChangedListener(_itemsChanged);
+    _syncRows();
+  }
+
+  void _itemsChanged(ItemsChangedEvent event) => _syncRows();
+
+  /// Shows the rows the table has now.
+  void _syncRows() {
+    _visibleItems = _visibleItemsOfSource();
+    _applySort();
+    _cellLayouts.clear();
+    // The number of the rows is the height of the table, so the table is
+    // measured again.
+    invalidateMeasure();
+  }
+
+  List<T> _visibleItemsOfSource() {
+    final filter = _filterModel;
+    if (filter != null) {
+      return List<T>.of([
+        for (var index = 0; index < filter.count; index++) filter.itemAt(index),
+      ]);
+    }
+    final model = _model;
+    if (model != null) return model.items;
+    return const [];
+  }
+
+  /// Stands the rows in the order of the sorted column.
+  void _applySort() {
+    final count = _visibleItems.length;
+    final order = List<int>.generate(count, (index) => index);
+    final column = sortColumn;
+    if (column != null && _sortDirection != DataGridSortDirection.none) {
+      final items = _visibleItems;
+      final key = column.sortKey;
+      final comparator = column.comparator;
+      order.sort((first, second) {
+        final left = items[first];
+        final right = items[second];
+        final int result;
+        if (comparator != null) {
+          result = comparator(left, right);
+        } else if (key != null) {
+          result = _compareKeys(key(left), key(right));
+        } else {
+          result = 0;
+        }
+        if (result != 0) {
+          return _sortDirection == DataGridSortDirection.descending
+              ? -result
+              : result;
+        }
+        // The rows that stand equal keep the order of the model.
+        return first.compareTo(second);
+      });
+    }
+    _order = order;
+    _rowByVisible = List<int>.filled(count, -1);
+    for (var row = 0; row < order.length; row++) {
+      _rowByVisible[order[row]] = row;
+    }
+  }
+
+  /// Compares the keys of two rows of a sort.
+  static int _compareKeys(Object? first, Object? second) {
+    if (identical(first, second)) return 0;
+    if (first == null) return 1;
+    if (second == null) return -1;
+    if (first is num && second is num) return first.compareTo(second);
+    if (first is DateTime && second is DateTime) {
+      return first.compareTo(second);
+    }
+    if (first is String && second is String) return first.compareTo(second);
+    return first.toString().compareTo(second.toString());
+  }
+
+  /// Stands the rows in the order of the column with the given number.
+  void _setSort(int columnIndex, DataGridSortDirection direction) {
+    if (columnIndex >= 0 && columnIndex >= _columns.length) return;
+    _sortColumnIndex = columnIndex;
+    _sortDirection = direction;
+    _applySort();
+    _cellLayouts.clear();
+    invalidatePaint();
+    for (final listener in List<DataGridSortChangedListener>.of(
+      _sortListeners,
+    )) {
+      listener(columnIndex, direction);
+    }
+  }
+
+  /// Stands the rows in the order of the column with the given number.
+  ///
+  /// A click on the header of a column stands the rows in the order of that
+  /// column, and the next click on the same header turns the order around.
+  void _sortBy(int columnIndex) {
+    final column = _columnAt(columnIndex);
+    if (column == null || !column.isSortable) return;
+    final direction =
+        _sortColumnIndex == columnIndex &&
+            _sortDirection == DataGridSortDirection.ascending
+        ? DataGridSortDirection.descending
+        : DataGridSortDirection.ascending;
+    _setSort(columnIndex, direction);
+  }
+
+  DataGridColumn<T>? _columnAt(int index) {
+    if (index < 0 || index >= _columns.length) return null;
+    return _columns[index];
+  }
+
+  /// The number of the column under the position, -1 when there is none.
+  int _columnUnder(Point position) {
+    final area = headerArea;
+    if (!area.contains(position)) return -1;
+    var offset = area.left;
+    for (var index = 0; index < _columns.length; index++) {
+      final width = _columns[index].width;
+      if (position.x >= offset && position.x < offset + width) return index;
+      offset += width;
+    }
+    return -1;
+  }
+
+  /// The number of the row under the position, -1 when there is none.
+  int _rowUnder(Point position) {
+    final area = bodyArea;
+    if (!area.contains(position)) return -1;
+    final index = ((position.y - area.top) / rowHeight).floor();
+    if (index < 0 || index >= _order.length) return -1;
+    return index;
+  }
+
+  void _selectionChanged(
+    SelectionModel model,
+    List<int> added,
+    List<int> removed,
+  ) {
+    invalidatePaint();
+  }
+
+  void _pointerMove(Object sender, PointerEventArgs args) {
+    final row = _rowUnder(args.position);
+    final column = _columnUnder(args.position);
+    if (row == _hoveredRow && column == _hoveredColumn) return;
+    _hoveredRow = row;
+    _hoveredColumn = column;
+    invalidatePaint();
+  }
+
+  void _pointerLeave(Object sender, PointerEventArgs args) {
+    if (_hoveredRow < 0 && _hoveredColumn < 0) return;
+    _hoveredRow = -1;
+    _hoveredColumn = -1;
+    invalidatePaint();
+  }
+
+  void _pointerDown(Object sender, PointerEventArgs args) {
+    if (!isEnabled) return;
+    if (args.button != PointerButton.primary) return;
+    final column = _columnUnder(args.position);
+    if (column < 0) return;
+    _pressedColumn = column;
+    invalidatePaint();
+  }
+
+  void _pointerUp(Object sender, PointerEventArgs args) {
+    final pressed = _pressedColumn;
+    _pressedColumn = -1;
+    invalidatePaint();
+    if (pressed < 0) return;
+    // The column is sorted when the pointer is released on the same header
+    // that was pressed, the way a click of the pointer sorts a table.
+    if (_columnUnder(args.position) != pressed) return;
+    _sortBy(pressed);
+  }
+
+  /// The press on a row of the table.
+  void _pressed(PointerEventArgs args) {
+    _pressedRow = -1;
+    if (!isEnabled) return;
+    final row = _rowUnder(args.position);
+    if (row < 0) return;
+    focus();
+    _pressedRow = row;
+    _selectRow(row);
+  }
+
+  void _clicked(GestureEventArgs args) {
+    if (args.phase != GesturePhase.end) return;
+    final row = _pressedRow;
+    _pressedRow = -1;
+    if (row < 0) return;
+    final item = itemAt(row);
+    if (item == null) return;
+    emitItemPress(item, args.pressCount);
+  }
+
+  /// Chooses the row with the given number.
+  void _selectRow(int row, {bool extend = false}) {
+    if (row < 0 || row >= _order.length) return;
+    final index = _order[row];
+    if (extend) {
+      _selectionModel.extendTo(index);
+      return;
+    }
+    _selectionModel.select(index);
+  }
+
+  void _keyDown(Object sender, KeyEventArgs args) {
+    if (!isEnabled || args.primaryShortcutPressed) return;
+    final extend = args.shiftPressed;
+    switch (args.key) {
+      case 'up':
+        _moveSelection(-1, extend: extend);
+      case 'down':
+        _moveSelection(1, extend: extend);
+      case 'home':
+        _selectRow(0, extend: extend);
+      case 'end':
+        _selectRow(rowCount - 1, extend: extend);
+      case 'space':
+      case 'enter':
+        _activate();
+      default:
+        return;
+    }
+    args.handled = true;
+  }
+
+  /// Moves the choice by the given number of rows.
+  void _moveSelection(int delta, {bool extend = false}) {
+    final count = rowCount;
+    if (count == 0) return;
+    final current = selectedRow;
+    final next = current < 0
+        ? (delta > 0 ? 0 : count - 1)
+        : (current + delta).clamp(0, count - 1).toInt();
+    if (next == current) return;
+    _selectRow(next, extend: extend);
+  }
+
+  void _activate() {
+    final item = selectedItem;
+    if (item == null) return;
+    emitItemActivated(item);
+  }
+
+  @override
+  Size measureContentCore(Size availableSize) {
+    var width = 0.0;
+    for (final column in _columns) {
+      width += column.width;
+    }
+    final height = headerHeight + _order.length * rowHeight;
+    return Size(width, height);
+  }
+
+  @override
+  void arrangeContentCore(Rect finalRect) {}
+
+  @override
+  void renderContentCore(DrawingContext context) {
+    _renderHeader(context);
+    _renderRows(context);
+  }
+
+  /// The strip of the headers of the columns.
+  void _renderHeader(DrawingContext context) {
+    final area = headerArea;
+    if (area.height <= 0) return;
+    final background = headerBackgroundColor;
+    if (_alphaOf(background) != 0) {
+      context.drawRect(area, Paint(background));
+    }
+    final divider = dividerColor;
+    if (_alphaOf(divider) != 0) {
+      context.drawLine(
+        Point(area.left, area.bottom),
+        Point(area.right, area.bottom),
+        Paint(divider),
+      );
+    }
+    for (var index = 0; index < _columns.length; index++) {
+      _renderColumnHeader(context, index);
+    }
+  }
+
+  /// The header of a column.
+  void _renderColumnHeader(DrawingContext context, int index) {
+    final column = _columns[index];
+    final rect = headerRect(index);
+    final color = _headerColor(index);
+    final title = column.title;
+    final sorted = _sortColumnIndex == index;
+    if (title.isNotEmpty) {
+      final room =
+          rect.width -
+          cellPadding * 2 -
+          (sorted ? sortIndicatorSize + cellPadding : 0);
+      final layout = _headerLayout(index, title, room);
+      final left = _textLeft(rect, layout.width, column.alignment);
+      final top = rect.top + (rect.height - layout.height) / 2;
+      layout.draw(context, Point(left, top), paint: Paint(color));
+    }
+    if (sorted) {
+      _renderSortIndicator(context, rect);
+    }
+  }
+
+  /// The mark that shows the sort of a column.
+  void _renderSortIndicator(DrawingContext context, Rect rect) {
+    final color = sortIndicatorColor;
+    if (_alphaOf(color) == 0) return;
+    final size = sortIndicatorSize;
+    final centerX = rect.right - cellPadding - size / 2;
+    final centerY = rect.top + rect.height / 2;
+    final path = Path();
+    if (_sortDirection == DataGridSortDirection.ascending) {
+      path.moveTo(Point(centerX - size / 2, centerY + size / 2));
+      path.lineTo(Point(centerX + size / 2, centerY + size / 2));
+      path.lineTo(Point(centerX, centerY - size / 2));
+    } else {
+      path.moveTo(Point(centerX - size / 2, centerY - size / 2));
+      path.lineTo(Point(centerX + size / 2, centerY - size / 2));
+      path.lineTo(Point(centerX, centerY + size / 2));
+    }
+    path.close();
+    context.drawPath(path, Paint(color));
+  }
+
+  /// The rows of the table.
+  void _renderRows(DrawingContext context) {
+    final count = _order.length;
+    if (count == 0) return;
+    final area = bodyArea;
+    final top = area.top;
+    final first = math.max(0, ((top - area.top) / rowHeight).floor());
+    final last = math.min(count - 1, ((area.bottom - top) / rowHeight).ceil());
+    for (var row = first; row <= last; row++) {
+      _renderRow(context, row);
+    }
+  }
+
+  /// A row of the table.
+  void _renderRow(DrawingContext context, int row) {
+    final rect = rowRect(row);
+    final visible = _order[row];
+    if (_hoveredRow == row && !_selectionModel.isSelected(visible)) {
+      context.drawRect(rect, Paint(resolvedHoverColor));
+    }
+    if (_selectionModel.isSelected(visible)) {
+      context.drawRect(rect, Paint(resolvedSelectionColor));
+    }
+    _renderCells(context, row, rect);
+    final divider = dividerColor;
+    if (_alphaOf(divider) != 0) {
+      context.drawLine(
+        Point(rect.left, rect.bottom),
+        Point(rect.right, rect.bottom),
+        Paint(divider),
+      );
+    }
+  }
+
+  /// The cells of a row.
+  void _renderCells(DrawingContext context, int row, Rect rect) {
+    final item = itemAt(row);
+    if (item == null) return;
+    final color = resolvedLabelColor;
+    for (var index = 0; index < _columns.length; index++) {
+      final column = _columns[index];
+      final text = column.value(item);
+      if (text.isEmpty) continue;
+      final columnRect = headerRect(index);
+      final layout = _cellLayout(
+        row,
+        index,
+        text,
+        columnRect.width - cellPadding * 2,
+      );
+      final left = _textLeft(columnRect, layout.width, column.alignment);
+      final top = rect.top + (rect.height - layout.height) / 2;
+      layout.draw(context, Point(left, top), paint: Paint(color));
+    }
+  }
+
+  /// The color of the title of the header of a column.
+  Color _headerColor(int index) {
+    final value = headerLabelColor;
+    final state = WidgetState(
+      enabled: isEnabled,
+      hovered: index == _hoveredColumn,
+      pressed: index == _pressedColumn,
+    );
+    return value.resolve(state) ??
+        defaultHeaderLabelColor.resolve(state) ??
+        const Color(0xFF000000);
+  }
+
+  /// The place of the text of a cell in the column of the cell.
+  double _textLeft(Rect rect, double textWidth, TextAlignment alignment) {
+    final start = isRightToLeft ? TextAlignment.end : TextAlignment.start;
+    final end = isRightToLeft ? TextAlignment.start : TextAlignment.end;
+    if (alignment == start) return rect.left + cellPadding;
+    if (alignment == end) return rect.right - cellPadding - textWidth;
+    return rect.left + (rect.width - textWidth) / 2;
+  }
+
+  /// The layout of the text of a cell.
+  TextLayout _cellLayout(int row, int column, String text, double width) {
+    final key = _CellKey(row, column);
+    final cache = _cellLayouts.putIfAbsent(key, CachedTextLayout.new);
+    return cache.resolve(
+      TextLayoutOptions(
+        text: text,
+        fontSize: fontSize,
+        maxWidth: width,
+        scale: window?.displayScale ?? 1,
+        ellipsize: ellipsize,
+      ),
+      textLayoutFactory,
+    );
+  }
+
+  /// The layout of the title of a header.
+  TextLayout _headerLayout(int column, String text, double width) {
+    final cache = _headerLayouts.putIfAbsent(column, CachedTextLayout.new);
+    return cache.resolve(
+      TextLayoutOptions(
+        text: text,
+        fontSize: fontSize,
+        maxWidth: width,
+        scale: window?.displayScale ?? 1,
+        ellipsize: ellipsize,
+      ),
+      textLayoutFactory,
+    );
+  }
+
+  /// The transparency of a color.
+  ///
+  /// A line of a transparent color is not drawn at all, so a theme can take
+  /// the line of the table away.
+  static int _alphaOf(Color color) => (color.value >> 24) & 0xFF;
+
+  @override
+  void onUnmounted() {
+    _releaseLayouts();
+    super.onUnmounted();
+  }
+
+  @override
+  void onDisposed() {
+    _releaseLayouts();
+    super.onDisposed();
+  }
+
+  /// Releases the layouts of the texts of the table.
+  void _releaseLayouts() {
+    releaseTextLayout();
+    for (final cache in _cellLayouts.values) {
+      cache.dispose();
+    }
+    _cellLayouts.clear();
+    for (final cache in _headerLayouts.values) {
+      cache.dispose();
+    }
+    _headerLayouts.clear();
+  }
+}
+
+/// The place of the text of a cell of the table.
+final class _CellKey {
+  const _CellKey(this.row, this.column);
+
+  final int row;
+  final int column;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _CellKey && other.row == row && other.column == column;
+
+  @override
+  int get hashCode => Object.hash(row, column);
+}
+
+/// The click of a table.
+///
+/// The gesture tells the table about the press, so the table chooses the row
+/// under the pointer while the pointer is still down.
+final class _GridClickGesture extends ClickGesture {
+  _GridClickGesture({required this.onItemPressed});
+
+  /// The table that answers the press.
+  final void Function(PointerEventArgs args) onItemPressed;
+
+  @override
+  void onPressed(PointerEventArgs args) => onItemPressed(args);
+}

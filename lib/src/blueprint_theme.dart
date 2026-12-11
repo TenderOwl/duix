@@ -164,6 +164,22 @@ tab-control {
   font-size: 14px;
 }
 
+/* The table: the text of the cells takes the color of the text of the program,
+   the header of the columns is a pale band, and the mark of the sort is the
+   accent of the theme. */
+data-grid {
+  label-color: #1c2127;
+  header-label-color: #1c2127;
+  header-background-color: rgba(17, 20, 24, 0.05);
+  divider-color: rgba(17, 20, 24, 0.15);
+  selection-color: rgba(45, 114, 210, 0.15);
+  hover-color: rgba(17, 20, 24, 0.05);
+  sort-indicator-color: #2d72d2;
+  font-size: 14px;
+  row-height: 28px;
+  header-height: 32px;
+}
+
 /* The button of the default intent: the fill of the palette, the frame of the
    button and the shadow under it. */
 button {
@@ -795,6 +811,22 @@ tab-control {
   underline-color: #8abbff;
   divider-color: rgba(255, 255, 255, 0.2);
   font-size: 14px;
+}
+
+/* The table: the text of the cells takes the color of the text of the program,
+   the header of the columns is a pale band, and the mark of the sort is the
+   accent of the theme. */
+data-grid {
+  label-color: #f6f7f9;
+  header-label-color: #f6f7f9;
+  header-background-color: rgba(255, 255, 255, 0.06);
+  divider-color: rgba(255, 255, 255, 0.2);
+  selection-color: rgba(138, 187, 255, 0.2);
+  hover-color: rgba(255, 255, 255, 0.06);
+  sort-indicator-color: #8abbff;
+  font-size: 14px;
+  row-height: 28px;
+  header-height: 32px;
 }
 
 /* The button of the default intent: the fill of the palette, the frame of the

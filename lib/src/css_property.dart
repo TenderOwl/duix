@@ -4,6 +4,7 @@ import 'checkbox.dart';
 import 'combo_box.dart';
 import 'control_look.dart';
 import 'css.dart';
+import 'data_grid.dart';
 import 'ellipsize.dart';
 import 'geometry.dart';
 import 'group_box.dart';
@@ -590,6 +591,41 @@ final cssTypes = <CssType>[
         TabControl.dividerColorProperty,
       ),
       'font-size': _cssNumber('font-size', TabControl.fontSizeProperty),
+    },
+  ),
+  CssType(
+    names: const ['data-grid', 'table'],
+    matches: (element) => element is DataGrid,
+    properties: {
+      'label-color': _cssColor('label-color', DataGrid.labelColorProperty),
+      'header-label-color': _cssColor(
+        'header-label-color',
+        DataGrid.headerLabelColorProperty,
+      ),
+      'header-background-color': _cssPlainColor(
+        'header-background-color',
+        DataGrid.headerBackgroundColorProperty,
+      ),
+      'divider-color': _cssPlainColor(
+        'divider-color',
+        DataGrid.dividerColorProperty,
+      ),
+      'selection-color': _cssColor(
+        'selection-color',
+        DataGrid.selectionColorProperty,
+      ),
+      'hover-color': _cssColor('hover-color', DataGrid.hoverColorProperty),
+      'sort-indicator-color': _cssPlainColor(
+        'sort-indicator-color',
+        DataGrid.sortIndicatorColorProperty,
+      ),
+      'font-size': _cssNumber('font-size', DataGrid.fontSizeProperty),
+      'row-height': _cssNumber('row-height', DataGrid.rowHeightProperty),
+      'header-height': _cssNumber(
+        'header-height',
+        DataGrid.headerHeightProperty,
+      ),
+      'cell-padding': _cssNumber('cell-padding', DataGrid.cellPaddingProperty),
     },
   ),
   CssType(

@@ -322,6 +322,71 @@ tab-control {
 }
 ```
 
+## The table
+
+| Widget | What it is |
+|---|---|
+| `DataGrid<T>` | A table of rows and columns, with a sort and a choice. |
+| `DataGridColumn<T>` | One column of a table: its header, its cells and its width. |
+
+```dart
+final grid = DataGrid<File>(
+  model: files,
+  columns: [
+    DataGridColumn<File>(
+      title: 'Name',
+      value: (file) => file.name,
+      sortKey: (file) => file.name,
+      width: 220,
+    ),
+    DataGridColumn<File>(
+      title: 'Size',
+      value: (file) => '${file.size} B',
+      sortKey: (file) => file.size,
+      width: 140,
+    ),
+  ],
+);
+```
+
+The table is a list with many columns, the way a table of GTK and a table of
+Blueprint are. The rows come from the chain of the models, the same as the
+chain of a list: the model holds the rows, the filter model holds the rows
+that pass the filter, and the model of the choice holds the chosen rows.
+
+The columns are given by the program: a column holds the title of its header,
+the text of its cells and the width it takes. A column with a `sortKey` or with
+a `comparator` of its own can be sorted, and a click on its header stands the
+rows in the order of that column. The next click on the same header turns the
+order around, and the mark under the title of the column shows the way of the
+sort.
+
+The sort does not change the choice: the rows that are chosen stay chosen when
+the table is sorted, because the sort is only the order the rows stand in.
+
+A click on a row chooses it, the keyboard moves the choice with the arrows and
+with the home and the end keys, and Space and Enter choose the chosen row. The
+table tells about the rows the same way a list does: a row is clicked,
+double-clicked or chosen.
+
+The theme paints the table through the properties of the control:
+`labelColor` and `headerLabelColor` are the colors of the texts,
+`selectionColor` and `hoverColor` are the colors of the backgrounds of the
+chosen row and of the row under the pointer, and `dividerColor` is the color
+of the lines between the rows. A table of styles of CSS paints them the same
+way:
+
+```css
+data-grid {
+  label-color: #f6f7f9;
+  header-background-color: rgba(255, 255, 255, 0.06);
+  sort-indicator-color: #8abbff;
+}
+```
+
+The cells of the table hold a text. A cell with a widget of its own is not
+done yet.
+
 ## Lists and the choice
 
 | Widget | What it is |

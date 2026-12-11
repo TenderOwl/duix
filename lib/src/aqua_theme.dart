@@ -3,6 +3,7 @@ import 'button.dart';
 import 'checkbox.dart';
 import 'combo_box.dart';
 import 'control_look.dart';
+import 'data_grid.dart';
 import 'geometry.dart';
 import 'group_box.dart';
 import 'hyperlink.dart';
@@ -147,6 +148,21 @@ const aquaLightTheme = Theme(
         ),
         DuiSetter(TabControl.underlineColorProperty, Color(0xFF3B7DD8)),
         DuiSetter(TabControl.dividerColorProperty, Color(0x26000000)),
+      ],
+    ),
+    Style<DataGrid<dynamic>>(
+      setters: [
+        DuiSetter(
+          DataGrid.labelColorProperty,
+          StateValue.constant(Color(0xFF000000)),
+        ),
+        DuiSetter(
+          DataGrid.headerLabelColorProperty,
+          StateValue.constant(Color(0xFF000000)),
+        ),
+        DuiSetter(DataGrid.headerBackgroundColorProperty, Color(0x14000000)),
+        DuiSetter(DataGrid.dividerColorProperty, Color(0x26000000)),
+        DuiSetter(DataGrid.sortIndicatorColorProperty, Color(0xFF3B7DD8)),
       ],
     ),
     Style<Icon>(
@@ -716,6 +732,21 @@ const aquaDarkTheme = Theme(
         ),
         DuiSetter(TabControl.underlineColorProperty, Color(0xFF8E8E93)),
         DuiSetter(TabControl.dividerColorProperty, Color(0x40FFFFFF)),
+      ],
+    ),
+    Style<DataGrid<dynamic>>(
+      setters: [
+        DuiSetter(
+          DataGrid.labelColorProperty,
+          StateValue.constant(Color(0xFFFFFFFF)),
+        ),
+        DuiSetter(
+          DataGrid.headerLabelColorProperty,
+          StateValue.constant(Color(0xFFFFFFFF)),
+        ),
+        DuiSetter(DataGrid.headerBackgroundColorProperty, Color(0x1AFFFFFF)),
+        DuiSetter(DataGrid.dividerColorProperty, Color(0x40FFFFFF)),
+        DuiSetter(DataGrid.sortIndicatorColorProperty, Color(0xFF8E8E93)),
       ],
     ),
     Style<Icon>(

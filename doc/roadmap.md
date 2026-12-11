@@ -11,10 +11,10 @@ is the short version of it for the reader of the package.
 
 ## Where the project is
 
-Layers 0 and 1 are closed, and layer 2 is nearly closed: the set has a list,
-a tree, a menu, a field with a drop-down list and the pages of a notebook with
-their headers. The next widget of the layer is the table with its columns, and
-layer 3 has begun with the box and the two kinds of a split view.
+Layers 0 and 1 are closed, and layer 2 is closed as well: the set has a list,
+a tree, a menu, a field with a drop-down list, the pages of a notebook with
+their headers and a table with its columns. Layer 3 has begun with the box and
+the two kinds of a split view.
 
 The set of widgets is in [controls.md](controls.md), the mechanics of the
 library are in [usage.md](usage.md).
@@ -102,6 +102,10 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 - `TabControl` — the pages of a notebook under their headers: the title and the
   icon of every page, the choice of the page by a click and by the keyboard,
   and the place of the headers at the top, at the bottom or at the side.
+- `DataGrid` — a table of rows and columns, the way a table of GTK and a table
+  of Blueprint are: the rows come from the chain of the models, the columns are
+  given by the program, a click on the header of a column stands the rows in
+  the order of that column, and a click on a row chooses it.
 - **The signals of the items.** The list and the tree stand on one contract:
   an item is clicked, double-clicked or chosen, and the tree tells apart when
   a node stands open and when it is closed. The models tell about their items
@@ -188,12 +192,6 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   priority for the toast.
 
 ## What is next
-
-### The rest of layer 2
-
-| Widget | What it is |
-|---|---|
-| `DataGrid` | A table with columns, sorting and a choice. The heaviest part of the layer. |
 
 ### Layer 3 — the layout
 

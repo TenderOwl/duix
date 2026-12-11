@@ -1,0 +1,364 @@
+import 'package:duix/dui.dart';
+import 'package:test/test.dart';
+
+/// A row of the table of the tests.
+class _Row {
+  const _Row(this.name, this.size);
+
+  final String name;
+  final int size;
+}
+
+/// The columns of the table of the tests.
+List<DataGridColumn<_Row>> _columns() => [
+  DataGridColumn<_Row>(
+    title: 'Name',
+    value: (row) => row.name,
+    sortKey: (row) => row.name,
+    width: 120,
+  ),
+  DataGridColumn<_Row>(
+    title: 'Size',
+    value: (row) => '${row.size}',
+    sortKey: (row) => row.size,
+    width: 80,
+  ),
+];
+
+/// The table of the tests with three rows.
+({DataGrid<_Row> grid, ListModel<_Row> model}) _table() {
+  final model = ListModel<_Row>(const [
+    _Row('gamma', 20),
+    _Row('alpha', 30),
+    _Row('beta', 10),
+  ]);
+  final grid = DataGrid<_Row>(model: model, columns: _columns());
+  return (grid: grid, model: model);
+}
+
+/// The texts that the renderer has drawn.
+List<String> _textsOf(RecordingDrawingContext renderer) => renderer.commands
+    .whereType<DrawTextCommand>()
+    .map((command) => command.text)
+    .toList();
+
+/// Clicks on the header of a column.
+void _clickHeader(DataGrid<_Row> grid, Window window, int column) {
+  final rect = grid.headerRect(column);
+  final position = Point(rect.left + 4, rect.top + 4);
+  window.dispatchPointerDown(position);
+  window.dispatchPointerUp(position);
+}
+
+/// Clicks on a row of the table.
+void _clickRow(DataGrid<_Row> grid, Window window, int row) {
+  final rect = grid.rowRect(row);
+  final position = Point(rect.left + 10, rect.top + 4);
+  window.dispatchPointerDown(position);
+  window.dispatchPointerUp(position);
+}
+
+void main() {
+  group('The table', () {
+    test('the table shows the titles of the columns and the cells', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+      final texts = _textsOf(renderer);
+
+      expect(texts, contains('Name'));
+      expect(texts, contains('Size'));
+      expect(texts, contains('gamma'));
+      expect(texts, contains('30'));
+    });
+
+    test('the table shows the rows of the filter model', () async {
+      final model = ListModel<_Row>(const [
+        _Row('gamma', 20),
+        _Row('alpha', 30),
+      ]);
+      final filter = FilterModel<_Row>(
+        model,
+        filter: (row) => row.name.startsWith('g'),
+      );
+      final grid = DataGrid<_Row>(
+        model: model,
+        filterModel: filter,
+        columns: _columns(),
+      );
+      final window = Window(width: 400, height: 200, content: grid);
+      await window.show();
+      window.updateLayout();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+      final texts = _textsOf(renderer);
+
+      expect(texts, contains('gamma'));
+      expect(texts, isNot(contains('alpha')));
+    });
+
+    test('a click on the header of a column sorts the rows', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      _clickHeader(table.grid, window, 1);
+
+      expect(table.grid.sortDirection, DataGridSortDirection.ascending);
+      expect(table.grid.sortColumnIndex, 1);
+      expect(table.grid.items.map((row) => row.size), [10, 20, 30]);
+    });
+
+    test(
+      'the second click on the same header turns the order around',
+      () async {
+        final table = _table();
+        final window = Window(width: 400, height: 200, content: table.grid);
+        await window.show();
+        window.updateLayout();
+
+        _clickHeader(table.grid, window, 1);
+        _clickHeader(table.grid, window, 1);
+
+        expect(table.grid.sortDirection, DataGridSortDirection.descending);
+        expect(table.grid.items.map((row) => row.size), [30, 20, 10]);
+      },
+    );
+
+    test('the mark of the sort is drawn', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+      _clickHeader(table.grid, window, 1);
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+
+      final paths = renderer.commands.whereType<DrawPathCommand>();
+      expect(paths, isNotEmpty);
+    });
+
+    test('a column without a key of the sort does not sort the rows', () async {
+      final model = ListModel<_Row>(const [
+        _Row('gamma', 20),
+        _Row('alpha', 30),
+      ]);
+      final grid = DataGrid<_Row>(
+        model: model,
+        columns: [
+          DataGridColumn<_Row>(title: 'Name', value: (row) => row.name),
+        ],
+      );
+      final window = Window(width: 400, height: 200, content: grid);
+      await window.show();
+      window.updateLayout();
+
+      _clickHeader(grid, window, 0);
+
+      expect(grid.sortDirection, DataGridSortDirection.none);
+      expect(grid.items.map((row) => row.name), ['gamma', 'alpha']);
+    });
+
+    test('the listener hears about the change of the sort', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      final changes = <(int, DataGridSortDirection)>[];
+      table.grid.addSortChangedListener((column, direction) {
+        changes.add((column, direction));
+      });
+
+      _clickHeader(table.grid, window, 0);
+
+      expect(changes, hasLength(1));
+      expect(changes.first.$1, 0);
+      expect(changes.first.$2, DataGridSortDirection.ascending);
+    });
+
+    test('a click on a row chooses it', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      _clickRow(table.grid, window, 1);
+
+      expect(table.grid.selectedRow, 1);
+      expect(table.grid.selectedItem?.name, 'alpha');
+    });
+
+    test('the arrows move the choice', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+      table.grid.focus();
+
+      window.dispatchKeyDown('down');
+      expect(table.grid.selectedRow, 0);
+
+      window.dispatchKeyDown('down');
+      expect(table.grid.selectedRow, 1);
+
+      window.dispatchKeyDown('up');
+      expect(table.grid.selectedRow, 0);
+
+      window.dispatchKeyDown('end');
+      expect(table.grid.selectedRow, 2);
+
+      window.dispatchKeyDown('home');
+      expect(table.grid.selectedRow, 0);
+    });
+
+    test('the arrows walk the rows in the order of the sort', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+      table.grid.focus();
+
+      _clickHeader(table.grid, window, 1);
+      table.grid.focus();
+      window.dispatchKeyDown('end');
+
+      expect(table.grid.selectedItem?.size, 30);
+    });
+
+    test('the chosen row stays chosen when the table is sorted', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      _clickRow(table.grid, window, 0);
+      expect(table.grid.selectedItem?.name, 'gamma');
+
+      _clickHeader(table.grid, window, 0);
+
+      expect(table.grid.selectedItem?.name, 'gamma');
+      expect(table.grid.selectedRow, 2);
+    });
+
+    test('the table follows the model when the rows change', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      table.model.add(const _Row('delta', 40));
+
+      expect(table.grid.rowCount, 4);
+      expect(table.grid.items.last.name, 'delta');
+    });
+
+    test('the table measures itself by its rows', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      final before = table.grid.measure(
+        const Size(double.infinity, double.infinity),
+      );
+      expect(before.height, table.grid.headerHeight + 3 * table.grid.rowHeight);
+
+      table.model.add(const _Row('delta', 40));
+
+      final after = table.grid.measure(
+        const Size(double.infinity, double.infinity),
+      );
+      expect(after.height, table.grid.headerHeight + 4 * table.grid.rowHeight);
+    });
+
+    test('the choice moves with the rows of the model', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      table.grid.selectionModel.select(2);
+      expect(table.grid.selectedItem?.name, 'beta');
+
+      table.model.removeAt(0);
+
+      expect(table.grid.selectedItem?.name, 'beta');
+    });
+
+    test('the chosen row is painted with the color of the choice', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      _clickRow(table.grid, window, 1);
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+      final rects = renderer.commands.whereType<DrawRectCommand>().toList();
+
+      expect(
+        rects.any(
+          (command) => command.paint.color == table.grid.resolvedSelectionColor,
+        ),
+        isTrue,
+      );
+    });
+
+    test('the ring of the focus stands around the chosen row', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      _clickRow(table.grid, window, 2);
+
+      final ring = table.grid.focusRingBounds;
+      final row = table.grid.rowRect(2);
+      expect(ring.left, closeTo(row.left, 0.01));
+      expect(ring.top, closeTo(row.top, 0.01));
+      expect(ring.width, closeTo(row.width, 0.01));
+    });
+
+    test('the table is a list of the tree of the semantics', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      final node = window.semanticsTree.nodeFor(table.grid);
+      expect(node, isNotNull);
+      expect(node!.role, SemanticsRole.list);
+      expect(node.value, '0 of 3');
+    });
+
+    test('the theme of Blueprint paints the table', () {
+      final grid = DataGrid<_Row>(columns: _columns());
+      final window = Window(content: grid);
+      window.theme = blueprintLightTheme;
+
+      expect(grid.labelColor.normal, const Color(0xFF1C2127));
+      expect(grid.headerLabelColor.normal, const Color(0xFF1C2127));
+      expect(grid.sortIndicatorColor, const Color(0xFF2D72D2));
+      expect(grid.rowHeight, 28);
+      expect(grid.headerHeight, 32);
+    });
+
+    test('the theme of Aqua paints the table', () {
+      final grid = DataGrid<_Row>(columns: _columns());
+      final window = Window(content: grid);
+      window.theme = aquaLightTheme;
+
+      expect(grid.labelColor.normal, const Color(0xFF000000));
+      expect(grid.sortIndicatorColor, const Color(0xFF3B7DD8));
+    });
+  });
+}

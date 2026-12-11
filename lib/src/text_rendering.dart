@@ -15,6 +15,15 @@ mixin TextRendering on UIElement {
   final CachedTextLayout _textLayout = CachedTextLayout();
   final _namedLayouts = <String, CachedTextLayout>{};
 
+  /// The factory that builds the layouts of the texts.
+  ///
+  /// The factory comes from the window of the control, and a control that is
+  /// not in a window yet uses the headless factory. A control that keeps the
+  /// layouts of many texts of its own takes the factory from here, so the
+  /// layouts are built the same way as the text of the control.
+  TextLayoutFactory get textLayoutFactory =>
+      window?.textLayoutFactory ?? _headlessFactory;
+
   /// The layout of the text for the given room.
   ///
   /// The room is the width the text may take. An infinite width lets the text
@@ -31,13 +40,12 @@ mixin TextRendering on UIElement {
     // A control without a room for its text has no text: the backend cannot
     // build a layout without a width, and there is nothing to draw anyway.
     if (maxWidth.isNaN || maxWidth <= 0) return const EmptyTextLayout();
-    final host = window;
-    final factory = host?.textLayoutFactory ?? _headlessFactory;
+    final factory = textLayoutFactory;
     final options = TextLayoutOptions(
       text: text,
       fontSize: fontSize,
       maxWidth: maxWidth,
-      scale: host?.displayScale ?? 1,
+      scale: window?.displayScale ?? 1,
       alignment: alignment,
       direction: flowDirection,
       ellipsize: ellipsize,
@@ -59,13 +67,12 @@ mixin TextRendering on UIElement {
   }) {
     // A control without a room for its text has no text.
     if (maxWidth.isNaN || maxWidth <= 0) return const EmptyTextLayout();
-    final host = window;
-    final factory = host?.textLayoutFactory ?? _headlessFactory;
+    final factory = textLayoutFactory;
     final options = TextLayoutOptions(
       text: text,
       fontSize: fontSize,
       maxWidth: maxWidth,
-      scale: host?.displayScale ?? 1,
+      scale: window?.displayScale ?? 1,
       alignment: alignment,
       direction: flowDirection,
       ellipsize: ellipsize,
