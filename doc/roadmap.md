@@ -18,7 +18,8 @@ the two kinds of a split view, the panel that wraps its children, the canvas
 and the grid of equal cells.
 
 The set of widgets is in [controls.md](controls.md), the mechanics of the
-library are in [usage.md](usage.md).
+library are in [usage.md](usage.md), and the project of the editor of a
+document is in [editor.md](editor.md).
 
 ## What is done
 
@@ -251,6 +252,16 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 | `Dialog` and `MessageBox` | A modal dialog above the window of the program. |
 | `StatusBar` | The line of the state at the bottom of the window. |
 | Child windows | Today a process holds one window. |
+
+### Layer 6 — the editor of a document
+
+| What | What it is |
+|---|---|
+| `Document` | The model of a document: the text, the named styles, the named anchors, the blocks and the objects. |
+| The file of a document | JSON that keeps the text, the blocks, the ranges of the markup, the objects and the anchors, and keeps the parts it does not know. |
+| `DocumentBuilder` | The way a program writes a document: it keeps the text, the blocks and the tags in step, so a reader of Markdown or of HTML does not count the places of the text by hand. |
+| `TextView` | The control that shows a document and lets a person write it: the blocks stand one under another, and the markup gives the parts of the text their look. |
+| The highlight of the syntax | A layer that is computed from the text and thrown away: it never reaches the file. |
 
 ### The subsystems that are still missing
 
