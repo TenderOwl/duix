@@ -196,6 +196,22 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   weight of `regular`, and the script `tool/generate_icons.py` builds the
   other weights of the set.
 
+### Layer 4 — the text and the data entry
+
+- `RichText` — a text whose parts have a look of their own: the text is a tree of
+  `TextSpan`, every span keeps the text of its part and the look of that part, and
+  a span under another span takes the look of the span that holds it. A span with
+  a target is a link: a click on it calls `onLinkActivated`, and the pointer
+  stands over the link as the hand. The layout of a text learned the spans, so
+  the native ABI grew to 15.
+- `SelectableLabel` — a label whose text can be chosen and copied, the way the
+  selectable label of GTK does it: the pointer chooses a part of the text, the
+  choice stands under the text, and the label takes the focus, so `Ctrl+A`
+  chooses the whole text and `Ctrl+C` puts the chosen text into the clipboard.
+- `PasswordBox` — a field that hides its text: the field shows a mask instead of
+  the characters, the caret and the choice stand where the characters stand, and
+  the text of the field never reaches the tree of the semantics.
+
 ### Layer 5 — the look and the windows
 
 - `Toast` and `ToastOverlay` — the short notification over the content of the
@@ -218,9 +234,6 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 
 | Widget | What it is |
 |---|---|
-| `RichText` | A text with spans: bold, italic, color, links. |
-| `SelectableLabel` | A label with a selection and a copy. |
-| `PasswordBox` | A field that hides its text. |
 | `SearchField` | A field of a search with a button that clears it. |
 | `NumberField` | A number with the arrows beside it. |
 | `DatePicker` and `TimePicker` | The calendar and the time in a popup window. |
