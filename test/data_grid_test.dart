@@ -413,6 +413,46 @@ void main() {
       expect(ring.width, closeTo(row.width, 0.01));
     });
 
+    test('the ring of the focus is cut by the body of the table', () async {
+      final table = _tableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      _clickRow(table.grid, window, 0);
+
+      // The rows scroll, so the chosen row leaves the body of the table.
+      table.grid.scrollTo(vertical: 80);
+      window.updateLayout();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+
+      // The ring of the focus is drawn while the body of the table is cut
+      // out, so it never stands outside of the table.
+      final color = table.grid.resolvedFocusRingColor;
+      final body = table.grid.bodyArea;
+      final clips = <Rect>[];
+      var inside = 0;
+      var outside = 0;
+      for (final command in renderer.commands) {
+        if (command is PushClipRectCommand) {
+          clips.add(command.rect);
+        } else if (command is PopClipCommand) {
+          if (clips.isNotEmpty) clips.removeLast();
+        } else if (command is DrawRectCommand && command.paint.color == color) {
+          if (clips.contains(body)) {
+            inside++;
+          } else {
+            outside++;
+          }
+        }
+      }
+
+      expect(inside, greaterThan(0));
+      expect(outside, 0);
+    });
+
     test('the table is a list of the tree of the semantics', () async {
       final table = _table();
       final window = Window(width: 400, height: 200, content: table.grid);

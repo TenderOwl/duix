@@ -2,6 +2,11 @@
 
 ## 0.4.0
 
+- The ring of the focus of the table does not stand outside of the table
+  anymore: the rows scroll under the strip of the headers, and the ring around
+  the chosen row is cut by the body of the table now, the way the table of GTK
+  draws it. A chosen row that is scrolled out of the table has no ring.
+
 - The mouse chooses many rows of the table now: `Ctrl` with a click adds the
   row to the choice or takes it away, and `Shift` with a click extends the
   choice from the row that was chosen last, the way a table of GTK does it.

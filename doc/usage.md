@@ -406,7 +406,11 @@ list.focus();
 
 The focus ring of a control stands around the part of the control that takes
 the focus — the chosen row of a list, the thumb of a slider. A control sets
-`focusRingBounds` and `defaultFocusRingShape` to say where the ring stands.
+`focusRingBounds` and `defaultFocusRingShape` to say where the ring stands. A
+control that draws the ring inside its own area — the table draws the ring
+around the chosen row, and the row can be scrolled out of the table — sets
+`drawsOwnFocusRing` and draws the ring in its own render pass, so the ring is
+cut by the area of the control.
 
 ## Items, models and the choice
 

@@ -269,7 +269,7 @@ abstract class TemplatedControl extends Control {
     for (final element in _hostedParts) {
       element.render(context);
     }
-    if (isFocused && isFocusable) {
+    if (isFocused && isFocusable && !drawsOwnFocusRing) {
       drawFocusRing(
         context,
         focusRingBounds,
@@ -281,6 +281,16 @@ abstract class TemplatedControl extends Control {
       );
     }
   }
+
+  /// Whether the control draws the ring of the focus itself.
+  ///
+  /// The base class draws the ring around the area of `focusRingBounds`, and
+  /// the area of a control lies outside of the part of the control that the
+  /// ring belongs to. A control that draws the ring inside its own area — a
+  /// table draws the ring around the chosen row, and the row can be scrolled
+  /// out of the table — answers with `true` and draws the ring in its own
+  /// render pass, so the ring is cut by the area of the control.
+  bool get drawsOwnFocusRing => false;
 
   /// Draws the own content of the control, when it has no template.
   void renderContentCore(DrawingContext context) {}

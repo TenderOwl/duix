@@ -6,6 +6,7 @@ import 'drawing.dart';
 import 'ellipsize.dart';
 import 'events.dart';
 import 'filter_model.dart';
+import 'focus_decoration.dart';
 import 'geometry.dart';
 import 'item_signals.dart';
 import 'list_model.dart';
@@ -911,6 +912,16 @@ final class DataGrid<T> extends TemplatedControl
     return rowRect(row);
   }
 
+  /// The table draws the ring of the focus itself.
+  ///
+  /// The rows scroll under the strip of the headers, so the ring has to be
+  /// cut by the body of the table like the rows are: a chosen row that is
+  /// scrolled out of the table has no ring, and a row that stands half in
+  /// the table has its ring cut by the body, the way the table of GTK draws
+  /// it. The ring of the base class would stand outside of the table.
+  @override
+  bool get drawsOwnFocusRing => true;
+
   /// The model the table shows the rows of.
   SelectionSource? get _source => _filterModel ?? _model;
 
@@ -1552,6 +1563,20 @@ final class DataGrid<T> extends TemplatedControl
       _placeColumnHandles();
       for (final element in _cellElements.values) {
         element.render(context);
+      }
+      // The ring of the focus stands around the chosen row. The table draws
+      // the ring itself, so the ring is cut by the body of the table and
+      // never stands outside of it.
+      if (isFocused && isFocusable && selectedRow >= 0) {
+        drawFocusRing(
+          context,
+          focusRingBounds,
+          color: resolvedFocusRingColor,
+          shape: defaultFocusRingShape,
+          radius: focusRingRadius,
+          width: focusRingWidth,
+          glow: focusRingGlow,
+        );
       }
     } finally {
       context.popClip();
