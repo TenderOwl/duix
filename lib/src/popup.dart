@@ -1,7 +1,28 @@
+import 'dart:math' as math;
+
 import 'drawing.dart';
 import 'events.dart';
 import 'geometry.dart';
+import 'path.dart';
+import 'properties.dart';
 import 'ui_element.dart';
+
+/// The surface of a popup that the layer of the popups paints the arrow for.
+///
+/// The content of a popup may stand on a surface of its own: the panel of the
+/// field of a choice, the list of the choices, the list of the suggestions.
+/// The arrow of the popup takes the colors of that surface, so the arrow looks
+/// like a part of the popup and not like a piece that hangs on it.
+abstract interface class PopupSurface {
+  /// The fill of the surface.
+  Color get surfaceColor;
+
+  /// The color of the frame of the surface.
+  Color get surfaceBorderColor;
+
+  /// The width of the frame of the surface.
+  double get surfaceBorderWidth;
+}
 
 /// Where a popup is placed relative to the area that opened it.
 enum PopupPlacement {
@@ -43,6 +64,40 @@ final class PopupLayer extends Control {
     addHandler(UIElement.pointerDown, _pointerDown);
   }
 
+  /// The size of the arrow of the popup.
+  ///
+  /// The size is the half of the width of the arrow and its height at the same
+  /// time, so the arrow is a triangle with the slants of forty-five degrees.
+  /// A size of zero means that the popup has no arrow.
+  static const double defaultArrowSize = 0;
+
+  /// The color of the arrow of the popup.
+  static const Color defaultArrowColor = Color(0xFFFFFFFF);
+
+  /// The color of the frame of the arrow of the popup.
+  static const Color defaultArrowBorderColor = Color(0x33111418);
+
+  /// The size of the arrow of the popup.
+  static const arrowSizeProperty = DuiProperty<PopupLayer, double>(
+    name: 'arrowSize',
+    defaultValue: defaultArrowSize,
+    affectsPaint: true,
+  );
+
+  /// The color of the arrow of the popup.
+  static const arrowColorProperty = DuiProperty<PopupLayer, Color>(
+    name: 'arrowColor',
+    defaultValue: defaultArrowColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the frame of the arrow of the popup.
+  static const arrowBorderColorProperty = DuiProperty<PopupLayer, Color>(
+    name: 'arrowBorderColor',
+    defaultValue: defaultArrowBorderColor,
+    affectsPaint: true,
+  );
+
   UIElement? _content;
   Rect _ownerArea = Rect.zero;
   Point _pointerPosition = const Point(0, 0);
@@ -65,6 +120,105 @@ final class PopupLayer extends Control {
 
   /// The rectangle the popup occupies.
   Rect get popupRect => _content?.bounds ?? Rect.zero;
+
+  /// The size of the arrow of the popup.
+  ///
+  /// The arrow stands between the owner of the popup and the popup itself, so
+  /// the popup is placed that much farther from its owner. A size of zero means
+  /// that the popup has no arrow.
+  double get arrowSize => getValue(arrowSizeProperty);
+  set arrowSize(double value) {
+    if (arrowSize == value) return;
+    setValue(arrowSizeProperty, value);
+    invalidateMeasure();
+  }
+
+  /// The color of the arrow of the popup.
+  ///
+  /// The color is the fill of the arrow. The content of the popup may hold a
+  /// surface of its own, and then the arrow takes the color of that surface.
+  Color get arrowColor => getValue(arrowColorProperty);
+  set arrowColor(Color value) => setValue(arrowColorProperty, value);
+
+  /// The color of the frame of the arrow of the popup.
+  Color get arrowBorderColor => getValue(arrowBorderColorProperty);
+  set arrowBorderColor(Color value) =>
+      setValue(arrowBorderColorProperty, value);
+
+  /// The points of the arrow of the popup.
+  ///
+  /// The three points are the tip of the arrow and the ends of its base. The
+  /// list is empty when the popup has no arrow or when it stands at the
+  /// pointer, because there is nothing to point at then.
+  List<Point> get arrowPoints {
+    final size = arrowSize;
+    final content = _content;
+    if (size <= 0 || content == null) return const [];
+    final owner = _ownerArea;
+    if (owner.width <= 0 || owner.height <= 0) return const [];
+    final rect = content.bounds;
+    const tolerance = 0.5;
+    if ((rect.top - owner.bottom - size).abs() <= tolerance) {
+      // The popup stands below its owner, so the arrow points up.
+      final x = _arrowX(owner, rect, size);
+      return [
+        Point(x, owner.bottom),
+        Point(x - size, rect.top),
+        Point(x + size, rect.top),
+      ];
+    }
+    if ((owner.top - rect.bottom - size).abs() <= tolerance) {
+      // The popup stands above its owner, so the arrow points down.
+      final x = _arrowX(owner, rect, size);
+      return [
+        Point(x, owner.top),
+        Point(x - size, rect.bottom),
+        Point(x + size, rect.bottom),
+      ];
+    }
+    if ((rect.left - owner.right - size).abs() <= tolerance) {
+      // The popup stands at the right of its owner, so the arrow points left.
+      final y = _arrowY(owner, rect, size);
+      return [
+        Point(owner.right, y),
+        Point(rect.left, y - size),
+        Point(rect.left, y + size),
+      ];
+    }
+    if ((owner.left - rect.right - size).abs() <= tolerance) {
+      // The popup stands at the left of its owner, so the arrow points right.
+      final y = _arrowY(owner, rect, size);
+      return [
+        Point(owner.left, y),
+        Point(rect.right, y - size),
+        Point(rect.right, y + size),
+      ];
+    }
+    return const [];
+  }
+
+  /// The place of the arrow on the upper edge of the popup.
+  ///
+  /// The arrow stands at the middle of the owner of the popup, but it stays
+  /// inside the popup when the owner is wider than the popup.
+  double _arrowX(Rect owner, Rect popup, double size) {
+    final center = owner.left + owner.width / 2;
+    final left = popup.left + size;
+    final right = popup.right - size;
+    if (center < left) return left;
+    if (center > right) return right;
+    return center;
+  }
+
+  /// The place of the arrow on the side edge of the popup.
+  double _arrowY(Rect owner, Rect popup, double size) {
+    final center = owner.top + owner.height / 2;
+    final top = popup.top + size;
+    final bottom = popup.bottom - size;
+    if (center < top) return top;
+    if (center > bottom) return bottom;
+    return center;
+  }
 
   /// Opens the popup with [content].
   ///
@@ -154,28 +308,36 @@ final class PopupLayer extends Control {
   Rect _popupArea(Size size) {
     final width = size.width;
     final height = size.height;
+    // The arrow stands between the owner and the popup, so the popup is placed
+    // that much farther from its owner.
+    final space = _arrowSpace;
     switch (_placement) {
       case PopupPlacement.below:
-        final below = _ownerArea.bottom;
+        final below = _ownerArea.bottom + space;
         final fitsBelow = below + height <= bounds.bottom;
         return Rect.fromLTWH(
           _ownerArea.left,
-          fitsBelow ? below : _ownerArea.top - height,
+          fitsBelow ? below : _ownerArea.top - height - space,
           width,
           height,
         );
       case PopupPlacement.above:
         return Rect.fromLTWH(
           _ownerArea.left,
-          _ownerArea.top - height,
+          _ownerArea.top - height - space,
           width,
           height,
         );
       case PopupPlacement.right:
-        return Rect.fromLTWH(_ownerArea.right, _ownerArea.top, width, height);
+        return Rect.fromLTWH(
+          _ownerArea.right + space,
+          _ownerArea.top,
+          width,
+          height,
+        );
       case PopupPlacement.left:
         return Rect.fromLTWH(
-          _ownerArea.left - width,
+          _ownerArea.left - width - space,
           _ownerArea.top,
           width,
           height,
@@ -192,24 +354,115 @@ final class PopupLayer extends Control {
     }
   }
 
+  /// The room the arrow of the popup takes.
+  ///
+  /// The popup at the pointer has no owner to point at, so the arrow of it
+  /// takes no room.
+  double get _arrowSpace {
+    if (arrowSize <= 0) return 0;
+    switch (_placement) {
+      case PopupPlacement.below:
+      case PopupPlacement.above:
+      case PopupPlacement.right:
+      case PopupPlacement.left:
+        return arrowSize;
+      case PopupPlacement.atPointer:
+      case PopupPlacement.atOwner:
+        return 0;
+    }
+  }
+
   @override
   void renderCore(DrawingContext context) {
     final content = _content;
     if (content == null) return;
     context.pushClipRect(bounds);
     try {
+      // The arrow stands behind the popup, so the surface of the popup hides
+      // the base of it and the frame of the popup goes on into the slants of
+      // the arrow.
+      _drawArrow(context);
       content.render(context);
     } finally {
       context.popClip();
     }
   }
 
+  /// Draws the arrow of the popup.
+  ///
+  /// The arrow is a triangle with the slants of forty-five degrees. Its fill
+  /// is the color of the surface of the content of the popup, and its frame is
+  /// the color of the frame of that surface.
+  void _drawArrow(DrawingContext context) {
+    final points = arrowPoints;
+    if (points.length != 3) return;
+    var fill = arrowColor;
+    var border = arrowBorderColor;
+    var width = 1.0;
+    final content = _content;
+    if (content != null && content is PopupSurface) {
+      final surface = content as PopupSurface;
+      fill = surface.surfaceColor;
+      border = surface.surfaceBorderColor;
+      width = surface.surfaceBorderWidth;
+    }
+    context.drawPath(_arrowPath(points), Paint(border));
+    if (width <= 0) return;
+    context.drawPath(_arrowPath(_insetTriangle(points, width)), Paint(fill));
+  }
+
+  /// The path of the triangle of the arrow.
+  Path _arrowPath(List<Point> points) => Path()
+    ..moveTo(points[0])
+    ..lineTo(points[1])
+    ..lineTo(points[2])
+    ..close();
+
+  /// The points of the triangle moved toward its middle.
+  ///
+  /// The triangle of the arrow is drawn twice: the outer one holds the color
+  /// of the frame and the inner one the fill of the surface, so the frame of
+  /// the arrow has the same width on every side.
+  List<Point> _insetTriangle(List<Point> points, double distance) {
+    final middleX = (points[0].x + points[1].x + points[2].x) / 3;
+    final middleY = (points[0].y + points[1].y + points[2].y) / 3;
+    return points.map((point) {
+      final dx = middleX - point.x;
+      final dy = middleY - point.y;
+      final length = math.sqrt(dx * dx + dy * dy);
+      if (length <= 0) return point;
+      final share = (length - distance) / length;
+      return Point(point.x + dx * share, point.y + dy * share);
+    }).toList();
+  }
+
   @override
   UIElement? hitTestCore(Point position) {
     final content = _content;
     if (content == null) return null;
-    if (!content.bounds.contains(position)) return null;
-    return content.hitTest(position);
+    if (content.bounds.contains(position)) return content.hitTest(position);
+    // The arrow is a part of the popup, so a click on it does not close it.
+    if (_isInArrow(position)) return content;
+    return null;
+  }
+
+  /// Whether the position stands on the arrow of the popup.
+  bool _isInArrow(Point position) {
+    final points = arrowPoints;
+    if (points.length != 3) return false;
+    return _isInTriangle(position, points[0], points[1], points[2]);
+  }
+
+  /// Whether the point stands inside of the triangle.
+  bool _isInTriangle(Point point, Point first, Point second, Point third) {
+    double sign(Point a, Point b) =>
+        (point.x - b.x) * (a.y - b.y) - (a.x - b.x) * (point.y - b.y);
+    final firstSign = sign(first, second);
+    final secondSign = sign(second, third);
+    final thirdSign = sign(third, first);
+    final hasNegative = firstSign < 0 || secondSign < 0 || thirdSign < 0;
+    final hasPositive = firstSign > 0 || secondSign > 0 || thirdSign > 0;
+    return !(hasNegative && hasPositive);
   }
 
   void _keyDown(Object sender, KeyEventArgs args) {
@@ -223,9 +476,11 @@ final class PopupLayer extends Control {
   void _pointerDown(Object sender, PointerEventArgs args) {
     if (!_isOpen) return;
     // A click outside of the popup closes it, and the click does not reach
-    // the content under the popup.
+    // the content under the popup. The arrow is a part of the popup, so a
+    // click on it keeps the popup open.
     final content = _content;
     if (content != null && content.bounds.contains(args.position)) return;
+    if (_isInArrow(args.position)) return;
     close();
     args.handled = true;
   }

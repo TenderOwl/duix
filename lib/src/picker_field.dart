@@ -522,6 +522,24 @@ abstract class PickerField extends Control
   void onDisposed() => releaseTextLayout();
 }
 
+/// The surface of the popup of a field of a choice.
+///
+/// The panel of the popup takes the colors of the field, so the arrow of the
+/// popup looks like a part of it.
+mixin PickerPopupSurface implements PopupSurface {
+  /// The field that owns the panel.
+  PickerField get owner;
+
+  @override
+  Color get surfaceColor => owner.popupBackground;
+
+  @override
+  Color get surfaceBorderColor => owner.popupBorderColor;
+
+  @override
+  double get surfaceBorderWidth => owner.popupBorderWidth;
+}
+
 /// Draws the surface of the popup of a field of a choice.
 ///
 /// The surface is the fill and the frame of the panel of the popup. The panel

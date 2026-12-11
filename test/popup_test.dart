@@ -183,6 +183,150 @@ void main() {
       expect(clicks, 1);
     });
   });
+
+  group('the arrow of a popup', () {
+    test('the arrow points at the owner of the popup', () async {
+      final window = Window(
+        width: 200,
+        height: 200,
+        content: Label(text: 'Base'),
+      );
+      await window.show();
+      window.overlay.arrowSize = 8;
+      window.overlay.open(
+        _FixedControl(const Size(40, 20)),
+        ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+      );
+      window.updateLayout();
+
+      // The popup stands below its owner, so the arrow points up and its tip
+      // stands at the lower edge of the owner.
+      expect(window.overlay.popupRect, const Rect.fromLTWH(10, 38, 40, 20));
+      expect(window.overlay.arrowPoints.length, 3);
+      expect(window.overlay.arrowPoints.first, const Point(35, 30));
+    });
+
+    test('the arrow follows the placement of the popup', () async {
+      final window = Window(
+        width: 200,
+        height: 200,
+        content: Label(text: 'Base'),
+      );
+      await window.show();
+      window.overlay.arrowSize = 8;
+      const owner = Rect.fromLTWH(10, 40, 50, 20);
+
+      window.overlay.open(
+        _FixedControl(const Size(40, 20)),
+        ownerArea: owner,
+        placement: PopupPlacement.above,
+      );
+      window.updateLayout();
+      expect(window.overlay.arrowPoints.first, const Point(35, 40));
+
+      window.overlay.open(
+        _FixedControl(const Size(40, 20)),
+        ownerArea: owner,
+        placement: PopupPlacement.right,
+      );
+      window.updateLayout();
+      expect(window.overlay.arrowPoints.first, const Point(60, 50));
+
+      window.overlay.open(
+        _FixedControl(const Size(40, 20)),
+        ownerArea: owner,
+        placement: PopupPlacement.left,
+      );
+      window.updateLayout();
+      expect(window.overlay.arrowPoints.first, const Point(10, 50));
+    });
+
+    test('a popup at the pointer has no arrow', () async {
+      final window = Window(
+        width: 200,
+        height: 200,
+        content: Label(text: 'Base'),
+      );
+      await window.show();
+      window.overlay.arrowSize = 8;
+      window.overlay.open(
+        _FixedControl(const Size(40, 20)),
+        ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+        pointerPosition: const Point(80, 90),
+        placement: PopupPlacement.atPointer,
+      );
+      window.updateLayout();
+
+      expect(window.overlay.arrowPoints, isEmpty);
+      expect(window.overlay.popupRect, const Rect.fromLTWH(80, 90, 40, 20));
+    });
+
+    test('the arrow is drawn with the colors of the surface', () async {
+      final window = Window(
+        width: 200,
+        height: 200,
+        content: Label(text: 'Base'),
+      );
+      await window.show();
+      window.overlay.arrowSize = 8;
+      window.overlay.open(
+        _SurfaceControl(const Size(40, 20)),
+        ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+      );
+      window.updateLayout();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+
+      final paths = renderer.commands.whereType<DrawPathCommand>().toList();
+      // The arrow is a triangle with the frame of it and the fill of it.
+      expect(paths.length, 2);
+      expect(paths.first.paint.color, const Color(0xFF112233));
+      expect(paths.last.paint.color, const Color(0xFF445566));
+    });
+
+    test('a click on the arrow does not close the popup', () async {
+      final window = Window(
+        width: 200,
+        height: 200,
+        content: Label(text: 'Base'),
+      );
+      await window.show();
+      window.overlay.arrowSize = 8;
+      window.overlay.open(
+        _FixedControl(const Size(40, 20)),
+        ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+      );
+      window.updateLayout();
+
+      // The arrow stands between the owner and the popup.
+      window.dispatchPointerDown(const Point(35, 32));
+
+      expect(window.overlay.isOpen, isTrue);
+    });
+  });
+}
+
+/// A control that stands on a surface of its own.
+final class _SurfaceControl extends Control implements PopupSurface {
+  _SurfaceControl(this.size);
+
+  final Size size;
+
+  @override
+  bool get isFocusable => false;
+
+  @override
+  Size measureCore(Size availableSize) => size;
+
+  @override
+  Color get surfaceColor => const Color(0xFF445566);
+
+  @override
+  Color get surfaceBorderColor => const Color(0xFF112233);
+
+  @override
+  double get surfaceBorderWidth => 1;
 }
 
 final class _FixedControl extends Control {

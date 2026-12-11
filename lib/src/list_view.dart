@@ -10,6 +10,7 @@ import 'item_signals.dart';
 import 'items_control.dart';
 import 'list_model.dart';
 import 'properties.dart';
+import 'popup.dart';
 import 'selection_model.dart';
 import 'state_value.dart';
 import 'ui_element.dart';
@@ -323,7 +324,8 @@ final class ListView<T> extends ItemsControl<T>
 /// The list box is a list view with a frame around it and a background of its
 /// own, the way a list of choices looks in a dialog.
 final class ListBox<T> extends ListView<T>
-    with ControlLookMixin<ListBox<dynamic>> {
+    with ControlLookMixin<ListBox<dynamic>>
+    implements PopupSurface {
   ListBox({
     super.model,
     super.filterModel,
@@ -417,6 +419,18 @@ final class ListBox<T> extends ListView<T>
   /// The width of the frame of the box.
   double get borderWidth => getValue(borderWidthProperty);
   set borderWidth(double value) => setValue(borderWidthProperty, value);
+
+  /// The fill of the surface of the box.
+  @override
+  Color get surfaceColor => resolvedBackgroundColor;
+
+  /// The color of the frame of the surface of the box.
+  @override
+  Color get surfaceBorderColor => resolvedBorderColor;
+
+  /// The width of the frame of the surface of the box.
+  @override
+  double get surfaceBorderWidth => borderWidth;
 
   /// The radius of the corners of the frame of the box.
   double get cornerRadius => getValue(cornerRadiusProperty);

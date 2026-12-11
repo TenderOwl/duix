@@ -150,7 +150,7 @@ class ColorPicker extends PickerField {
 ///
 /// The panel holds the palette of the program in rows of swatches. The panel
 /// is the content of the popup of the field of a color.
-final class _ColorGrid extends Control {
+final class _ColorGrid extends Control with PickerPopupSurface {
   _ColorGrid({
     required this.owner,
     required this.onColorSelected,
@@ -163,6 +163,7 @@ final class _ColorGrid extends Control {
   ///
   /// The grid takes the colors of the field, so a theme paints the popup of
   /// the choice with the rules of the field itself.
+  @override
   final PickerField owner;
 
   final void Function(Color color) onColorSelected;

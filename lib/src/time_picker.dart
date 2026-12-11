@@ -144,7 +144,7 @@ class TimePicker extends PickerField {
 ///
 /// The panel holds two grids: the hours on the left and the minutes on the
 /// right. The panel is the content of the popup of the field of a time.
-final class _TimePanel extends Control with TextRendering {
+final class _TimePanel extends Control with TextRendering, PickerPopupSurface {
   _TimePanel({
     required this.owner,
     required this.onHourSelected,
@@ -158,6 +158,7 @@ final class _TimePanel extends Control with TextRendering {
   ///
   /// The list takes the colors of the field, so a theme paints the popup of
   /// the choice with the rules of the field itself.
+  @override
   final PickerField owner;
 
   final void Function(int hour) onHourSelected;

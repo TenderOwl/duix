@@ -421,7 +421,9 @@ class AutoCompleteBox extends TextBox {
 ///
 /// The panel holds the suggestions that fit the text of the field, and the
 /// chosen one stands out. The panel is the content of the popup of the field.
-final class _SuggestionPanel extends Control with TextRendering {
+final class _SuggestionPanel extends Control
+    with TextRendering
+    implements PopupSurface {
   _SuggestionPanel({
     required this.owner,
     required this.onChosen,
@@ -444,6 +446,18 @@ final class _SuggestionPanel extends Control with TextRendering {
 
   /// The number of the chosen suggestion.
   int highlighted = -1;
+
+  /// The fill of the surface of the list.
+  @override
+  Color get surfaceColor => owner.suggestionBackground;
+
+  /// The color of the frame of the surface of the list.
+  @override
+  Color get surfaceBorderColor => owner.suggestionBorderColor;
+
+  /// The width of the frame of the surface of the list.
+  @override
+  double get surfaceBorderWidth => owner.suggestionBorderWidth;
 
   @override
   Size measureCore(Size availableSize) {

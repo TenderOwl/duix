@@ -185,7 +185,8 @@ class DatePicker extends PickerField {
 ///
 /// The panel shows the month with its days and the arrows that change the
 /// month. The panel is the content of the popup of the field of a date.
-final class _CalendarPanel extends Control with TextRendering {
+final class _CalendarPanel extends Control
+    with TextRendering, PickerPopupSurface {
   _CalendarPanel({
     required this.owner,
     required this.onDaySelected,
@@ -200,6 +201,7 @@ final class _CalendarPanel extends Control with TextRendering {
   ///
   /// The calendar takes the colors of the field, so a theme paints the popup
   /// of the choice with the rules of the field itself.
+  @override
   final PickerField owner;
 
   final void Function(DateTime day) onDaySelected;

@@ -649,6 +649,13 @@ text-box:focus {
   border-color: #215db0;
 }
 
+/* The layer of the popups: the arrow that points at the owner of the popup. */
+popup-layer {
+  arrow-size: 8px;
+  arrow-color: #ffffff;
+  arrow-border-color: rgba(17, 20, 24, 0.2);
+}
+
 /* The field of a choice: the value of it and the arrow that opens the
    popup. */
 picker-field {
@@ -1401,6 +1408,13 @@ text-box {
 
 text-box:focus {
   border-color: rgba(140, 187, 255, 0.752);
+}
+
+/* The layer of the popups: the arrow that points at the owner of the popup. */
+popup-layer {
+  arrow-size: 8px;
+  arrow-color: #2f343c;
+  arrow-border-color: rgba(255, 255, 255, 0.1);
 }
 
 /* The field of a choice: the value of it and the arrow that opens the

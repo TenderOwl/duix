@@ -610,6 +610,12 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     _theme = value;
     _applyThemeStyles(value);
     _applyTheme(_content);
+    // The layers of the window stand above its content, and they follow the
+    // theme of the window as well: the popup, the hint and the dialog of the
+    // window are painted by the theme too.
+    _applyTheme(overlay);
+    _applyTheme(tooltipLayer);
+    _applyTheme(dialogLayer);
     // The theme paints the background of the window and the look of every
     // control, so the whole window is damaged.
     addFullDamage();

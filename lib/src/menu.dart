@@ -10,6 +10,7 @@ import 'geometry.dart';
 import 'hotkey.dart';
 import 'observable.dart';
 import 'path.dart';
+import 'popup.dart';
 import 'properties.dart';
 import 'semantics.dart';
 import 'state_value.dart';
@@ -523,7 +524,9 @@ typedef MenuClosedHandler = void Function();
 /// The menu shows the items one under another and walks through them with the
 /// keyboard. The item that stands out is the item under the pointer or the
 /// item that the keyboard came to.
-final class Menu extends TemplatedControl with ControlLookMixin<Menu> {
+final class Menu extends TemplatedControl
+    with ControlLookMixin<Menu>
+    implements PopupSurface {
   Menu({Iterable<MenuItem> items = const []}) {
     for (final item in items) {
       add(item);
@@ -627,6 +630,18 @@ final class Menu extends TemplatedControl with ControlLookMixin<Menu> {
   /// The width of the frame of the menu.
   double get borderWidth => getValue(borderWidthProperty);
   set borderWidth(double value) => setValue(borderWidthProperty, value);
+
+  /// The fill of the surface of the menu.
+  @override
+  Color get surfaceColor => resolvedBackground;
+
+  /// The color of the frame of the surface of the menu.
+  @override
+  Color get surfaceBorderColor => resolvedBorderColor;
+
+  /// The width of the frame of the surface of the menu.
+  @override
+  double get surfaceBorderWidth => borderWidth;
 
   /// The radius of the corners of the frame of the menu.
   double get cornerRadius => getValue(cornerRadiusProperty);

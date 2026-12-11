@@ -25,6 +25,7 @@ import 'overlay_split_view.dart';
 import 'picker_field.dart';
 import 'progress_bar.dart';
 import 'properties.dart';
+import 'popup.dart';
 import 'radio_button.dart';
 import 'scroll_bar.dart';
 import 'search_field.dart';
@@ -1177,6 +1178,21 @@ final cssTypes = <CssType>[
       'suggestion-border-width': _cssNumber(
         'suggestion-border-width',
         AutoCompleteBox.suggestionBorderWidthProperty,
+      ),
+    },
+  ),
+  CssType(
+    names: const ['popup-layer'],
+    matches: (element) => element is PopupLayer,
+    properties: {
+      'arrow-size': _cssNumber('arrow-size', PopupLayer.arrowSizeProperty),
+      'arrow-color': _cssPlainColor(
+        'arrow-color',
+        PopupLayer.arrowColorProperty,
+      ),
+      'arrow-border-color': _cssPlainColor(
+        'arrow-border-color',
+        PopupLayer.arrowBorderColorProperty,
       ),
     },
   ),
