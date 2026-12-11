@@ -13,8 +13,9 @@ is the short version of it for the reader of the package.
 
 Layers 0 and 1 are closed, and layer 2 is closed as well: the set has a list,
 a tree, a menu, a field with a drop-down list, the pages of a notebook with
-their headers and a table with its columns. Layer 3 has begun with the box and
-the two kinds of a split view.
+their headers and a table with its columns. Layer 3 has begun with the box,
+the two kinds of a split view, the panel that wraps its children, the canvas
+and the grid of equal cells.
 
 The set of widgets is in [controls.md](controls.md), the mechanics of the
 library are in [usage.md](usage.md).
@@ -121,6 +122,16 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 - `Overlay` — the container that puts its children on top of each other, the way
   `GtkOverlay` of GTK 4 does it: the main child takes the whole area, and the
   overlays above it keep their own size and stand where their alignment says.
+- `WrapPanel` — the rows of a panel that wrap, the way `AdwWrapBox` of
+  libadwaita does it: the children stand in a row, and a new line starts when
+  the next child does not fit into the line. The orientation, the spacing
+  between the children and the spacing between the lines are its own.
+- `Canvas` — the absolute place of the children, the way `GtkFixed` of GTK
+  does it: a child stands at the point the program gives it and keeps the size
+  it asks for, unless the program gives it a size of its own.
+- `UniformGrid` — the equal cells of a grid, the way `UniformGrid` of WPF does
+  it: the room of the panel is divided into cells of the same size, and the
+  children fill the cell they stand in.
 
 ### The split views
 
@@ -199,9 +210,6 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 
 | Widget | What it is |
 |---|---|
-| `WrapPanel` | The rows of a panel that wrap. |
-| `Canvas` | The absolute place of the children. |
-| `UniformGrid` | The equal cells of a grid. |
 | `Splitter` | A border that is dragged. |
 | `Expander` | An area that opens. |
 | `RenderTransform` | The scale, the turn and the move of an element. It needs the transformation in the native drawing too. |
