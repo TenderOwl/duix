@@ -436,6 +436,21 @@ DataGridColumn<File>(
 The value of a column with a builder is still needed for the sort of the
 column, and the widget of the cell takes the row of the cell as its data.
 
+The secondary button of the pointer opens the menu of the row under it: the
+builder of the table takes the table, the row and the number of the row, and
+returns the menu that opens at the place of the pointer. The row under the
+pointer is chosen first, the way a table of GTK does it, and a table without a
+builder ignores the secondary button.
+
+```dart
+grid.contextMenuBuilder = (grid, item, row) => Menu(
+  items: [
+    MenuItem(text: 'Open', onClick: (entry) => open(item)),
+    MenuItem(text: 'Delete', onClick: (entry) => remove(item)),
+  ],
+);
+```
+
 ## Lists and the choice
 
 | Widget | What it is |

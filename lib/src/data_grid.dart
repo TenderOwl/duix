@@ -9,8 +9,10 @@ import 'filter_model.dart';
 import 'geometry.dart';
 import 'item_signals.dart';
 import 'list_model.dart';
+import 'menu.dart';
 import 'observable.dart';
 import 'path.dart';
+import 'popup_menu.dart';
 import 'properties.dart';
 import 'scroll_bar.dart';
 import 'selection_model.dart';
@@ -43,6 +45,14 @@ typedef DataGridCellText<T> = String Function(T item);
 /// in it. The table builds the element for the rows that stand in the visible
 /// part of the table, and releases it when the row goes away.
 typedef DataGridCellBuilder<T> = UIElement Function(T item);
+
+/// The builder of the context menu of a row.
+///
+/// The builder takes the table, the row of the cell and the number of the
+/// row, and returns the menu that opens at the place of the pointer. A table
+/// without a builder ignores the secondary button of the pointer.
+typedef DataGridContextMenuBuilder<T> =
+    Menu? Function(DataGrid<T> grid, T item, int row);
 
 /// The key of the sort of a column.
 ///
@@ -354,6 +364,8 @@ final class DataGrid<T> extends TemplatedControl
   final _headerLayouts = <int, CachedTextLayout>{};
   final _cellElements = <_CellKey, UIElement>{};
   final _sortListeners = <DataGridSortChangedListener>[];
+  DataGridContextMenuBuilder<T>? _contextMenuBuilder;
+  PopupMenu? _contextPopup;
 
   /// The model with the rows of the table.
   ListModel<T>? get model => _model;
@@ -571,6 +583,25 @@ final class DataGrid<T> extends TemplatedControl
   /// Takes a listener away.
   void removeSortChangedListener(DataGridSortChangedListener listener) =>
       _sortListeners.remove(listener);
+
+  /// The builder of the context menu of a row.
+  ///
+  /// The secondary button of the pointer over a row chooses the row and opens
+  /// the menu of the builder at the place of the pointer. A table without a
+  /// builder ignores the secondary button of the pointer.
+  DataGridContextMenuBuilder<T>? get contextMenuBuilder => _contextMenuBuilder;
+  set contextMenuBuilder(DataGridContextMenuBuilder<T>? value) {
+    if (identical(_contextMenuBuilder, value)) return;
+    _contextMenuBuilder = value;
+    // The open menu belongs to the old builder, so it closes.
+    _contextPopup?.close();
+  }
+
+  /// Whether the context menu of the table is open.
+  bool get isContextMenuOpen => _contextPopup?.isOpen ?? false;
+
+  /// Closes the context menu of the table.
+  void closeContextMenu() => _contextPopup?.close();
 
   /// The vertical scroll bar of the table.
   ///
@@ -1083,11 +1114,36 @@ final class DataGrid<T> extends TemplatedControl
 
   void _pointerDown(Object sender, PointerEventArgs args) {
     if (!isEnabled) return;
+    if (args.button == PointerButton.secondary) {
+      _showContextMenu(args);
+      return;
+    }
     if (args.button != PointerButton.primary) return;
     final column = _columnUnder(args.position);
     if (column < 0) return;
     _pressedColumn = column;
     invalidatePaint();
+  }
+
+  /// Opens the menu of the row under the pointer.
+  ///
+  /// The row under the pointer is chosen first, the way a table of GTK does
+  /// it, and the menu of the builder opens at the place of the pointer.
+  void _showContextMenu(PointerEventArgs args) {
+    final builder = _contextMenuBuilder;
+    if (builder == null) return;
+    final row = _rowUnder(args.position);
+    if (row < 0) return;
+    final item = itemAt(row);
+    if (item == null) return;
+    _selectRow(row);
+    final menu = builder(this, item, row);
+    if (menu == null) return;
+    _contextPopup?.close();
+    final popup = PopupMenu(menu: menu);
+    _contextPopup = popup;
+    popup.showAt(this, args.position);
+    args.handled = true;
   }
 
   void _pointerUp(Object sender, PointerEventArgs args) {
@@ -1640,6 +1696,7 @@ final class DataGrid<T> extends TemplatedControl
   void onDisposed() {
     _releaseLayouts();
     _releaseCellElements();
+    _contextPopup?.close();
     super.onDisposed();
   }
 

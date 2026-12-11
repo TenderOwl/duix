@@ -833,4 +833,96 @@ void main() {
       },
     );
   });
+
+  group('The context menu of the table', () {
+    test('the secondary button opens the menu of the row', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      var built = 0;
+      table.grid.contextMenuBuilder = (grid, item, row) {
+        built++;
+        return Menu(items: [MenuItem(text: 'Open ${item.name}')]);
+      };
+
+      final rect = table.grid.rowRect(1);
+      window.dispatchPointerDown(
+        Point(rect.left + 10, rect.top + 4),
+        button: PointerButton.secondary,
+      );
+
+      expect(built, 1);
+      expect(table.grid.isContextMenuOpen, isTrue);
+      // The row under the pointer is chosen.
+      expect(table.grid.selectedRow, 1);
+    });
+
+    test('the table without a builder ignores the secondary button', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      final rect = table.grid.rowRect(1);
+      window.dispatchPointerDown(
+        Point(rect.left + 10, rect.top + 4),
+        button: PointerButton.secondary,
+      );
+
+      expect(table.grid.isContextMenuOpen, isFalse);
+      expect(table.grid.selectedRow, -1);
+    });
+
+    test('the menu of the row holds the items of the builder', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      Menu? menu;
+      table.grid.contextMenuBuilder = (grid, item, row) {
+        menu = Menu(
+          items: [
+            MenuItem(text: 'Open'),
+            MenuItem(text: 'Rename ${item.name}'),
+          ],
+        );
+        return menu;
+      };
+
+      final rect = table.grid.rowRect(0);
+      window.dispatchPointerDown(
+        Point(rect.left + 10, rect.top + 4),
+        button: PointerButton.secondary,
+      );
+
+      expect(menu, isNotNull);
+      expect(menu!.items.length, 2);
+      expect(menu!.items[1].text, 'Rename gamma');
+    });
+
+    test('the menu of the table closes when it is told to close', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      table.grid.contextMenuBuilder = (grid, item, row) =>
+          Menu(items: [MenuItem(text: 'Open')]);
+
+      final rect = table.grid.rowRect(0);
+      window.dispatchPointerDown(
+        Point(rect.left + 10, rect.top + 4),
+        button: PointerButton.secondary,
+      );
+
+      expect(table.grid.isContextMenuOpen, isTrue);
+
+      table.grid.closeContextMenu();
+
+      expect(table.grid.isContextMenuOpen, isFalse);
+    });
+  });
 }

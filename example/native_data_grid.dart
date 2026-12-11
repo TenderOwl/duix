@@ -17,7 +17,8 @@ class FileRow {
 /// The table is a list with many columns: the rows come from the model, the
 /// columns are given by the program, and a click on the header of a column
 /// stands the rows in the order of that column. A click on a row chooses it,
-/// and a double click tells about the chosen row.
+/// and a double click tells about the chosen row. The secondary button of the
+/// pointer opens the menu of the row under it.
 Future<void> main(List<String> args) async {
   final host = await SdlSkiaHost.initialize(
     diagnosticsEnabled: args.contains('--diagnostics'),
@@ -85,6 +86,26 @@ Future<void> main(List<String> args) async {
   grid.addItemActivatedHandler((row) {
     status.text = 'The chosen row is "${row.name}".';
   });
+
+  // The secondary button of the pointer opens the menu of the row under it.
+  // The row is chosen first, the way a table of GTK does it.
+  grid.contextMenuBuilder = (grid, item, row) => Menu(
+    items: [
+      MenuItem(
+        text: 'Open',
+        onClick: (entry) => status.text = 'The row "${item.name}" is opened.',
+      ),
+      MenuItem(
+        text: 'Rename',
+        onClick: (entry) => status.text = 'The row "${item.name}" is renamed.',
+      ),
+      MenuItem(isSeparator: true),
+      MenuItem(
+        text: 'Delete',
+        onClick: (entry) => status.text = 'The row "${item.name}" is deleted.',
+      ),
+    ],
+  );
 
   final window = Window(
     title: 'DUI — таблица',
@@ -201,6 +222,23 @@ Future<void> main(List<String> args) async {
       if (grid.selectedItem != chosen) {
         throw StateError('The scroll of the columns took the choice away.');
       }
+
+      // The secondary button of the pointer opens the menu of the row under
+      // it, and the row is chosen first.
+      final menuRow = grid.rowRect(2);
+      window.dispatchPointerDown(
+        Point(menuRow.left + 10, menuRow.top + 4),
+        button: PointerButton.secondary,
+      );
+      window.updateLayout();
+
+      if (!grid.isContextMenuOpen) {
+        throw StateError('The secondary button did not open the menu.');
+      }
+      if (grid.selectedRow != 2) {
+        throw StateError('The menu did not choose the row under the pointer.');
+      }
+      grid.closeContextMenu();
 
       for (var frame = 0; frame < 3 && host.isOpen(window); frame++) {
         host.pumpEvents();

@@ -2,6 +2,12 @@
 
 ## 0.4.0
 
+- The table has a context menu now: `DataGrid` takes a builder that returns
+  the menu of a row, and the secondary button of the pointer opens it at the
+  place of the pointer. The row under the pointer is chosen first, the way a
+  table of GTK does it, and the table tells whether its menu is open with
+  `isContextMenuOpen`.
+
 - The cells of the table hold widgets of their own now: a column of `DataGrid`
   takes a builder that returns the element of the cell, and the table builds
   the element for the rows that stand in the visible part of the table and
