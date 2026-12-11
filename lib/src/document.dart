@@ -264,6 +264,31 @@ final class Document extends ObservableObject {
     });
   }
 
+  /// Splits the block into two at the place.
+  ///
+  /// The first block holds the text from its start to the place, and the
+  /// second block holds the text from [secondStart] to the end of the first
+  /// one. The [secondStart] is the place behind the line break that stands
+  /// between the blocks. The second block stands right after the first one and
+  /// keeps its kind and its attributes.
+  void splitBlock(DocumentBlock block, int offset, {int? secondStart}) {
+    _changeMarkup(() {
+      final second = DocumentBlock(
+        type: block.type,
+        start: secondStart ?? offset,
+        end: block.end,
+        attributes: block.attributes,
+      );
+      block.end = offset;
+      final index = _blocks.indexOf(block);
+      if (index < 0) {
+        _blocks.add(second);
+        return;
+      }
+      _blocks.insert(index + 1, second);
+    });
+  }
+
   /// Puts the object into the document.
   void insertEmbed(TextEmbed embed) {
     _changeMarkup(() {

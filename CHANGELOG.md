@@ -2,6 +2,13 @@
 
 ## 0.4.0
 
+- The new `TextView` shows a document and lets a person write it: the blocks of
+  the document stand one under another, the markup of the document gives the
+  parts of the text their look, and the caret, the choice, the keyboard, the
+  clipboard and the undo work as they work in a field of text. The attributes
+  of a block give its size of the font, its family of the font and its indent,
+  so a heading is bigger than a paragraph and a piece of code is monospaced.
+
 - The file of a document is JSON now: `DocumentFormat` keeps the text, the blocks,
   the ranges of the markup, the objects and the marks, and it keeps the parts
   that the toolkit does not know, so a file of a document does not lose anything

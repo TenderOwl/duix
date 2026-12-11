@@ -115,6 +115,7 @@ export 'src/text_span.dart';
 export 'src/text_style.dart';
 export 'src/text_style_range.dart';
 export 'src/text_tag.dart';
+export 'src/text_view.dart';
 export 'src/ui_element.dart';
 export 'src/undo_stack.dart';
 export 'src/uniform_grid.dart';

@@ -1,0 +1,153 @@
+import 'package:duix/dui.dart';
+import 'package:test/test.dart';
+
+Document _documentOf(List<String> texts, {String type = BlockTypes.paragraph}) {
+  final builder = DocumentBuilder();
+  for (final text in texts) {
+    builder.openBlock(type);
+    builder.write(text);
+    builder.closeBlock();
+  }
+  return builder.build();
+}
+
+void main() {
+  group('TextView', () {
+    test('the blocks of the document stand one under another', () {
+      final one = TextView(document: _documentOf(['one']), fontSize: 10);
+      final two = TextView(document: _documentOf(['one', 'two']), fontSize: 10);
+
+      one.measure(const Size(200, 200));
+      two.measure(const Size(200, 200));
+
+      expect(one.contentHeight, greaterThan(0));
+      expect(two.contentHeight, greaterThan(one.contentHeight));
+    });
+
+    test('the heading is bigger than the paragraph', () {
+      final heading = TextView(
+        document: _documentOf(['Title'], type: BlockTypes.heading),
+        fontSize: 10,
+      );
+      final paragraph = TextView(
+        document: _documentOf(['Title']),
+        fontSize: 10,
+      );
+
+      heading.measure(const Size(200, 200));
+      paragraph.measure(const Size(200, 200));
+
+      expect(heading.contentHeight, greaterThan(paragraph.contentHeight));
+    });
+
+    test('a click places the caret at the clicked place', () {
+      final view = TextView(
+        document: _documentOf(['one', 'two']),
+        fontSize: 10,
+      );
+      final window = Window(width: 200, height: 200, content: view);
+      window.updateLayout();
+
+      window.dispatchPointerDown(const Point(20, 5));
+      window.dispatchPointerUp(const Point(20, 5));
+
+      expect(view.caretOffset, inInclusiveRange(0, 5));
+    });
+
+    test('the drag chooses the text', () {
+      final view = TextView(document: _documentOf(['one two']), fontSize: 10);
+      final window = Window(width: 200, height: 200, content: view);
+      window.updateLayout();
+
+      window.dispatchPointerDown(const Point(0, 5));
+      window.dispatchPointerMove(const Point(30, 5));
+      window.dispatchPointerUp(const Point(30, 5));
+
+      expect(view.selection.start, 0);
+      expect(view.selection.end, greaterThan(0));
+    });
+
+    test('the typed text goes into the document', () {
+      final view = TextView(document: _documentOf(['one']), fontSize: 10);
+      final window = Window(width: 200, height: 200, content: view);
+      window.updateLayout();
+      view.focus();
+      view.document.buffer.moveCaret(3);
+
+      window.dispatchTextInput(' two');
+
+      expect(view.document.text, 'one two');
+    });
+
+    test('the Enter key starts a new line and splits the block', () {
+      final view = TextView(document: _documentOf(['one']), fontSize: 10);
+      final window = Window(width: 200, height: 200, content: view);
+      window.updateLayout();
+      view.focus();
+      view.document.buffer.moveCaret(3);
+
+      window.dispatchKeyDown('enter');
+
+      expect(view.document.text, 'one\n');
+      expect(view.document.blocks.length, 2);
+      expect(view.document.blocks.first.end, 3);
+      expect(view.document.blocks.last.start, 4);
+    });
+
+    test('the undo takes the change of the text back', () {
+      final view = TextView(document: _documentOf(['one']), fontSize: 10);
+      final window = Window(width: 200, height: 200, content: view);
+      window.updateLayout();
+      view.focus();
+      view.document.buffer.moveCaret(3);
+
+      window.dispatchTextInput(' two');
+      window.dispatchKeyDown('z', controlPressed: true);
+
+      expect(view.document.text, 'one');
+    });
+
+    test('Ctrl+A chooses the whole text', () {
+      final view = TextView(
+        document: _documentOf(['one', 'two']),
+        fontSize: 10,
+      );
+      final window = Window(width: 200, height: 200, content: view);
+      window.updateLayout();
+      view.focus();
+
+      window.dispatchKeyDown('a', controlPressed: true);
+
+      expect(view.selection.start, 0);
+      expect(view.selection.end, view.document.text.length);
+    });
+
+    test('the control that may not be changed keeps the text', () {
+      final view = TextView(
+        document: _documentOf(['one']),
+        fontSize: 10,
+        readOnly: true,
+      );
+      final window = Window(width: 200, height: 200, content: view);
+      window.updateLayout();
+      view.focus();
+      view.document.buffer.moveCaret(3);
+
+      window.dispatchTextInput(' two');
+
+      expect(view.document.text, 'one');
+    });
+
+    test('the vertical scroll bar appears when the document does not fit', () {
+      final view = TextView(
+        document: _documentOf(['one', 'two', 'three', 'four']),
+        fontSize: 10,
+      );
+      final window = Window(width: 200, height: 30, content: view);
+      window.updateLayout();
+
+      expect(view.isScrollBarVisible, isTrue);
+      expect(view.verticalScrollBar.bounds.left, greaterThan(0));
+    });
+  });
+}
