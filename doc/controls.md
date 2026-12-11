@@ -116,7 +116,9 @@ span only tells what it changes: `bold`, `italic` and `underline` answer `true`,
 of a span wins over the color of the control. A span with a `href` is a link: a
 click on it calls `onLinkActivated` with the target of the link, and the pointer
 stands over the link as the hand. `parts` gives the parts of the text, and
-`text` gives the text of the tree.
+`text` gives the text of the tree. The control is one node of the tree of the
+semantics, and its name is the whole text of the tree: the links of the text are
+not separate nodes of it yet.
 
 `SelectableLabel` holds `text`, `fontSize`, `color`, `selectionColor` and
 `caretColor`. The pointer chooses a part of the text, the choice stands under
