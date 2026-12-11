@@ -649,6 +649,17 @@ text-box:focus {
   border-color: #215db0;
 }
 
+/* The field of a choice: the value of it and the arrow that opens the
+   popup. */
+picker-field {
+  color: #1c2127;
+  background: #ffffff;
+  border-color: rgba(17, 20, 24, 0.2);
+  border-width: 1px;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
 /* The field of the search: the sign that takes the text away. */
 search-field {
   clear-color: #5c6166;
@@ -1373,6 +1384,17 @@ text-box {
 
 text-box:focus {
   border-color: rgba(140, 187, 255, 0.752);
+}
+
+/* The field of a choice: the value of it and the arrow that opens the
+   popup. */
+picker-field {
+  color: #f6f7f9;
+  background: rgba(17, 20, 24, 0.3);
+  border-color: rgba(255, 255, 255, 0.2);
+  border-width: 1px;
+  border-radius: 4px;
+  font-size: 14px;
 }
 
 /* The field of the search: the sign that takes the text away. */

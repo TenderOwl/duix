@@ -124,6 +124,24 @@ final class Color {
 
   final int value;
 
+  /// The red of the color.
+  ///
+  /// The color keeps its parts as numbers from 0 to 255, the way the color of
+  /// the screen does.
+  int get red => (value >> 16) & 0xFF;
+
+  /// The green of the color.
+  int get green => (value >> 8) & 0xFF;
+
+  /// The blue of the color.
+  int get blue => value & 0xFF;
+
+  /// The alpha of the color.
+  ///
+  /// The alpha tells how much of the color is seen: zero is invisible and 255
+  /// is opaque.
+  int get alpha => (value >> 24) & 0xFF;
+
   @override
   bool operator ==(Object other) => other is Color && other.value == value;
 

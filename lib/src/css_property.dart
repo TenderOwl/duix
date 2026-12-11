@@ -2,10 +2,12 @@ import 'badge.dart';
 import 'border.dart';
 import 'button.dart';
 import 'checkbox.dart';
+import 'color_picker.dart';
 import 'combo_box.dart';
 import 'control_look.dart';
 import 'css.dart';
 import 'data_grid.dart';
+import 'date_picker.dart';
 import 'dialog.dart';
 import 'ellipsize.dart';
 import 'geometry.dart';
@@ -19,6 +21,7 @@ import 'menu_bar.dart';
 import 'navigation_split_view.dart';
 import 'number_field.dart';
 import 'overlay_split_view.dart';
+import 'picker_field.dart';
 import 'progress_bar.dart';
 import 'properties.dart';
 import 'radio_button.dart';
@@ -30,6 +33,7 @@ import 'split_view_base.dart';
 import 'state_value.dart';
 import 'status_bar.dart';
 import 'surface.dart';
+import 'time_picker.dart';
 import 'switch.dart';
 import 'tab_control.dart';
 import 'text_area.dart';
@@ -513,6 +517,24 @@ const _cssNamedColors = <String, Color>{
   'teal': Color(0xFF008080),
   'navy': Color(0xFF000080),
   'orange': Color(0xFFFFA500),
+};
+
+/// The CSS properties of a field of a choice.
+///
+/// The fields of a choice share the properties: the color of the value, the
+/// fill of the field, the frame of it and the room around the value.
+Map<String, CssPropertyBinding> _pickerFieldProperties() => {
+  'color': _cssColor('color', PickerField.colorProperty),
+  'background': _cssColor('background', PickerField.backgroundProperty),
+  'border-color': _cssColor('border-color', PickerField.borderColorProperty),
+  'border-width': _cssNumber('border-width', PickerField.borderWidthProperty),
+  'border-radius': _cssNumber(
+    'border-radius',
+    PickerField.cornerRadiusProperty,
+  ),
+  'font-size': _cssNumber('font-size', PickerField.fontSizeProperty),
+  'padding': _cssInsets('padding', PickerField.paddingProperty),
+  'look': _cssLook('look', PickerField.lookProperty),
 };
 
 /// The CSS properties of a type of control.
@@ -1071,6 +1093,32 @@ final cssTypes = <CssType>[
       'border-radius': _cssNumber('border-radius', Dialog.cornerRadiusProperty),
       'padding': _cssInsets('padding', Dialog.paddingProperty),
       'look': _cssLook('look', Dialog.lookProperty),
+    },
+  ),
+  CssType(
+    names: const ['picker-field'],
+    matches: (element) => element is PickerField,
+    properties: _pickerFieldProperties(),
+  ),
+  CssType(
+    names: const ['date-picker'],
+    matches: (element) => element is DatePicker,
+    properties: _pickerFieldProperties(),
+  ),
+  CssType(
+    names: const ['time-picker'],
+    matches: (element) => element is TimePicker,
+    properties: _pickerFieldProperties(),
+  ),
+  CssType(
+    names: const ['color-picker'],
+    matches: (element) => element is ColorPicker,
+    properties: {
+      ..._pickerFieldProperties(),
+      'selected-color': _cssPlainColor(
+        'selected-color',
+        ColorPicker.selectedColorProperty,
+      ),
     },
   ),
   CssType(
