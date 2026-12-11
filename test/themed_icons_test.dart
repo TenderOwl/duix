@@ -73,6 +73,25 @@ void main() {
     expect(icon.resolvedColor.value, 0xFF8ABBFF);
   });
 
+  test('the icon in the box of the button takes the color of the intent', () {
+    final icon = Icon(iconName: 'plus');
+    final button = Button(
+      content: Box(
+        orientation: Orientation.horizontal,
+        spacing: 8,
+        children: [
+          icon,
+          Label(text: 'Add'),
+        ],
+      ),
+    )..addCssClass('intent-primary');
+    final window = Window(width: 200, height: 100, content: button)
+      ..theme = blueprintDarkTheme;
+    window.iconTheme.addAll(phosphorIcons);
+
+    expect(icon.resolvedColor.value, 0xFFFFFFFF);
+  });
+
   test('the color of the program is stronger than the color of the theme', () {
     final button = Button(
       icon: 'plus',
