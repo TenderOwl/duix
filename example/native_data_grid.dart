@@ -54,6 +54,11 @@ Future<void> main(List<String> args) async {
         value: (row) => row.kind,
         sortKey: (row) => row.kind,
         width: 100,
+        // The cell of the column holds a widget of its own: the table builds
+        // it for the rows that it shows and releases it when the row goes
+        // away.
+        cellBuilder: (row) =>
+            Label(text: row.kind, color: const Color(0xFF2D72D2)),
       ),
       DataGridColumn<FileRow>(
         title: 'Size',
@@ -149,6 +154,13 @@ Future<void> main(List<String> args) async {
       }
       if (!grid.canScrollHorizontally) {
         throw StateError('The table cannot scroll to the sides.');
+      }
+
+      // The cells of the second column hold widgets of their own, and the
+      // table built them for the rows that it shows.
+      final widgets = grid.logicalChildren.whereType<Label>();
+      if (widgets.isEmpty) {
+        throw StateError('The table did not build the widgets of the cells.');
       }
 
       // The wheel scrolls the rows, and the chosen row stays chosen.

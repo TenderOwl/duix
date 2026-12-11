@@ -37,6 +37,13 @@ enum DataGridSortDirection {
 /// The text of a cell of a table.
 typedef DataGridCellText<T> = String Function(T item);
 
+/// The widget of a cell of a table.
+///
+/// The builder takes the row of the cell and returns the element that stands
+/// in it. The table builds the element for the rows that stand in the visible
+/// part of the table, and releases it when the row goes away.
+typedef DataGridCellBuilder<T> = UIElement Function(T item);
+
 /// The key of the sort of a column.
 ///
 /// The key of a row is the value that the sort of the column compares. The
@@ -65,6 +72,7 @@ final class DataGridColumn<T> {
     this.sortKey,
     this.comparator,
     this.alignment = TextAlignment.start,
+    this.cellBuilder,
   });
 
   /// The width of a column that the program did not measure.
@@ -94,8 +102,19 @@ final class DataGridColumn<T> {
   /// The alignment of the text of the cells of the column.
   final TextAlignment alignment;
 
+  /// The widget of a cell of the column.
+  ///
+  /// A column with a builder shows the element of the builder in its cells
+  /// instead of the text of its value. The value is still needed for the sort
+  /// of the column, and the table builds the element of a cell only while the
+  /// row of the cell stands in the visible part of the table.
+  final DataGridCellBuilder<T>? cellBuilder;
+
   /// Whether the rows can stand in the order of the column.
   bool get isSortable => sortKey != null || comparator != null;
+
+  /// Whether the cells of the column hold a widget of their own.
+  bool get hasCellBuilder => cellBuilder != null;
 }
 
 /// A table of rows and columns.
@@ -333,6 +352,7 @@ final class DataGrid<T> extends TemplatedControl
   double _contentWidth = 0;
   final _cellLayouts = <_CellKey, CachedTextLayout>{};
   final _headerLayouts = <int, CachedTextLayout>{};
+  final _cellElements = <_CellKey, UIElement>{};
   final _sortListeners = <DataGridSortChangedListener>[];
 
   /// The model with the rows of the table.
@@ -809,6 +829,9 @@ final class DataGrid<T> extends TemplatedControl
     _visibleItems = _visibleItemsOfSource();
     _applySort();
     _cellLayouts.clear();
+    // The rows are new, so the widgets of the cells are new as well.
+    _releaseCellElements();
+    _syncCellElements();
     // The number of the rows is the height of the table, so the table is
     // measured again.
     invalidateMeasure();
@@ -882,6 +905,10 @@ final class DataGrid<T> extends TemplatedControl
     _sortDirection = direction;
     _applySort();
     _cellLayouts.clear();
+    // The rows stand in another order, so the widgets of the cells belong to
+    // other rows now.
+    _releaseCellElements();
+    _syncCellElements();
     invalidatePaint();
     for (final listener in List<DataGridSortChangedListener>.of(
       _sortListeners,
@@ -1251,6 +1278,9 @@ final class DataGrid<T> extends TemplatedControl
         .clamp(0.0, maxHorizontalOffset)
         .toDouble();
     super.arrangeCore(finalRect);
+    // The widgets of the cells belong to the rows that the table shows, so
+    // they are built while the table is placed.
+    _syncCellElements();
     _syncScrollBars();
   }
 
@@ -1293,7 +1323,24 @@ final class DataGrid<T> extends TemplatedControl
       final hit = _horizontalBar.hitTest(position);
       if (hit != null) return hit;
     }
+    for (final element in _cellElements.values.toList().reversed) {
+      final hit = element.hitTest(position);
+      if (hit != null) return hit;
+    }
     return null;
+  }
+
+  /// The widgets of the cells stand in the tree of the table.
+  @override
+  Iterable<UIElement> get logicalChildren sync* {
+    yield* super.logicalChildren;
+    yield* _cellElements.values;
+  }
+
+  @override
+  void removeChild(UIElement child) {
+    _cellElements.removeWhere((key, element) => identical(element, child));
+    super.removeChild(child);
   }
 
   @override
@@ -1306,6 +1353,12 @@ final class DataGrid<T> extends TemplatedControl
     context.pushClipRect(body);
     try {
       _renderRows(context);
+      // The widgets of the cells belong to the rows that the table shows, so
+      // they are built and put in their places before they are drawn.
+      _syncCellElements();
+      for (final element in _cellElements.values) {
+        element.render(context);
+      }
     } finally {
       context.popClip();
     }
@@ -1383,9 +1436,12 @@ final class DataGrid<T> extends TemplatedControl
   }
 
   /// The rows of the table.
-  void _renderRows(DrawingContext context) {
+  ///
+  /// The rows are the rows of the table in the order they stand in, and the
+  /// number of a row counts them in that order.
+  List<int> _visibleRows() {
     final count = _order.length;
-    if (count == 0) return;
+    if (count == 0) return const [];
     final viewport = viewportHeight;
     // Only the rows that stand in the body of the table are drawn.
     final first = math.max(0, (_verticalOffset / rowHeight).floor());
@@ -1393,7 +1449,78 @@ final class DataGrid<T> extends TemplatedControl
       count - 1,
       ((_verticalOffset + viewport) / rowHeight).ceil(),
     );
-    for (var row = first; row <= last; row++) {
+    return [for (var row = first; row <= last; row++) row];
+  }
+
+  /// Builds the widgets of the cells of the rows that stand in the visible
+  /// part of the table.
+  ///
+  /// The table draws the rows itself, so it builds the widgets of the cells
+  /// only for the rows that it shows, and it releases them when the row goes
+  /// away. The widgets of the cells are the children of the table, so they
+  /// take the theme and the data of the table.
+  void _syncCellElements() {
+    final wanted = <_CellKey>{};
+    for (final row in _visibleRows()) {
+      final item = itemAt(row);
+      if (item == null) continue;
+      for (var index = 0; index < _columns.length; index++) {
+        final builder = _columns[index].cellBuilder;
+        if (builder == null) continue;
+        final key = _CellKey(row, index);
+        wanted.add(key);
+        if (_cellElements.containsKey(key)) continue;
+        final element = builder(item);
+        if (element.logicalParent != null) {
+          throw StateError(
+            'A builder of a cell must return a new unparented element.',
+          );
+        }
+        element
+          ..dataContext = item
+          ..attachToParent(this)
+          ..mountTo(window);
+        _cellElements[key] = element;
+      }
+    }
+    for (final key in _cellElements.keys.toList()) {
+      if (wanted.contains(key)) continue;
+      _cellElements.remove(key)?.dispose();
+    }
+    _placeCellElements();
+  }
+
+  /// Puts the widgets of the cells in their places.
+  void _placeCellElements() {
+    for (final entry in _cellElements.entries) {
+      final rect = cellRect(entry.key.column, entry.key.row);
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      final element = entry.value;
+      final size = element.measure(Size(rect.width, rect.height));
+      final height = math.min(size.height, rect.height);
+      element.arrange(
+        Rect.fromLTWH(
+          rect.left,
+          rect.top + (rect.height - height) / 2,
+          rect.width,
+          height,
+        ),
+      );
+    }
+  }
+
+  /// Releases the widgets of the cells.
+  void _releaseCellElements() {
+    final elements = _cellElements.values.toList();
+    _cellElements.clear();
+    for (final element in elements) {
+      element.dispose();
+    }
+  }
+
+  /// The rows of the table.
+  void _renderRows(DrawingContext context) {
+    for (final row in _visibleRows()) {
       _renderRow(context, row);
     }
   }
@@ -1426,6 +1553,9 @@ final class DataGrid<T> extends TemplatedControl
     final color = resolvedLabelColor;
     for (var index = 0; index < _columns.length; index++) {
       final column = _columns[index];
+      // A column with a widget of its own shows the widget of the cell, not
+      // the text of its value.
+      if (column.hasCellBuilder) continue;
       final text = column.value(item);
       if (text.isEmpty) continue;
       final columnRect = cellRect(index, row);
@@ -1509,6 +1639,7 @@ final class DataGrid<T> extends TemplatedControl
   @override
   void onDisposed() {
     _releaseLayouts();
+    _releaseCellElements();
     super.onDisposed();
   }
 

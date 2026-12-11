@@ -2,6 +2,13 @@
 
 ## 0.4.0
 
+- The cells of the table hold widgets of their own now: a column of `DataGrid`
+  takes a builder that returns the element of the cell, and the table builds
+  the element for the rows that stand in the visible part of the table and
+  releases it when the row goes away. The widget of a cell takes the row of
+  the cell as its data, so it shows what it needs, and the value of the
+  column is still needed for the sort.
+
 - The table scrolls to the sides now: the columns of `DataGrid` stand one
   after another, and a column that does not fit the area of the table goes
   under the next one. The wheel scrolls the columns, a scroll bar stands

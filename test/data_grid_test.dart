@@ -72,6 +72,33 @@ List<DataGridColumn<_Row>> _wideColumns() => [
   return (grid: grid, model: model);
 }
 
+/// The table of the tests with a widget in the cells of the second column.
+({DataGrid<_Row> grid, ListModel<_Row> model}) _tableWithWidgetsOf(int count) {
+  final model = ListModel<_Row>([
+    for (var index = 0; index < count; index++)
+      _Row('row-$index', count - index),
+  ]);
+  final grid = DataGrid<_Row>(
+    model: model,
+    columns: [
+      DataGridColumn<_Row>(
+        title: 'Name',
+        value: (row) => row.name,
+        sortKey: (row) => row.name,
+        width: 120,
+      ),
+      DataGridColumn<_Row>(
+        title: 'Size',
+        value: (row) => '${row.size}',
+        sortKey: (row) => row.size,
+        width: 80,
+        cellBuilder: (row) => Label(text: 'size ${row.size}'),
+      ),
+    ],
+  );
+  return (grid: grid, model: model);
+}
+
 /// The texts that the renderer has drawn.
 List<String> _textsOf(RecordingDrawingContext renderer) => renderer.commands
     .whereType<DrawTextCommand>()
@@ -712,5 +739,98 @@ void main() {
       expect(horizontal.right, lessThanOrEqualTo(vertical.left));
       expect(vertical.bottom, lessThanOrEqualTo(horizontal.top));
     });
+  });
+
+  group('The widgets of the cells', () {
+    test('the cell shows the widget of its own', () async {
+      final table = _tableWithWidgetsOf(3);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+      final texts = _textsOf(renderer);
+
+      expect(texts, contains('size ${table.grid.items.first.size}'));
+      // The text of the value of the column is not drawn, because the cell
+      // holds a widget.
+      expect(texts, isNot(contains('${table.grid.items.first.size}')));
+    });
+
+    test(
+      'the table builds the widgets only for the rows that it shows',
+      () async {
+        final table = _tableWithWidgetsOf(20);
+        final window = Window(width: 400, height: 200, content: table.grid);
+        await window.show();
+        window.updateLayout();
+        window.renderFrame(RecordingDrawingContext());
+
+        final widgets = table.grid.logicalChildren.whereType<Label>().toList();
+
+        expect(widgets, isNotEmpty);
+        expect(widgets.length, lessThan(20));
+      },
+    );
+
+    test('the widget of a cell takes the data of its row', () async {
+      final table = _tableWithWidgetsOf(3);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+      window.renderFrame(RecordingDrawingContext());
+
+      final widgets = table.grid.logicalChildren.whereType<Label>().toList();
+      final row = widgets.first.dataContext as _Row?;
+
+      expect(row, isNotNull);
+      expect(widgets.first.text, 'size ${row!.size}');
+    });
+
+    test(
+      'the widgets of the cells are released when the row goes away',
+      () async {
+        final table = _tableWithWidgetsOf(20);
+        final window = Window(width: 400, height: 200, content: table.grid);
+        await window.show();
+        window.updateLayout();
+        window.renderFrame(RecordingDrawingContext());
+
+        final before = table.grid.logicalChildren.whereType<Label>().toList();
+
+        table.grid.scrollTo(vertical: 400);
+        window.renderFrame(RecordingDrawingContext());
+
+        final after = table.grid.logicalChildren.whereType<Label>().toList();
+        final released = before.where((widget) => !after.contains(widget));
+
+        expect(released, isNotEmpty);
+        expect(released.every((widget) => widget.isDisposed), isTrue);
+      },
+    );
+
+    test(
+      'the widgets of the cells are built anew when the table is sorted',
+      () async {
+        final table = _tableWithWidgetsOf(3);
+        final window = Window(width: 400, height: 200, content: table.grid);
+        await window.show();
+        window.updateLayout();
+        window.renderFrame(RecordingDrawingContext());
+
+        final before = table.grid.logicalChildren.whereType<Label>().toList();
+
+        table.grid.sortColumnIndex = 0;
+        table.grid.sortDirection = DataGridSortDirection.ascending;
+        window.renderFrame(RecordingDrawingContext());
+
+        final after = table.grid.logicalChildren.whereType<Label>().toList();
+
+        expect(after, isNotEmpty);
+        expect(before.every((widget) => widget.isDisposed), isTrue);
+        expect(after.first.text, 'size ${table.grid.items.first.size}');
+      },
+    );
   });
 }

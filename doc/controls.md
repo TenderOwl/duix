@@ -417,8 +417,24 @@ data-grid {
 }
 ```
 
-The cells of the table hold a text. A cell with a widget of its own is not
-done yet.
+The cells of the table hold a text, and a column can hold a widget of its own
+instead: the builder of the column takes the row and returns the element that
+stands in the cell. The table builds the element for the rows that stand in
+the visible part of the table and releases it when the row goes away, so a
+column with a widget does not cost a widget for every row of the table.
+
+```dart
+DataGridColumn<File>(
+  title: 'Kind',
+  value: (file) => file.kind,
+  sortKey: (file) => file.kind,
+  width: 120,
+  cellBuilder: (file) => Icon(iconName: 'file'),
+);
+```
+
+The value of a column with a builder is still needed for the sort of the
+column, and the widget of the cell takes the row of the cell as its data.
 
 ## Lists and the choice
 
