@@ -67,6 +67,56 @@ void main() {
     expect(expanding.bounds, const Rect.fromLTWH(50, 0, 150, 100));
   });
 
+  test('a child asks for the free space along its own axis only', () {
+    final fixed = _FixedElement(const Size(40, 20));
+    final horizontal = _FixedElement(const Size(20, 20))
+      ..expandsHorizontally = true;
+    final box = Box(
+      orientation: Orientation.horizontal,
+      spacing: 10,
+      children: [fixed, horizontal],
+    );
+
+    _layout(box);
+
+    // The child asks for the free space along the width, and the box gives
+    // it to the child that asked for it.
+    expect(fixed.bounds, const Rect.fromLTWH(0, 0, 40, 100));
+    expect(horizontal.bounds, const Rect.fromLTWH(50, 0, 150, 100));
+
+    // The other axis asks for nothing, so the space stays where it is.
+    final plain = _FixedElement(const Size(40, 20));
+    final vertical = _FixedElement(const Size(20, 20))
+      ..expandsVertically = true;
+    final tallBox = Box(
+      orientation: Orientation.horizontal,
+      spacing: 10,
+      children: [plain, vertical],
+    );
+
+    _layout(tallBox);
+
+    expect(plain.bounds, const Rect.fromLTWH(0, 0, 40, 100));
+    expect(vertical.bounds, const Rect.fromLTWH(50, 0, 20, 100));
+  });
+
+  test('the shorthand of the expansion asks for both axes', () {
+    final element = _FixedElement(const Size(10, 10));
+
+    expect(element.isExpanding, isFalse);
+
+    element.isExpanding = true;
+
+    expect(element.expandsHorizontally, isTrue);
+    expect(element.expandsVertically, isTrue);
+    expect(element.isExpanding, isTrue);
+
+    element.expandsVertically = false;
+
+    expect(element.isExpanding, isFalse);
+    expect(element.expandsHorizontally, isTrue);
+  });
+
   test('the margins of the box keep the children away from its edges', () {
     final child = _FixedElement(const Size(30, 20));
     final box = Box(margins: const EdgeInsets.all(10), children: [child]);

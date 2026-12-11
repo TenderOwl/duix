@@ -31,7 +31,10 @@ and `padding`, and `rebuildItems()` builds the items again after a change of
 the template. `VirtualizingStackPanel` adds `estimatedItemExtent` — the height
 it assumes for an item it has not measured yet.
 
-`Spacer` asks for the free room of the panel with `isExpanding = true`.
+`Spacer` asks for the free room of the panel with `isExpanding = true`. A
+control asks for the free room along one axis with `expandsHorizontally` and
+`expandsVertically` — the `hexpand` and the `vexpand` of GTK — and
+`isExpanding` asks for both axes at once.
 
 ## The look of the controls
 
@@ -595,8 +598,9 @@ the same size along the axis, and `margins` — or `marginTop`, `marginBottom`,
 children are added, inserted, moved and removed with `append`, `prepend`,
 `appendAfter`, `remove` and `reorderAfter`; a null sibling means the
 beginning, and a child that is moved stays mounted and keeps the focus.
-`StackPanel` divides the free room between the children that ask for it with
-`isExpanding`, and `Box` does the same. `DockPanel` puts a child against an
+`StackPanel` divides the free room between the children that ask for it along
+its own axis — with `expandsHorizontally` or `expandsVertically` — and `Box`
+does the same. `DockPanel` puts a child against an
 edge with `DockPanel.setDock` and lets the last child take the rest. `Grid`
 measures its rows and columns with `GridLength.auto`, `GridLength.pixel` and
 `GridLength.star`.

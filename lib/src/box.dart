@@ -17,9 +17,10 @@ import 'ui_element.dart';
 /// all four sides at once, and [marginTop], [marginBottom], [marginLeft] and
 /// [marginRight] write a single side.
 ///
-/// A child that asks for the leftover space ([UIElement.isExpanding]) gets an
-/// equal share of the space the box does not need, so a spacer pushes the
-/// children that follow it to the far end of the box.
+/// A child that asks for the leftover space ([UIElement.expandsHorizontally]
+/// or [UIElement.expandsVertically]) gets an equal share of the space the box
+/// does not need, so a spacer pushes the children that follow it to the far
+/// end of the box.
 final class Box extends Panel {
   Box({
     Orientation orientation = Orientation.vertical,
@@ -202,7 +203,7 @@ final class Box extends Panel {
       final main = horizontal ? size.width : size.height;
       used += main;
       if (main > largestMain) largestMain = main;
-      if (child.isExpanding) expanders++;
+      if (_expands(child)) expanders++;
     }
     if (_homogeneous) used = largestMain * visibleCount;
     if (visibleCount > 1) used += _spacing * (visibleCount - 1);
@@ -219,7 +220,7 @@ final class Box extends Panel {
       final naturalMain = horizontal ? size.width : size.height;
       final main =
           (_homogeneous ? largestMain : naturalMain) +
-          (child.isExpanding ? share : 0.0);
+          (_expands(child) ? share : 0.0);
       if (!horizontal) {
         child.arrange(Rect.fromLTWH(crossStart, offset, crossExtent, main));
         offset += main + _spacing;
@@ -250,6 +251,15 @@ final class Box extends Panel {
     }
     return null;
   }
+
+  /// Whether the child asks for the free space of the box.
+  ///
+  /// The box gives the free space along its own axis, so the child of a
+  /// horizontal box asks for it with [UIElement.expandsHorizontally] and the
+  /// child of a vertical box with [UIElement.expandsVertically].
+  bool _expands(UIElement child) => _orientation == Orientation.horizontal
+      ? child.expandsHorizontally
+      : child.expandsVertically;
 
   EdgeInsets _withMargins({
     double? left,

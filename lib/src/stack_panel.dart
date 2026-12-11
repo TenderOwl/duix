@@ -103,14 +103,14 @@ final class StackPanel extends Panel {
     final leftover = math.max(0.0, mainExtent - used);
     var expanders = 0;
     for (final child in children) {
-      if (child.isVisible && child.isExpanding) expanders++;
+      if (child.isVisible && _expands(child)) expanders++;
     }
     final share = expanders == 0 ? 0.0 : leftover / expanders;
 
     for (final child in children) {
       if (!child.isVisible) continue;
       final size = child.desiredSize;
-      final extra = child.isExpanding ? share : 0.0;
+      final extra = _expands(child) ? share : 0.0;
       if (!horizontal) {
         child.arrange(
           Rect.fromLTWH(
@@ -160,4 +160,13 @@ final class StackPanel extends Panel {
     }
     return null;
   }
+
+  /// Whether the child asks for the free space of the panel.
+  ///
+  /// The panel gives the free space along its own axis, so the child of a
+  /// horizontal panel asks for it with [UIElement.expandsHorizontally] and
+  /// the child of a vertical panel with [UIElement.expandsVertically].
+  bool _expands(UIElement child) => _orientation == Orientation.horizontal
+      ? child.expandsHorizontally
+      : child.expandsVertically;
 }

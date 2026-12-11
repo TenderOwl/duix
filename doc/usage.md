@@ -47,6 +47,27 @@ and a pointer event use the same numbers. `bounds` is the place of the element
 on the screen, `allocatedSize` is the size it got, `desiredSize` is the size it
 asked for.
 
+## The place of a control
+
+The parent measures the child and gives it a place. The alignment of the child
+says where it stands in that place: `horizontalAlignment` and
+`verticalAlignment` are `stretch` by default, so a control fills the place it
+got, the way the `halign` and the `valign` of GTK fill it.
+
+```dart
+Label(text: 'Hello')
+  ..horizontalAlignment = HorizontalAlignment.center
+  ..verticalAlignment = VerticalAlignment.center;
+```
+
+A control that wants more room than it asks for says so to its parent:
+`expandsHorizontally` and `expandsVertically` are the `hexpand` and the
+`vexpand` of GTK. A panel that has free room gives it to the children that
+ask for it along its own axis, so the child of a vertical box asks for it
+with `expandsVertically`. `isExpanding` asks for both axes at once, and the
+`Spacer` uses it to push the children that follow it to the far end of the
+panel.
+
 ## Properties
 
 A property is a piece of the state of a control that a program, a theme or a

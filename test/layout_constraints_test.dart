@@ -133,6 +133,37 @@ void main() {
     layout.dispose();
   });
 
+  test('a panel gives the free space to the child that asks for it', () {
+    final plain = _FixedElement(const Size(40, 20));
+    final tall = _FixedElement(const Size(20, 20))..expandsVertically = true;
+    final panel = StackPanel(children: [plain, tall]);
+
+    panel.measure(const Size(200, 100));
+    panel.arrange(const Rect.fromLTWH(0, 0, 200, 100));
+
+    // The panel is vertical, so the child that asks for the free space along
+    // the vertical axis takes it.
+    expect(plain.bounds, const Rect.fromLTWH(0, 0, 200, 20));
+    expect(tall.bounds, const Rect.fromLTWH(0, 20, 200, 80));
+  });
+
+  test('the shorthand of the expansion asks for both axes', () {
+    final element = _FixedElement(const Size(10, 10));
+
+    expect(element.isExpanding, isFalse);
+
+    element.isExpanding = true;
+
+    expect(element.expandsHorizontally, isTrue);
+    expect(element.expandsVertically, isTrue);
+    expect(element.isExpanding, isTrue);
+
+    element.expandsVertically = false;
+
+    expect(element.isExpanding, isFalse);
+    expect(element.expandsHorizontally, isTrue);
+  });
+
   test('invalid constraints and non-finite arrange rects are rejected', () {
     final label = Label();
 
@@ -149,6 +180,15 @@ void main() {
       throwsArgumentError,
     );
   });
+}
+
+final class _FixedElement extends UIElement {
+  _FixedElement(this.size);
+
+  final Size size;
+
+  @override
+  Size measureCore(Size availableSize) => size;
 }
 
 final class _RecordingTextLayoutFactory implements TextLayoutFactory {

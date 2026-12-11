@@ -2,6 +2,13 @@
 
 ## 0.4.0
 
+- The layout of the toolkit follows GTK closer now: a control asks for the
+  free room of its parent along one axis with `expandsHorizontally` and
+  `expandsVertically` — the `hexpand` and the `vexpand` of GTK — and the box
+  and the stack panel give the free room to the children that ask for it
+  along their own axis. `isExpanding` asks for both axes at once, so the old
+  code keeps working.
+
 - The ring of the focus of the table does not stand outside of the table
   anymore: the rows scroll under the strip of the headers, and the ring around
   the chosen row is cut by the body of the table now, the way the table of GTK

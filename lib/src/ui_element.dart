@@ -415,22 +415,53 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
     notifyPropertyChanged('isVisible', oldValue, value);
   }
 
-  bool _isExpanding = false;
+  bool _expandsHorizontally = false;
+  bool _expandsVertically = false;
+
+  /// Whether the element asks for the free space along the horizontal axis.
+  ///
+  /// The property is the `hexpand` of GTK: a container that has free space
+  /// gives it to the children that ask for it. A box gives the free space
+  /// along its own axis, so the child of a vertical box asks for it with
+  /// [expandsVertically].
+  bool get expandsHorizontally => _expandsHorizontally;
+  set expandsHorizontally(bool value) {
+    _setLayoutValue(
+      'expandsHorizontally',
+      _expandsHorizontally,
+      value,
+      (value) => _expandsHorizontally = value,
+    );
+  }
+
+  /// Whether the element asks for the free space along the vertical axis.
+  ///
+  /// The property is the `vexpand` of GTK. A box gives the free space along
+  /// its own axis, so the child of a horizontal box asks for it with
+  /// [expandsHorizontally].
+  bool get expandsVertically => _expandsVertically;
+  set expandsVertically(bool value) {
+    _setLayoutValue(
+      'expandsVertically',
+      _expandsVertically,
+      value,
+      (value) => _expandsVertically = value,
+    );
+  }
 
   /// Whether the element takes the leftover space of its container.
   ///
-  /// A container that shares the leftover space gives it to the children that
-  /// ask for it. An element that expands keeps the size it asks for and gets
-  /// the free space on top of it, so a stack panel pushes the children that
-  /// follow it to the far end.
-  bool get isExpanding => _isExpanding;
+  /// The property is a shorthand for [expandsHorizontally] and
+  /// [expandsVertically], the way the `hexpand` and the `vexpand` of GTK
+  /// work together. A container that shares the leftover space gives it to
+  /// the children that ask for it. An element that expands keeps the size it
+  /// asks for and gets the free space on top of it, so a stack panel pushes
+  /// the children that follow it to the far end.
+  bool get isExpanding => _expandsHorizontally && _expandsVertically;
   set isExpanding(bool value) {
-    _setLayoutValue(
-      'isExpanding',
-      _isExpanding,
-      value,
-      (value) => _isExpanding = value,
-    );
+    if (_expandsHorizontally == value && _expandsVertically == value) return;
+    expandsHorizontally = value;
+    expandsVertically = value;
   }
 
   @override
