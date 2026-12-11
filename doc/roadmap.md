@@ -241,7 +241,8 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 - `TextView` — the control that shows a document and lets a person write it: the
   blocks stand one under another, the markup gives the parts of the text their
   look, and the caret, the choice, the keyboard and the undo work as they work
-  in a field of text.
+  in a field of text. The commands of the writing — the bold, the heading, the
+  list — are the commands of the document, and the keys call them.
 
 ## What is next
 

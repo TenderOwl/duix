@@ -649,15 +649,44 @@ final class TextView extends TemplatedControl {
   TextSelection get selection;
   int get caretOffset;
 
+  // The commands of the writing.
+  void toggleBold();
+  void toggleItalic();
+  void toggleUnderline();
+  void toggleStrikethrough();
+  void toggleCode();
+
+  void setHeadingLevel(int level);
+  void toggleQuote();
+  void toggleBulletList();
+  void toggleOrderedList();
+
+  void removeMarkup();
+
+  // The state of the commands, for the panel of the program.
+  bool get isBold;
+  bool get isItalic;
+  bool get isUnderlined;
+  bool get isStrikethrough;
+  bool get isCode;
+  bool get isQuote;
+  bool get isBulletList;
+  bool get isOrderedList;
+  int get headingLevel;
+
   bool undo();
   bool redo();
 }
 ```
 
-The commands of the writing — the bold, the heading, the list — are the
-commands of the document itself: `applyTag`, `applyStyle` and `setBlockType`
-change the markup of the document, and the undo of the document takes the
-change back.
+The commands of the writing are the commands of the document itself:
+`toggleTag`, `setHeadingLevel`, `toggleQuote`, `toggleList` and
+`removeMarkup` change the markup of the document, and the undo of the document
+takes the change back. The keys of the control do the same: `Ctrl+B` is bold,
+`Ctrl+I` is slanted, `Ctrl+U` is underlined, `Ctrl+E` is monospaced,
+`Ctrl+Shift+X` is struck through, `Ctrl+Alt+1` to `Ctrl+Alt+6` are the
+headings, `Ctrl+Shift+7` is the numbered list and `Ctrl+Shift+8` is the list of
+dots.
 
 The control shows the blocks one under another. Every block is a paragraph of
 the layout of the text, and the look of its parts comes from the ranges of the

@@ -219,6 +219,17 @@ the named styles, the named anchors, the blocks and the objects inside the
 text; [editor.md](editor.md) describes the model of a document, the file of a
 document and the import and the export of the formats of the world.
 
+The commands of the writing are `toggleBold`, `toggleItalic`,
+`toggleUnderline`, `toggleStrikethrough`, `toggleCode`, `setHeadingLevel`,
+`toggleQuote`, `toggleBulletList`, `toggleOrderedList` and `removeMarkup`. The
+state of the commands is `isBold`, `isItalic`, `isUnderlined`,
+`isStrikethrough`, `isCode`, `isQuote`, `isBulletList`, `isOrderedList` and
+`headingLevel`, so a panel of the program may show which of them are on. The
+keys do the same: `Ctrl+B` is bold, `Ctrl+I` is slanted, `Ctrl+U` is
+underlined, `Ctrl+E` is monospaced, `Ctrl+Shift+X` is struck through,
+`Ctrl+Alt+1` to `Ctrl+Alt+6` are the headings, `Ctrl+Shift+7` is the numbered
+list and `Ctrl+Shift+8` is the list of dots.
+
 ## Text input
 
 | Widget | What it is |
