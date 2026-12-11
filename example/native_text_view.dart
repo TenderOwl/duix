@@ -3,6 +3,46 @@ import 'dart:async';
 import 'package:duix/dui.dart';
 import 'package:duix/native.dart';
 
+/// The highlighter of the words of Dart.
+///
+/// A highlighter is a derived layer: it is computed from the text of a block
+/// of code and it is thrown away. The document does not know about it.
+final class _DartHighlighter implements SyntaxHighlighter {
+  @override
+  String get language => 'dart';
+
+  static const _keywords = <String>[
+    'void',
+    'final',
+    'const',
+    'class',
+    'return',
+    'true',
+    'false',
+  ];
+
+  @override
+  List<TextStyleRange> highlight(String text) {
+    final ranges = <TextStyleRange>[];
+    for (final word in _keywords) {
+      var from = 0;
+      while (true) {
+        final at = text.indexOf(word, from);
+        if (at < 0) break;
+        ranges.add(
+          TextStyleRange(
+            start: at,
+            end: at + word.length,
+            style: TextStyle(color: const Color(0xFFA626A4)),
+          ),
+        );
+        from = at + word.length;
+      }
+    }
+    return ranges;
+  }
+}
+
 Future<void> main(List<String> args) async {
   SdlSkiaHost? host;
   Application? application;
@@ -47,10 +87,18 @@ Future<void> main(List<String> args) async {
     );
     builder.write(' and the text around them.');
     builder.closeBlock();
+    builder.openBlock(
+      BlockTypes.code,
+      attributes: const <String, Object?>{'language': 'dart'},
+    );
+    builder.write('void main() { return true; }');
+    builder.closeBlock();
 
     final document = builder.build();
     final view = TextView(document: document, fontSize: 15)
       ..expandsVertically = true
+      // The program gives the registry its highlighter of the syntax.
+      ..syntaxRegistry = (SyntaxRegistry()..register(_DartHighlighter()))
       // The program draws the box of the object.
       ..embedPainter = (context, embed, rect) {
         context.drawRoundedRect(rect, 6, 6, Paint(const Color(0xFFE4ECF7)));
@@ -138,7 +186,7 @@ Future<void> main(List<String> args) async {
       window.updateLayout();
 
       // The document keeps its blocks and its markup.
-      if (document.blocks.length != 5) {
+      if (document.blocks.length != 6) {
         throw StateError('The document did not keep its blocks.');
       }
       final bold = document.text.indexOf('its text');
@@ -202,6 +250,15 @@ Future<void> main(List<String> args) async {
       }
       if (view.selectedEmbed == null) {
         throw StateError('The control did not choose the object.');
+      }
+
+      // The highlight of the syntax is a derived layer: the registry knows the
+      // highlighter of the language, and the document knows nothing about it.
+      if (view.syntaxRegistry.lookup('dart') == null) {
+        throw StateError('The registry did not keep the highlighter.');
+      }
+      if (document.ranges.any((range) => range.style.color != null)) {
+        throw StateError('The highlight of the syntax reached the document.');
       }
 
       for (var frame = 0; frame < 3 && host.isOpen(window); frame++) {

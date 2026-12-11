@@ -12,6 +12,7 @@ import 'properties.dart';
 import 'scroll_bar.dart';
 import 'semantics.dart';
 import 'state_value.dart';
+import 'syntax_registry.dart';
 import 'template_part.dart';
 import 'templated_control.dart';
 import 'text_buffer.dart';
@@ -160,6 +161,7 @@ final class TextView extends TemplatedControl {
   bool _readOnly;
   TextEmbedBuilder? _embedBuilder;
   TextEmbedPainter? _embedPainter;
+  SyntaxRegistry _syntaxRegistry = SyntaxRegistry();
   double _contentHeight = 0;
   double _verticalOffset = 0;
   bool _isScrollBarVisible = false;
@@ -338,6 +340,21 @@ final class TextView extends TemplatedControl {
   set embedPainter(TextEmbedPainter? value) {
     if (identical(_embedPainter, value)) return;
     _embedPainter = value;
+    invalidatePaint();
+  }
+
+  /// The highlighters of the program.
+  ///
+  /// The registry holds the highlighters by the name of their language, and
+  /// the control asks it for the highlighter of the language of a block of
+  /// code. The highlight is a derived layer: it never reaches the file of the
+  /// document and never goes to the stack of the undo.
+  SyntaxRegistry get syntaxRegistry => _syntaxRegistry;
+
+  set syntaxRegistry(SyntaxRegistry value) {
+    if (identical(_syntaxRegistry, value)) return;
+    _syntaxRegistry = value;
+    invalidateMeasure();
     invalidatePaint();
   }
 
@@ -886,18 +903,38 @@ final class TextView extends TemplatedControl {
   }
 
   /// The spans of the block.
+  ///
+  /// The spans do not lie on top of each other: the look of every piece of
+  /// the text is resolved first, and the pieces that have a look of their own
+  /// become the spans of the layout. The parts of the text between the spans
+  /// take the look of the text itself.
   List<TextLayoutSpan> _spansFor(DocumentBlock block, int start, int end) {
+    final ranges = _rangesFor(block);
+    final syntax = _syntaxFor(block, start, end);
+    if (ranges.isEmpty && syntax.isEmpty) return const [];
+    final borders = <int>{start, end};
+    for (final range in ranges) {
+      borders
+        ..add(range.start.clamp(start, end))
+        ..add(range.end.clamp(start, end));
+    }
+    for (final range in syntax) {
+      borders
+        ..add(range.start.clamp(start, end))
+        ..add(range.end.clamp(start, end));
+    }
+    final points = borders.toList()..sort();
     final spans = <TextLayoutSpan>[];
-    for (final range in _document.ranges) {
-      if (range.end <= block.start || range.start >= block.end) continue;
-      final style = _styleOf(range);
-      final from = math.max(range.start, start) - start;
-      final to = math.min(range.end, end) - start;
+    for (var index = 0; index + 1 < points.length; index++) {
+      final from = points[index];
+      final to = points[index + 1];
       if (to <= from) continue;
+      final style = _styleAt(ranges, syntax, from);
+      if (style.isEmpty) continue;
       spans.add(
         TextLayoutSpan(
-          start: from,
-          end: to,
+          start: from - start,
+          end: to - start,
           bold: style.bold == true,
           italic: style.italic == true,
           underline: style.underline == true,
@@ -908,15 +945,64 @@ final class TextView extends TemplatedControl {
     return spans;
   }
 
-  /// The look of the range of the document.
-  TextStyle _styleOf(TextStyleRange range) {
+  /// The ranges of the document that fall inside the block.
+  List<TextStyleRange> _rangesFor(DocumentBlock block) {
+    final ranges = <TextStyleRange>[];
+    for (final range in _document.ranges) {
+      if (range.end <= block.start || range.start >= block.end) continue;
+      ranges.add(range);
+    }
+    return ranges;
+  }
+
+  /// The ranges of the highlight of the syntax of the block.
+  ///
+  /// The highlight is a derived layer: it is computed from the text of the
+  /// block and thrown away, and it never reaches the file of the document.
+  List<TextStyleRange> _syntaxFor(DocumentBlock block, int start, int end) {
+    if (block.type != BlockTypes.code) return const [];
+    final language = block.attributes['language'];
+    if (language is! String) return const [];
+    final highlighter = _syntaxRegistry.lookup(language);
+    if (highlighter == null) return const [];
+    final text = _document.text.substring(start, end);
+    final ranges = <TextStyleRange>[];
+    for (final range in highlighter.highlight(text)) {
+      final from = start + range.start;
+      final to = start + range.end;
+      if (to <= from) continue;
+      ranges.add(TextStyleRange(start: from, end: to, style: range.style));
+    }
+    return ranges;
+  }
+
+  /// The look of the text at the place of the document.
+  ///
+  /// The highlight of the syntax is the base, the look of the tags comes on
+  /// top of it, and the look that the ranges carry by themselves comes on top
+  /// of that, so the look of a piece of text does not depend on the order in
+  /// which the ranges were made.
+  TextStyle _styleAt(
+    List<TextStyleRange> ranges,
+    List<TextStyleRange> syntax,
+    int offset,
+  ) {
     var style = TextStyle();
-    final name = range.tag;
-    if (name != null) {
+    for (final range in syntax) {
+      if (!range.covers(offset)) continue;
+      style = style.merge(range.style);
+    }
+    for (final range in ranges) {
+      final name = range.tag;
+      if (name == null || !range.covers(offset)) continue;
       final tag = _document.tagTable.lookup(name);
       if (tag != null) style = style.merge(tag.style);
     }
-    return style.merge(range.style);
+    for (final range in ranges) {
+      if (range.tag != null || !range.covers(offset)) continue;
+      style = style.merge(range.style);
+    }
+    return style;
   }
 
   /// The size of the font of the block.
