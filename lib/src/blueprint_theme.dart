@@ -670,6 +670,16 @@ number-field {
   spin-color: #5c6166;
 }
 
+/* The field of the completion: the list of the suggestions under it. */
+auto-complete {
+  suggestion-color: #1c2127;
+  chosen-suggestion-color: #ffffff;
+  chosen-suggestion-background: #215db0;
+  suggestion-background: #ffffff;
+  suggestion-border-color: rgba(17, 20, 24, 0.2);
+  suggestion-border-width: 1px;
+}
+
 text-area {
   color: #1c2127;
   background: #ffffff;
@@ -1405,6 +1415,16 @@ search-field {
 /* The field of the number: the signs that change it. */
 number-field {
   spin-color: #b6bcc4;
+}
+
+/* The field of the completion: the list of the suggestions under it. */
+auto-complete {
+  suggestion-color: #f6f7f9;
+  chosen-suggestion-color: #ffffff;
+  chosen-suggestion-background: #3584e4;
+  suggestion-background: #2f343c;
+  suggestion-border-color: rgba(255, 255, 255, 0.1);
+  suggestion-border-width: 1px;
 }
 
 text-area {

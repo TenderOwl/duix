@@ -1,3 +1,4 @@
+import 'auto_complete_box.dart';
 import 'badge.dart';
 import 'border.dart';
 import 'button.dart';
@@ -1118,6 +1119,36 @@ final cssTypes = <CssType>[
       'selected-color': _cssPlainColor(
         'selected-color',
         ColorPicker.selectedColorProperty,
+      ),
+    },
+  ),
+  CssType(
+    names: const ['auto-complete'],
+    matches: (element) => element is AutoCompleteBox,
+    properties: {
+      'suggestion-color': _cssPlainColor(
+        'suggestion-color',
+        AutoCompleteBox.suggestionColorProperty,
+      ),
+      'chosen-suggestion-color': _cssPlainColor(
+        'chosen-suggestion-color',
+        AutoCompleteBox.chosenSuggestionColorProperty,
+      ),
+      'chosen-suggestion-background': _cssPlainColor(
+        'chosen-suggestion-background',
+        AutoCompleteBox.chosenSuggestionBackgroundProperty,
+      ),
+      'suggestion-background': _cssPlainColor(
+        'suggestion-background',
+        AutoCompleteBox.suggestionBackgroundProperty,
+      ),
+      'suggestion-border-color': _cssPlainColor(
+        'suggestion-border-color',
+        AutoCompleteBox.suggestionBorderColorProperty,
+      ),
+      'suggestion-border-width': _cssNumber(
+        'suggestion-border-width',
+        AutoCompleteBox.suggestionBorderWidthProperty,
       ),
     },
   ),

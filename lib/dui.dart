@@ -3,6 +3,7 @@ library;
 export 'src/application.dart';
 export 'src/animation.dart';
 export 'src/aqua_theme.dart';
+export 'src/auto_complete_box.dart';
 export 'src/badge.dart';
 export 'src/blueprint_theme.dart';
 export 'src/border.dart';
