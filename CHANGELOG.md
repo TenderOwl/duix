@@ -2,6 +2,15 @@
 
 ## 0.4.0
 
+- The action of the program lives in one place now: `Command` tells whether the
+  action can run and runs it, and a button, a row of a menu and a hotkey of the
+  window work with a command the same way — they run it when it can run, and
+  they keep quiet when it cannot. The registry of the window keeps the
+  commands of the hotkeys: `Hotkey.parse('Ctrl+S')` names the keys, and a
+  hotkey that is bound twice keeps the command that was bound last. The row of
+  a menu shows the hotkey that really runs its command, and the keys of the
+  keyboard have their names now, so a hotkey finds the key of the letter.
+
 - The window of the application can change the state of its widgets when it
   crosses a breakpoint: `BreakpointView` follows `AdwBreakpointView` of
   libadwaita — it holds the content of the window and watches the size of the

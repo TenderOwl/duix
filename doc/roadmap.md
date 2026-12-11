@@ -134,6 +134,14 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   widgets while the condition is met. The value that a property had before
   comes back when the condition is not met any more.
 
+### The commands and the hotkeys
+
+- `Command` and the registry of the hotkeys — the action of the program in one
+  place: a button, a row of a menu and a hotkey of the window run the same
+  command, and the command tells whether it can run, so the controls of it are
+  disabled while it cannot. `Hotkey.parse('Ctrl+S')` names the keys, and a
+  hotkey that is bound twice keeps the command that was bound last.
+
 ### Layer 5 — the look and the windows
 
 - `Toast` and `ToastOverlay` — the short notification over the content of the

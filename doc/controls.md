@@ -492,6 +492,51 @@ into a property of fractions, so `300` writes `300.0` into it.
 the list of the breakpoints may be replaced at any time: the values of the
 properties that no breakpoint writes into any more come back then.
 
+## The commands and the hotkeys
+
+| Widget | What it is |
+|---|---|
+| `Command` | The action of the program that a control runs. |
+| `CallbackCommand` | The same action, built from the callbacks of the program. |
+| `Hotkey` | A combination of keys that runs a command. |
+| `HotkeyRegistry` | The registry of the hotkeys of a window. |
+
+```dart
+final save = CallbackCommand(
+  name: 'save',
+  canExecute: () => !document.isEmpty,
+  onExecute: () => document.save(),
+);
+
+final button = Button(content: Label(text: 'Save'), command: save);
+final item = MenuItem(text: 'Save', command: save);
+
+final window = Window(content: panel);
+window.hotkeys.bind(Hotkey.parse('Ctrl+S'), save);
+```
+
+A command has two parts: `canExecute` tells whether the action can run right
+now, and `execute` runs it. A button, a row of a menu and a hotkey work with a
+command the same way: they run it when it can run, and they keep quiet when it
+cannot. A control of a command that cannot run is disabled, and it comes back
+to life when the program tells the command that it changed with
+`notifyChanged()`.
+
+The command is the action of the control: the handlers of the click of a
+button with a command do not run, and the state of a row of a menu with a
+command belongs to the program — the command changes it, and the row shows it.
+
+A hotkey names a key and the modifiers that go with it:
+`Hotkey.parse('Ctrl+Shift+S')`. The primary modifier is the Control key of
+Windows and Linux and the Command key of Mac OS X, so a hotkey of `Ctrl+S`
+runs on every system. The registry of the window keeps one command for every
+hotkey; a hotkey that is bound twice keeps the command that was bound last, and
+the binding tells about the command that it replaced.
+
+The press of the keys goes first to the element that holds the focus, so a
+field of the window takes the press of the copy before the hotkey of the window
+sees it.
+
 ## The window and the services
 
 | Widget | What it is |
