@@ -12,6 +12,7 @@ import 'file_dialog.dart';
 import 'file_reader.dart';
 import 'focus_decoration.dart';
 import 'geometry.dart';
+import 'hotkey.dart';
 import 'popup.dart';
 import 'properties.dart';
 import 'semantics.dart';
@@ -32,6 +33,11 @@ abstract interface class WindowHost {
 
   /// The size of the content of the window.
   Size get logicalSize;
+
+  /// The registry of the hotkeys of the window.
+  ///
+  /// A key press that nothing else handled runs the command of the hotkey.
+  HotkeyRegistry get hotkeys;
 
   /// Adds a listener that hears about the new size of the window.
   ///

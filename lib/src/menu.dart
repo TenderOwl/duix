@@ -1,11 +1,14 @@
 import 'dart:collection';
 import 'dart:math' as math;
 
+import 'command.dart';
 import 'control_look.dart';
 import 'control_template.dart';
 import 'drawing.dart';
 import 'events.dart';
 import 'geometry.dart';
+import 'hotkey.dart';
+import 'observable.dart';
 import 'path.dart';
 import 'properties.dart';
 import 'semantics.dart';
@@ -27,6 +30,7 @@ final class MenuItem extends TemplatedControl with TextRendering {
   MenuItem({
     String text = '',
     String hotkey = '',
+    Command? command,
     bool isCheckable = false,
     bool isChecked = false,
     bool isSeparator = false,
@@ -34,8 +38,12 @@ final class MenuItem extends TemplatedControl with TextRendering {
     void Function(MenuItem item)? onClick,
     super.templateProperty,
   }) {
+    // The listener of the properties comes first, so the row hears about the
+    // command that it takes right away.
+    addPropertyListener(_propertyChanged);
     setValue(textProperty, text);
     setValue(hotkeyProperty, hotkey);
+    if (command != null) setValue(commandProperty, command);
     setValue(isCheckableProperty, isCheckable);
     setValue(isCheckedProperty, isChecked);
     setValue(isSeparatorProperty, isSeparator);
@@ -158,6 +166,31 @@ final class MenuItem extends TemplatedControl with TextRendering {
 
   final _clickHandlers = <void Function(MenuItem item)>[];
   bool _isHighlighted = false;
+  HotkeyRegistry? _hotkeyRegistry;
+  String? _hotkeyFromCommand;
+
+  /// The command of the row.
+  ///
+  /// A row with a command runs the command when it is chosen, and it is
+  /// disabled while the command cannot run. The command is the action of the
+  /// row: the handlers of the click of the row do not run then.
+  static const commandProperty = DuiProperty<MenuItem, Command?>(
+    name: 'command',
+    defaultValue: null,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The command of the row.
+  ///
+  /// A row with a command runs the command when it is chosen, and it is
+  /// disabled while the command cannot run. The command is the action of the
+  /// row: the handlers of the click of the row do not run then.
+  ///
+  /// The state of a row with a state belongs to the program: the command
+  /// changes it, and the row shows it.
+  Command? get command => getValue(commandProperty);
+  set command(Command? value) => setValue(commandProperty, value);
 
   /// The template of the row.
   static const templateProperty =
@@ -246,15 +279,106 @@ final class MenuItem extends TemplatedControl with TextRendering {
   /// Chooses the item.
   ///
   /// An item with a state changes it, and the handlers of the item run. A
-  /// separator and an item that cannot be used take no action.
+  /// separator and an item that cannot be used take no action. An item with a
+  /// command runs the command, and the state of it belongs to the program.
   void activate() {
     if (isSeparator || !isEnabled) return;
+    final command = this.command;
+    if (command != null) {
+      // The command is the action of the row, and it keeps the state of the
+      // row: the program changes it, and the row shows it.
+      command.execute();
+      return;
+    }
     if (isCheckable) isChecked = !isChecked;
     for (final handler in List<void Function(MenuItem item)>.of(
       _clickHandlers,
     )) {
       handler(this);
     }
+  }
+
+  /// The row can be used while the command of it can run.
+  ///
+  /// A row without a command keeps the state that the program gave it.
+  @override
+  bool get isEnabled => super.isEnabled && (command?.canExecute ?? true);
+
+  /// The row hears about the change of a property of it.
+  void _propertyChanged(PropertyChangedEvent event) {
+    if (identical(event.property, hotkeyProperty)) {
+      final text = event.newValue as String?;
+      if (text != _hotkeyFromCommand) {
+        // The program wrote the text of the hotkey, so the row keeps its
+        // hands off it.
+        _hotkeyFromCommand = null;
+      }
+      return;
+    }
+    if (identical(event.property, commandProperty)) {
+      _commandChanged(event.oldValue as Command?, event.newValue as Command?);
+    }
+  }
+
+  /// The row took another command.
+  void _commandChanged(Command? oldCommand, Command? newCommand) {
+    oldCommand?.removeListener(_commandStateChanged);
+    newCommand?.addListener(_commandStateChanged);
+    _commandStateChanged();
+    _updateHotkeyText();
+  }
+
+  /// The state of the command changed, so the row changes its state.
+  void _commandStateChanged() {
+    invalidatePaint();
+  }
+
+  @override
+  void onMounted() {
+    super.onMounted();
+    _watchHotkeys();
+  }
+
+  /// The row watches the registry of the hotkeys of its window.
+  void _watchHotkeys() {
+    final registry = window?.hotkeys;
+    if (registry == null) return;
+    _hotkeyRegistry = registry;
+    registry.addListener(_hotkeysChanged);
+    _updateHotkeyText();
+  }
+
+  /// The row stops watching the registry of the hotkeys.
+  void _unwatchHotkeys() {
+    _hotkeyRegistry?.removeListener(_hotkeysChanged);
+    _hotkeyRegistry = null;
+  }
+
+  /// The hotkeys of the window changed, so the text of the row changes.
+  void _hotkeysChanged() => _updateHotkeyText();
+
+  /// The text of the hotkey of the command, when the row shows it.
+  ///
+  /// The row shows the hotkey that really runs its command. A program that
+  /// wrote the text of the hotkey keeps it: the row touches the text only
+  /// while the text is its own.
+  void _updateHotkeyText() {
+    final command = this.command;
+    if (command == null) {
+      if (_hotkeyFromCommand != null) {
+        _hotkeyFromCommand = null;
+        setValue(hotkeyProperty, '');
+      }
+      return;
+    }
+    final text = _hotkeyRegistry?.hotkeyFor(command)?.label ?? '';
+    if (_hotkeyFromCommand == null) {
+      // The program wrote the text of the hotkey, so the row keeps it.
+      if (hotkey.isNotEmpty) return;
+    }
+    if (text == _hotkeyFromCommand) return;
+    _hotkeyFromCommand = text;
+    setValue(hotkeyProperty, text);
   }
 
   /// The row does not take the focus: the menu keeps it.
@@ -368,6 +492,7 @@ final class MenuItem extends TemplatedControl with TextRendering {
 
   @override
   void onUnmounted() {
+    _unwatchHotkeys();
     releaseTextLayout();
     super.onUnmounted();
   }

@@ -14,6 +14,7 @@ import 'focus_manager.dart';
 import 'frame_scheduler.dart';
 import 'geometry.dart';
 import 'headless_text_layout.dart';
+import 'hotkey.dart';
 import 'popup.dart';
 import 'properties.dart';
 import 'semantics.dart';
@@ -126,8 +127,17 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   final _scheduler = FrameScheduler();
   final _clickWatch = Stopwatch()..start();
   final _sizeChangedListeners = <SizeChangedListener>[];
+  final _hotkeys = HotkeyRegistry();
   _Click? _lastClick;
   bool _isVisible = false;
+
+  /// The registry of the hotkeys of the window.
+  ///
+  /// A key press that nothing else handled runs the command of the hotkey: a
+  /// field of the window, that holds the text, takes the press of the copy
+  /// before the hotkey sees it.
+  @override
+  HotkeyRegistry get hotkeys => _hotkeys;
 
   String get title => _title;
   set title(String value) {
@@ -819,6 +829,10 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
       logicalKeyCode: logicalKeyCode,
     );
     focusManager.focusedElement?.raiseEvent(UIElement.keyDown, args);
+    if (!args.handled && _hotkeys.handle(args)) {
+      // The hotkey of the window ran its command, so the press is taken.
+      args.handled = true;
+    }
     if (!args.handled && key == 'enter' && !controlPressed && !metaPressed) {
       // The Return key takes the default button of the window, even when the
       // focus stands somewhere else.

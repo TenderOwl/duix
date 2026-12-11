@@ -1,5 +1,6 @@
 import 'animation.dart';
 import 'button_variant.dart';
+import 'command.dart';
 import 'content_control.dart';
 import 'control_look.dart';
 import 'control_template.dart';
@@ -18,6 +19,7 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   Button({
     super.content,
     void Function()? onClick,
+    Command? command,
     double? cornerRadius,
     Color? borderColor,
     double? borderWidth,
@@ -26,13 +28,16 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
     Ellipsize ellipsize = Ellipsize.none,
     Duration pulseDuration = defaultPulseDuration,
   }) : super(templateProperty: templateProperty) {
+    // The listener of the properties comes first, so the button hears about
+    // the command that it takes right away.
+    addPropertyListener(_propertyChanged);
     if (onClick != null) addClickHandler(onClick);
+    if (command != null) setValue(commandProperty, command);
     if (cornerRadius != null) setValue(cornerRadiusProperty, cornerRadius);
     if (borderColor != null) {
       setValue(borderColorProperty, StateValue.constant(borderColor));
     }
     if (borderWidth != null) setValue(borderWidthProperty, borderWidth);
-    addPropertyListener(_propertyChanged);
     setValue(isDefaultProperty, isDefault);
     setValue(pulseDurationProperty, pulseDuration);
     setValue(variantProperty, variant);
@@ -235,6 +240,25 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   ButtonVariant get variant => getValue(variantProperty);
   set variant(ButtonVariant value) => setValue(variantProperty, value);
 
+  /// The command of the button.
+  ///
+  /// A button with a command runs the command when it is pressed, and it is
+  /// disabled while the command cannot run. The command is the action of the
+  /// button: the handlers of the click of the button do not run then.
+  static const commandProperty = DuiProperty<Button, Command?>(
+    name: 'command',
+    defaultValue: null,
+    affectsPaint: true,
+  );
+
+  /// The command of the button.
+  ///
+  /// A button with a command runs the command when it is pressed, and it is
+  /// disabled while the command cannot run. The command is the action of the
+  /// button: the handlers of the click of the button do not run then.
+  Command? get command => getValue(commandProperty);
+  set command(Command? value) => setValue(commandProperty, value);
+
   /// The background of the default button.
   StateValue<Color> get defaultButtonBackground =>
       getValue(defaultButtonBackgroundProperty);
@@ -295,6 +319,12 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   @override
   bool get handlesPointerPress => true;
 
+  /// The button can be used while the command of it can run.
+  ///
+  /// A button without a command keeps the state that the program gave it.
+  @override
+  bool get isEnabled => super.isEnabled && (command?.canExecute ?? true);
+
   void addClickHandler(void Function() handler) => _clickHandlers.add(handler);
   void removeClickHandler(void Function() handler) =>
       _clickHandlers.remove(handler);
@@ -327,13 +357,26 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   }
 
   void _activate() {
+    final command = _command;
+    if (command != null) {
+      // The command is the action of the button, so the handlers of the click
+      // of the button do not run.
+      command.execute();
+      return;
+    }
     for (final handler in List<void Function()>.of(_clickHandlers)) {
       handler();
     }
   }
 
+  /// The command of the button, if it has one.
+  Command? get _command => getValue(commandProperty);
+
   /// The state of the button changed.
   void _propertyChanged(PropertyChangedEvent event) {
+    if (identical(event.property, commandProperty)) {
+      _commandChanged(event.oldValue as Command?, event.newValue as Command?);
+    }
     if (identical(event.property, variantProperty)) {
       _applyVariantClass();
     }
@@ -348,6 +391,19 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
     } else {
       _stopPulse();
     }
+  }
+
+  /// The button took another command.
+  void _commandChanged(Command? oldCommand, Command? newCommand) {
+    oldCommand?.removeListener(_commandStateChanged);
+    newCommand?.addListener(_commandStateChanged);
+    _commandStateChanged();
+  }
+
+  /// The state of the command changed, so the button changes its state.
+  void _commandStateChanged() {
+    invalidatePaint();
+    window?.validateFocus();
   }
 
   /// Takes the class of CSS of the variant of the button.
