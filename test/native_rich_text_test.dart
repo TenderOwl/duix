@@ -79,6 +79,45 @@ void main() {
     });
   });
 
+  test('the native cut text keeps the span of the part that stayed', () {
+    final bindings = NativeBindings.open();
+    using((arena) {
+      final layout = bindings.textLayoutCreate(
+        text: 'A very long text of the button',
+        fontSize: 14,
+        maxWidth: 60,
+        scale: 1,
+        ellipsize: 3,
+        spans: const [
+          TextLayoutSpan(start: 0, end: 5),
+          TextLayoutSpan(start: 20, end: 29),
+        ],
+        arena: arena,
+      );
+      try {
+        final caret = bindings.textLayoutCaretRect(layout, 0, arena);
+        final found = <int>{};
+        for (var x = 0.0; x < 60; x += 1) {
+          found.add(
+            bindings.textLayoutSpanAt(
+              layout,
+              x,
+              caret.top + caret.height / 2,
+              arena,
+            ),
+          );
+        }
+
+        // The head of the text stayed, so its span stands under the pointer.
+        expect(found, contains(0));
+        // The tail was cut away, so its span is nowhere on the screen.
+        expect(found, everyElement(isNot(1)));
+      } finally {
+        bindings.textLayoutDestroy(layout);
+      }
+    });
+  });
+
   test(
     'the native text draws the parts of the text with their colors',
     () async {
