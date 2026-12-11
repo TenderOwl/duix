@@ -16,6 +16,54 @@ final class TextPosition {
   int get hashCode => offset.hashCode;
 }
 
+/// One part of a text with a look of its own.
+///
+/// The offsets of the span are the offsets of the text in UTF-16 code units,
+/// the same offsets the choice of a text and the caret of a field of text use.
+final class TextLayoutSpan {
+  const TextLayoutSpan({
+    required this.start,
+    required this.end,
+    this.bold = false,
+    this.italic = false,
+    this.underline = false,
+    this.color,
+  });
+
+  /// The offset of the start of the span in the text.
+  final int start;
+
+  /// The offset behind the end of the span in the text.
+  final int end;
+
+  /// Whether the text of the span is bold.
+  final bool bold;
+
+  /// Whether the text of the span is italic.
+  final bool italic;
+
+  /// Whether the text of the span is underlined.
+  final bool underline;
+
+  /// The color of the text of the span.
+  ///
+  /// A span without a color takes the color of the text it belongs to.
+  final Color? color;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TextLayoutSpan &&
+      other.start == start &&
+      other.end == end &&
+      other.bold == bold &&
+      other.italic == italic &&
+      other.underline == underline &&
+      other.color == color;
+
+  @override
+  int get hashCode => Object.hash(start, end, bold, italic, underline, color);
+}
+
 /// Immutable inputs that uniquely identify a cached text layout.
 final class TextLayoutOptions {
   const TextLayoutOptions({
@@ -27,6 +75,7 @@ final class TextLayoutOptions {
     this.alignment = TextAlignment.start,
     this.direction = FlowDirection.leftToRight,
     this.ellipsize = Ellipsize.none,
+    this.spans = const [],
   });
 
   final String text;
@@ -48,6 +97,11 @@ final class TextLayoutOptions {
   /// alignment follows it.
   final FlowDirection direction;
 
+  /// The parts of the text with a look of their own.
+  ///
+  /// The parts of the text without a span take the look of the text itself.
+  final List<TextLayoutSpan> spans;
+
   @override
   bool operator ==(Object other) =>
       other is TextLayoutOptions &&
@@ -58,7 +112,8 @@ final class TextLayoutOptions {
       other.scale == scale &&
       other.alignment == alignment &&
       other.direction == direction &&
-      other.ellipsize == ellipsize;
+      other.ellipsize == ellipsize &&
+      _sameSpans(other.spans, spans);
 
   @override
   int get hashCode => Object.hash(
@@ -70,7 +125,21 @@ final class TextLayoutOptions {
     alignment,
     direction,
     ellipsize,
+    Object.hashAll(spans),
   );
+
+  /// Whether the two lists of spans hold the same spans in the same order.
+  static bool _sameSpans(
+    List<TextLayoutSpan> first,
+    List<TextLayoutSpan> second,
+  ) {
+    if (identical(first, second)) return true;
+    if (first.length != second.length) return false;
+    for (var index = 0; index < first.length; index++) {
+      if (first[index] != second[index]) return false;
+    }
+    return true;
+  }
 }
 
 /// The alignment of the text as the backend expects it.
@@ -104,6 +173,12 @@ abstract interface class TextLayout {
   TextPosition hitTest(Point position);
   Rect caretRect(int offset);
   List<Rect> selectionRects(int start, int end);
+
+  /// The index of the span under the point.
+  ///
+  /// The index is the place of the span in the list of the spans of the
+  /// layout, and it is -1 when the point stands outside of the spans.
+  int spanAt(Point position);
 
   /// Releases the layout. Safe to call more than once.
   void dispose();
@@ -149,6 +224,9 @@ final class EmptyTextLayout implements TextLayout {
 
   @override
   List<Rect> selectionRects(int start, int end) => const [];
+
+  @override
+  int spanAt(Point position) => -1;
 
   @override
   void dispose() {}

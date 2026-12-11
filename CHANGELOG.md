@@ -2,6 +2,15 @@
 
 ## 0.4.0
 
+- The new `RichText` shows a text whose parts have a look of their own: the text
+  is a tree of `TextSpan`, every span holds the text of its part and the look of
+  that part, so a text may be bold in one place, colored in another and a link
+  in a third. A span under another span takes the look of the span that holds
+  it, so a span only tells what it changes. A span with a target is a link: a
+  click on it calls `onLinkActivated` with the target, and the pointer stands
+  over the link as the hand. The native ABI grew to 15 for this, so the library
+  of every platform has to be built again.
+
 - The new `PasswordBox` is a field of text that hides its text: the field shows
   a mask instead of the characters, the caret and the selection stand where the
   characters stand, and the text of the field never reaches the tree of the

@@ -72,9 +72,25 @@ constexpr SkColor kDefaultTextColor = 0xFF000000;
 // The layout of the options of a text is a part of the ABI: the Dart side
 // writes the same structure, and the test of the contract checks its size.
 #if defined(_M_X64) || defined(__x86_64__)
-static_assert(sizeof(DuiTextLayoutOptions) == 80,
+static_assert(sizeof(DuiTextLayoutOptions) == 96,
               "The options of a text must match the layout of the Dart side.");
+static_assert(sizeof(DuiTextSpan) == 20,
+              "A span of a text must match the layout of the Dart side.");
 #endif
+
+// The look of one part of a text.
+//
+// The offsets of the span are the offsets of the bytes of the text. The index
+// is the place of the span in the list of the spans of the caller, so a span
+// that the cut of the text split into two parts keeps the index of the span it
+// came from.
+struct TextSpanStyle {
+  size_t start = 0;
+  size_t end = 0;
+  uint32_t rgba = 0;
+  uint32_t flags = 0;
+  uint32_t index = 0;
+};
 
 struct DuiTextLayout {
   std::string text;
@@ -92,6 +108,12 @@ struct DuiTextLayout {
   // built with, so a new color needs a new paragraph.
   uint32_t color = 0;
   bool painted = false;
+  // The spans of the text with their look. The offsets of the spans are the
+  // offsets of the bytes of the text.
+  std::vector<TextSpanStyle> spans;
+  // Whether a span of the text has a color of its own. Such a text needs a
+  // new paragraph when the color of the text changes.
+  bool has_span_color = false;
 };
 
 // Cached paragraph for the legacy text drawing path. The path is used for
@@ -722,6 +744,59 @@ sk_sp<skia::textlayout::FontCollection> shared_font_collection() {
   return collection;
 }
 
+// The style of a span: the style of the text with the look of the span added
+// to it.
+skia::textlayout::TextStyle span_style(
+    const skia::textlayout::TextStyle& base,
+    const TextSpanStyle& span) {
+  skia::textlayout::TextStyle style = base;
+  if (span.flags & DUI_TEXT_SPAN_HAS_COLOR) {
+    style.setColor(static_cast<SkColor>(span.rgba));
+  }
+  const bool bold = (span.flags & DUI_TEXT_SPAN_BOLD) != 0;
+  const bool italic = (span.flags & DUI_TEXT_SPAN_ITALIC) != 0;
+  if (bold && italic) {
+    style.setFontStyle(SkFontStyle::BoldItalic());
+  } else if (bold) {
+    style.setFontStyle(SkFontStyle::Bold());
+  } else if (italic) {
+    style.setFontStyle(SkFontStyle::Italic());
+  }
+  if (span.flags & DUI_TEXT_SPAN_UNDERLINE) {
+    style.setDecoration(skia::textlayout::TextDecoration::kUnderline);
+  }
+  return style;
+}
+
+// Adds the text to the builder.
+//
+// Every span of the text is added with the look of its own, and the parts of
+// the text without a span are added with the look of the text itself.
+void add_text(
+    skia::textlayout::ParagraphBuilder* builder,
+    const char* text,
+    size_t text_length,
+    const std::vector<TextSpanStyle>& spans,
+    const skia::textlayout::TextStyle& base_style) {
+  size_t cursor = 0;
+  for (const auto& span : spans) {
+    if (span.start >= text_length) break;
+    if (span.start > cursor) {
+      builder->addText(text + cursor, span.start - cursor);
+    }
+    const size_t end = std::min(span.end, text_length);
+    if (end > span.start) {
+      builder->pushStyle(span_style(base_style, span));
+      builder->addText(text + span.start, end - span.start);
+      builder->pop();
+    }
+    if (end > cursor) cursor = end;
+  }
+  if (cursor < text_length) {
+    builder->addText(text + cursor, text_length - cursor);
+  }
+}
+
 // Builds a shaped SkParagraph. The paragraph is laid out with [max_width] in
 // physical pixels; [font_size] is expected in physical pixels as well. The
 // direction is 0 for left to right and 1 for right to left: it decides the
@@ -735,7 +810,8 @@ std::unique_ptr<skia::textlayout::Paragraph> create_paragraph(
     int32_t alignment,
     int32_t direction,
     SkScalar max_width,
-    SkColor color) {
+    SkColor color,
+    const std::vector<TextSpanStyle>* spans = nullptr) {
   auto unicode = shared_unicode();
   auto fonts = shared_font_collection();
   if (!unicode || !fonts->getFallbackManager()) return nullptr;
@@ -772,7 +848,11 @@ std::unique_ptr<skia::textlayout::Paragraph> create_paragraph(
       fonts,
       unicode);
   if (!builder) return nullptr;
-  builder->addText(text, text_length);
+  if (spans == nullptr || spans->empty()) {
+    builder->addText(text, text_length);
+  } else {
+    add_text(builder.get(), text, text_length, *spans, text_style);
+  }
   auto paragraph = builder->Build();
   if (!paragraph) return nullptr;
   // The paragraph is laid out with a hair more room than it gets. The width
@@ -784,6 +864,10 @@ std::unique_ptr<skia::textlayout::Paragraph> create_paragraph(
 
 // The character that stands for the cut part of the text.
 constexpr const char* kEllipsis = "\xE2\x80\xA6";
+
+// The number of the bytes of the character that stands for the cut part of
+// the text.
+constexpr size_t kEllipsisLength = 3;
 
 // The width of a paragraph without a limit: the text of such a paragraph takes
 // as much room as it needs and stands on one line.
@@ -891,35 +975,62 @@ size_t cut_tail(skia::textlayout::Paragraph* paragraph,
   return best;
 }
 
+// One piece of the text after the cut: a part of the text before the cut, or
+// the ellipsis that stands in place of the part the text lost.
+struct CutPiece {
+  bool ellipsis = false;
+  size_t start = 0;
+  size_t end = 0;
+};
+
+// The text after the cut, with the pieces it is made of.
+struct CutText {
+  std::string text;
+  std::vector<CutPiece> pieces;
+};
+
 // Cuts the text so it fits the width, and puts the ellipsis in place of the
 // part it lost.
 //
 // The probe measures the text without a width limit, so the text of the probe
 // stands on one line and its clusters are the places where the text may be
 // cut.
-std::string cut_text(skia::textlayout::Paragraph* probe,
-                     const std::string& text,
-                     int32_t ellipsize,
-                     SkScalar max_width,
-                     SkScalar ellipsis_width) {
+CutText cut_text(skia::textlayout::Paragraph* probe,
+                 const std::string& text,
+                 int32_t ellipsize,
+                 SkScalar max_width,
+                 SkScalar ellipsis_width) {
   const auto length = static_cast<size_t>(text.size());
   const auto offsets = cluster_offsets(probe);
-  if (offsets.empty()) return text;
+  CutText cut;
   // A text that fits the room stays as it is: the ellipsis stands for the
   // part that is lost, and nothing is lost here.
-  if (probe->getLongestLine() <= max_width) return text;
+  if (offsets.empty() || probe->getLongestLine() <= max_width) {
+    cut.pieces.push_back({false, 0, length});
+    cut.text = text;
+    return cut;
+  }
+  // The ellipsis takes a part of the room of the text.
   const SkScalar room = max_width - ellipsis_width;
-  if (room <= 0) return kEllipsis;
+  if (room <= 0) {
+    cut.pieces.push_back({true, 0, 0});
+    cut.text = kEllipsis;
+    return cut;
+  }
   switch (ellipsize) {
     case kEllipsizeEnd: {
       // The head of the text stays.
-      const size_t cut = cut_head(probe, offsets, room);
-      return text.substr(0, cut) + kEllipsis;
+      const size_t cut_at = cut_head(probe, offsets, room);
+      cut.pieces.push_back({false, 0, cut_at});
+      cut.pieces.push_back({true, 0, 0});
+      break;
     }
     case kEllipsizeStart: {
       // The tail of the text stays.
-      const size_t cut = cut_tail(probe, offsets, length, room, 0);
-      return std::string(kEllipsis) + text.substr(cut);
+      const size_t cut_at = cut_tail(probe, offsets, length, room, 0);
+      cut.pieces.push_back({true, 0, 0});
+      cut.pieces.push_back({false, cut_at, length});
+      break;
     }
     case kEllipsizeMiddle: {
       // The head and the tail of the text stay, and the tail starts behind the
@@ -928,11 +1039,55 @@ std::string cut_text(skia::textlayout::Paragraph* probe,
       const SkScalar rest =
           room - range_width(probe, 0, static_cast<unsigned>(head));
       const size_t tail = cut_tail(probe, offsets, length, rest, head);
-      return text.substr(0, head) + kEllipsis + text.substr(tail);
+      cut.pieces.push_back({false, 0, head});
+      cut.pieces.push_back({true, 0, 0});
+      cut.pieces.push_back({false, tail, length});
+      break;
     }
     default:
-      return text;
+      cut.pieces.push_back({false, 0, length});
+      break;
   }
+  // The text of the cut is the text of its pieces.
+  for (const auto& piece : cut.pieces) {
+    if (piece.ellipsis) {
+      cut.text += kEllipsis;
+    } else {
+      cut.text += text.substr(piece.start, piece.end - piece.start);
+    }
+  }
+  return cut;
+}
+
+// The spans of the text after the cut.
+//
+// Every span is cut where the text is cut, so a span that lost a part of its
+// text keeps the part that stayed. The index of a span stays the index it had
+// in the list of the caller, so the caller knows the span of the text that
+// stands under the pointer.
+std::vector<TextSpanStyle> cut_spans(
+    const std::vector<TextSpanStyle>& spans,
+    const std::vector<CutPiece>& pieces) {
+  std::vector<TextSpanStyle> cut;
+  size_t cursor = 0;
+  for (const auto& piece : pieces) {
+    if (piece.ellipsis) {
+      cursor += kEllipsisLength;
+      continue;
+    }
+    const size_t part_start = cursor;
+    cursor += piece.end - piece.start;
+    for (const auto& span : spans) {
+      const size_t start = std::max(span.start, piece.start);
+      const size_t end = std::min(span.end, piece.end);
+      if (start >= end) continue;
+      TextSpanStyle part = span;
+      part.start = part_start + (start - piece.start);
+      part.end = part_start + (end - piece.start);
+      cut.push_back(part);
+    }
+  }
+  return cut;
 }
 
 // Cuts the text of the layout so it fits the width.
@@ -940,12 +1095,14 @@ std::string cut_text(skia::textlayout::Paragraph* probe,
 // The text is cut at its first line break and then shortened, so the text of
 // the layout is one line. The cut text takes the ellipsis in place of the part
 // it lost.
-std::string cut_layout_text(DuiTextLayout* layout, int32_t ellipsize) {
-  std::string text = layout->text;
-  const auto newline = text.find('\n');
-  if (newline != std::string::npos) {
-    text = text.substr(0, newline);
-  }
+CutText cut_layout_text(DuiTextLayout* layout,
+                        int32_t ellipsize,
+                        const std::vector<TextSpanStyle>& spans) {
+  const std::string& original = layout->text;
+  const auto newline = original.find('\n');
+  const size_t head_end =
+      newline == std::string::npos ? original.size() : newline;
+  const std::string text = original.substr(0, head_end);
   // The probe measures the clusters of the text without a width limit.
   auto probe = create_paragraph(
       text.data(),
@@ -956,12 +1113,13 @@ std::string cut_layout_text(DuiTextLayout* layout, int32_t ellipsize) {
       layout->alignment,
       layout->direction,
       kUnlimitedWidth,
-      kDefaultTextColor);
-  if (!probe) return std::string();
+      kDefaultTextColor,
+      &spans);
+  if (!probe) return CutText();
   // The ellipsis takes a part of the room of the text.
   auto ellipsis = create_paragraph(
       kEllipsis,
-      3,
+      kEllipsisLength,
       layout->font_family.data(),
       layout->font_family.size(),
       layout->font_size,
@@ -990,7 +1148,8 @@ bool rebuild_paragraph(DuiTextLayout* layout, uint32_t rgba) {
       layout->alignment,
       layout->direction,
       layout->max_width,
-      static_cast<SkColor>(rgba));
+      static_cast<SkColor>(rgba),
+      &layout->spans);
   if (!paragraph) {
     return false;
   }
@@ -1225,7 +1384,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 14; }
+uint32_t dui_abi_version(void) { return 15; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -3724,6 +3883,44 @@ SdlScope lock;
     layout->direction = options->direction;
     layout->color = kDefaultTextColor;
 
+    // The length of the text is needed to read the offsets of the spans.
+    layout->utf16_length = utf16_length_of(layout->text);
+
+    // The spans of the text. The offsets of the spans are the offsets of the
+    // text in UTF-16 code units, and the backend reads the text as bytes.
+    std::vector<TextSpanStyle> spans;
+    if (options->span_count != 0) {
+      if (!options->spans) {
+        set_error("Text layout spans are missing.");
+        return nullptr;
+      }
+      for (uint32_t index = 0; index < options->span_count; ++index) {
+        const auto& span = options->spans[index];
+        if (span.struct_size != sizeof(DuiTextSpan) ||
+            span.start_utf16 > span.end_utf16) {
+          set_error("Invalid text span arguments.");
+          return nullptr;
+        }
+        size_t start = 0;
+        size_t end = 0;
+        if (!utf16_to_utf8_offset(*layout, span.start_utf16, &start) ||
+            !utf16_to_utf8_offset(*layout, span.end_utf16, &end)) {
+          set_error("Text span offsets are outside UTF-16 text boundaries.");
+          return nullptr;
+        }
+        TextSpanStyle style;
+        style.start = start;
+        style.end = end;
+        style.rgba = span.rgba;
+        style.flags = span.flags;
+        style.index = index;
+        if (span.flags & DUI_TEXT_SPAN_HAS_COLOR) {
+          layout->has_span_color = true;
+        }
+        spans.push_back(style);
+      }
+    }
+
     layout->paragraph = create_paragraph(
         layout->text.data(),
         layout->text.size(),
@@ -3733,7 +3930,8 @@ SdlScope lock;
         layout->alignment,
         layout->direction,
         layout->max_width,
-        kDefaultTextColor);
+        kDefaultTextColor,
+        &spans);
     if (!layout->paragraph) {
       set_error("SkParagraph creation failed.");
       return nullptr;
@@ -3742,9 +3940,11 @@ SdlScope lock;
     // The text is cut when it does not fit the width, and the cut text takes
     // the ellipsis in place of the part it lost.
     if (options->ellipsize != kEllipsizeNone) {
-      const auto cut = cut_layout_text(layout.get(), options->ellipsize);
-      if (!cut.empty() && cut != layout->text) {
-        layout->text = cut;
+      const auto cut = cut_layout_text(layout.get(), options->ellipsize, spans);
+      if (!cut.text.empty() && cut.text != layout->text) {
+        layout->text = cut.text;
+        // The spans of the cut text are the spans of the text that stayed.
+        layout->spans = cut_spans(spans, cut.pieces);
         layout->paragraph = create_paragraph(
             layout->text.data(),
             layout->text.size(),
@@ -3754,12 +3954,17 @@ SdlScope lock;
             layout->alignment,
             layout->direction,
             layout->max_width,
-            kDefaultTextColor);
+            kDefaultTextColor,
+            &layout->spans);
         if (!layout->paragraph) {
           set_error("SkParagraph creation failed.");
           return nullptr;
         }
+      } else {
+        layout->spans = spans;
       }
+    } else {
+      layout->spans = spans;
     }
 
     // The length of the text is the length of the text on the screen: the cut
@@ -3826,9 +4031,10 @@ int32_t dui_text_layout_draw(
   }
   try {
     if (layout->color != rgba) {
-      if (layout->painted) {
+      if (layout->painted || layout->has_span_color) {
         // The blob of the paragraph keeps the color it was built with, so the
-        // paragraph is built again with the new color.
+        // paragraph is built again with the new color. A span with a color of
+        // its own keeps its color in the new paragraph.
         if (!rebuild_paragraph(layout, rgba)) {
           set_error("Could not build the paragraph of the text again.");
           return 0;
@@ -4035,6 +4241,51 @@ int32_t dui_text_layout_selection_rects(
     return 0;
   } catch (...) {
     set_error("Unknown native selection rectangle error.");
+    return 0;
+  }
+}
+
+int32_t dui_text_layout_span_at(
+    DuiTextLayout* layout,
+    double x,
+    double y,
+    int32_t* out_span_index) {
+  SdlScope lock;
+  clear_error();
+  if (!layout || !layout->paragraph || !out_span_index ||
+      !std::isfinite(x) || !std::isfinite(y)) {
+    set_error("Invalid text span lookup arguments.");
+    return 0;
+  }
+  try {
+    *out_span_index = -1;
+    if (layout->spans.empty()) return 1;
+    const auto position = layout->paragraph->getGlyphPositionAtCoordinate(
+        static_cast<SkScalar>(x * layout->scale),
+        static_cast<SkScalar>(y * layout->scale));
+    // Current SkParagraph editing APIs return UTF-16 offsets despite the
+    // legacy "glyph position" comment in Paragraph.h.
+    const auto non_negative_position = std::max(position.position, 0);
+    const auto utf16_offset = static_cast<uint32_t>(std::min(
+        static_cast<uint64_t>(non_negative_position),
+        static_cast<uint64_t>(layout->utf16_length)));
+    size_t byte_offset = 0;
+    if (!utf16_to_utf8_offset(*layout, utf16_offset, &byte_offset)) {
+      set_error("Span lookup offset is outside a UTF-16 text boundary.");
+      return 0;
+    }
+    for (const auto& span : layout->spans) {
+      if (byte_offset >= span.start && byte_offset < span.end) {
+        *out_span_index = static_cast<int32_t>(span.index);
+        break;
+      }
+    }
+    return 1;
+  } catch (const std::exception& error) {
+    set_error(error.what());
+    return 0;
+  } catch (...) {
+    set_error("Unknown native text span lookup error.");
     return 0;
   }
 }

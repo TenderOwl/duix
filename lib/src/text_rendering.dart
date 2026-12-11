@@ -31,11 +31,15 @@ mixin TextRendering on UIElement {
   ///
   /// The text is cut when it does not fit the room and the element names an
   /// ellipsis: the cut text takes the ellipsis in place of the part it lost.
+  ///
+  /// The spans are the parts of the text with a look of their own. The parts
+  /// of the text without a span take the look of the text itself.
   TextLayout textLayout({
     required String text,
     required double fontSize,
     required double maxWidth,
     TextAlignment alignment = TextAlignment.start,
+    List<TextLayoutSpan> spans = const [],
   }) {
     // A control without a room for its text has no text: the backend cannot
     // build a layout without a width, and there is nothing to draw anyway.
@@ -49,6 +53,7 @@ mixin TextRendering on UIElement {
       alignment: alignment,
       direction: flowDirection,
       ellipsize: ellipsize,
+      spans: spans,
     );
     return _textLayout.resolve(options, factory);
   }

@@ -14,7 +14,11 @@ void main() {
   });
 
   test('Dart text layout options layout matches the 64-bit C ABI', () {
-    expect(sizeOf<DuiTextLayoutOptionsStruct>(), 80);
+    expect(sizeOf<DuiTextLayoutOptionsStruct>(), 96);
+  });
+
+  test('Dart text span layout matches the 64-bit C ABI', () {
+    expect(sizeOf<DuiTextSpanStruct>(), 20);
   });
 
   test('native library candidates exist for the current desktop', () {

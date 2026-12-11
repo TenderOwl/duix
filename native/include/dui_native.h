@@ -123,6 +123,33 @@ typedef struct DuiShapeCacheStats {
   uint32_t pixels;
 } DuiShapeCacheStats;
 
+/* The flags of the look of one span of a text. */
+enum DuiTextSpanFlags {
+  DUI_TEXT_SPAN_BOLD = 1 << 0,
+  DUI_TEXT_SPAN_ITALIC = 1 << 1,
+  DUI_TEXT_SPAN_UNDERLINE = 1 << 2,
+  /* The span has a color of its own. The color of the span keeps its place
+   * when the text is drawn in another color. */
+  DUI_TEXT_SPAN_HAS_COLOR = 1 << 3
+};
+
+/* One part of a text with a look of its own.
+ *
+ * The offsets of the span are the offsets of the text in UTF-16 code units.
+ * The spans of a text may cover the text without a hole, and the parts of the
+ * text without a span take the look of the text itself. */
+typedef struct DuiTextSpan {
+  uint32_t struct_size;
+  /* The offset of the start of the span in the text. */
+  uint32_t start_utf16;
+  /* The offset behind the end of the span in the text. */
+  uint32_t end_utf16;
+  /* The color of the text of the span, 0xAARRGGBB. */
+  uint32_t rgba;
+  /* The flags of the look of the span: the bits of DuiTextSpanFlags. */
+  uint32_t flags;
+} DuiTextSpan;
+
 typedef struct DuiTextLayoutOptions {
   uint32_t struct_size;
   const char* text_utf8;
@@ -141,6 +168,10 @@ typedef struct DuiTextLayoutOptions {
    * the cut at the start, 2 is the cut in the middle and 3 is the cut at the
    * end. The cut text takes the ellipsis in place of the part it lost. */
   int32_t ellipsize;
+  /* The spans of the text. Every span has a look of its own, and the parts of
+   * the text without a span take the look of the text itself. */
+  const DuiTextSpan* spans;
+  uint32_t span_count;
 } DuiTextLayoutOptions;
 
 typedef struct DuiTextMetrics {
@@ -524,6 +555,14 @@ DUI_API int32_t dui_text_layout_selection_rects(
     DuiRect* out_rects,
     uint32_t rect_capacity,
     uint32_t* out_count);
+/* The index of the span of the text under the point. The index is the place of
+ * the span in the list of the spans of the layout, and it is -1 when the point
+ * stands outside of the spans of the text. */
+DUI_API int32_t dui_text_layout_span_at(
+    DuiTextLayout* layout,
+    double x,
+    double y,
+    int32_t* out_span_index);
 DUI_API int32_t dui_window_present(DuiWindow* window);
 
 #ifdef __cplusplus

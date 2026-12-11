@@ -9,6 +9,25 @@ import 'dart:typed_data';
 import 'package:ffi/ffi.dart';
 
 import '../file_dialog.dart';
+import '../text_layout.dart';
+
+/// The flags of the look of a span of a text, as the native ABI expects them.
+const int textSpanBold = 1 << 0;
+const int textSpanItalic = 1 << 1;
+const int textSpanUnderline = 1 << 2;
+
+/// The flag of a span that has a color of its own.
+const int textSpanHasColor = 1 << 3;
+
+/// The flags of the look of a span, as the native ABI expects them.
+int spanFlags(TextLayoutSpan span) {
+  var flags = 0;
+  if (span.bold) flags |= textSpanBold;
+  if (span.italic) flags |= textSpanItalic;
+  if (span.underline) flags |= textSpanUnderline;
+  if (span.color != null) flags |= textSpanHasColor;
+  return flags;
+}
 
 final class DuiHostOpaque extends Opaque {}
 
@@ -106,6 +125,23 @@ final class DuiFileDialogFilterStruct extends Struct {
   external Pointer<Utf8> specUtf8;
 }
 
+final class DuiTextSpanStruct extends Struct {
+  @Uint32()
+  external int structSize;
+
+  @Uint32()
+  external int startUtf16;
+
+  @Uint32()
+  external int endUtf16;
+
+  @Uint32()
+  external int rgba;
+
+  @Uint32()
+  external int flags;
+}
+
 final class DuiTextLayoutOptionsStruct extends Struct {
   @Uint32()
   external int structSize;
@@ -137,6 +173,11 @@ final class DuiTextLayoutOptionsStruct extends Struct {
 
   @Int32()
   external int ellipsize;
+
+  external Pointer<DuiTextSpanStruct> spans;
+
+  @Uint32()
+  external int spanCount;
 }
 
 final class DuiTextMetricsStruct extends Struct {
@@ -676,6 +717,13 @@ typedef _TextLayoutSelectionRectsNative =
       Uint32,
       Pointer<Uint32>,
     );
+typedef _TextLayoutSpanAtNative =
+    Int32 Function(
+      Pointer<DuiTextLayoutOpaque>,
+      Double,
+      Double,
+      Pointer<Int32>,
+    );
 
 typedef _AbiVersionDart = int Function();
 typedef _LastErrorDart = Pointer<Utf8> Function();
@@ -882,6 +930,8 @@ typedef _TextLayoutSelectionRectsDart =
       int,
       Pointer<Uint32>,
     );
+typedef _TextLayoutSpanAtDart =
+    int Function(Pointer<DuiTextLayoutOpaque>, double, double, Pointer<Int32>);
 
 final class NativeBindings {
   NativeBindings._(DynamicLibrary library, this.libraryPath)
@@ -1124,6 +1174,10 @@ final class NativeBindings {
             _TextLayoutSelectionRectsNative,
             _TextLayoutSelectionRectsDart
           >('dui_text_layout_selection_rects'),
+      _textLayoutSpanAt = library
+          .lookupFunction<_TextLayoutSpanAtNative, _TextLayoutSpanAtDart>(
+            'dui_text_layout_span_at',
+          ),
       windowPresent = library.lookupFunction<_FrameNative, _FrameDart>(
         'dui_window_present',
       ) {
@@ -1136,7 +1190,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 14;
+  static const int expectedAbiVersion = 15;
 
   final _AbiVersionDart abiVersion;
 
@@ -1206,6 +1260,7 @@ final class NativeBindings {
   final _TextLayoutHitTestDart _textLayoutHitTest;
   final _TextLayoutCaretRectDart _textLayoutCaretRect;
   final _TextLayoutSelectionRectsDart _textLayoutSelectionRects;
+  final _TextLayoutSpanAtDart _textLayoutSpanAt;
   final _FrameDart windowPresent;
 
   String get lastError {
@@ -1522,6 +1577,7 @@ final class NativeBindings {
     int alignment = 0,
     int direction = 0,
     int ellipsize = 0,
+    List<TextLayoutSpan> spans = const [],
   }) {
     final textUtf8 = text.toNativeUtf8(allocator: arena);
     final familyUtf8 = fontFamily?.toNativeUtf8(allocator: arena);
@@ -1540,11 +1596,35 @@ final class NativeBindings {
     value.alignment = alignment;
     value.direction = direction;
     value.ellipsize = ellipsize;
+    value.spans = _writeSpans(spans, arena);
+    value.spanCount = spans.length;
     final layout = _textLayoutCreate(options);
     if (layout == nullptr) {
       throw StateError('Could not create native text layout: $lastError');
     }
     return layout;
+  }
+
+  /// Writes the spans of a text into the memory of the arena.
+  ///
+  /// The offsets of the spans are the offsets of the text in UTF-16 code units,
+  /// the same offsets the rest of the text ABI uses.
+  static Pointer<DuiTextSpanStruct> _writeSpans(
+    List<TextLayoutSpan> spans,
+    Arena arena,
+  ) {
+    if (spans.isEmpty) return nullptr;
+    final buffer = arena<DuiTextSpanStruct>(spans.length);
+    for (var index = 0; index < spans.length; index++) {
+      final span = spans[index];
+      final value = (buffer + index).ref;
+      value.structSize = sizeOf<DuiTextSpanStruct>();
+      value.startUtf16 = span.start;
+      value.endUtf16 = span.end;
+      value.rgba = span.color?.value ?? 0;
+      value.flags = spanFlags(span);
+    }
+    return buffer;
   }
 
   NativeTextMetrics textLayoutMeasure(
@@ -1641,6 +1721,25 @@ final class NativeBindings {
       (index) => _nativeRect((rects + index).ref),
       growable: false,
     );
+  }
+
+  /// The place of the span of the text under the point.
+  ///
+  /// The place is the number the span had in the list of the spans of the
+  /// layout, and it is -1 when the point stands outside of the spans.
+  int textLayoutSpanAt(
+    Pointer<DuiTextLayoutOpaque> layout,
+    double x,
+    double y,
+    Arena arena,
+  ) {
+    final index = arena<Int32>();
+    if (_textLayoutSpanAt(layout, x, y, index) == 0) {
+      throw StateError(
+        'Could not find the native span under the point: $lastError',
+      );
+    }
+    return index.value;
   }
 
   static NativeRect _nativeRect(DuiRectStruct value) => NativeRect(

@@ -326,6 +326,28 @@ void main() {
     });
   });
 
+  test('text layout rejects spans that stand outside of the text', () {
+    using((arena) {
+      expect(
+        () => bindings.textLayoutCreate(
+          text: 'abc',
+          fontSize: 16,
+          maxWidth: 240,
+          scale: 1,
+          spans: const [TextLayoutSpan(start: 1, end: 9)],
+          arena: arena,
+        ),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            contains('span'),
+          ),
+        ),
+      );
+    });
+  });
+
   test('text layout draws into an active window frame', () {
     final host = bindings.hostCreate();
     expect(host, isNot(nullptr), reason: bindings.lastError);

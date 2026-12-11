@@ -73,11 +73,24 @@ and a slider draw a round one, and a switch draws a capsule.
 | Widget | What it is |
 |---|---|
 | `Label` | A text that stands in the tree. |
+| `RichText` | A text whose parts have a look of their own. |
 | `SelectableLabel` | A text that can be chosen and copied. |
 | `Hyperlink` | A text that opens another place. |
 
 ```dart
 Label(text: 'Hello', fontSize: 14, alignment: TextAlignment.center);
+
+RichText(
+  span: const TextSpan(
+    text: 'The parts of a text have a look of their own: ',
+    children: [
+      TextSpan(text: 'bold', bold: true),
+      TextSpan(text: ', '),
+      TextSpan(text: 'a link', href: 'https://tenderowl.com'),
+    ],
+  ),
+  onLinkActivated: (href) => open(href),
+);
 
 SelectableLabel(
   text: 'The text that can be chosen.',
@@ -94,6 +107,16 @@ Hyperlink(
 `Label` holds `text`, `fontSize`, `color` and `alignment`. `Hyperlink` holds
 `text`, `fontSize`, `color` and `isUnderlined`; it takes the focus, the click
 and the Space and Enter keys call it.
+
+`RichText` holds `span`, `fontSize`, `color` and `alignment`. The `span` is a
+tree of `TextSpan`: every span holds the text of its part and the look of that
+part. A span under another span takes the look of the span that holds it, so a
+span only tells what it changes: `bold`, `italic` and `underline` answer `true`,
+`false` or nothing, and nothing means "the same as the span above". The `color`
+of a span wins over the color of the control. A span with a `href` is a link: a
+click on it calls `onLinkActivated` with the target of the link, and the pointer
+stands over the link as the hand. `parts` gives the parts of the text, and
+`text` gives the text of the tree.
 
 `SelectableLabel` holds `text`, `fontSize`, `color`, `selectionColor` and
 `caretColor`. The pointer chooses a part of the text, the choice stands under

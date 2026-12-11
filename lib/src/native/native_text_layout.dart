@@ -44,6 +44,7 @@ final class NativeTextLayoutFactory implements TextLayoutFactory {
           Ellipsize.middle => 2,
           Ellipsize.end => 3,
         },
+        spans: options.spans,
         arena: arena,
       );
       final metrics = bindings.textLayoutMeasure(handle, arena);
@@ -145,6 +146,15 @@ final class NativeTextLayout implements TextLayout {
       (arena) => bindings.textLayoutSelectionRects(handle, start, end, arena),
     );
     return List<Rect>.unmodifiable(rects.map(_rect));
+  }
+
+  @override
+  int spanAt(Point position) {
+    _checkNotDisposed();
+    return using(
+      (arena) =>
+          bindings.textLayoutSpanAt(handle, position.x, position.y, arena),
+    );
   }
 
   @override

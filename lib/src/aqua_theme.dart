@@ -14,6 +14,7 @@ import 'menu.dart';
 import 'menu_bar.dart';
 import 'progress_bar.dart';
 import 'radio_button.dart';
+import 'rich_text.dart';
 import 'scroll_bar.dart';
 import 'selectable_label.dart';
 import 'separator.dart';
@@ -141,6 +142,14 @@ const aquaLightTheme = Theme(
       setters: [
         DuiSetter(
           SelectableLabel.colorProperty,
+          StateValue.constant(Color(0xFF000000)),
+        ),
+      ],
+    ),
+    Style<RichText>(
+      setters: [
+        DuiSetter(
+          RichText.colorProperty,
           StateValue.constant(Color(0xFF000000)),
         ),
       ],
@@ -733,6 +742,14 @@ const aquaDarkTheme = Theme(
       setters: [
         DuiSetter(
           SelectableLabel.colorProperty,
+          StateValue.constant(Color(0xFFFFFFFF)),
+        ),
+      ],
+    ),
+    Style<RichText>(
+      setters: [
+        DuiSetter(
+          RichText.colorProperty,
           StateValue.constant(Color(0xFFFFFFFF)),
         ),
       ],
