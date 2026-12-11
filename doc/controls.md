@@ -376,6 +376,13 @@ at the right of the rows while the table has more rows than it can show, and
 change the order of the rows and does not take the choice away: the chosen row
 stays chosen and stays in the visible part of the table.
 
+The table scrolls to the sides as well: the columns stand one after another,
+and a column that does not fit the area of the table goes under the next one.
+The wheel scrolls the columns, a scroll bar stands under the rows while the
+columns are wider than the area of the table, and the titles of the columns
+scroll with them. The scroll to the sides does not change the order of the
+rows and does not take the choice away either.
+
 The area of the table is the area that the parent gives to it, so the program
 bounds it: the window gives the whole height to its content, and `maxHeight`
 of the table keeps it from growing above the height that the program wants.
@@ -386,8 +393,14 @@ final grid = DataGrid<File>(model: files, columns: columns)
 ```
 
 The scroll of the table is a property, so a program can move it itself:
-`verticalOffset` is the place of the first row, `scrollTo` and `scrollBy` move
-the rows, and `maxVerticalOffset` is the end of the scroll.
+`verticalOffset` is the place of the first row, `horizontalOffset` is the
+place of the first column, `scrollTo` and `scrollBy` move the rows and the
+columns, and `maxVerticalOffset` and `maxHorizontalOffset` are the ends of
+the scroll.
+
+```dart
+grid.scrollTo(vertical: 120, horizontal: 60);
+```
 
 The theme paints the table through the properties of the control:
 `labelColor` and `headerLabelColor` are the colors of the texts,

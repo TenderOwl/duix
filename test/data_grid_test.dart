@@ -46,6 +46,32 @@ List<DataGridColumn<_Row>> _columns() => [
   return (grid: grid, model: model);
 }
 
+/// The columns of the table of the tests that do not fit in the window.
+List<DataGridColumn<_Row>> _wideColumns() => [
+  DataGridColumn<_Row>(
+    title: 'Name',
+    value: (row) => row.name,
+    sortKey: (row) => row.name,
+    width: 300,
+  ),
+  DataGridColumn<_Row>(
+    title: 'Size',
+    value: (row) => '${row.size}',
+    sortKey: (row) => row.size,
+    width: 280,
+  ),
+];
+
+/// The table of the tests with wide columns.
+({DataGrid<_Row> grid, ListModel<_Row> model}) _wideTableOf(int count) {
+  final model = ListModel<_Row>([
+    for (var index = 0; index < count; index++)
+      _Row('row-$index', count - index),
+  ]);
+  final grid = DataGrid<_Row>(model: model, columns: _wideColumns());
+  return (grid: grid, model: model);
+}
+
 /// The texts that the renderer has drawn.
 List<String> _textsOf(RecordingDrawingContext renderer) => renderer.commands
     .whereType<DrawTextCommand>()
@@ -379,7 +405,7 @@ void main() {
       await window.show();
       window.updateLayout();
 
-      expect(table.grid.isScrollBarVisible, isFalse);
+      expect(table.grid.isVerticalScrollBarVisible, isFalse);
       expect(table.grid.canScrollVertically, isFalse);
       expect(table.grid.maxVerticalOffset, 0);
     });
@@ -390,7 +416,7 @@ void main() {
       await window.show();
       window.updateLayout();
 
-      expect(table.grid.isScrollBarVisible, isTrue);
+      expect(table.grid.isVerticalScrollBarVisible, isTrue);
       expect(table.grid.canScrollVertically, isTrue);
       expect(table.grid.contentHeight, 20 * table.grid.rowHeight);
       expect(table.grid.viewportHeight, lessThan(table.grid.contentHeight));
@@ -415,7 +441,7 @@ void main() {
       await window.show();
       window.updateLayout();
 
-      table.grid.scrollTo(100000);
+      table.grid.scrollTo(vertical: 100000);
 
       expect(table.grid.verticalOffset, table.grid.maxVerticalOffset);
     });
@@ -426,7 +452,7 @@ void main() {
       await window.show();
       window.updateLayout();
 
-      table.grid.scrollBy(-100);
+      table.grid.scrollBy(vertical: -100);
 
       expect(table.grid.verticalOffset, 0);
     });
@@ -473,7 +499,7 @@ void main() {
 
       final header = table.grid.headerArea;
       final first = table.grid.rowRect(0);
-      table.grid.scrollTo(100);
+      table.grid.scrollTo(vertical: 100);
 
       expect(table.grid.headerArea, header);
       expect(table.grid.rowRect(0).top, lessThan(first.top));
@@ -490,7 +516,7 @@ void main() {
       table.grid.sortDirection = DataGridSortDirection.ascending;
       final order = table.grid.items.map((row) => row.name).toList();
 
-      table.grid.scrollTo(120);
+      table.grid.scrollTo(vertical: 120);
 
       expect(table.grid.items.map((row) => row.name).toList(), order);
       expect(table.grid.verticalOffset, 120);
@@ -520,7 +546,7 @@ void main() {
       table.grid.selectionModel.select(3);
       expect(table.grid.selectedItem?.name, 'row-3');
 
-      table.grid.scrollTo(200);
+      table.grid.scrollTo(vertical: 200);
 
       expect(table.grid.selectedItem?.name, 'row-3');
       expect(table.grid.selectedRow, 3);
@@ -568,5 +594,123 @@ void main() {
         expect(table.grid.selectedRow, 5);
       },
     );
+
+    test(
+      'the table has no horizontal scroll bar when the columns fit',
+      () async {
+        final table = _table();
+        final window = Window(width: 400, height: 200, content: table.grid);
+        await window.show();
+        window.updateLayout();
+
+        expect(table.grid.isHorizontalScrollBarVisible, isFalse);
+        expect(table.grid.canScrollHorizontally, isFalse);
+        expect(table.grid.maxHorizontalOffset, 0);
+      },
+    );
+
+    test(
+      'the table shows the horizontal scroll bar when the columns do not fit',
+      () async {
+        final table = _wideTableOf(20);
+        final window = Window(width: 400, height: 200, content: table.grid);
+        await window.show();
+        window.updateLayout();
+
+        expect(table.grid.isHorizontalScrollBarVisible, isTrue);
+        expect(table.grid.canScrollHorizontally, isTrue);
+        expect(table.grid.contentWidth, 580);
+        expect(table.grid.viewportWidth, lessThan(table.grid.contentWidth));
+        expect(table.grid.maxHorizontalOffset, greaterThan(0));
+      },
+    );
+
+    test('the wheel scrolls the columns', () async {
+      final table = _wideTableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      window.dispatchMouseWheel(const Point(100, 100), deltaX: 1);
+
+      expect(table.grid.horizontalOffset, DataGrid.wheelScrollDistance);
+      expect(table.grid.horizontalScrollBar.value, table.grid.horizontalOffset);
+    });
+
+    test('the scroll of the columns is limited by the last column', () async {
+      final table = _wideTableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      table.grid.scrollTo(horizontal: 100000);
+
+      expect(table.grid.horizontalOffset, table.grid.maxHorizontalOffset);
+    });
+
+    test('the scroll of the columns to the left does nothing', () async {
+      final table = _wideTableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      table.grid.scrollBy(horizontal: -100);
+
+      expect(table.grid.horizontalOffset, 0);
+    });
+
+    test('the horizontal scroll bar moves the columns', () async {
+      final table = _wideTableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      table.grid.horizontalScrollBar.value = 100;
+
+      expect(table.grid.horizontalOffset, 100);
+    });
+
+    test('the columns move with their titles and their cells', () async {
+      final table = _wideTableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      final header = table.grid.headerRect(1);
+      final cell = table.grid.cellRect(1, 0);
+
+      table.grid.scrollTo(horizontal: 60);
+
+      expect(table.grid.headerRect(1).left, header.left - 60);
+      expect(table.grid.cellRect(1, 0).left, cell.left - 60);
+    });
+
+    test('the choice stays with its row while the columns scroll', () async {
+      final table = _wideTableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      table.grid.selectionModel.select(3);
+      expect(table.grid.selectedItem?.name, 'row-3');
+
+      table.grid.scrollTo(horizontal: 100);
+
+      expect(table.grid.selectedItem?.name, 'row-3');
+      expect(table.grid.verticalOffset, 0);
+    });
+
+    test('the bars of the table do not stand on one another', () async {
+      final table = _wideTableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      final vertical = table.grid.verticalScrollBar.bounds;
+      final horizontal = table.grid.horizontalScrollBar.bounds;
+
+      expect(horizontal.right, lessThanOrEqualTo(vertical.left));
+      expect(vertical.bottom, lessThanOrEqualTo(horizontal.top));
+    });
   });
 }

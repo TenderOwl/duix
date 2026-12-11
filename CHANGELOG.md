@@ -2,6 +2,20 @@
 
 ## 0.4.0
 
+- The table scrolls to the sides now: the columns of `DataGrid` stand one
+  after another, and a column that does not fit the area of the table goes
+  under the next one. The wheel scrolls the columns, a scroll bar stands
+  under the rows while the columns are wider than the area of the table, and
+  the titles of the columns scroll with them. The scroll to the sides does
+  not change the order of the rows and does not take the choice away.
+
+- The scroll of the table takes both directions now: `scrollTo` and `scrollBy`
+  of `DataGrid` take `horizontal` and `vertical`, and the table tells where it
+  stands with `horizontalOffset` and `maxHorizontalOffset` beside
+  `verticalOffset` and `maxVerticalOffset`. The scroll bar of the rows is
+  `verticalScrollBar` now, and the new one of the columns is
+  `horizontalScrollBar`.
+
 - The table scrolls now: the rows of `DataGrid` go under the strip of the
   headers, which stays where it is. The wheel scrolls the rows, a scroll bar
   stands at the right of the rows while the table has more rows than it can

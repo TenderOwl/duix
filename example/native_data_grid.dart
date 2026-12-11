@@ -3,11 +3,13 @@ import 'package:duix/native.dart';
 
 /// A row of the table of the example.
 class FileRow {
-  const FileRow(this.name, this.size, this.kind);
+  FileRow(this.name, this.size, this.kind, {String? path})
+    : path = path ?? '/home/user/projects/duix/$name';
 
   final String name;
   final int size;
   final String kind;
+  final String path;
 }
 
 /// The table of the files of a folder.
@@ -23,7 +25,7 @@ Future<void> main(List<String> args) async {
 
   final status = Label(text: 'Nothing is chosen yet.');
 
-  final model = ListModel<FileRow>(const [
+  final model = ListModel<FileRow>([
     FileRow('notes.txt', 2048, 'text'),
     FileRow('image.png', 51200, 'image'),
     FileRow('build.dart', 4096, 'code'),
@@ -58,6 +60,13 @@ Future<void> main(List<String> args) async {
         value: (row) => '${row.size} B',
         sortKey: (row) => row.size,
         width: 140,
+      ),
+      // The last column is wider than the window, so the table scrolls to
+      // the sides as well as down.
+      DataGridColumn<FileRow>(
+        title: 'Path',
+        value: (row) => row.path,
+        width: 320,
       ),
     ],
   );
@@ -129,8 +138,17 @@ Future<void> main(List<String> args) async {
       }
 
       // The table has more rows than it can show, so it scrolls.
-      if (!grid.isScrollBarVisible) {
+      if (!grid.isVerticalScrollBarVisible) {
         throw StateError('The table did not show the bar of the scroll.');
+      }
+
+      // The columns are wider than the window, so the table scrolls to the
+      // sides as well.
+      if (!grid.isHorizontalScrollBarVisible) {
+        throw StateError('The table did not show the bar of the sides.');
+      }
+      if (!grid.canScrollHorizontally) {
+        throw StateError('The table cannot scroll to the sides.');
       }
 
       // The wheel scrolls the rows, and the chosen row stays chosen.
@@ -145,13 +163,31 @@ Future<void> main(List<String> args) async {
       }
 
       // The scroll up at the top of the table does nothing.
-      grid.scrollTo(0);
+      grid.scrollTo(vertical: 0);
       window.dispatchMouseWheel(Point(row.left + 10, row.top + 4), deltaY: 1);
 
       if (grid.verticalOffset != 0) {
         throw StateError(
           'The scroll up at the top of the table moved the rows.',
         );
+      }
+
+      // The wheel scrolls the columns to the sides, and the rows stay where
+      // they are.
+      final path = grid.headerRect(3);
+      window.dispatchMouseWheel(Point(row.left + 10, row.top + 4), deltaX: 1);
+
+      if (grid.horizontalOffset <= 0) {
+        throw StateError('The wheel did not scroll the columns.');
+      }
+      if (grid.verticalOffset != 0) {
+        throw StateError('The scroll of the columns moved the rows.');
+      }
+      if (grid.headerRect(3).left >= path.left) {
+        throw StateError('The columns did not move to the left.');
+      }
+      if (grid.selectedItem != chosen) {
+        throw StateError('The scroll of the columns took the choice away.');
       }
 
       for (var frame = 0; frame < 3 && host.isOpen(window); frame++) {
