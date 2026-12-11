@@ -83,8 +83,9 @@ parts of a TextBox and a ScrollViewer, dialogs and file panels, the split
 views with their sidebar and their panel over the content, the breakpoints
 that change the state of the widgets of a window, the commands that a
 button, a row of a menu and a hotkey run together, the menu bar of the
-program with the hotkeys of the application, and the shape of the pointer
-that tells what the place under it does.
+program with the hotkeys of the application, the shape of the pointer
+that tells what the place under it does, and the stack of the changes that
+the field of text takes back with Ctrl+Z.
 
 ## Themes
 

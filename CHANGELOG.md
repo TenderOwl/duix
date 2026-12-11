@@ -2,6 +2,16 @@
 
 ## 0.4.0
 
+- The change of the text can be taken back now: `UndoStack` keeps the changes
+  that a program can undo, and a field of text keeps one, so `Ctrl+Z` takes the
+  last change back and `Ctrl+Shift+Z` returns it. The letters that come one
+  after another are one step of the undo, and so are the letters that the
+  Backspace key takes away; the text of a paste or of a cut is a step of its own,
+  and the undo brings the caret back to the place where it stood. The stack
+  tells about its changes, so a menu or a button shows whether the undo can run.
+  A program keeps a stack of its own for its own changes: a record of
+  `UndoRecord` tells how to take the change back and how to return it.
+
 - The pointer of the mouse takes the shape of the place under it: `Cursor` names
   the shapes of the system — the I-beam over a field of text, the hand over a
   link, the arrows over the border of a split view. The shape is the inherited

@@ -611,6 +611,41 @@ when it needs one: `Cursor.arrow`, `Cursor.text`, `Cursor.wait`,
 `Cursor.resizeHorizontal`, `Cursor.resizeVertical`, `Cursor.resizeTopLeft`,
 `Cursor.resizeTopRight`, `Cursor.pointer` and `Cursor.notAllowed`.
 
+## The undo and the redo
+
+| Widget | What it is |
+|---|---|
+| `UndoStack` | The stack of the changes that can be taken back. |
+| `UndoRecord` | The record of one change that the stack takes back. |
+| `TextUndoRecord` | The record of a change of the text of a field. |
+
+```dart
+final field = TextArea(text: 'Text');
+final undo = CallbackCommand(
+  name: 'undo',
+  canExecute: () => field.canUndo,
+  onExecute: () => field.undo(),
+);
+
+field.undoStack.addListener(undo.notifyChanged);
+```
+
+A field of text keeps the stack of its changes, so `Ctrl+Z` takes the last
+change back and `Ctrl+Shift+Z` returns it. The letters that come one after
+another are one step of the undo, and so are the letters that the Backspace key
+takes away. The text of a paste or of a cut is a step of its own, and a move of
+the caret ends the run of the letters. The undo brings the caret back to the
+place where it stood before the change.
+
+The stack tells about its changes, so a program can show the state of the undo
+in a menu or in a button. A command of the undo says whether it can run, and
+the button of the command that cannot run is grey.
+
+The stack is a thing of its own, and a program keeps one for its own changes: a
+record of `UndoRecord` tells how to take the change back and how to return it,
+and two neighbouring records can join into one step. The stack keeps a hundred
+changes at most, and the oldest one falls away when the stack is full.
+
 ## The window and the services
 
 | Widget | What it is |

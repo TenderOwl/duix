@@ -158,6 +158,14 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   shape is the inherited property `cursor` of an element, and the window
   follows the element under the pointer.
 
+### The undo and the redo
+
+- `UndoStack` and `UndoRecord` — the stack of the changes that can be taken
+  back: a field of text keeps one, so `Ctrl+Z` takes the last change back and
+  `Ctrl+Shift+Z` returns it, and the letters that come one after another are
+  one step. The stack tells about its changes, so a program shows the state of
+  the undo in a menu or in a button.
+
 ### Layer 5 — the look and the windows
 
 - `Toast` and `ToastOverlay` — the short notification over the content of the
@@ -215,7 +223,6 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 
 | Subsystem | What it is |
 |---|---|
-| `UndoStack` | The undo and the redo of the changes. `TextBox` and `TextArea` need it: without it a change of the text cannot be taken back. |
 | Drag and drop | The moving of the data between the elements. The events are in the native part, the model of the source, the target and the format is not. |
 | The bridges of macOS and Linux | NSAccessibility and AT-SPI. They need machines of their own. |
 
