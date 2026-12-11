@@ -229,6 +229,15 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   (`TextEmbed`) and the look of a piece of text (`TextStyle`). The text is the
   spine of the document and everything else is a range over it, so the ranges
   move with the text and the undo takes them back with it.
+- The file of a document — JSON that keeps the text, the blocks, the ranges of
+  the markup, the objects and the anchors, and keeps the parts it does not know.
+  `DocumentFormat` reads and writes it.
+- `DocumentBuilder` — the way a program writes a document: it keeps the text,
+  the blocks and the tags in step, so a reader of Markdown or of HTML does not
+  count the places of the text by hand.
+- `MarkdownCodec` and `HtmlCodec` — the formats of Markdown and of HTML: they
+  read and write the headings, the paragraphs, the lists, the quotes, the pieces
+  of code and the inline marks of a text.
 
 ## What is next
 
@@ -266,8 +275,6 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 
 | What | What it is |
 |---|---|
-| The file of a document | JSON that keeps the text, the blocks, the ranges of the markup, the objects and the anchors, and keeps the parts it does not know. |
-| `DocumentBuilder` | The way a program writes a document: it keeps the text, the blocks and the tags in step, so a reader of Markdown or of HTML does not count the places of the text by hand. |
 | `TextView` | The control that shows a document and lets a person write it: the blocks stand one under another, and the markup gives the parts of the text their look. |
 | The highlight of the syntax | A layer that is computed from the text and thrown away: it never reaches the file. |
 

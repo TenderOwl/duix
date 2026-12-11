@@ -560,6 +560,11 @@ final class DocumentFormat extends DocumentCodec {
 A program that writes its own format makes one class, and the class answers
 `canRead`, `read` and `write`.
 
+The formats that the toolkit knows are here: `DocumentFormat` for the file of
+the toolkit, `MarkdownCodec` for Markdown and `HtmlCodec` for HTML. A format
+that reads and writes is both, so a program may offer the formats it knows and
+let the person choose one.
+
 ## `DocumentBuilder`
 
 The builder is the way a program writes a document without counting the
