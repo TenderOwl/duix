@@ -28,6 +28,7 @@ Future<void> main(List<String> args) async {
   ];
 
   final icon = Icon(iconName: 'plus', size: 32);
+  final button = Button(icon: 'gear');
   final panel = StackPanel(
     spacing: 16,
     padding: const EdgeInsets.all(24),
@@ -39,6 +40,16 @@ Future<void> main(List<String> args) async {
         children: [
           for (final name in names) Icon(iconName: name, size: 32),
           icon,
+        ],
+      ),
+      Box(
+        orientation: Orientation.horizontal,
+        spacing: 12,
+        children: [
+          Button(icon: 'plus'),
+          Button(icon: 'trash'),
+          button,
+          Button(content: Label(text: 'Текст')),
         ],
       ),
       Label(
@@ -73,6 +84,12 @@ Future<void> main(List<String> args) async {
       final size = icon.desiredSize;
       if (size.width != 32 || size.height != 32) {
         throw StateError('The icon does not stand in a square of its size.');
+      }
+
+      // The button shows the icon of the theme instead of its content.
+      final buttonIcon = button.content;
+      if (buttonIcon is! Icon || buttonIcon.iconName != 'gear') {
+        throw StateError('The button did not show the icon of the theme.');
       }
 
       for (var frame = 0; frame < 3 && host.isOpen(window); frame++) {

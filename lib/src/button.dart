@@ -9,6 +9,7 @@ import 'ellipsize.dart';
 import 'events.dart';
 import 'focus_decoration.dart';
 import 'geometry.dart';
+import 'image.dart';
 import 'observable.dart';
 import 'properties.dart';
 import 'semantics.dart';
@@ -20,6 +21,9 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
     super.content,
     void Function()? onClick,
     Command? command,
+    String? icon,
+    double iconSize = defaultIconSize,
+    StateValue<Color>? iconColor,
     double? cornerRadius,
     Color? borderColor,
     double? borderWidth,
@@ -33,6 +37,9 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
     addPropertyListener(_propertyChanged);
     if (onClick != null) addClickHandler(onClick);
     if (command != null) setValue(commandProperty, command);
+    setValue(iconProperty, icon);
+    setValue(iconSizeProperty, iconSize);
+    if (iconColor != null) setValue(iconColorProperty, iconColor);
     if (cornerRadius != null) setValue(cornerRadiusProperty, cornerRadius);
     if (borderColor != null) {
       setValue(borderColorProperty, StateValue.constant(borderColor));
@@ -45,6 +52,45 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
     addHandler(UIElement.pointerDown, _pointerDown);
     addHandler(UIElement.keyDown, _keyDown);
   }
+
+  /// The name of the icon of the theme that the button shows.
+  ///
+  /// A button with an icon shows the icon instead of its content, and the icon
+  /// stands in the middle of the button. The content of the program waits for
+  /// the icon: it comes back when the icon goes away.
+  ///
+  /// A button that shows an icon and a text at the same time is built by the
+  /// program: the icon and the text are the children of a box.
+  static const iconProperty = DuiProperty<Button, String?>(
+    name: 'icon',
+    defaultValue: null,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The size of the icon of the button.
+  static const iconSizeProperty = DuiProperty<Button, double>(
+    name: 'iconSize',
+    defaultValue: defaultIconSize,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The color of the icon of the button.
+  ///
+  /// The value holds the color in every state of the button, so a theme can
+  /// tell how the icon looks under the pointer and under a pressed pointer.
+  static const iconColorProperty = DuiProperty<Button, StateValue<Color>>(
+    name: 'iconColor',
+    defaultValue: defaultIconColor,
+    affectsPaint: true,
+  );
+
+  /// The size of the icon of a button that rests.
+  static const double defaultIconSize = 16;
+
+  /// The color of the icon of a button that rests.
+  static const defaultIconColor = StateValue.constant(Color(0xFF000000));
 
   static const templateProperty = DuiProperty<Button, ControlTemplate<Button>?>(
     name: 'template',
@@ -188,6 +234,8 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   );
 
   final _clickHandlers = <void Function()>[];
+  Icon? _iconElement;
+  UIElement? _programContent;
   ValueAnimation? _pulse;
   double _pulsePhase = 0;
 
@@ -258,6 +306,47 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   /// button: the handlers of the click of the button do not run then.
   Command? get command => getValue(commandProperty);
   set command(Command? value) => setValue(commandProperty, value);
+
+  /// The name of the icon of the theme that the button shows.
+  ///
+  /// A button with an icon shows the icon instead of its content, and the icon
+  /// stands in the middle of the button.
+  String? get icon => getValue(iconProperty);
+  set icon(String? value) => setValue(iconProperty, value);
+
+  /// The size of the icon of the button.
+  double get iconSize => getValue(iconSizeProperty);
+  set iconSize(double value) => setValue(iconSizeProperty, value);
+
+  /// The color of the icon of the button.
+  StateValue<Color> get iconColor => getValue(iconColorProperty);
+  set iconColor(StateValue<Color> value) => setValue(iconColorProperty, value);
+
+  /// The content of the button.
+  ///
+  /// A button that shows an icon holds the icon as its content, and the content
+  /// of the program waits for the icon in [programContent].
+  @override
+  UIElement? get content => super.content;
+
+  @override
+  set content(UIElement? value) {
+    final element = _iconElement;
+    if (element != null && !identical(value, element)) {
+      // The button shows its icon, so the content of the program waits for
+      // the icon to go away.
+      _programContent = value;
+      return;
+    }
+    super.content = value;
+  }
+
+  /// The content that the program gave the button.
+  ///
+  /// The content waits while the button shows its icon, and it comes back when
+  /// the icon goes away.
+  UIElement? get programContent =>
+      _iconElement == null ? super.content : _programContent;
 
   /// The background of the default button.
   StateValue<Color> get defaultButtonBackground =>
@@ -377,6 +466,13 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
     if (identical(event.property, commandProperty)) {
       _commandChanged(event.oldValue as Command?, event.newValue as Command?);
     }
+    if (identical(event.property, iconProperty)) {
+      _applyIcon();
+    }
+    if (identical(event.property, iconSizeProperty) ||
+        identical(event.property, iconColorProperty)) {
+      _applyIconLook();
+    }
     if (identical(event.property, variantProperty)) {
       _applyVariantClass();
     }
@@ -391,6 +487,38 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
     } else {
       _stopPulse();
     }
+  }
+
+  /// The icon of the button changed, so the button shows another icon.
+  void _applyIcon() {
+    final name = icon;
+    final element = _iconElement;
+    if (name == null || name.isEmpty) {
+      if (element == null) return;
+      _iconElement = null;
+      // The content of the program comes back.
+      super.content = _programContent;
+      _programContent = null;
+      return;
+    }
+    if (element == null) {
+      // The content of the program waits for the icon.
+      _programContent = super.content;
+      final icon = Icon(iconName: name);
+      _iconElement = icon;
+      super.content = icon;
+      _applyIconLook();
+      return;
+    }
+    element.iconName = name;
+  }
+
+  /// The size or the color of the icon changed.
+  void _applyIconLook() {
+    final element = _iconElement;
+    if (element == null) return;
+    element.size = iconSize;
+    element.color = iconColor;
   }
 
   /// The button took another command.
