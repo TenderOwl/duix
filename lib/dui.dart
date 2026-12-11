@@ -72,6 +72,7 @@ export 'src/radio_group.dart';
 export 'src/recording_renderer.dart';
 export 'src/scroll_bar.dart';
 export 'src/scroll_viewer.dart';
+export 'src/selectable_label.dart';
 export 'src/selection_model.dart';
 export 'src/semantics.dart';
 export 'src/separator.dart';

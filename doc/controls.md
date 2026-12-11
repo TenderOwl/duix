@@ -73,10 +73,16 @@ and a slider draw a round one, and a switch draws a capsule.
 | Widget | What it is |
 |---|---|
 | `Label` | A text that stands in the tree. |
+| `SelectableLabel` | A text that can be chosen and copied. |
 | `Hyperlink` | A text that opens another place. |
 
 ```dart
 Label(text: 'Hello', fontSize: 14, alignment: TextAlignment.center);
+
+SelectableLabel(
+  text: 'The text that can be chosen.',
+  onSelectionChanged: () => print(label.selectedText),
+);
 
 Hyperlink(
   text: 'tenderowl.com',
@@ -88,6 +94,14 @@ Hyperlink(
 `Label` holds `text`, `fontSize`, `color` and `alignment`. `Hyperlink` holds
 `text`, `fontSize`, `color` and `isUnderlined`; it takes the focus, the click
 and the Space and Enter keys call it.
+
+`SelectableLabel` holds `text`, `fontSize`, `color`, `selectionColor` and
+`caretColor`. The pointer chooses a part of the text, the choice stands under
+the text, and the label takes the focus, so the keyboard reaches it: `Ctrl+A`
+chooses the whole text, `Ctrl+C` puts the chosen text into the clipboard, and
+`Ctrl+Insert` copies it too. The choice is a `TextSelection` in the offsets of
+the code units of UTF-16, the same way the choice of a field of text is, and
+`selectedText` gives the chosen text itself.
 
 A text that does not fit its room can be cut. `ellipsize` is `Ellipsize.none`
 (the default), `Ellipsize.start`, `Ellipsize.middle` or `Ellipsize.end`, and

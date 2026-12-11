@@ -2,6 +2,11 @@
 
 ## 0.4.0
 
+- The new `SelectableLabel` shows a text that can be chosen with the pointer
+  and copied into the clipboard: the choice stands under the text, the label
+  takes the focus so the keyboard reaches it, `Ctrl+A` chooses the whole text
+  and `Ctrl+C` puts the chosen text into the clipboard.
+
 - The new `UniformGrid` divides its room into equal cells: `columns` and
   `rows` say how many cells there are, a count of zero means that the grid
   counts it from the children, `spacing` keeps the cells apart, and the

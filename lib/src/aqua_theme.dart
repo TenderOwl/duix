@@ -15,6 +15,7 @@ import 'menu_bar.dart';
 import 'progress_bar.dart';
 import 'radio_button.dart';
 import 'scroll_bar.dart';
+import 'selectable_label.dart';
 import 'separator.dart';
 import 'slider.dart';
 import 'state_value.dart';
@@ -134,6 +135,14 @@ const aquaLightTheme = Theme(
     Style<Label>(
       setters: [
         DuiSetter(Label.colorProperty, StateValue.constant(Color(0xFF000000))),
+      ],
+    ),
+    Style<SelectableLabel>(
+      setters: [
+        DuiSetter(
+          SelectableLabel.colorProperty,
+          StateValue.constant(Color(0xFF000000)),
+        ),
       ],
     ),
     Style<TabControl>(
@@ -718,6 +727,14 @@ const aquaDarkTheme = Theme(
     Style<Label>(
       setters: [
         DuiSetter(Label.colorProperty, StateValue.constant(Color(0xFFFFFFFF))),
+      ],
+    ),
+    Style<SelectableLabel>(
+      setters: [
+        DuiSetter(
+          SelectableLabel.colorProperty,
+          StateValue.constant(Color(0xFFFFFFFF)),
+        ),
       ],
     ),
     Style<TabControl>(
