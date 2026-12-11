@@ -369,6 +369,26 @@ with the home and the end keys, and Space and Enter choose the chosen row. The
 table tells about the rows the same way a list does: a row is clicked,
 double-clicked or chosen.
 
+The table scrolls inside its own area: the strip of the headers stays where it
+is, and the rows go under it. The wheel scrolls the rows, a scroll bar stands
+at the right of the rows while the table has more rows than it can show, and
+`Page Up` and `Page Down` move the choice by a page. The scroll does not
+change the order of the rows and does not take the choice away: the chosen row
+stays chosen and stays in the visible part of the table.
+
+The area of the table is the area that the parent gives to it, so the program
+bounds it: the window gives the whole height to its content, and `maxHeight`
+of the table keeps it from growing above the height that the program wants.
+
+```dart
+final grid = DataGrid<File>(model: files, columns: columns)
+  ..maxHeight = 280;
+```
+
+The scroll of the table is a property, so a program can move it itself:
+`verticalOffset` is the place of the first row, `scrollTo` and `scrollBy` move
+the rows, and `maxVerticalOffset` is the end of the scroll.
+
 The theme paints the table through the properties of the control:
 `labelColor` and `headerLabelColor` are the colors of the texts,
 `selectionColor` and `hoverColor` are the colors of the backgrounds of the

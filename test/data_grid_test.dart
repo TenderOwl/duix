@@ -36,6 +36,16 @@ List<DataGridColumn<_Row>> _columns() => [
   return (grid: grid, model: model);
 }
 
+/// The table of the tests with the given number of rows.
+({DataGrid<_Row> grid, ListModel<_Row> model}) _tableOf(int count) {
+  final model = ListModel<_Row>([
+    for (var index = 0; index < count; index++)
+      _Row('row-$index', count - index),
+  ]);
+  final grid = DataGrid<_Row>(model: model, columns: _columns());
+  return (grid: grid, model: model);
+}
+
 /// The texts that the renderer has drawn.
 List<String> _textsOf(RecordingDrawingContext renderer) => renderer.commands
     .whereType<DrawTextCommand>()
@@ -360,5 +370,169 @@ void main() {
       expect(grid.labelColor.normal, const Color(0xFF000000));
       expect(grid.sortIndicatorColor, const Color(0xFF3B7DD8));
     });
+  });
+
+  group('The scroll of the table', () {
+    test('the table has no scroll bar when the rows fit', () async {
+      final table = _table();
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      expect(table.grid.isScrollBarVisible, isFalse);
+      expect(table.grid.canScrollVertically, isFalse);
+      expect(table.grid.maxVerticalOffset, 0);
+    });
+
+    test('the table shows the scroll bar when the rows do not fit', () async {
+      final table = _tableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      expect(table.grid.isScrollBarVisible, isTrue);
+      expect(table.grid.canScrollVertically, isTrue);
+      expect(table.grid.contentHeight, 20 * table.grid.rowHeight);
+      expect(table.grid.viewportHeight, lessThan(table.grid.contentHeight));
+      expect(table.grid.maxVerticalOffset, greaterThan(0));
+    });
+
+    test('the wheel scrolls the rows', () async {
+      final table = _tableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      window.dispatchMouseWheel(const Point(100, 100), deltaY: -1);
+
+      expect(table.grid.verticalOffset, DataGrid.wheelScrollDistance);
+      expect(table.grid.verticalScrollBar.value, table.grid.verticalOffset);
+    });
+
+    test('the scroll of the rows is limited by the last row', () async {
+      final table = _tableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      table.grid.scrollTo(100000);
+
+      expect(table.grid.verticalOffset, table.grid.maxVerticalOffset);
+    });
+
+    test('the scroll bar moves the rows', () async {
+      final table = _tableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      table.grid.verticalScrollBar.value = 120;
+
+      expect(table.grid.verticalOffset, 120);
+    });
+
+    test('the rows scroll under the strip of the headers', () async {
+      final table = _tableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      final header = table.grid.headerArea;
+      final first = table.grid.rowRect(0);
+      table.grid.scrollTo(100);
+
+      expect(table.grid.headerArea, header);
+      expect(table.grid.rowRect(0).top, lessThan(first.top));
+      expect(table.grid.rowRect(0).bottom, lessThanOrEqualTo(header.bottom));
+    });
+
+    test('the rows keep their order while the table scrolls', () async {
+      final table = _tableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      table.grid.sortColumnIndex = 0;
+      table.grid.sortDirection = DataGridSortDirection.ascending;
+      final order = table.grid.items.map((row) => row.name).toList();
+
+      table.grid.scrollTo(120);
+
+      expect(table.grid.items.map((row) => row.name).toList(), order);
+      expect(table.grid.verticalOffset, 120);
+    });
+
+    test('the chosen row stays in the visible part of the table', () async {
+      final table = _tableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      table.grid.selectionModel.select(15);
+
+      expect(table.grid.selectedRow, 15);
+      expect(table.grid.verticalOffset, greaterThan(0));
+      final rect = table.grid.rowRect(15);
+      expect(rect.top, greaterThanOrEqualTo(table.grid.bodyArea.top));
+      expect(rect.bottom, lessThanOrEqualTo(table.grid.bodyArea.bottom));
+    });
+
+    test('the choice stays with its row while the table scrolls', () async {
+      final table = _tableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      table.grid.selectionModel.select(3);
+      expect(table.grid.selectedItem?.name, 'row-3');
+
+      table.grid.scrollTo(200);
+
+      expect(table.grid.selectedItem?.name, 'row-3');
+      expect(table.grid.selectedRow, 3);
+    });
+
+    test('the choice stays with its row when the table is sorted', () async {
+      final table = _tableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      table.grid.selectionModel.select(3);
+      expect(table.grid.selectedItem?.name, 'row-3');
+
+      table.grid.sortColumnIndex = 1;
+      table.grid.sortDirection = DataGridSortDirection.ascending;
+
+      expect(table.grid.selectedItem?.name, 'row-3');
+    });
+
+    test(
+      'the page up and the page down keys move the choice by a page',
+      () async {
+        final table = _tableOf(20);
+        final window = Window(width: 400, height: 200, content: table.grid);
+        await window.show();
+        window.updateLayout();
+        table.grid.focus();
+
+        window.dispatchKeyDown('down');
+        expect(table.grid.selectedRow, 0);
+
+        window.dispatchKeyDown('pagedown');
+        expect(table.grid.selectedRow, 5);
+
+        window.dispatchKeyDown('pagedown');
+        expect(table.grid.selectedRow, 10);
+        expect(table.grid.verticalOffset, greaterThan(0));
+        // The chosen row stays in the visible part of the table.
+        final rect = table.grid.rowRect(10);
+        expect(rect.top, greaterThanOrEqualTo(table.grid.bodyArea.top));
+        expect(rect.bottom, lessThanOrEqualTo(table.grid.bodyArea.bottom));
+
+        window.dispatchKeyDown('pageup');
+        expect(table.grid.selectedRow, 5);
+      },
+    );
   });
 }

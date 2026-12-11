@@ -28,6 +28,14 @@ Future<void> main(List<String> args) async {
     FileRow('image.png', 51200, 'image'),
     FileRow('build.dart', 4096, 'code'),
     FileRow('readme.md', 1024, 'text'),
+    FileRow('main.c', 24576, 'code'),
+    FileRow('photo.jpg', 1048576, 'image'),
+    FileRow('data.csv', 512, 'text'),
+    FileRow('lib.dart', 8192, 'code'),
+    FileRow('logo.svg', 3072, 'image'),
+    FileRow('test.dart', 2048, 'code'),
+    FileRow('config.yaml', 640, 'text'),
+    FileRow('sound.wav', 262144, 'image'),
   ]);
 
   final grid = DataGrid<FileRow>(
@@ -53,6 +61,11 @@ Future<void> main(List<String> args) async {
       ),
     ],
   );
+
+  // The table scrolls inside its own area, so the area has a height. The
+  // window gives the whole height to its content, and a table that stands in
+  // a panel keeps the height that the program gave it.
+  grid.maxHeight = 280;
 
   // The table tells about the chosen row.
   grid.addItemActivatedHandler((row) {
@@ -98,7 +111,10 @@ Future<void> main(List<String> args) async {
       if (grid.sortDirection != DataGridSortDirection.ascending) {
         throw StateError('The click did not sort the rows.');
       }
-      if (grid.items.first.size != 1024) {
+      final smallest = model.items
+          .map((row) => row.size)
+          .reduce((first, second) => first < second ? first : second);
+      if (grid.items.first.size != smallest) {
         throw StateError('The rows did not stand in the order of the column.');
       }
 
@@ -110,6 +126,22 @@ Future<void> main(List<String> args) async {
 
       if (grid.selectedRow != 1) {
         throw StateError('The click did not choose the row.');
+      }
+
+      // The table has more rows than it can show, so it scrolls.
+      if (!grid.isScrollBarVisible) {
+        throw StateError('The table did not show the bar of the scroll.');
+      }
+
+      // The wheel scrolls the rows, and the chosen row stays chosen.
+      final chosen = grid.selectedItem;
+      window.dispatchMouseWheel(Point(row.left + 10, row.top + 4), deltaY: -1);
+
+      if (grid.verticalOffset <= 0) {
+        throw StateError('The wheel did not scroll the rows.');
+      }
+      if (grid.selectedItem != chosen) {
+        throw StateError('The scroll of the rows took the choice away.');
       }
 
       for (var frame = 0; frame < 3 && host.isOpen(window); frame++) {

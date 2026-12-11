@@ -105,7 +105,9 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 - `DataGrid` — a table of rows and columns, the way a table of GTK and a table
   of Blueprint are: the rows come from the chain of the models, the columns are
   given by the program, a click on the header of a column stands the rows in
-  the order of that column, and a click on a row chooses it.
+  the order of that column, and a click on a row chooses it. The rows scroll
+  inside the area of the table, the strip of the headers stays where it is,
+  and the chosen row stays in the visible part of the table.
 - **The signals of the items.** The list and the tree stand on one contract:
   an item is clicked, double-clicked or chosen, and the tree tells apart when
   a node stands open and when it is closed. The models tell about their items
@@ -245,6 +247,9 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   lines of the levels; it does not scroll either.
 - The free room is divided by `StackPanel` and `Box` alone: a grid gives the
   rest to its tracks, not to its children.
+- The cells of a table hold a text, and the table scrolls down only: a cell
+  with a widget of its own and a table that is wider than its area are not
+  done yet.
 - The check box has two states; the third one — the indeterminate one — is
   not done.
 - The focus of a group of radio buttons stands on the first button and not on

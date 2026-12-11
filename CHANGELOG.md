@@ -2,6 +2,15 @@
 
 ## 0.4.0
 
+- The table scrolls now: the rows of `DataGrid` go under the strip of the
+  headers, which stays where it is. The wheel scrolls the rows, a scroll bar
+  stands at the right of the rows while the table has more rows than it can
+  show, and `Page Up` and `Page Down` move the choice by a page. The scroll
+  does not change the order of the rows and does not take the choice away: the
+  chosen row stays chosen and stays in the visible part of the table. The area
+  of the table is the area that the parent gives to it, so the program bounds
+  it with `maxHeight`.
+
 - The table is here now: `DataGrid` shows the rows of a model in the columns
   that the program gives, the way a table of GTK and a table of Blueprint are.
   The rows come from the chain of the models — the model, the filter model and

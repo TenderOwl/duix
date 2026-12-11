@@ -9,8 +9,10 @@ import 'filter_model.dart';
 import 'geometry.dart';
 import 'item_signals.dart';
 import 'list_model.dart';
+import 'observable.dart';
 import 'path.dart';
 import 'properties.dart';
+import 'scroll_bar.dart';
 import 'selection_model.dart';
 import 'semantics.dart';
 import 'state_value.dart';
@@ -148,6 +150,9 @@ final class DataGrid<T> extends TemplatedControl
     ellipsize = Ellipsize.end;
     _checkSources();
     _selectionModel.addSelectionChangedListener(_selectionChanged);
+    _scrollBar = ScrollBar(orientation: Orientation.vertical);
+    registerPart('verticalScrollBar', _scrollBar);
+    _scrollBar.addPropertyListener(_scrollBarChanged);
     final click = _GridClickGesture(onItemPressed: _pressed);
     click.addGestureListener(_clicked);
     addController(click);
@@ -156,8 +161,15 @@ final class DataGrid<T> extends TemplatedControl
     addHandler(UIElement.pointerDown, _pointerDown);
     addHandler(UIElement.pointerUp, _pointerUp);
     addHandler(UIElement.keyDown, _keyDown);
+    addHandler(UIElement.mouseWheel, _mouseWheel);
     _attach();
   }
+
+  /// The thickness of the scroll bar of the table.
+  static const double scrollBarThickness = ScrollBar.defaultThickness;
+
+  /// The distance one turn of the wheel scrolls the table.
+  static const double wheelScrollDistance = 48.0;
 
   /// The size of the font of the texts of the table.
   static const double defaultFontSize = 14;
@@ -306,6 +318,10 @@ final class DataGrid<T> extends TemplatedControl
   int _hoveredColumn = -1;
   int _pressedRow = -1;
   int _pressedColumn = -1;
+  late final ScrollBar _scrollBar;
+  double _verticalOffset = 0;
+  bool _isScrollBarVisible = false;
+  bool _isSyncingScrollBar = false;
   final _cellLayouts = <_CellKey, CachedTextLayout>{};
   final _headerLayouts = <int, CachedTextLayout>{};
   final _sortListeners = <DataGridSortChangedListener>[];
@@ -526,17 +542,101 @@ final class DataGrid<T> extends TemplatedControl
   void removeSortChangedListener(DataGridSortChangedListener listener) =>
       _sortListeners.remove(listener);
 
+  /// The vertical scroll bar of the table.
+  ///
+  /// The bar stands at the right of the rows while the table has more rows
+  /// than it can show. The bar is a part of the control: a template may place
+  /// it, and the control draws it when no template does.
+  ScrollBar get verticalScrollBar => _scrollBar;
+
+  /// The offset of the vertical scroll of the rows.
+  ///
+  /// The offset is the distance from the first row to the top of the body of
+  /// the table. The scroll of the rows does not change the order of them: the
+  /// sorted rows stand in their order, and the chosen row stays chosen.
+  double get verticalOffset => _verticalOffset;
+  set verticalOffset(double value) => scrollTo(value);
+
+  /// The height of all the rows of the table.
+  double get contentHeight => _order.length * rowHeight;
+
+  /// The height of the part of the table that shows the rows.
+  double get viewportHeight => bodyArea.height;
+
+  /// The largest offset of the vertical scroll of the rows.
+  double get maxVerticalOffset =>
+      math.max(0.0, contentHeight - viewportHeight).toDouble();
+
+  /// Whether the table has more rows than it can show.
+  bool get canScrollVertically => maxVerticalOffset > 0;
+
+  /// Whether the scroll bar of the table is shown.
+  bool get isScrollBarVisible => _isScrollBarVisible;
+
+  /// Scrolls the rows to the given offset.
+  ///
+  /// The offset is clamped to the range of the scroll, so the rows cannot
+  /// scroll past the first or the last one. The method tells whether the
+  /// offset moved.
+  bool scrollTo(double offset) {
+    if (offset.isNaN || offset < 0) {
+      throw ArgumentError.value(offset, 'offset', 'Must be non-negative.');
+    }
+    final next = offset.clamp(0.0, maxVerticalOffset).toDouble();
+    if (next == _verticalOffset) return false;
+    _verticalOffset = next;
+    invalidatePaint();
+    _syncScrollBar();
+    return true;
+  }
+
+  /// Scrolls the rows by the given distance.
+  bool scrollBy(double distance) {
+    if (!distance.isFinite) {
+      throw ArgumentError('The distance of the scroll must be finite.');
+    }
+    return scrollTo(_verticalOffset + distance);
+  }
+
+  /// Scrolls the rows so that the row with the given number is visible.
+  ///
+  /// The row stays where it is when it is already visible, so the scroll of
+  /// the rows does not jump under the pointer.
+  bool scrollRowIntoView(int row) {
+    if (row < 0 || row >= _order.length) return false;
+    final viewport = viewportHeight;
+    if (viewport <= 0) return false;
+    final top = row * rowHeight;
+    final bottom = top + rowHeight;
+    var offset = _verticalOffset;
+    if (top < offset) {
+      offset = top;
+    } else if (bottom > offset + viewport) {
+      offset = bottom - viewport;
+    }
+    return scrollTo(offset);
+  }
+
   /// The place of the strip of the headers of the columns.
   Rect get headerArea =>
       Rect.fromLTWH(bounds.left, bounds.top, bounds.width, headerHeight);
 
   /// The place of the body of the table, under the strip of the headers.
-  Rect get bodyArea => Rect.fromLTWH(
-    bounds.left,
-    bounds.top + headerHeight,
-    bounds.width,
-    math.max(0, bounds.height - headerHeight),
-  );
+  ///
+  /// The body is the place of the rows. The scroll bar stands at its right,
+  /// so the body is narrower while the bar is shown.
+  Rect get bodyArea {
+    final width = math.max(
+      0.0,
+      bounds.width - (_isScrollBarVisible ? scrollBarThickness : 0),
+    );
+    return Rect.fromLTWH(
+      bounds.left,
+      bounds.top + headerHeight,
+      width,
+      math.max(0, bounds.height - headerHeight),
+    );
+  }
 
   /// The place of the header of the column with the given number.
   ///
@@ -554,14 +654,17 @@ final class DataGrid<T> extends TemplatedControl
 
   /// The place of the row with the given number.
   ///
-  /// The number counts the rows of the table in the order they stand in. A row
-  /// that is not there has no place, so its place is empty.
+  /// The number counts the rows of the table in the order they stand in. The
+  /// place is the place of the row on the screen, so a row that is scrolled
+  /// away stands above or below the body of the table. A row that is not
+  /// there has no place, so its place is empty.
   Rect rowRect(int row) {
     if (row < 0 || row >= _order.length) return Rect.zero;
+    final body = bodyArea;
     return Rect.fromLTWH(
-      bounds.left,
-      bounds.top + headerHeight + row * rowHeight,
-      bounds.width,
+      body.left,
+      body.top + row * rowHeight - _verticalOffset,
+      body.width,
       rowHeight,
     );
   }
@@ -731,7 +834,8 @@ final class DataGrid<T> extends TemplatedControl
   int _rowUnder(Point position) {
     final area = bodyArea;
     if (!area.contains(position)) return -1;
-    final index = ((position.y - area.top) / rowHeight).floor();
+    final index = ((position.y - area.top + _verticalOffset) / rowHeight)
+        .floor();
     if (index < 0 || index >= _order.length) return -1;
     return index;
   }
@@ -741,6 +845,43 @@ final class DataGrid<T> extends TemplatedControl
     List<int> added,
     List<int> removed,
   ) {
+    // The chosen row stays in the visible part of the table, the way the
+    // cursor of a tree of GTK stays in the visible part of the tree.
+    scrollRowIntoView(selectedRow);
+    invalidatePaint();
+  }
+
+  void _mouseWheel(Object sender, MouseWheelEventArgs args) {
+    if (!isEnabled) return;
+    // The wheel is a physical device: a positive delta means that the wheel
+    // goes away from the user, so the rows go down.
+    final handled = scrollBy(-args.deltaY * wheelScrollDistance);
+    args.handled = handled;
+  }
+
+  /// Keeps the scroll bar of the table in step with the scroll of the rows.
+  void _syncScrollBar() {
+    _isSyncingScrollBar = true;
+    try {
+      _scrollBar
+        ..minimum = 0
+        ..maximum = maxVerticalOffset
+        ..value = _verticalOffset
+        ..viewportSize = viewportHeight
+        ..thickness = scrollBarThickness
+        ..isVisible = _isScrollBarVisible;
+    } finally {
+      _isSyncingScrollBar = false;
+    }
+  }
+
+  /// The scroll bar of the table was moved, so the rows follow it.
+  void _scrollBarChanged(PropertyChangedEvent event) {
+    if (!identical(event.property, ScrollBar.valueProperty)) return;
+    if (_isSyncingScrollBar) return;
+    final value = event.newValue as double;
+    if (value == _verticalOffset) return;
+    _verticalOffset = value.clamp(0.0, maxVerticalOffset).toDouble();
     invalidatePaint();
   }
 
@@ -820,6 +961,10 @@ final class DataGrid<T> extends TemplatedControl
         _moveSelection(-1, extend: extend);
       case 'down':
         _moveSelection(1, extend: extend);
+      case 'pageup':
+        _moveSelection(-_rowsPerPage(), extend: extend);
+      case 'pagedown':
+        _moveSelection(_rowsPerPage(), extend: extend);
       case 'home':
         _selectRow(0, extend: extend);
       case 'end':
@@ -845,6 +990,12 @@ final class DataGrid<T> extends TemplatedControl
     _selectRow(next, extend: extend);
   }
 
+  /// The number of rows that a page of the table holds.
+  int _rowsPerPage() {
+    final rows = (viewportHeight / rowHeight).floor();
+    return rows > 1 ? rows - 1 : 1;
+  }
+
   void _activate() {
     final item = selectedItem;
     if (item == null) return;
@@ -857,17 +1008,81 @@ final class DataGrid<T> extends TemplatedControl
     for (final column in _columns) {
       width += column.width;
     }
-    final height = headerHeight + _order.length * rowHeight;
+    final height = headerHeight + contentHeight;
+    // The scroll bar stands at the right of the rows while the table has
+    // more rows than it can show.
+    _isScrollBarVisible = _needsScrollBar(availableSize);
+    if (_isScrollBarVisible) width += scrollBarThickness;
+    _scrollBar.measure(
+      Size(scrollBarThickness, _viewportHeightFor(availableSize)),
+    );
     return Size(width, height);
   }
 
+  /// The height of the part of the table that shows the rows.
+  ///
+  /// The room that the parent gives to the table is the room of the rows, and
+  /// the table never grows above the height that the program gave it.
+  double _viewportHeightFor(Size availableSize) {
+    var available = availableSize.height;
+    if (available.isFinite && maxHeight.isFinite && maxHeight < available) {
+      available = maxHeight;
+    }
+    if (!available.isFinite) return double.infinity;
+    return math.max(0.0, available - headerHeight);
+  }
+
+  /// Whether the table has more rows than the room of the rows can show.
+  bool _needsScrollBar(Size availableSize) {
+    final viewport = _viewportHeightFor(availableSize);
+    if (!viewport.isFinite) return false;
+    return contentHeight > viewport;
+  }
+
   @override
-  void arrangeContentCore(Rect finalRect) {}
+  void arrangeCore(Rect finalRect) {
+    // The rows may have gone, so the scroll cannot stay past the last row.
+    _verticalOffset = _verticalOffset.clamp(0.0, maxVerticalOffset).toDouble();
+    super.arrangeCore(finalRect);
+    _syncScrollBar();
+  }
+
+  @override
+  Rect partRect(UIElement part, Rect contentRect) {
+    if (identical(part, _scrollBar)) {
+      if (!_isScrollBarVisible) return Rect.zero;
+      final body = bodyArea;
+      return Rect.fromLTWH(
+        isRightToLeft
+            ? contentRect.left
+            : contentRect.right - scrollBarThickness,
+        body.top,
+        scrollBarThickness,
+        body.height,
+      );
+    }
+    return super.partRect(part, contentRect);
+  }
+
+  @override
+  UIElement? hitTestContentCore(Point position) {
+    if (_isScrollBarVisible) return _scrollBar.hitTest(position);
+    return null;
+  }
 
   @override
   void renderContentCore(DrawingContext context) {
     _renderHeader(context);
-    _renderRows(context);
+    final body = bodyArea;
+    if (body.height <= 0) return;
+    // The rows scroll under the strip of the headers, so they are cut by the
+    // body of the table.
+    context.pushClipRect(body);
+    try {
+      _renderRows(context);
+    } finally {
+      context.popClip();
+    }
   }
 
   /// The strip of the headers of the columns.
@@ -938,10 +1153,13 @@ final class DataGrid<T> extends TemplatedControl
   void _renderRows(DrawingContext context) {
     final count = _order.length;
     if (count == 0) return;
-    final area = bodyArea;
-    final top = area.top;
-    final first = math.max(0, ((top - area.top) / rowHeight).floor());
-    final last = math.min(count - 1, ((area.bottom - top) / rowHeight).ceil());
+    final viewport = viewportHeight;
+    // Only the rows that stand in the body of the table are drawn.
+    final first = math.max(0, (_verticalOffset / rowHeight).floor());
+    final last = math.min(
+      count - 1,
+      ((_verticalOffset + viewport) / rowHeight).ceil(),
+    );
     for (var row = first; row <= last; row++) {
       _renderRow(context, row);
     }
