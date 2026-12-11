@@ -9,7 +9,7 @@ import 'package:duix/src/native/sdl_skia_host.dart';
 import 'package:ffi/ffi.dart';
 import 'package:test/test.dart';
 
-/// The color of the second part of the text.
+/// The color of the parts of the text.
 const _part = 0xffff0000;
 
 void main() {
@@ -116,9 +116,115 @@ void main() {
       }
     },
   );
+
+  test('the native text draws the italic and the underlined parts', () async {
+    final host = await SdlSkiaHost.initialize();
+    final upright = RichText(
+      span: const TextSpan(text: 'MMMM', color: Color(_part)),
+      fontSize: 40,
+    );
+    final italic = RichText(
+      span: const TextSpan(text: 'MMMM', italic: true, color: Color(_part)),
+      fontSize: 40,
+    );
+    final underlined = RichText(
+      span: const TextSpan(text: 'MMMM', underline: true, color: Color(_part)),
+      fontSize: 40,
+    );
+    final window = Window(
+      width: 400,
+      height: 260,
+      content: Box(
+        spacing: 24,
+        margins: const EdgeInsets.all(12),
+        children: [upright, italic, underlined],
+      ),
+    );
+    window.theme = blueprintLightTheme;
+
+    try {
+      await host.showWindow(window);
+      window.updateLayout();
+      window.addFullDamage();
+      host.presentWindow(window);
+
+      final bindings = NativeBindings.open();
+      final handle = host.nativeHandle(window);
+      final plainRegion = _region(bindings, handle, upright.bounds);
+      final italicRegion = _region(bindings, handle, italic.bounds);
+      final underlinedRegion = _region(bindings, handle, underlined.bounds);
+
+      // The italic part of the text is slanted, so its pixels differ from the
+      // pixels of the same text without the slant.
+      var different = 0;
+      for (var index = 0; index < plainRegion.pixels.length; index++) {
+        if (plainRegion.pixels[index] != italicRegion.pixels[index]) {
+          different++;
+        }
+      }
+      expect(different, greaterThan(20));
+
+      // The underline of the text stands below the line of the text, so the
+      // red pixels of the underlined text reach lower than the red pixels of
+      // the text without the underline.
+      expect(underlinedRegion.lowestRow, greaterThan(plainRegion.lowestRow));
+    } finally {
+      host.dispose();
+    }
+  });
 }
 
-/// The pixels of the window that have the given color.
+/// The pixels of the window inside the area.
+///
+/// The answer holds the pixels of the area, its width and the lowest row of
+/// the pixels of the color of the parts of the text.
+final class _Region {
+  const _Region(this.pixels, this.width, this.lowestRow);
+
+  final List<int> pixels;
+  final int width;
+
+  /// The lowest row of the pixels of the color, -1 when there are none.
+  final int lowestRow;
+}
+
+/// Reads the pixels of the window inside the area.
+_Region _region(
+  NativeBindings bindings,
+  Pointer<DuiWindowOpaque> window,
+  Rect area,
+) {
+  final metrics = using((arena) => bindings.windowMetrics(window, arena));
+  final width = metrics.physicalWidth;
+  final height = metrics.physicalHeight;
+  final scale = metrics.displayScale;
+  final buffer = calloc<Uint32>(width * height);
+  try {
+    expect(
+      bindings.windowReadPixels(window, 0, 0, width, height, buffer),
+      1,
+      reason: bindings.lastError,
+    );
+    final left = (area.left * scale).round().clamp(0, width);
+    final top = (area.top * scale).round().clamp(0, height);
+    final right = (area.right * scale).round().clamp(0, width);
+    final bottom = (area.bottom * scale).round().clamp(0, height);
+    final pixels = <int>[];
+    var lowestRow = -1;
+    for (var y = top; y < bottom; y++) {
+      for (var x = left; x < right; x++) {
+        final value = buffer[y * width + x];
+        pixels.add(value);
+        if (value == _part) lowestRow = y - top;
+      }
+    }
+    return _Region(pixels, right - left, lowestRow);
+  } finally {
+    calloc.free(buffer);
+  }
+}
+
+/// How many pixels of the window have the given color.
 ///
 /// The answer holds the number of the pixels of every color and the leftmost
 /// and the rightmost pixel of them.
