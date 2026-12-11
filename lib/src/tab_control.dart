@@ -340,6 +340,17 @@ final class TabControl extends TemplatedControl with TextRendering {
   @override
   String get semanticsName => _selectedPage?.title ?? '';
 
+  /// The ring of the focus stands around the header of the chosen page.
+  ///
+  /// The headers are the parts of the control that take the choice, so the
+  /// ring stands around the header of the chosen page, the way the ring of a
+  /// notebook of GTK stands around its tab.
+  @override
+  Rect get focusRingBounds {
+    final rect = headerRect(selectedIndex);
+    return rect == Rect.zero ? bounds : rect;
+  }
+
   /// The headers stand in a column when they stand at the side.
   bool get _isVerticalStrip =>
       tabPosition == TabPosition.left || tabPosition == TabPosition.right;

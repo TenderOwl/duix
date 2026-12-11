@@ -203,6 +203,19 @@ void main() {
       expect(pages.control.selectedIndex, 0);
     });
 
+    test('the ring of the focus stands around the chosen header', () async {
+      final pages = _control();
+      final window = Window(width: 400, height: 200, content: pages.control);
+      await window.show();
+      window.updateLayout();
+
+      final ring = pages.control.focusRingBounds;
+      final header = pages.control.headerRect(0);
+      expect(ring.left, closeTo(header.left, 0.01));
+      expect(ring.top, closeTo(header.top, 0.01));
+      expect(ring.width, closeTo(header.width, 0.01));
+    });
+
     test('the pages are buttons of the tree of the semantics', () async {
       final pages = _control();
       final window = Window(width: 400, height: 200, content: pages.control);
