@@ -238,6 +238,10 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 - `MarkdownCodec` and `HtmlCodec` — the formats of Markdown and of HTML: they
   read and write the headings, the paragraphs, the lists, the quotes, the pieces
   of code and the inline marks of a text.
+- `TextView` — the control that shows a document and lets a person write it: the
+  blocks stand one under another, the markup gives the parts of the text their
+  look, and the caret, the choice, the keyboard and the undo work as they work
+  in a field of text.
 
 ## What is next
 
@@ -275,7 +279,6 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 
 | What | What it is |
 |---|---|
-| `TextView` | The control that shows a document and lets a person write it: the blocks stand one under another, and the markup gives the parts of the text their look. |
 | The highlight of the syntax | A layer that is computed from the text and thrown away: it never reaches the file. |
 
 ### The subsystems that are still missing

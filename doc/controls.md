@@ -202,6 +202,23 @@ the pointer, the arrows and the Page keys move it. `ProgressBar` holds
 `value`, `isIndeterminate` and `orientation`; the indefinite bar animates
 itself.
 
+## The document
+
+| Widget | What it is |
+|---|---|
+| `TextView` | The control that shows a document and lets a person write it. |
+
+```dart
+final document = Document(buffer: TextBuffer(text: 'Hello'));
+final view = TextView(document: document);
+```
+
+`TextView` holds `document`, `fontSize`, `color`, `background`,
+`selectionColor`, `caretColor` and `readOnly`. The document holds the text,
+the named styles, the named anchors, the blocks and the objects inside the
+text; [editor.md](editor.md) describes the model of a document, the file of a
+document and the import and the export of the formats of the world.
+
 ## Text input
 
 | Widget | What it is |

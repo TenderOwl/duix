@@ -649,24 +649,15 @@ final class TextView extends TemplatedControl {
   TextSelection get selection;
   int get caretOffset;
 
-  // The commands of the writing.
-  void applyTag(String name);
-  void applyStyle(TextStyle style);
-  void toggleBold();
-  void toggleItalic();
-  void toggleUnderline();
-  void toggleStrikethrough();
-  void toggleCode();
-
-  void setHeadingLevel(int level);
-  void toggleQuote();
-  void toggleBulletList();
-  void toggleOrderedList();
-
   bool undo();
   bool redo();
 }
 ```
+
+The commands of the writing — the bold, the heading, the list — are the
+commands of the document itself: `applyTag`, `applyStyle` and `setBlockType`
+change the markup of the document, and the undo of the document takes the
+change back.
 
 The control shows the blocks one under another. Every block is a paragraph of
 the layout of the text, and the look of its parts comes from the ranges of the
