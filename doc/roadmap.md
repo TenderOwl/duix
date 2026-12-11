@@ -247,6 +247,10 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   program registers its highlighter, and the control lays the text of a block
   of code out with the ranges of the highlighter under the markup of the
   document. The highlight is a derived layer, so it never reaches the file.
+- The format of Word — `DocxCodec` reads and writes the file of Word: the
+  paragraphs, the headings, the lists, the quotes, the bold, the slanted, the
+  color, the links and the pictures. The package of the file is a ZIP
+  archive, and the parts of it are XML.
 - The objects of a document — a picture, a video, a formula, a widget of the
   program — stand in the text as boxes. The program draws them with
   `embedPainter` or gives them a widget of its own with `embedBuilder`, and the

@@ -2,6 +2,14 @@
 
 ## 0.4.0
 
+- The file of Word is read and written now: `DocxCodec` takes the paragraphs,
+  the headings, the lists, the quotes, the pieces of code, the bold, the
+  slanted, the underlined, the struck through, the color of the text, the
+  links and the pictures of a document of Word, and writes them back. The
+  package of the file is a ZIP archive and the parts of it are XML, so the
+  toolkit reads and writes both by itself. The picture of an object keeps its
+  bytes in the attribute `data` of the object.
+
 - The syntax of a text may be highlighted now: `SyntaxHighlighter` gives the
   look of the parts of a text of a program, `SyntaxRegistry` keeps the
   highlighters by the name of their language, and the `TextView` asks the

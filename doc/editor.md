@@ -573,9 +573,23 @@ A program that writes its own format makes one class, and the class answers
 `canRead`, `read` and `write`.
 
 The formats that the toolkit knows are here: `DocumentFormat` for the file of
-the toolkit, `MarkdownCodec` for Markdown and `HtmlCodec` for HTML. A format
-that reads and writes is both, so a program may offer the formats it knows and
-let the person choose one.
+the toolkit, `MarkdownCodec` for Markdown, `HtmlCodec` for HTML and
+`DocxCodec` for the file of Word. A format that reads and writes is both, so
+a program may offer the formats it knows and let the person choose one.
+
+The file of a document of Word is a package: a ZIP archive with the parts of
+the document inside it. `DocxCodec` reads the paragraphs, the headings, the
+lists, the quotes, the pieces of code, the bold, the slanted, the underlined,
+the struck through, the color of the text, the links and the pictures, and it
+writes them back. The archive is read and written by `ZipReader` and
+`ZipWriter`, and the parts of it are XML, which is read and written by
+`parseXml` and `XmlWriter`. The squeeze of the archive needs `dart:io`,
+because the squeeze of the archives is a part of the library of the system.
+
+The picture of an object of the document keeps its bytes in the attribute
+`data` of the object, written as a string of the alphabet of the base of 64.
+A picture without its bytes cannot be written into the file of Word, so the
+object is left out of it.
 
 ## `DocumentBuilder`
 

@@ -219,6 +219,10 @@ the named styles, the named anchors, the blocks and the objects inside the
 text; [editor.md](editor.md) describes the model of a document, the file of a
 document and the import and the export of the formats of the world.
 
+The formats of the world live next to the control: `DocumentFormat` for the
+file of the toolkit, `MarkdownCodec` for Markdown, `HtmlCodec` for HTML and
+`DocxCodec` for the file of Word.
+
 The control holds `syntaxRegistry` — the registry of the highlighters of the
 program. The control asks the registry for the highlighter of the language of
 a block of code, and the highlight lies under the markup of the document. The
