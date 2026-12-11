@@ -369,6 +369,14 @@ with the home and the end keys, and Space and Enter choose the chosen row. The
 table tells about the rows the same way a list does: a row is clicked,
 double-clicked or chosen.
 
+The table chooses many rows at once, the way a table of GTK does: `Shift` with
+the arrows extends the choice, and `Ctrl+A` chooses every row. A plain click
+chooses one row and drops the others.
+
+Every second row can take a stripe, the way a table of Blueprint has them:
+`alternatingRowColor` is the color of the background of the odd rows, and it
+is empty by default.
+
 The table scrolls inside its own area: the strip of the headers stays where it
 is, and the rows go under it. The wheel scrolls the rows, a scroll bar stands
 at the right of the rows while the table has more rows than it can show, and

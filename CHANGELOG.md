@@ -2,6 +2,13 @@
 
 ## 0.4.0
 
+- The table chooses many rows now: the model of the choice of `DataGrid` keeps
+  many rows by default, `Shift` with the arrows extends the choice, and
+  `Ctrl+A` chooses every row. A plain click chooses one row and drops the
+  others, the way a table of GTK does it. Every second row can take a stripe:
+  `alternatingRowColor` is the color of the background of the odd rows, and
+  the theme paints it through the type `data-grid` of the stylesheet.
+
 - The table has a context menu now: `DataGrid` takes a builder that returns
   the menu of a row, and the secondary button of the pointer opens it at the
   place of the pointer. The row under the pointer is chosen first, the way a

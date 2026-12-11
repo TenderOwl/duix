@@ -925,4 +925,83 @@ void main() {
       expect(table.grid.isContextMenuOpen, isFalse);
     });
   });
+
+  group('The choice of the rows', () {
+    test('the table chooses many rows at once', () async {
+      final table = _tableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+      table.grid.focus();
+
+      window.dispatchKeyDown('down');
+      expect(table.grid.selectedRows, [0]);
+
+      window.dispatchKeyDown('down', shiftPressed: true);
+
+      expect(table.grid.selectedRows, [0, 1]);
+      expect(table.grid.selectedRow, 1);
+    });
+
+    test('the control with A chooses every row', () async {
+      final table = _tableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+      table.grid.focus();
+
+      window.dispatchKeyDown('a', controlPressed: true);
+
+      expect(table.grid.selectedRows.length, 20);
+    });
+
+    test('a click chooses one row and drops the others', () async {
+      final table = _tableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      _clickRow(table.grid, window, 1);
+      expect(table.grid.selectedRows, [1]);
+
+      _clickRow(table.grid, window, 3);
+
+      expect(table.grid.selectedRows, [3]);
+      expect(table.grid.selectedRow, 3);
+    });
+
+    test('every second row takes the color of the stripes', () async {
+      final table = _tableOf(20);
+      table.grid.alternatingRowColor = const Color(0x11000000);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+      final stripes = renderer.commands
+          .whereType<DrawRectCommand>()
+          .where((command) => command.paint.color.value == 0x11000000)
+          .toList();
+
+      expect(stripes, isNotEmpty);
+      // The stripes stand on the odd rows, the first row stays plain.
+      expect(stripes.first.rect.top, table.grid.rowRect(1).top);
+    });
+
+    test('the rows have no stripes by default', () async {
+      final table = _tableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+      final stripes = renderer.commands.whereType<DrawRectCommand>().where(
+        (command) => command.paint.color.value == 0x11000000,
+      );
+
+      expect(stripes, isEmpty);
+    });
+  });
 }

@@ -168,7 +168,8 @@ final class DataGrid<T> extends TemplatedControl
     double cellPadding = defaultCellPadding,
   }) : _model = model,
        _filterModel = filterModel,
-       _selectionModel = selectionModel ?? SelectionModel(),
+       _selectionModel =
+           selectionModel ?? SelectionModel(mode: SelectionMode.multiple),
        _columns = List<DataGridColumn<T>>.of(columns) {
     setValue(fontSizeProperty, fontSize);
     setValue(rowHeightProperty, rowHeight);
@@ -236,6 +237,13 @@ final class DataGrid<T> extends TemplatedControl
 
   /// The color of the background of the row under the pointer.
   static const defaultHoverColor = StateValue.constant(Color(0x14000000));
+
+  /// The color of the background of every second row of the table.
+  ///
+  /// The color is empty by default, so the rows of the table have no
+  /// stripes. A theme or a program gives the table stripes, the way a table
+  /// of Blueprint has them.
+  static const defaultAlternatingRowColor = Color(0x00000000);
 
   /// The color of the mark that shows the sort of a column.
   static const defaultSortIndicatorColor = Color(0xFF000000);
@@ -319,6 +327,16 @@ final class DataGrid<T> extends TemplatedControl
   static const hoverColorProperty = DuiProperty<DataGrid, StateValue<Color>>(
     name: 'hoverColor',
     defaultValue: defaultHoverColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the background of every second row of the table.
+  ///
+  /// The color is empty by default, so the rows of the table have no
+  /// stripes.
+  static const alternatingRowColorProperty = DuiProperty<DataGrid, Color>(
+    name: 'alternatingRowColor',
+    defaultValue: defaultAlternatingRowColor,
     affectsPaint: true,
   );
 
@@ -462,6 +480,15 @@ final class DataGrid<T> extends TemplatedControl
   StateValue<Color> get hoverColor => getValue(hoverColorProperty);
   set hoverColor(StateValue<Color> value) =>
       setValue(hoverColorProperty, value);
+
+  /// The color of the background of every second row of the table.
+  ///
+  /// The color is empty by default, so the rows of the table have no
+  /// stripes. A theme or a program gives the table stripes, the way a table
+  /// of Blueprint has them.
+  Color get alternatingRowColor => getValue(alternatingRowColorProperty);
+  set alternatingRowColor(Color value) =>
+      setValue(alternatingRowColorProperty, value);
 
   /// The color of the mark that shows the sort of a column.
   Color get sortIndicatorColor => getValue(sortIndicatorColorProperty);
@@ -1186,11 +1213,32 @@ final class DataGrid<T> extends TemplatedControl
       _selectionModel.extendTo(index);
       return;
     }
+    // A click chooses one row, so the other chosen rows go away.
+    if (_selectionModel.mode == SelectionMode.multiple) {
+      _selectionModel.clear();
+    }
     _selectionModel.select(index);
   }
 
+  /// Chooses every row of the table.
+  ///
+  /// The rows of the table are chosen, the way the table of GTK chooses them
+  /// with `Ctrl+A`.
+  void selectAllRows() {
+    _selectionModel.selectAll();
+    invalidatePaint();
+  }
+
   void _keyDown(Object sender, KeyEventArgs args) {
-    if (!isEnabled || args.primaryShortcutPressed) return;
+    if (!isEnabled) return;
+    if (args.primaryShortcutPressed) {
+      // `Ctrl+A` chooses every row of the table.
+      if (args.key == 'a') {
+        selectAllRows();
+        args.handled = true;
+      }
+      return;
+    }
     final extend = args.shiftPressed;
     switch (args.key) {
       case 'up':
@@ -1585,6 +1633,12 @@ final class DataGrid<T> extends TemplatedControl
   void _renderRow(DrawingContext context, int row) {
     final rect = rowRect(row);
     final visible = _order[row];
+    // Every second row takes the color of the stripes, if the table has
+    // them.
+    final stripes = alternatingRowColor;
+    if (row % 2 == 1 && _alphaOf(stripes) != 0) {
+      context.drawRect(rect, Paint(stripes));
+    }
     if (_hoveredRow == row && !_selectionModel.isSelected(visible)) {
       context.drawRect(rect, Paint(resolvedHoverColor));
     }

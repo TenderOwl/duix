@@ -82,6 +82,9 @@ Future<void> main(List<String> args) async {
   // a panel keeps the height that the program gave it.
   grid.maxHeight = 280;
 
+  // Every second row takes a stripe.
+  grid.alternatingRowColor = const Color(0x0A000000);
+
   // The table tells about the chosen row.
   grid.addItemActivatedHandler((row) {
     status.text = 'The chosen row is "${row.name}".';
@@ -239,6 +242,14 @@ Future<void> main(List<String> args) async {
         throw StateError('The menu did not choose the row under the pointer.');
       }
       grid.closeContextMenu();
+
+      // The control with A chooses every row of the table.
+      grid.focus();
+      window.dispatchKeyDown('a', controlPressed: true);
+
+      if (grid.selectedRows.length != model.items.length) {
+        throw StateError('The control with A did not choose every row.');
+      }
 
       for (var frame = 0; frame < 3 && host.isOpen(window); frame++) {
         host.pumpEvents();

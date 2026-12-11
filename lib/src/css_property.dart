@@ -615,6 +615,10 @@ final cssTypes = <CssType>[
         DataGrid.selectionColorProperty,
       ),
       'hover-color': _cssColor('hover-color', DataGrid.hoverColorProperty),
+      'alternating-row-color': _cssPlainColor(
+        'alternating-row-color',
+        DataGrid.alternatingRowColorProperty,
+      ),
       'sort-indicator-color': _cssPlainColor(
         'sort-indicator-color',
         DataGrid.sortIndicatorColorProperty,
