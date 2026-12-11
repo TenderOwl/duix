@@ -74,6 +74,9 @@ typedef struct DuiEvent {
   double width;
   double height;
   int32_t key_code;
+  /* The state of the modifier keys: the bits of SDL_Keymod. The key events
+     and the pointer events carry it, so a program can tell a click with Ctrl
+     or Shift from a plain one. */
   uint16_t modifiers;
   const char* text_utf8;
   /* Composition selection offsets are UTF-16 code units; negative means unset. */

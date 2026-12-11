@@ -765,6 +765,10 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   void dispatchPointerDown(
     Point position, {
     PointerButton button = PointerButton.primary,
+    bool shiftPressed = false,
+    bool controlPressed = false,
+    bool metaPressed = false,
+    bool altPressed = false,
   }) {
     updateLayout();
     final target = _hitTest(position);
@@ -775,6 +779,10 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
       position: position,
       button: button,
       clickCount: count,
+      shiftPressed: shiftPressed,
+      controlPressed: controlPressed,
+      metaPressed: metaPressed,
+      altPressed: altPressed,
     )..originalSource = target;
     target.raiseEvent(UIElement.previewPointerDown, preview);
     if (preview.handled) return;
@@ -785,6 +793,10 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
         position: position,
         button: button,
         clickCount: count,
+        shiftPressed: shiftPressed,
+        controlPressed: controlPressed,
+        metaPressed: metaPressed,
+        altPressed: altPressed,
       )..originalSource = target,
     );
   }
@@ -809,7 +821,13 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     return 1;
   }
 
-  void dispatchPointerMove(Point position) {
+  void dispatchPointerMove(
+    Point position, {
+    bool shiftPressed = false,
+    bool controlPressed = false,
+    bool metaPressed = false,
+    bool altPressed = false,
+  }) {
     final hit = _hitTest(position);
     final target = _pointerCapture ?? hit;
     _lastPointerPosition = position;
@@ -820,8 +838,14 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     _updateCursor(hit);
     target?.raiseEvent(
       UIElement.pointerMove,
-      PointerEventArgs(pointerId: 1, position: position)
-        ..originalSource = target,
+      PointerEventArgs(
+        pointerId: 1,
+        position: position,
+        shiftPressed: shiftPressed,
+        controlPressed: controlPressed,
+        metaPressed: metaPressed,
+        altPressed: altPressed,
+      )..originalSource = target,
     );
   }
 
@@ -897,12 +921,23 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   void dispatchPointerUp(
     Point position, {
     PointerButton button = PointerButton.primary,
+    bool shiftPressed = false,
+    bool controlPressed = false,
+    bool metaPressed = false,
+    bool altPressed = false,
   }) {
     final target = _pointerCapture ?? _hitTest(position);
     target?.raiseEvent(
       UIElement.pointerUp,
-      PointerEventArgs(pointerId: 1, position: position, button: button)
-        ..originalSource = target,
+      PointerEventArgs(
+        pointerId: 1,
+        position: position,
+        button: button,
+        shiftPressed: shiftPressed,
+        controlPressed: controlPressed,
+        metaPressed: metaPressed,
+        altPressed: altPressed,
+      )..originalSource = target,
     );
     if (button == PointerButton.primary) _pointerCapture = null;
   }

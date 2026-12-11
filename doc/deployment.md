@@ -186,9 +186,11 @@ dependencies to install. The import table is checked by the packaging script.
 
 - A process holds one native host: SDL has a single global event queue, and
   the host owns every window of the application.
-- The native ABI is version 13. A change of the ABI means a new build of the
+- The native ABI is version 14. A change of the ABI means a new build of the
   library for every platform, so the version of the ABI grows only when the
-  boundary between the Dart part and the native part really changes.
+  boundary between the Dart part and the native part really changes. Since ABI
+  14 the pointer events carry the state of the modifier keys, so a program can
+  tell a click with Ctrl or Shift from a plain one.
 - There is no GPU backend yet: the rendering goes through the CPU of Skia.
 - The bridges of accessibility are done for Windows only. The bridges of
   macOS and Linux need machines of their own.

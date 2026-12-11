@@ -2,6 +2,12 @@
 
 ## 0.4.0
 
+- The events of the pointer tell the state of the modifier keys now: a
+  `PointerEventArgs` carries `shiftPressed`, `controlPressed`, `metaPressed`
+  and `altPressed`, so a program can tell a click with Ctrl or Shift from a
+  plain one. The native ABI grew to 14 for this, so the library of every
+  platform has to be built again.
+
 - The columns of the table change their width now: the user drags the border
   between the columns in the strip of the headers, and the column beside the
   border takes the new width. The program sets the width itself with

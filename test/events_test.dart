@@ -432,6 +432,28 @@ void main() {
 
     expect(calls, isEmpty);
   });
+
+  test('the pointer events tell the state of the modifier keys', () async {
+    final label = Label(text: 'target');
+    final window = Window(width: 200, height: 100, content: label);
+    await window.show();
+    PointerEventArgs? down;
+
+    label.addHandler(UIElement.pointerDown, (_, args) => down = args);
+
+    window.dispatchPointerDown(
+      const Point(1, 1),
+      controlPressed: true,
+      shiftPressed: true,
+    );
+
+    expect(down, isNotNull);
+    expect(down!.controlPressed, isTrue);
+    expect(down!.shiftPressed, isTrue);
+    expect(down!.primaryShortcutPressed, isTrue);
+    expect(down!.altPressed, isFalse);
+    expect(down!.metaPressed, isFalse);
+  });
 }
 
 /// The middle of a rectangle.

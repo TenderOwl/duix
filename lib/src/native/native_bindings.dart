@@ -1136,7 +1136,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 13;
+  static const int expectedAbiVersion = 14;
 
   final _AbiVersionDart abiVersion;
 

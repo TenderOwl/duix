@@ -589,24 +589,38 @@ final class SdlSkiaHost
         window.dispatchPointerDown(
           Point(event.x, event.y),
           button: _pointerButton(event.keyCode),
+          shiftPressed: _shiftPressed(event.modifiers),
+          controlPressed: _controlPressed(event.modifiers),
+          metaPressed: _metaPressed(event.modifiers),
+          altPressed: _altPressed(event.modifiers),
         );
       case 5:
         window.dispatchPointerUp(
           Point(event.x, event.y),
           button: _pointerButton(event.keyCode),
+          shiftPressed: _shiftPressed(event.modifiers),
+          controlPressed: _controlPressed(event.modifiers),
+          metaPressed: _metaPressed(event.modifiers),
+          altPressed: _altPressed(event.modifiers),
         );
       case 6:
-        window.dispatchPointerMove(Point(event.x, event.y));
+        window.dispatchPointerMove(
+          Point(event.x, event.y),
+          shiftPressed: _shiftPressed(event.modifiers),
+          controlPressed: _controlPressed(event.modifiers),
+          metaPressed: _metaPressed(event.modifiers),
+          altPressed: _altPressed(event.modifiers),
+        );
       case 7:
         final text = event.text;
         if (text != null) window.dispatchTextInput(text);
       case 8:
         window.dispatchKeyDown(
           _keyName(event.keyCode),
-          shiftPressed: event.modifiers & 0x0003 != 0,
-          controlPressed: event.modifiers & 0x00C0 != 0,
-          metaPressed: event.modifiers & 0x0C00 != 0,
-          altPressed: event.modifiers & 0x0300 != 0,
+          shiftPressed: _shiftPressed(event.modifiers),
+          controlPressed: _controlPressed(event.modifiers),
+          metaPressed: _metaPressed(event.modifiers),
+          altPressed: _altPressed(event.modifiers),
           physicalKeyCode: event.scanCode,
           logicalKeyCode: event.keyCode,
         );
@@ -656,6 +670,24 @@ PointerButton _pointerButton(int button) => switch (button) {
   3 => PointerButton.secondary,
   _ => PointerButton.primary,
 };
+
+/// Whether the Shift key was held down.
+///
+/// The bits are the ones of SDL_Keymod: the left and the right Shift.
+bool _shiftPressed(int modifiers) => modifiers & 0x0003 != 0;
+
+/// Whether the Control key was held down.
+bool _controlPressed(int modifiers) => modifiers & 0x00C0 != 0;
+
+/// Whether the Meta key was held down.
+///
+/// The Meta key is the Command key of Mac OS X and the Windows key.
+bool _metaPressed(int modifiers) => modifiers & 0x0C00 != 0;
+
+/// Whether the Alt key was held down.
+///
+/// The Alt key is the Option key of Mac OS X.
+bool _altPressed(int modifiers) => modifiers & 0x0300 != 0;
 
 /// The name of a key of SDL, the way the rest of the library names it.
 ///

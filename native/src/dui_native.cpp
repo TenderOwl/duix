@@ -1225,7 +1225,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 13; }
+uint32_t dui_abi_version(void) { return 14; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -1540,6 +1540,10 @@ static int32_t translate_event(
       out_event->x = window_units_to_content(event_window, source.button.x);
       out_event->y = window_units_to_content(event_window, source.button.y);
       out_event->key_code = source.button.button;
+      /* The state of the modifier keys tells the program whether the pointer
+         was held with Ctrl or Shift, so a table can tell a click with them
+         from a plain one. */
+      out_event->modifiers = static_cast<uint16_t>(SDL_GetModState());
       break;
     }
     case SDL_EVENT_MOUSE_MOTION: {
