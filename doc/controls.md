@@ -373,6 +373,11 @@ The table chooses many rows at once, the way a table of GTK does: `Shift` with
 the arrows extends the choice, and `Ctrl+A` chooses every row. A plain click
 chooses one row and drops the others.
 
+The mouse chooses many rows too: `Ctrl` with a click adds the row to the
+choice or takes it away, and `Shift` with a click extends the choice from the
+row that was chosen last. The events of the pointer carry the state of the
+keys, so the table tells these clicks from plain ones.
+
 Every second row can take a stripe, the way a table of Blueprint has them:
 `alternatingRowColor` is the color of the background of the odd rows, and it
 is empty by default.

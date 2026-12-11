@@ -121,6 +121,28 @@ void _clickRow(DataGrid<_Row> grid, Window window, int row) {
   window.dispatchPointerUp(position);
 }
 
+/// Clicks on a row of the table with the given keys held down.
+void _clickRowWith(
+  DataGrid<_Row> grid,
+  Window window,
+  int row, {
+  bool controlPressed = false,
+  bool shiftPressed = false,
+}) {
+  final rect = grid.rowRect(row);
+  final position = Point(rect.left + 10, rect.top + 4);
+  window.dispatchPointerDown(
+    position,
+    controlPressed: controlPressed,
+    shiftPressed: shiftPressed,
+  );
+  window.dispatchPointerUp(
+    position,
+    controlPressed: controlPressed,
+    shiftPressed: shiftPressed,
+  );
+}
+
 void main() {
   group('The table', () {
     test('the table shows the titles of the columns and the cells', () async {
@@ -1002,6 +1024,61 @@ void main() {
       );
 
       expect(stripes, isEmpty);
+    });
+
+    test('the control with a click adds the row to the choice', () async {
+      final table = _tableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      _clickRow(table.grid, window, 1);
+      expect(table.grid.selectedRows, [1]);
+
+      _clickRowWith(table.grid, window, 3, controlPressed: true);
+
+      expect(table.grid.selectedRows, [1, 3]);
+    });
+
+    test(
+      'the control with a click takes the row away from the choice',
+      () async {
+        final table = _tableOf(20);
+        final window = Window(width: 400, height: 200, content: table.grid);
+        await window.show();
+        window.updateLayout();
+
+        _clickRow(table.grid, window, 1);
+        _clickRowWith(table.grid, window, 3, controlPressed: true);
+        _clickRowWith(table.grid, window, 3, controlPressed: true);
+
+        expect(table.grid.selectedRows, [1]);
+      },
+    );
+
+    test('the shift with a click extends the choice', () async {
+      final table = _tableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      _clickRow(table.grid, window, 1);
+      _clickRowWith(table.grid, window, 4, shiftPressed: true);
+
+      expect(table.grid.selectedRows, [1, 2, 3, 4]);
+      expect(table.grid.selectedRow, 4);
+    });
+
+    test('the shift with a click extends the choice from the anchor', () async {
+      final table = _tableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      _clickRow(table.grid, window, 5);
+      _clickRowWith(table.grid, window, 2, shiftPressed: true);
+
+      expect(table.grid.selectedRows, [2, 3, 4, 5]);
     });
   });
 

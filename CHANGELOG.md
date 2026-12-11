@@ -2,6 +2,10 @@
 
 ## 0.4.0
 
+- The mouse chooses many rows of the table now: `Ctrl` with a click adds the
+  row to the choice or takes it away, and `Shift` with a click extends the
+  choice from the row that was chosen last, the way a table of GTK does it.
+
 - The events of the pointer tell the state of the modifier keys now: a
   `PointerEventArgs` carries `shiftPressed`, `controlPressed`, `metaPressed`
   and `altPressed`, so a program can tell a click with Ctrl or Shift from a

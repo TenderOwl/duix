@@ -1259,7 +1259,14 @@ final class DataGrid<T> extends TemplatedControl
     if (row < 0) return;
     focus();
     _pressedRow = row;
-    _selectRow(row);
+    // The state of the keys tells the table what the click means: a plain
+    // click chooses one row, `Ctrl` adds the row to the choice or takes it
+    // away, and `Shift` extends the choice from the row that was chosen last.
+    _selectRow(
+      row,
+      extend: args.shiftPressed,
+      toggle: args.primaryShortcutPressed,
+    );
   }
 
   void _clicked(GestureEventArgs args) {
@@ -1273,11 +1280,19 @@ final class DataGrid<T> extends TemplatedControl
   }
 
   /// Chooses the row with the given number.
-  void _selectRow(int row, {bool extend = false}) {
+  ///
+  /// A plain click chooses one row and takes the choice away from the other
+  /// rows. `Ctrl` adds the row to the choice or takes it away, and `Shift`
+  /// extends the choice from the row that was chosen last.
+  void _selectRow(int row, {bool extend = false, bool toggle = false}) {
     if (row < 0 || row >= _order.length) return;
     final index = _order[row];
     if (extend) {
       _selectionModel.extendTo(index);
+      return;
+    }
+    if (toggle) {
+      _selectionModel.toggle(index);
       return;
     }
     // A click chooses one row, so the other chosen rows go away.

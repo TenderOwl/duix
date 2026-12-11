@@ -17,9 +17,10 @@ class FileRow {
 /// The table is a list with many columns: the rows come from the model, the
 /// columns are given by the program, and a click on the header of a column
 /// stands the rows in the order of that column. A click on a row chooses it,
-/// and a double click tells about the chosen row. The secondary button of the
-/// pointer opens the menu of the row under it, and the border between the
-/// columns changes the width of the column.
+/// and a double click tells about the chosen row. The control with a click
+/// chooses many rows at once, the shift with a click extends the choice, the
+/// secondary button of the pointer opens the menu of the row under it, and the
+/// border between the columns changes the width of the column.
 Future<void> main(List<String> args) async {
   final host = await SdlSkiaHost.initialize(
     diagnosticsEnabled: args.contains('--diagnostics'),
@@ -243,6 +244,22 @@ Future<void> main(List<String> args) async {
         throw StateError('The menu did not choose the row under the pointer.');
       }
       grid.closeContextMenu();
+
+      // The control with a click adds the row to the choice, and the shift
+      // with a click extends it.
+      final manyRow = grid.rowRect(3);
+      window.dispatchPointerDown(
+        Point(manyRow.left + 10, manyRow.top + 4),
+        controlPressed: true,
+      );
+      window.dispatchPointerUp(
+        Point(manyRow.left + 10, manyRow.top + 4),
+        controlPressed: true,
+      );
+
+      if (grid.selectedRows.length != 2) {
+        throw StateError('The control with a click did not add the row.');
+      }
 
       // The control with A chooses every row of the table.
       grid.focus();
