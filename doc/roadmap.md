@@ -225,6 +225,11 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   field shows the value and opens a popup under itself, where the value is
   chosen — the calendar of the date, the list of the hours and the minutes, and
   the grid of the colors.
+- `AutoCompleteBox` — the field with the suggestions: the ones that fit the
+  text of the field stand in a popup under it, the way the entry with a
+  completion of GTK does it. The rule of the fit belongs to the program, the
+  arrow keys move the choice between the suggestions and the Enter key takes
+  the chosen one.
 
 ### Layer 5 — the look and the windows
 
@@ -297,12 +302,6 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 | `Splitter` | A border that is dragged. |
 | `Expander` | An area that opens. |
 | `RenderTransform` | The scale, the turn and the move of an element. It needs the transformation in the native drawing too. |
-
-### Layer 4 — the text and the data entry
-
-| Widget | What it is |
-|---|---|
-| `AutoCompleteBox` | A field with the suggestions in a popup window. |
 
 ### Layer 6 — the editor of a document
 

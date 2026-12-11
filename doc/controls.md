@@ -1186,6 +1186,36 @@ The value of the field belongs to the program: the popup of the choice sets it
 too, but the program may set it at any time. The Escape key closes the popup,
 and the click outside of it closes it as well.
 
+## The field of the suggestions
+
+| Widget | What it is |
+|---|---|
+| `AutoCompleteBox` | A field with the suggestions: the ones that fit the text stand in a popup under the field. |
+
+```dart
+final city = AutoCompleteBox(
+  suggestions: const ['Amsterdam', 'Berlin', 'Bruges'],
+  visibleRows: 6,
+);
+city.addSearchHandler((box) => print(box.text));
+city.addSuggestionChosenHandler((box) => print(box.text));
+```
+
+The rule of the fit belongs to the program: `match` is a function
+`(suggestion, text) => bool`, and by default a suggestion fits when it begins
+with the text of the field. The list holds the first `visibleRows` suggestions
+(five by default), so a long list does not make the popup taller than the
+window.
+
+The arrow keys move the choice between the suggestions, the Enter key takes the
+chosen one and puts its text into the field, and the Escape key closes the
+list. The focus stays in the field while the list is open, so the text of the
+field may go on while a person types.
+
+The theme paints the list: the type of CSS is `auto-complete`, and it gives the
+color of the text of a suggestion, the color and the fill of the chosen
+suggestion, and the fill and the frame of the list.
+
 ## The window and the services
 
 | Widget | What it is |
@@ -1239,5 +1269,6 @@ while any window of it stands open, and it draws the frames of all of them.
 
 ## What is not done yet
 
-The field with the suggestions is not done yet. The roadmap of the project is
-in [roadmap.md](roadmap.md).
+The layers of the widgets are not closed yet: the rest of layer 3 — the
+`Splitter`, the `Expander` and the `RenderTransform` — is still to come. The
+roadmap of the project is in [roadmap.md](roadmap.md).

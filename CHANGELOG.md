@@ -2,6 +2,17 @@
 
 ## 0.4.0
 
+- The field with the suggestions is here now: `AutoCompleteBox` shows the
+  suggestions that fit the text of the field in a popup under it, the way the
+  entry with a completion of GTK does it. The rule of the fit belongs to the
+  program (`match`), and by default a suggestion fits when it begins with the
+  text of the field. The list holds the first `visibleRows` suggestions, so a
+  long list does not make the popup taller than the window. The arrow keys move
+  the choice between the suggestions, the Enter key takes the chosen one and
+  puts its text into the field, the Escape key closes the list, and the focus
+  stays in the field while the list is open. The theme paints the list: the
+  type of CSS is `auto-complete`.
+
 - The fields of a choice are here now: `DatePicker` opens the calendar under
   the field, `TimePicker` opens the list of the hours and the minutes, and
   `ColorPicker` opens the grid of the colors. All of them stand on
