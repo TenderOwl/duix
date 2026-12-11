@@ -198,6 +198,14 @@ final class Document extends ObservableObject {
     return null;
   }
 
+  /// The object with the given name, if the document has one.
+  TextEmbed? embedById(String id) {
+    for (final embed in _embeds) {
+      if (embed.id == id) return embed;
+    }
+    return null;
+  }
+
   /// The marks that stand at the place.
   List<TextMark> marksAt(int offset) {
     final result = <TextMark>[];
@@ -463,6 +471,64 @@ final class Document extends ObservableObject {
     _changeMarkup(() {
       _embeds.removeWhere((embed) => embed.id == id);
     });
+  }
+
+  /// Puts an object into the text of the document at the given place.
+  ///
+  /// The object takes a sign in the text, and the sign keeps the offsets of
+  /// the text and of the ranges true. The sign of the object is a step of the
+  /// undo of its own, and the object is a step after it, so a person takes
+  /// both back in the order they were made. The method returns the name of
+  /// the object.
+  String insertEmbedAt(
+    int offset, {
+    required String type,
+    String? id,
+    Map<String, Object?>? attributes,
+  }) {
+    if (offset < 0 || offset > buffer.text.length) {
+      throw RangeError.range(offset, 0, buffer.text.length, 'offset');
+    }
+    final name = id ?? _nextEmbedName();
+    buffer.replaceRange(
+      offset,
+      offset,
+      TextEmbed.objectCharacter,
+      mergeable: false,
+    );
+    insertEmbed(
+      TextEmbed(
+        id: name,
+        type: type,
+        start: offset,
+        end: offset + TextEmbed.objectCharacter.length,
+        attributes: attributes,
+      ),
+    );
+    return name;
+  }
+
+  /// Takes the object out of the document and takes its sign out of the text.
+  ///
+  /// The sign of the object goes out of the text with the object. The method
+  /// returns whether an object was taken out.
+  bool removeEmbedAt(String id) {
+    final embed = embedById(id);
+    if (embed == null) return false;
+    removeEmbed(id);
+    buffer.replaceRange(embed.start, embed.end, '', mergeable: false);
+    return true;
+  }
+
+  /// The name of an object that the document does not have yet.
+  String _nextEmbedName() {
+    var index = _embeds.length + 1;
+    var name = 'embed-$index';
+    while (_embeds.any((embed) => embed.id == name)) {
+      index++;
+      name = 'embed-$index';
+    }
+    return name;
   }
 
   /// Whether the last change can be taken back.

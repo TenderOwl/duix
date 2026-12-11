@@ -150,6 +150,24 @@ typedef struct DuiTextSpan {
   uint32_t flags;
 } DuiTextSpan;
 
+/* One place of a text that holds an object instead of letters.
+ *
+ * The offsets of the place are the offsets of the text in UTF-16 code units.
+ * The letters that stand for the object are not drawn: the backend puts a box
+ * of the given size in their place, and the box keeps the place of the object
+ * in the line of the text. */
+typedef struct DuiTextPlaceholder {
+  uint32_t struct_size;
+  /* The offset of the start of the place in the text. */
+  uint32_t start_utf16;
+  /* The offset behind the end of the place in the text. */
+  uint32_t end_utf16;
+  /* The width of the box of the object. */
+  double width;
+  /* The height of the box of the object. */
+  double height;
+} DuiTextPlaceholder;
+
 typedef struct DuiTextLayoutOptions {
   uint32_t struct_size;
   const char* text_utf8;
@@ -172,6 +190,10 @@ typedef struct DuiTextLayoutOptions {
    * the text without a span take the look of the text itself. */
   const DuiTextSpan* spans;
   uint32_t span_count;
+  /* The places of the text that hold an object. The letters that stand for
+   * the object are not drawn, and the backend puts a box in their place. */
+  const DuiTextPlaceholder* placeholders;
+  uint32_t placeholder_count;
 } DuiTextLayoutOptions;
 
 typedef struct DuiTextMetrics {
@@ -563,6 +585,14 @@ DUI_API int32_t dui_text_layout_span_at(
     double x,
     double y,
     int32_t* out_span_index);
+/* The boxes of the objects of the text. The boxes stand in the order of the
+ * places of the objects in the text. Call with out_rects == NULL to query the
+ * count of the boxes. */
+DUI_API int32_t dui_text_layout_placeholder_rects(
+    DuiTextLayout* layout,
+    DuiRect* out_rects,
+    uint32_t rect_capacity,
+    uint32_t* out_count);
 DUI_API int32_t dui_window_present(DuiWindow* window);
 
 #ifdef __cplusplus

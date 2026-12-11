@@ -142,6 +142,23 @@ final class DuiTextSpanStruct extends Struct {
   external int flags;
 }
 
+final class DuiTextPlaceholderStruct extends Struct {
+  @Uint32()
+  external int structSize;
+
+  @Uint32()
+  external int startUtf16;
+
+  @Uint32()
+  external int endUtf16;
+
+  @Double()
+  external double width;
+
+  @Double()
+  external double height;
+}
+
 final class DuiTextLayoutOptionsStruct extends Struct {
   @Uint32()
   external int structSize;
@@ -178,6 +195,11 @@ final class DuiTextLayoutOptionsStruct extends Struct {
 
   @Uint32()
   external int spanCount;
+
+  external Pointer<DuiTextPlaceholderStruct> placeholders;
+
+  @Uint32()
+  external int placeholderCount;
 }
 
 final class DuiTextMetricsStruct extends Struct {
@@ -724,6 +746,13 @@ typedef _TextLayoutSpanAtNative =
       Double,
       Pointer<Int32>,
     );
+typedef _TextLayoutPlaceholderRectsNative =
+    Int32 Function(
+      Pointer<DuiTextLayoutOpaque>,
+      Pointer<DuiRectStruct>,
+      Uint32,
+      Pointer<Uint32>,
+    );
 
 typedef _AbiVersionDart = int Function();
 typedef _LastErrorDart = Pointer<Utf8> Function();
@@ -932,6 +961,13 @@ typedef _TextLayoutSelectionRectsDart =
     );
 typedef _TextLayoutSpanAtDart =
     int Function(Pointer<DuiTextLayoutOpaque>, double, double, Pointer<Int32>);
+typedef _TextLayoutPlaceholderRectsDart =
+    int Function(
+      Pointer<DuiTextLayoutOpaque>,
+      Pointer<DuiRectStruct>,
+      int,
+      Pointer<Uint32>,
+    );
 
 final class NativeBindings {
   NativeBindings._(DynamicLibrary library, this.libraryPath)
@@ -1178,6 +1214,11 @@ final class NativeBindings {
           .lookupFunction<_TextLayoutSpanAtNative, _TextLayoutSpanAtDart>(
             'dui_text_layout_span_at',
           ),
+      _textLayoutPlaceholderRects = library
+          .lookupFunction<
+            _TextLayoutPlaceholderRectsNative,
+            _TextLayoutPlaceholderRectsDart
+          >('dui_text_layout_placeholder_rects'),
       windowPresent = library.lookupFunction<_FrameNative, _FrameDart>(
         'dui_window_present',
       ) {
@@ -1190,7 +1231,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 15;
+  static const int expectedAbiVersion = 16;
 
   final _AbiVersionDart abiVersion;
 
@@ -1261,6 +1302,7 @@ final class NativeBindings {
   final _TextLayoutCaretRectDart _textLayoutCaretRect;
   final _TextLayoutSelectionRectsDart _textLayoutSelectionRects;
   final _TextLayoutSpanAtDart _textLayoutSpanAt;
+  final _TextLayoutPlaceholderRectsDart _textLayoutPlaceholderRects;
   final _FrameDart windowPresent;
 
   String get lastError {
@@ -1578,6 +1620,7 @@ final class NativeBindings {
     int direction = 0,
     int ellipsize = 0,
     List<TextLayoutSpan> spans = const [],
+    List<TextLayoutPlaceholder> placeholders = const [],
   }) {
     final textUtf8 = text.toNativeUtf8(allocator: arena);
     final familyUtf8 = fontFamily?.toNativeUtf8(allocator: arena);
@@ -1598,11 +1641,35 @@ final class NativeBindings {
     value.ellipsize = ellipsize;
     value.spans = _writeSpans(spans, arena);
     value.spanCount = spans.length;
+    value.placeholders = _writePlaceholders(placeholders, arena);
+    value.placeholderCount = placeholders.length;
     final layout = _textLayoutCreate(options);
     if (layout == nullptr) {
       throw StateError('Could not create native text layout: $lastError');
     }
     return layout;
+  }
+
+  /// Writes the places of a text into the memory of the arena.
+  ///
+  /// The offsets of the places are the offsets of the text in UTF-16 code
+  /// units, the same offsets the rest of the text ABI uses.
+  static Pointer<DuiTextPlaceholderStruct> _writePlaceholders(
+    List<TextLayoutPlaceholder> placeholders,
+    Arena arena,
+  ) {
+    if (placeholders.isEmpty) return nullptr;
+    final buffer = arena<DuiTextPlaceholderStruct>(placeholders.length);
+    for (var index = 0; index < placeholders.length; index++) {
+      final placeholder = placeholders[index];
+      final value = (buffer + index).ref;
+      value.structSize = sizeOf<DuiTextPlaceholderStruct>();
+      value.startUtf16 = placeholder.start;
+      value.endUtf16 = placeholder.end;
+      value.width = placeholder.width;
+      value.height = placeholder.height;
+    }
+    return buffer;
   }
 
   /// Writes the spans of a text into the memory of the arena.
@@ -1740,6 +1807,34 @@ final class NativeBindings {
       );
     }
     return index.value;
+  }
+
+  /// The boxes of the objects of the text.
+  ///
+  /// The boxes stand in the order of the places of the objects in the text.
+  List<NativeRect> textLayoutPlaceholderRects(
+    Pointer<DuiTextLayoutOpaque> layout,
+    Arena arena,
+  ) {
+    final count = arena<Uint32>();
+    if (_textLayoutPlaceholderRects(layout, nullptr, 0, count) == 0) {
+      throw StateError(
+        'Could not count native placeholder rectangles: $lastError',
+      );
+    }
+    final requiredCount = count.value;
+    if (requiredCount == 0) return const [];
+    final rects = arena<DuiRectStruct>(requiredCount);
+    if (_textLayoutPlaceholderRects(layout, rects, requiredCount, count) == 0) {
+      throw StateError(
+        'Could not read native placeholder rectangles: $lastError',
+      );
+    }
+    return List<NativeRect>.generate(
+      count.value,
+      (index) => _nativeRect((rects + index).ref),
+      growable: false,
+    );
   }
 
   static NativeRect _nativeRect(DuiRectStruct value) => NativeRect(

@@ -37,7 +37,11 @@ final class HeadlessTextLayout implements TextLayout {
     );
     _text = _textOf(pieces, options.text);
     _spans = _cutSpans(options.spans, pieces);
-    _lines = _wrapLines(_text, options.maxWidth, _characterWidth);
+    _placeholders = _cutPlaceholders(options.placeholders, pieces);
+    _widths = _widthsOf(_placeholders, _text.length);
+    _isUniform = !_hasObjects(_widths, _characterWidth);
+    _lines = _wrapLines(_text, options.maxWidth, _characterWidth, _widths);
+    _measureLines(_lines, _lineHeight, _widths, _placeholders);
   }
 
   final TextLayoutOptions options;
@@ -52,6 +56,21 @@ final class HeadlessTextLayout implements TextLayout {
   ///
   /// The offsets of the spans are the offsets of the cut text.
   late final List<_HeadlessSpan> _spans;
+
+  /// The places of the cut text that hold an object.
+  late final List<TextLayoutPlaceholder> _placeholders;
+
+  /// The width of every character of the text.
+  ///
+  /// The characters of a place that holds an object take the width of the box
+  /// of the object, and the rest of the characters take the width of a letter.
+  late final List<double> _widths;
+
+  /// Whether every character of the text takes the width of a letter.
+  ///
+  /// The text without an object keeps the geometry it had before the objects
+  /// came to the layout.
+  late final bool _isUniform;
 
   /// The visual lines of the text.
   ///
@@ -90,7 +109,7 @@ final class HeadlessTextLayout implements TextLayout {
     final head = (room + 1) ~/ 2;
     final tail = room - head;
     return switch (ellipsize) {
-      Ellipsize.none => [_HeadlessPiece(0, line.length)],
+      Ellipsize.none => [_HeadlessPiece(0, text.length)],
       Ellipsize.end => [
         _HeadlessPiece(0, room),
         const _HeadlessPiece.ellipsis(),
@@ -164,11 +183,65 @@ final class HeadlessTextLayout implements TextLayout {
     return cut;
   }
 
+  /// The places of the cut text that hold an object.
+  ///
+  /// A place that lost its text to the cut is gone, and a place that kept a
+  /// part of its text moves with the text that stayed.
+  static List<TextLayoutPlaceholder> _cutPlaceholders(
+    List<TextLayoutPlaceholder> placeholders,
+    List<_HeadlessPiece> pieces,
+  ) {
+    final cut = <TextLayoutPlaceholder>[];
+    var cursor = 0;
+    for (final piece in pieces) {
+      if (piece.isEllipsis) {
+        cursor += _ellipsis.length;
+        continue;
+      }
+      final partStart = cursor;
+      cursor += piece.end - piece.start;
+      for (final placeholder in placeholders) {
+        final start = math.max(placeholder.start, piece.start);
+        final end = math.min(placeholder.end, piece.end);
+        if (start >= end) continue;
+        cut.add(
+          TextLayoutPlaceholder(
+            start: partStart + (start - piece.start),
+            end: partStart + (end - piece.start),
+            width: placeholder.width,
+            height: placeholder.height,
+          ),
+        );
+      }
+    }
+    return cut;
+  }
+
+  /// The width of every character of the text.
+  ///
+  /// The first character of a place that holds an object takes the width of
+  /// the box of the object, and the rest of the characters of the place take
+  /// no room: the box of the object stands in their place.
+  List<double> _widthsOf(List<TextLayoutPlaceholder> placeholders, int length) {
+    final widths = List<double>.filled(length, _characterWidth);
+    for (final placeholder in placeholders) {
+      final start = placeholder.start.clamp(0, length);
+      final end = placeholder.end.clamp(start, length);
+      if (start >= end) continue;
+      widths[start] = placeholder.width;
+      for (var index = start + 1; index < end; index++) {
+        widths[index] = 0;
+      }
+    }
+    return widths;
+  }
+
   /// Breaks the text into the lines that fit into the width of the layout.
   static List<_HeadlessLine> _wrapLines(
     String text,
     double maxWidth,
     double characterWidth,
+    List<double> widths,
   ) {
     final lines = <_HeadlessLine>[];
     var offset = 0;
@@ -178,12 +251,16 @@ final class HeadlessTextLayout implements TextLayout {
         offset += 1;
         continue;
       }
-      final fit = maxWidth.isFinite && characterWidth > 0
-          ? math.max(1, (maxWidth / characterWidth).floor())
-          : content.length;
       var start = 0;
       while (start < content.length) {
-        var end = math.min(start + fit, content.length);
+        var end = _endOfLine(
+          content,
+          start,
+          offset,
+          maxWidth,
+          characterWidth,
+          widths,
+        );
         if (end < content.length) {
           // The line breaks at the last space of the piece, so a word is not
           // split when it fits.
@@ -201,6 +278,86 @@ final class HeadlessTextLayout implements TextLayout {
     return lines;
   }
 
+  /// The place where the line that starts at the given place ends.
+  ///
+  /// The line takes the characters that fit into the width of the layout. A
+  /// text without objects takes the same number of characters in every line,
+  /// so the lines of such a text stay the same as they were.
+  static int _endOfLine(
+    String content,
+    int start,
+    int offset,
+    double maxWidth,
+    double characterWidth,
+    List<double> widths,
+  ) {
+    if (!maxWidth.isFinite || characterWidth <= 0) {
+      return content.length;
+    }
+    if (!_hasObjects(widths, characterWidth)) {
+      final fit = math.max(1, (maxWidth / characterWidth).floor());
+      return math.min(start + fit, content.length);
+    }
+    var width = 0.0;
+    var end = start;
+    while (end < content.length) {
+      final next = widths[offset + end];
+      if (width + next > maxWidth && end > start) break;
+      width += next;
+      end++;
+    }
+    return end;
+  }
+
+  /// Whether the text holds an object.
+  static bool _hasObjects(List<double> widths, double characterWidth) {
+    for (final width in widths) {
+      if (width != characterWidth) return true;
+    }
+    return false;
+  }
+
+  /// Measures the lines of the text.
+  ///
+  /// Every line takes the height of a line of the text, and a line with an
+  /// object takes the height of the box of the object when the box is higher.
+  static void _measureLines(
+    List<_HeadlessLine> lines,
+    double lineHeight,
+    List<double> widths,
+    List<TextLayoutPlaceholder> placeholders,
+  ) {
+    var top = 0.0;
+    for (final line in lines) {
+      var height = lineHeight;
+      for (final placeholder in placeholders) {
+        if (placeholder.end <= line.start || placeholder.start >= line.end) {
+          continue;
+        }
+        if (placeholder.height > height) height = placeholder.height;
+      }
+      line
+        ..height = height
+        ..top = top
+        ..prefix = _prefixOf(line, widths);
+      top += height;
+    }
+  }
+
+  /// The place of every character of the line.
+  ///
+  /// The place of the first character of the line is zero, and the place of
+  /// every other character is the width of the characters before it.
+  static List<double> _prefixOf(_HeadlessLine line, List<double> widths) {
+    final prefix = List<double>.filled(line.length + 1, 0);
+    for (var index = 0; index < line.length; index++) {
+      final offset = line.start + index;
+      final width = offset < widths.length ? widths[offset] : 0;
+      prefix[index + 1] = prefix[index] + width;
+    }
+    return prefix;
+  }
+
   @override
   double get width {
     _checkNotDisposed();
@@ -210,8 +367,22 @@ final class HeadlessTextLayout implements TextLayout {
   /// The width of the longest line, without the limit of the layout.
   double get _textWidth => _lines.fold<double>(
     0,
-    (maximum, line) => math.max(maximum, line.length * _characterWidth),
+    (maximum, line) => math.max(maximum, _widthOf(line)),
   );
+
+  /// The width of the line.
+  double _widthOf(_HeadlessLine line) =>
+      _isUniform ? line.length * _characterWidth : line.prefix.last;
+
+  /// The place of the character of the line inside the layout.
+  double _xOf(_HeadlessLine line, int column) =>
+      (_isUniform ? column * _characterWidth : line.prefix[column]) +
+      _alignmentOffset;
+
+  /// The width of the part of the line between the two characters.
+  double _widthBetween(_HeadlessLine line, int from, int to) => _isUniform
+      ? (to - from) * _characterWidth
+      : line.prefix[to] - line.prefix[from];
 
   /// The distance between the left edge of the layout and the text.
   ///
@@ -232,7 +403,7 @@ final class HeadlessTextLayout implements TextLayout {
   @override
   double get height {
     _checkNotDisposed();
-    return _lines.length * _lineHeight;
+    return _lines.fold<double>(0, (total, line) => total + line.height);
   }
 
   @override
@@ -254,7 +425,7 @@ final class HeadlessTextLayout implements TextLayout {
     for (var index = 0; index < _lines.length; index++) {
       final line = _lines[index];
       if (line.length == 0) continue;
-      final top = position.y + index * _lineHeight;
+      final top = position.y + line.top;
       if (_spans.isEmpty) {
         context.drawText(
           _text.substring(line.start, line.end),
@@ -270,12 +441,7 @@ final class HeadlessTextLayout implements TextLayout {
       for (final run in _runsOfLine(line)) {
         context.drawText(
           _text.substring(run.start, run.end),
-          Point(
-            position.x +
-                _alignmentOffset +
-                (run.start - line.start) * _characterWidth,
-            top,
-          ),
+          Point(position.x + _xOf(line, run.start - line.start), top),
           fontSize: options.fontSize,
           color: run.color ?? paint.color,
           alignment: options.alignment,
@@ -311,17 +477,8 @@ final class HeadlessTextLayout implements TextLayout {
   @override
   TextPosition hitTest(Point position) {
     _checkNotDisposed();
-    final lineIndex = (position.y / _lineHeight).floor().clamp(
-      0,
-      _lines.length - 1,
-    );
-    final line = _lines[lineIndex];
-    final column = _characterWidth == 0
-        ? 0
-        : ((position.x - _alignmentOffset) / _characterWidth).round().clamp(
-            0,
-            line.length,
-          );
+    final line = _lineAt(position.y);
+    final column = _columnAt(line, position.x);
     return TextPosition(line.start + column);
   }
 
@@ -332,12 +489,7 @@ final class HeadlessTextLayout implements TextLayout {
     final index = _lineIndexAt(offset);
     final line = _lines[index];
     final column = (offset - line.start).clamp(0, line.length);
-    return Rect.fromLTWH(
-      column * _characterWidth + _alignmentOffset,
-      index * _lineHeight,
-      0,
-      _lineHeight,
-    );
+    return Rect.fromLTWH(_xOf(line, column), line.top, 0, line.height);
   }
 
   @override
@@ -351,17 +503,18 @@ final class HeadlessTextLayout implements TextLayout {
     if (start == end) return const [];
 
     final rects = <Rect>[];
-    for (var index = 0; index < _lines.length; index++) {
-      final line = _lines[index];
+    for (final line in _lines) {
       final selectionStart = math.max(start, line.start);
       final selectionEnd = math.min(end, line.end);
       if (selectionStart >= selectionEnd) continue;
+      final from = selectionStart - line.start;
+      final to = selectionEnd - line.start;
       rects.add(
         Rect.fromLTWH(
-          (selectionStart - line.start) * _characterWidth + _alignmentOffset,
-          index * _lineHeight,
-          (selectionEnd - selectionStart) * _characterWidth,
-          _lineHeight,
+          _xOf(line, from),
+          line.top,
+          _widthBetween(line, from, to),
+          line.height,
         ),
       );
     }
@@ -378,6 +531,54 @@ final class HeadlessTextLayout implements TextLayout {
       if (offset >= span.start && offset < span.end) return entry.place;
     }
     return -1;
+  }
+
+  @override
+  List<Rect> placeholderRects() {
+    _checkNotDisposed();
+    if (_placeholders.isEmpty) return const [];
+    final rects = <Rect>[];
+    for (final placeholder in _placeholders) {
+      final line = _lines[_lineIndexAt(placeholder.start)];
+      final column = (placeholder.start - line.start).clamp(0, line.length);
+      rects.add(
+        Rect.fromLTWH(
+          _xOf(line, column),
+          line.top,
+          placeholder.width,
+          placeholder.height,
+        ),
+      );
+    }
+    return List<Rect>.unmodifiable(rects);
+  }
+
+  /// The line that stands under the given place.
+  ///
+  /// The place outside of the lines belongs to the nearest line, so a click
+  /// below the text still finds a place to put the caret.
+  _HeadlessLine _lineAt(double y) {
+    for (final line in _lines) {
+      if (y >= line.top && y < line.top + line.height) return line;
+    }
+    if (_lines.isEmpty) {
+      return _HeadlessLine(0, 0)..prefix = const [0];
+    }
+    return y < _lines.first.top ? _lines.first : _lines.last;
+  }
+
+  /// The character of the line that stands under the given place.
+  int _columnAt(_HeadlessLine line, double x) {
+    final local = x - _alignmentOffset;
+    if (_isUniform) {
+      if (_characterWidth == 0) return 0;
+      return (local / _characterWidth).round().clamp(0, line.length);
+    }
+    for (var column = 0; column < line.length; column++) {
+      final middle = line.prefix[column] + line.prefix[column + 1] / 2;
+      if (local < middle) return column;
+    }
+    return line.length;
   }
 
   /// The index of the line that holds the offset.
@@ -408,7 +609,7 @@ final class HeadlessTextLayout implements TextLayout {
 
 /// A line of the text with the offsets it covers.
 final class _HeadlessLine {
-  const _HeadlessLine(this.start, this.end);
+  _HeadlessLine(this.start, this.end);
 
   /// The offset of the first character of the line.
   final int start;
@@ -417,6 +618,18 @@ final class _HeadlessLine {
   final int end;
 
   int get length => end - start;
+
+  /// The height of the line.
+  double height = 0;
+
+  /// The distance from the top of the layout to the top of the line.
+  double top = 0;
+
+  /// The place of every character of the line.
+  ///
+  /// The place of the first character is zero, and the place of every other
+  /// character is the width of the characters before it.
+  late List<double> prefix;
 }
 
 /// One piece of the text after the cut.

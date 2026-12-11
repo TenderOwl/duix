@@ -64,6 +64,44 @@ final class TextLayoutSpan {
   int get hashCode => Object.hash(start, end, bold, italic, underline, color);
 }
 
+/// A place in a text that holds an object instead of letters.
+///
+/// The object takes a box of its own size, and the letters that stand for it
+/// in the text are not drawn: they are only a sign that keeps the offsets of
+/// the text and of the ranges true. The backend puts the box of the object
+/// where the sign stands.
+final class TextLayoutPlaceholder {
+  const TextLayoutPlaceholder({
+    required this.start,
+    required this.end,
+    required this.width,
+    required this.height,
+  });
+
+  /// The offset of the start of the place in the text.
+  final int start;
+
+  /// The offset behind the end of the place in the text.
+  final int end;
+
+  /// The width of the box of the object.
+  final double width;
+
+  /// The height of the box of the object.
+  final double height;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TextLayoutPlaceholder &&
+      other.start == start &&
+      other.end == end &&
+      other.width == width &&
+      other.height == height;
+
+  @override
+  int get hashCode => Object.hash(start, end, width, height);
+}
+
 /// Immutable inputs that uniquely identify a cached text layout.
 final class TextLayoutOptions {
   const TextLayoutOptions({
@@ -76,6 +114,7 @@ final class TextLayoutOptions {
     this.direction = FlowDirection.leftToRight,
     this.ellipsize = Ellipsize.none,
     this.spans = const [],
+    this.placeholders = const [],
   });
 
   final String text;
@@ -102,6 +141,11 @@ final class TextLayoutOptions {
   /// The parts of the text without a span take the look of the text itself.
   final List<TextLayoutSpan> spans;
 
+  /// The places of the text that hold an object.
+  ///
+  /// The places of the text without a placeholder hold letters.
+  final List<TextLayoutPlaceholder> placeholders;
+
   @override
   bool operator ==(Object other) =>
       other is TextLayoutOptions &&
@@ -113,7 +157,8 @@ final class TextLayoutOptions {
       other.alignment == alignment &&
       other.direction == direction &&
       other.ellipsize == ellipsize &&
-      _sameSpans(other.spans, spans);
+      _sameSpans(other.spans, spans) &&
+      _samePlaceholders(other.placeholders, placeholders);
 
   @override
   int get hashCode => Object.hash(
@@ -126,12 +171,26 @@ final class TextLayoutOptions {
     direction,
     ellipsize,
     Object.hashAll(spans),
+    Object.hashAll(placeholders),
   );
 
   /// Whether the two lists of spans hold the same spans in the same order.
   static bool _sameSpans(
     List<TextLayoutSpan> first,
     List<TextLayoutSpan> second,
+  ) {
+    if (identical(first, second)) return true;
+    if (first.length != second.length) return false;
+    for (var index = 0; index < first.length; index++) {
+      if (first[index] != second[index]) return false;
+    }
+    return true;
+  }
+
+  /// Whether the two lists of places hold the same places in the same order.
+  static bool _samePlaceholders(
+    List<TextLayoutPlaceholder> first,
+    List<TextLayoutPlaceholder> second,
   ) {
     if (identical(first, second)) return true;
     if (first.length != second.length) return false;
@@ -180,6 +239,12 @@ abstract interface class TextLayout {
   /// layout, and it is -1 when the point stands outside of the spans.
   int spanAt(Point position);
 
+  /// The boxes of the objects of the text.
+  ///
+  /// The boxes stand in the order of the places of the objects in the text, so
+  /// the box with the index of a place belongs to the object of that place.
+  List<Rect> placeholderRects();
+
   /// Releases the layout. Safe to call more than once.
   void dispose();
 }
@@ -227,6 +292,9 @@ final class EmptyTextLayout implements TextLayout {
 
   @override
   int spanAt(Point position) => -1;
+
+  @override
+  List<Rect> placeholderRects() => const [];
 
   @override
   void dispose() {}

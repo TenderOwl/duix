@@ -15,10 +15,25 @@ import 'state_value.dart';
 import 'template_part.dart';
 import 'templated_control.dart';
 import 'text_buffer.dart';
+import 'text_embed.dart';
 import 'text_layout.dart';
 import 'text_style.dart';
 import 'text_style_range.dart';
 import 'ui_element.dart';
+
+/// The maker of the widget of an object of a document.
+///
+/// The control asks for the widget of an object when the object shows up for
+/// the first time, and the widget stays with the control until the object is
+/// gone from the document. The maker answers with null when it has no widget
+/// for the object.
+typedef TextEmbedBuilder = UIElement? Function(TextEmbed embed);
+
+/// The painter of an object of a document.
+///
+/// The painter draws the object in the box that the object takes in the text.
+typedef TextEmbedPainter =
+    void Function(DrawingContext context, TextEmbed embed, Rect rect);
 
 /// The control that shows a document and lets a person write it.
 ///
@@ -129,13 +144,22 @@ final class TextView extends TemplatedControl {
   /// The indent of a quote and of an item of a list.
   static const double blockIndent = 16.0;
 
+  /// The width of the box of an object that does not say how wide it is.
+  static const double defaultEmbedWidth = 160.0;
+
+  /// The height of the box of an object that does not say how high it is.
+  static const double defaultEmbedHeight = 90.0;
+
   static const _headlessFactory = HeadlessTextLayoutFactory();
 
   late final TemplatePart _contentPart;
   late final ScrollBar _scrollBar;
   final List<_BlockLayout> _blocks = <_BlockLayout>[];
+  final Map<String, UIElement> _embedWidgets = <String, UIElement>{};
   Document _document;
   bool _readOnly;
+  TextEmbedBuilder? _embedBuilder;
+  TextEmbedPainter? _embedPainter;
   double _contentHeight = 0;
   double _verticalOffset = 0;
   bool _isScrollBarVisible = false;
@@ -290,6 +314,107 @@ final class TextView extends TemplatedControl {
   /// The level is zero when the chosen text is not a heading.
   int get headingLevel => _document.currentHeadingLevel;
 
+  /// The maker of the widget of an object of the document.
+  ///
+  /// The control asks for the widget of an object when the object shows up for
+  /// the first time. The widget of an object stays with the control until the
+  /// object is gone from the document.
+  TextEmbedBuilder? get embedBuilder => _embedBuilder;
+
+  set embedBuilder(TextEmbedBuilder? value) {
+    if (identical(_embedBuilder, value)) return;
+    _embedBuilder = value;
+    _releaseEmbedWidgets();
+    invalidatePaint();
+  }
+
+  /// The painter of an object of the document.
+  ///
+  /// The painter draws the object in the box that the object takes in the
+  /// text. The painter and the maker of the widget both work: the painter
+  /// draws first, and the widget of the object stands on top of the drawing.
+  TextEmbedPainter? get embedPainter => _embedPainter;
+
+  set embedPainter(TextEmbedPainter? value) {
+    if (identical(_embedPainter, value)) return;
+    _embedPainter = value;
+    invalidatePaint();
+  }
+
+  /// The object that stands at the place of the caret.
+  ///
+  /// The object is null when the caret does not stand on an object. The caret
+  /// that stands right after an object keeps the object chosen, so the object
+  /// that was just put into the text is chosen right away.
+  TextEmbed? get selectedEmbed {
+    final offset = _document.caretOffset;
+    return _document.embedAt(offset) ?? _document.embedAt(offset - 1);
+  }
+
+  /// The box that the object takes on the screen.
+  ///
+  /// The box is null when the object is not on the screen: an object that is
+  /// not in the document or an object that is scrolled out of the view has no
+  /// box.
+  Rect? embedRect(String id) {
+    for (final entry in _embedBoxes()) {
+      if (entry.$1.id == id) return entry.$2;
+    }
+    return null;
+  }
+
+  /// Puts an object into the document at the place of the caret.
+  ///
+  /// The object takes a sign in the text, and the sign keeps the offsets of
+  /// the text and of the ranges true. The width and the height are the size
+  /// of the box that the object takes in the text. The method returns the
+  /// name of the object, and an empty name when the document is read only.
+  String insertEmbed({
+    required String type,
+    double? width,
+    double? height,
+    Map<String, Object?>? attributes,
+  }) {
+    if (_readOnly) return '';
+    final values = <String, Object?>{
+      if (width != null) 'width': width,
+      if (height != null) 'height': height,
+      ...?attributes,
+    };
+    return _document.insertEmbedAt(
+      _document.buffer.caretOffset,
+      type: type,
+      attributes: values,
+    );
+  }
+
+  /// Takes the object out of the document.
+  ///
+  /// The sign of the object goes out of the text with the object. The method
+  /// returns whether an object was taken out.
+  bool removeEmbed(String id) {
+    if (_readOnly) return false;
+    final embed = _document.embedById(id);
+    if (embed == null) return false;
+    _document.removeEmbedAt(id);
+    invalidatePaint();
+    return true;
+  }
+
+  /// The width of the box that the object takes in the text.
+  double embedWidth(TextEmbed embed) {
+    final value = embed.attributes['width'];
+    if (value is num && value.isFinite && value > 0) return value.toDouble();
+    return defaultEmbedWidth;
+  }
+
+  /// The height of the box that the object takes in the text.
+  double embedHeight(TextEmbed embed) {
+    final value = embed.attributes['height'];
+    if (value is num && value.isFinite && value > 0) return value.toDouble();
+    return defaultEmbedHeight;
+  }
+
   /// Adds the tag to the chosen text, or takes it away.
   void _toggleTag(String name) {
     if (_readOnly) return;
@@ -319,6 +444,57 @@ final class TextView extends TemplatedControl {
 
   @override
   bool get handlesPointerPress => true;
+
+  @override
+  UIElement? hitTestContentCore(Point position) => _embedWidgetAt(position);
+
+  @override
+  UIElement? hitTestPart(UIElement part, Point position) {
+    if (!identical(part, _contentPart)) return null;
+    return _embedWidgetAt(position);
+  }
+
+  /// The widget of the object that stands under the place.
+  ///
+  /// The widget of an object takes the pointer, so a program hears the click
+  /// on its own object before the control hears it.
+  UIElement? _embedWidgetAt(Point position) {
+    if (_embedWidgets.isEmpty) return null;
+    for (final entry in _embedBoxes()) {
+      if (!entry.$2.contains(position)) continue;
+      return _embedWidgets[entry.$1.id];
+    }
+    return null;
+  }
+
+  /// The objects of the document with their boxes on the screen.
+  List<(TextEmbed, Rect)> _embedBoxes() {
+    final result = <(TextEmbed, Rect)>[];
+    final area = _contentPart.bounds;
+    for (final entry in _blocks) {
+      final layout = entry.layout;
+      if (layout == null) continue;
+      final boxes = layout.placeholderRects();
+      final embeds = entry.embeds;
+      for (
+        var index = 0;
+        index < embeds.length && index < boxes.length;
+        index++
+      ) {
+        final box = boxes[index];
+        result.add((
+          embeds[index],
+          Rect.fromLTWH(
+            area.left + entry.indent + box.left,
+            area.top + entry.top - _verticalOffset + box.top,
+            box.width,
+            box.height,
+          ),
+        ));
+      }
+    }
+    return result;
+  }
 
   /// Scrolls the document to the given offset.
   bool scrollTo(double offset) {
@@ -366,6 +542,7 @@ final class TextView extends TemplatedControl {
   @override
   void onDisposed() {
     _document.removePropertyListener(_documentChanged);
+    _releaseEmbedWidgets();
     _releaseLayouts();
   }
 
@@ -377,6 +554,7 @@ final class TextView extends TemplatedControl {
   }
 
   void _documentChanged(PropertyChangedEvent event) {
+    _syncEmbedWidgets();
     invalidateMeasure();
     invalidatePaint();
   }
@@ -491,6 +669,7 @@ final class TextView extends TemplatedControl {
           origin,
           paint: Paint(color.resolve(state) ?? const Color(0xFF000000)),
         );
+        _renderEmbeds(context, entry, origin);
       }
 
       if (isFocused && selection.isCollapsed) {
@@ -515,6 +694,105 @@ final class TextView extends TemplatedControl {
     }
   }
 
+  /// Draws the objects of the block.
+  ///
+  /// Every object takes a box in the line of the text, and the box is the
+  /// place of the object on the screen. The painter of the program draws the
+  /// object in the box, and the widget of the program stands on top of the
+  /// drawing.
+  void _renderEmbeds(DrawingContext context, _BlockLayout entry, Point origin) {
+    final embeds = entry.embeds;
+    if (embeds.isEmpty) return;
+    final layout = entry.layout;
+    if (layout == null) return;
+    final boxes = layout.placeholderRects();
+    final painter = _embedPainter;
+    for (
+      var index = 0;
+      index < embeds.length && index < boxes.length;
+      index++
+    ) {
+      final embed = embeds[index];
+      final box = boxes[index];
+      final rect = Rect.fromLTWH(
+        origin.x + box.left,
+        origin.y + box.top,
+        box.width,
+        box.height,
+      );
+      painter?.call(context, embed, rect);
+      final widget = _widgetFor(embed);
+      if (widget == null) continue;
+      // The box of the object moves with the text when the document is
+      // scrolled, so the widget is arranged right before it is drawn.
+      widget
+        ..arrange(rect)
+        ..render(context);
+    }
+  }
+
+  /// The widget of the object.
+  ///
+  /// The widget is made when the object shows up for the first time, and it
+  /// stays with the control until the object is gone from the document.
+  UIElement? _widgetFor(TextEmbed embed) {
+    final existing = _embedWidgets[embed.id];
+    if (existing != null) return existing;
+    final builder = _embedBuilder;
+    if (builder == null) return null;
+    final widget = builder(embed);
+    if (widget == null) return null;
+    _embedWidgets[embed.id] = widget;
+    widget
+      ..attachToParent(this)
+      ..mountTo(window);
+    return widget;
+  }
+
+  /// Makes the widgets of the objects that have none yet.
+  ///
+  /// The widget of an object is made when the object shows up, so the program
+  /// hears about the object as soon as it is in the document.
+  void _ensureEmbedWidgets(List<TextEmbed> embeds) {
+    if (_embedBuilder == null) return;
+    for (final embed in embeds) {
+      if (_embedWidgets.containsKey(embed.id)) continue;
+      _widgetFor(embed);
+    }
+  }
+
+  /// Releases the widgets of the objects that are gone from the document.
+  void _syncEmbedWidgets() {
+    if (_embedWidgets.isEmpty) return;
+    final names = _document.embeds.map((embed) => embed.id).toSet();
+    for (final name in List<String>.of(_embedWidgets.keys)) {
+      if (names.contains(name)) continue;
+      final widget = _embedWidgets.remove(name);
+      if (widget == null) continue;
+      widget
+        ..attachToParent(null)
+        ..mountTo(null);
+      widget.dispose();
+    }
+  }
+
+  /// Releases the widgets of all the objects.
+  void _releaseEmbedWidgets() {
+    for (final widget in _embedWidgets.values) {
+      widget
+        ..attachToParent(null)
+        ..mountTo(null);
+      widget.dispose();
+    }
+    _embedWidgets.clear();
+  }
+
+  @override
+  Iterable<UIElement> get logicalChildren => [
+    ...super.logicalChildren,
+    ..._embedWidgets.values,
+  ];
+
   /// The layout of the blocks of the document.
   void _updateLayouts(double width) {
     final text = _document.text;
@@ -528,6 +806,8 @@ final class TextView extends TemplatedControl {
     for (final block in _document.blocks) {
       final entry = previous.remove(block) ?? _BlockLayout(block);
       entry.block = block;
+      entry.embeds = _embedsFor(block);
+      _ensureEmbedWidgets(entry.embeds);
       final options = _optionsFor(block, text, width);
       if (entry.options != options || entry.layout == null) {
         entry.layout?.dispose();
@@ -565,7 +845,44 @@ final class TextView extends TemplatedControl {
       scale: window?.displayScale ?? 1,
       direction: flowDirection,
       spans: _spansFor(block, start, end),
+      placeholders: _placeholdersFor(block, start, end),
     );
+  }
+
+  /// The objects that stand inside the block.
+  List<TextEmbed> _embedsFor(DocumentBlock block) {
+    final embeds = <TextEmbed>[];
+    for (final embed in _document.embeds) {
+      if (embed.end <= block.start || embed.start >= block.end) continue;
+      embeds.add(embed);
+    }
+    return embeds;
+  }
+
+  /// The places of the block that hold an object.
+  ///
+  /// Every object of the block takes a box of its own size, and the letters
+  /// that stand for the object are not drawn.
+  List<TextLayoutPlaceholder> _placeholdersFor(
+    DocumentBlock block,
+    int start,
+    int end,
+  ) {
+    final placeholders = <TextLayoutPlaceholder>[];
+    for (final embed in _embedsFor(block)) {
+      final from = math.max(embed.start, start) - start;
+      final to = math.min(embed.end, end) - start;
+      if (to <= from) continue;
+      placeholders.add(
+        TextLayoutPlaceholder(
+          start: from,
+          end: to,
+          width: embedWidth(embed),
+          height: embedHeight(embed),
+        ),
+      );
+    }
+    return placeholders;
   }
 
   /// The spans of the block.
@@ -908,6 +1225,10 @@ final class _BlockLayout {
   _BlockLayout(this.block);
 
   DocumentBlock block;
+
+  /// The objects that stand inside the block.
+  List<TextEmbed> embeds = const [];
+
   TextLayout? layout;
   TextLayoutOptions? options;
   double top = 0;

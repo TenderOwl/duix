@@ -72,10 +72,12 @@ constexpr SkColor kDefaultTextColor = 0xFF000000;
 // The layout of the options of a text is a part of the ABI: the Dart side
 // writes the same structure, and the test of the contract checks its size.
 #if defined(_M_X64) || defined(__x86_64__)
-static_assert(sizeof(DuiTextLayoutOptions) == 96,
+static_assert(sizeof(DuiTextLayoutOptions) == 112,
               "The options of a text must match the layout of the Dart side.");
 static_assert(sizeof(DuiTextSpan) == 20,
               "A span of a text must match the layout of the Dart side.");
+static_assert(sizeof(DuiTextPlaceholder) == 32,
+              "A place of a text must match the layout of the Dart side.");
 #endif
 
 // The look of one part of a text.
@@ -90,6 +92,17 @@ struct TextSpanStyle {
   uint32_t rgba = 0;
   uint32_t flags = 0;
   uint32_t index = 0;
+};
+
+// One place of a text that holds an object.
+//
+// The offsets of the place are the offsets of the bytes of the text. The size
+// of the box of the object is in the pixels of the screen.
+struct TextPlaceholderStyle {
+  size_t start = 0;
+  size_t end = 0;
+  SkScalar width = 0;
+  SkScalar height = 0;
 };
 
 struct DuiTextLayout {
@@ -111,6 +124,9 @@ struct DuiTextLayout {
   // The spans of the text with their look. The offsets of the spans are the
   // offsets of the bytes of the text.
   std::vector<TextSpanStyle> spans;
+  // The places of the text that hold an object. The offsets of the places are
+  // the offsets of the bytes of the text.
+  std::vector<TextPlaceholderStyle> placeholders;
   // Whether a span of the text has a color of its own. Such a text needs a
   // new paragraph when the color of the text changes.
   bool has_span_color = false;
@@ -768,33 +784,65 @@ skia::textlayout::TextStyle span_style(
   return style;
 }
 
-// Adds the text to the builder.
+// Adds a part of the text to the builder.
 //
 // Every span of the text is added with the look of its own, and the parts of
-// the text without a span are added with the look of the text itself.
+// the text without a span are added with the look of the text itself. The
+// part of the text is the piece between two places that hold an object.
+void add_part(
+    skia::textlayout::ParagraphBuilder* builder,
+    const char* text,
+    size_t from,
+    size_t to,
+    const std::vector<TextSpanStyle>& spans,
+    const skia::textlayout::TextStyle& base_style) {
+  size_t cursor = from;
+  for (const auto& span : spans) {
+    if (span.end <= from) continue;
+    if (span.start >= to) break;
+    if (span.start > cursor) {
+      builder->addText(text + cursor, span.start - cursor);
+    }
+    const size_t start = std::max(span.start, from);
+    const size_t end = std::min(span.end, to);
+    if (end > start) {
+      builder->pushStyle(span_style(base_style, span));
+      builder->addText(text + start, end - start);
+      builder->pop();
+    }
+    if (end > cursor) cursor = end;
+  }
+  if (cursor < to) {
+    builder->addText(text + cursor, to - cursor);
+  }
+}
+
+// Adds the text to the builder.
+//
+// The places that hold an object are not added as letters: the builder takes
+// a box of the size of the object in their place, and the box stands where
+// the letters of the object stood.
 void add_text(
     skia::textlayout::ParagraphBuilder* builder,
     const char* text,
     size_t text_length,
     const std::vector<TextSpanStyle>& spans,
+    const std::vector<TextPlaceholderStyle>& placeholders,
     const skia::textlayout::TextStyle& base_style) {
   size_t cursor = 0;
-  for (const auto& span : spans) {
-    if (span.start >= text_length) break;
-    if (span.start > cursor) {
-      builder->addText(text + cursor, span.start - cursor);
-    }
-    const size_t end = std::min(span.end, text_length);
-    if (end > span.start) {
-      builder->pushStyle(span_style(base_style, span));
-      builder->addText(text + span.start, end - span.start);
-      builder->pop();
-    }
-    if (end > cursor) cursor = end;
+  for (const auto& placeholder : placeholders) {
+    if (placeholder.start >= text_length) break;
+    if (placeholder.start < cursor) continue;
+    add_part(builder, text, cursor, placeholder.start, spans, base_style);
+    builder->addPlaceholder(skia::textlayout::PlaceholderStyle(
+        placeholder.width,
+        placeholder.height,
+        skia::textlayout::PlaceholderAlignment::kBaseline,
+        skia::textlayout::TextBaseline::kAlphabetic,
+        0));
+    cursor = std::min(placeholder.end, text_length);
   }
-  if (cursor < text_length) {
-    builder->addText(text + cursor, text_length - cursor);
-  }
+  add_part(builder, text, cursor, text_length, spans, base_style);
 }
 
 // Builds a shaped SkParagraph. The paragraph is laid out with [max_width] in
@@ -811,7 +859,8 @@ std::unique_ptr<skia::textlayout::Paragraph> create_paragraph(
     int32_t direction,
     SkScalar max_width,
     SkColor color,
-    const std::vector<TextSpanStyle>* spans = nullptr) {
+    const std::vector<TextSpanStyle>* spans = nullptr,
+    const std::vector<TextPlaceholderStyle>* placeholders = nullptr) {
   auto unicode = shared_unicode();
   auto fonts = shared_font_collection();
   if (!unicode || !fonts->getFallbackManager()) return nullptr;
@@ -848,10 +897,23 @@ std::unique_ptr<skia::textlayout::Paragraph> create_paragraph(
       fonts,
       unicode);
   if (!builder) return nullptr;
+  const bool has_objects =
+      placeholders != nullptr && !placeholders->empty();
   if (spans == nullptr || spans->empty()) {
-    builder->addText(text, text_length);
+    if (!has_objects) {
+      builder->addText(text, text_length);
+    } else {
+      add_text(builder.get(), text, text_length, {}, *placeholders, text_style);
+    }
   } else {
-    add_text(builder.get(), text, text_length, *spans, text_style);
+    add_text(
+        builder.get(),
+        text,
+        text_length,
+        *spans,
+        has_objects ? *placeholders
+                    : std::vector<TextPlaceholderStyle>(),
+        text_style);
   }
   auto paragraph = builder->Build();
   if (!paragraph) return nullptr;
@@ -1090,14 +1152,45 @@ std::vector<TextSpanStyle> cut_spans(
   return cut;
 }
 
+// The places of the text after the cut.
+//
+// A place that lost its text to the cut is gone, and a place that kept a part
+// of its text moves with the text that stayed.
+std::vector<TextPlaceholderStyle> cut_placeholders(
+    const std::vector<TextPlaceholderStyle>& placeholders,
+    const std::vector<CutPiece>& pieces) {
+  std::vector<TextPlaceholderStyle> cut;
+  size_t cursor = 0;
+  for (const auto& piece : pieces) {
+    if (piece.ellipsis) {
+      cursor += kEllipsisLength;
+      continue;
+    }
+    const size_t part_start = cursor;
+    cursor += piece.end - piece.start;
+    for (const auto& placeholder : placeholders) {
+      const size_t start = std::max(placeholder.start, piece.start);
+      const size_t end = std::min(placeholder.end, piece.end);
+      if (start >= end) continue;
+      TextPlaceholderStyle part = placeholder;
+      part.start = part_start + (start - piece.start);
+      part.end = part_start + (end - piece.start);
+      cut.push_back(part);
+    }
+  }
+  return cut;
+}
+
 // Cuts the text of the layout so it fits the width.
 //
 // The text is cut at its first line break and then shortened, so the text of
 // the layout is one line. The cut text takes the ellipsis in place of the part
 // it lost.
-CutText cut_layout_text(DuiTextLayout* layout,
-                        int32_t ellipsize,
-                        const std::vector<TextSpanStyle>& spans) {
+CutText cut_layout_text(
+    DuiTextLayout* layout,
+    int32_t ellipsize,
+    const std::vector<TextSpanStyle>& spans,
+    const std::vector<TextPlaceholderStyle>& placeholders) {
   const std::string& original = layout->text;
   const auto newline = original.find('\n');
   const size_t head_end =
@@ -1114,7 +1207,8 @@ CutText cut_layout_text(DuiTextLayout* layout,
       layout->direction,
       kUnlimitedWidth,
       kDefaultTextColor,
-      &spans);
+      &spans,
+      &placeholders);
   if (!probe) return CutText();
   // The ellipsis takes a part of the room of the text.
   auto ellipsis = create_paragraph(
@@ -1149,7 +1243,8 @@ bool rebuild_paragraph(DuiTextLayout* layout, uint32_t rgba) {
       layout->direction,
       layout->max_width,
       static_cast<SkColor>(rgba),
-      &layout->spans);
+      &layout->spans,
+      &layout->placeholders);
   if (!paragraph) {
     return false;
   }
@@ -1384,7 +1479,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 15; }
+uint32_t dui_abi_version(void) { return 16; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -3921,6 +4016,40 @@ SdlScope lock;
       }
     }
 
+    // The places of the text that hold an object. The offsets of the places
+    // are the offsets of the text in UTF-16 code units, and the backend reads
+    // the text as bytes.
+    std::vector<TextPlaceholderStyle> placeholders;
+    if (options->placeholder_count != 0) {
+      if (!options->placeholders) {
+        set_error("Text layout places are missing.");
+        return nullptr;
+      }
+      for (uint32_t index = 0; index < options->placeholder_count; ++index) {
+        const auto& placeholder = options->placeholders[index];
+        if (placeholder.struct_size != sizeof(DuiTextPlaceholder) ||
+            placeholder.start_utf16 > placeholder.end_utf16 ||
+            !std::isfinite(placeholder.width) || placeholder.width < 0 ||
+            !std::isfinite(placeholder.height) || placeholder.height < 0) {
+          set_error("Invalid text placeholder arguments.");
+          return nullptr;
+        }
+        size_t start = 0;
+        size_t end = 0;
+        if (!utf16_to_utf8_offset(*layout, placeholder.start_utf16, &start) ||
+            !utf16_to_utf8_offset(*layout, placeholder.end_utf16, &end)) {
+          set_error("Text placeholder offsets are outside UTF-16 text boundaries.");
+          return nullptr;
+        }
+        TextPlaceholderStyle style;
+        style.start = start;
+        style.end = end;
+        style.width = static_cast<SkScalar>(placeholder.width * layout->scale);
+        style.height = static_cast<SkScalar>(placeholder.height * layout->scale);
+        placeholders.push_back(style);
+      }
+    }
+
     layout->paragraph = create_paragraph(
         layout->text.data(),
         layout->text.size(),
@@ -3931,7 +4060,8 @@ SdlScope lock;
         layout->direction,
         layout->max_width,
         kDefaultTextColor,
-        &spans);
+        &spans,
+        &placeholders);
     if (!layout->paragraph) {
       set_error("SkParagraph creation failed.");
       return nullptr;
@@ -3940,11 +4070,14 @@ SdlScope lock;
     // The text is cut when it does not fit the width, and the cut text takes
     // the ellipsis in place of the part it lost.
     if (options->ellipsize != kEllipsizeNone) {
-      const auto cut = cut_layout_text(layout.get(), options->ellipsize, spans);
+      const auto cut = cut_layout_text(
+          layout.get(), options->ellipsize, spans, placeholders);
       if (!cut.text.empty() && cut.text != layout->text) {
         layout->text = cut.text;
         // The spans of the cut text are the spans of the text that stayed.
         layout->spans = cut_spans(spans, cut.pieces);
+        // The places of the cut text are the places of the text that stayed.
+        layout->placeholders = cut_placeholders(placeholders, cut.pieces);
         layout->paragraph = create_paragraph(
             layout->text.data(),
             layout->text.size(),
@@ -3955,16 +4088,19 @@ SdlScope lock;
             layout->direction,
             layout->max_width,
             kDefaultTextColor,
-            &layout->spans);
+            &layout->spans,
+            &layout->placeholders);
         if (!layout->paragraph) {
           set_error("SkParagraph creation failed.");
           return nullptr;
         }
       } else {
         layout->spans = spans;
+        layout->placeholders = placeholders;
       }
     } else {
       layout->spans = spans;
+      layout->placeholders = placeholders;
     }
 
     // The length of the text is the length of the text on the screen: the cut
@@ -4290,8 +4426,44 @@ int32_t dui_text_layout_span_at(
   }
 }
 
-int32_t dui_window_present(DuiWindow* window) {
-SdlScope lock;
+int32_t dui_text_layout_placeholder_rects(
+    DuiTextLayout* layout,
+    DuiRect* out_rects,
+    uint32_t rect_capacity,
+    uint32_t* out_count) {
+  SdlScope lock;
+  clear_error();
+  if (!layout || !layout->paragraph || !out_count) {
+    set_error("Invalid placeholder rectangle arguments.");
+    return 0;
+  }
+  *out_count = 0;
+  try {
+    const auto boxes = layout->paragraph->getRectsForPlaceholders();
+    if (boxes.size() > std::numeric_limits<uint32_t>::max()) {
+      set_error("Too many placeholder rectangles.");
+      return 0;
+    }
+    *out_count = static_cast<uint32_t>(boxes.size());
+    if (!out_rects) return 1;
+    if (rect_capacity < boxes.size()) {
+      set_error("Placeholder rectangle buffer is too small.");
+      return 0;
+    }
+    for (size_t index = 0; index < boxes.size(); ++index) {
+      write_rect(&out_rects[index], boxes[index].rect, layout->scale);
+    }
+    return 1;
+  } catch (const std::exception& error) {
+    set_error(error.what());
+    return 0;
+  } catch (...) {
+    set_error("Unknown native placeholder rectangle error.");
+    return 0;
+  }
+}
+
+int32_t dui_window_present(DuiWindow* window) {SdlScope lock;
   clear_error();
   if (!window || !window->frame_active || !window->surface) {
     set_error("No active frame to present.");

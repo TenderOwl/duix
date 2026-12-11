@@ -39,10 +39,25 @@ Future<void> main(List<String> args) async {
     );
     builder.write('The first item of a list');
     builder.closeBlock();
+    builder.openBlock(BlockTypes.paragraph);
+    builder.write('A document holds objects too: ');
+    builder.insertEmbed(
+      type: 'image',
+      attributes: const <String, Object?>{'width': 220.0, 'height': 110.0},
+    );
+    builder.write(' and the text around them.');
+    builder.closeBlock();
 
     final document = builder.build();
     final view = TextView(document: document, fontSize: 15)
-      ..expandsVertically = true;
+      ..expandsVertically = true
+      // The program draws the box of the object.
+      ..embedPainter = (context, embed, rect) {
+        context.drawRoundedRect(rect, 6, 6, Paint(const Color(0xFFE4ECF7)));
+      }
+      // The program gives the object its own widget.
+      ..embedBuilder = (embed) =>
+          Label(text: embed.type, fontSize: 12, color: const Color(0xFF2F4A68));
 
     final status = Label(
       text: 'The document has ${document.blocks.length} blocks.',
@@ -82,6 +97,11 @@ Future<void> main(List<String> args) async {
           content: Label(text: 'Clear', fontSize: 14),
           onClick: view.removeMarkup,
         ),
+        Button(
+          content: Label(text: 'Object', fontSize: 14),
+          onClick: () =>
+              view.insertEmbed(type: 'image', width: 180, height: 90),
+        ),
       ],
     );
 
@@ -118,7 +138,7 @@ Future<void> main(List<String> args) async {
       window.updateLayout();
 
       // The document keeps its blocks and its markup.
-      if (document.blocks.length != 4) {
+      if (document.blocks.length != 5) {
         throw StateError('The document did not keep its blocks.');
       }
       final bold = document.text.indexOf('its text');
@@ -161,6 +181,27 @@ Future<void> main(List<String> args) async {
       window.updateLayout();
       if (!view.isQuote) {
         throw StateError('The command of the block did not change the kind.');
+      }
+
+      // The object of the document takes a box of its own size in the text.
+      final object = document.embeds.first;
+      final box = view.embedRect(object.id);
+      if (box == null ||
+          (box.width - 220).abs() > 0.5 ||
+          (box.height - 110).abs() > 0.5) {
+        throw StateError('The object did not take its box in the text.');
+      }
+
+      // The control puts an object into the document at the place of the
+      // caret.
+      document.buffer.moveCaret(document.text.length);
+      view.insertEmbed(type: 'image', width: 120, height: 60);
+      window.updateLayout();
+      if (document.embeds.length != 2) {
+        throw StateError('The control did not put the object into the text.');
+      }
+      if (view.selectedEmbed == null) {
+        throw StateError('The control did not choose the object.');
       }
 
       for (var frame = 0; frame < 3 && host.isOpen(window); frame++) {
