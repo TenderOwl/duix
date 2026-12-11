@@ -17,11 +17,13 @@ import 'list_view.dart';
 import 'menu.dart';
 import 'menu_bar.dart';
 import 'navigation_split_view.dart';
+import 'number_field.dart';
 import 'overlay_split_view.dart';
 import 'progress_bar.dart';
 import 'properties.dart';
 import 'radio_button.dart';
 import 'scroll_bar.dart';
+import 'search_field.dart';
 import 'separator.dart';
 import 'slider.dart';
 import 'split_view_base.dart';
@@ -780,6 +782,20 @@ final cssTypes = <CssType>[
       ),
       'font-size': _cssNumber('font-size', TextBox.fontSizeProperty),
       'look': _cssLook('look', TextBox.lookProperty),
+    },
+  ),
+  CssType(
+    names: const ['search-field'],
+    matches: (element) => element is SearchField,
+    properties: {
+      'clear-color': _cssColor('clear-color', SearchField.clearColorProperty),
+    },
+  ),
+  CssType(
+    names: const ['number-field'],
+    matches: (element) => element is NumberField,
+    properties: {
+      'spin-color': _cssColor('spin-color', NumberField.spinColorProperty),
     },
   ),
   CssType(

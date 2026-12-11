@@ -154,6 +154,12 @@ abstract interface class WindowHost {
     String? initialDirectory,
     List<FileDialogFilter> filters = const [],
   }) => Future<String?>.value();
+  Future<String?> showSaveFileDialog({
+    String? title,
+    String? initialDirectory,
+    String? defaultName,
+    List<FileDialogFilter> filters = const [],
+  }) => Future<String?>.value();
 }
 
 abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {

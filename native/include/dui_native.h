@@ -404,6 +404,17 @@ DUI_API char* dui_window_open_file_dialog(
     const char* initial_directory_utf8,
     const DuiFileDialogFilter* filters,
     size_t filter_count);
+/* Shows the platform save-file dialog. The default name is the name of the
+ * file that the dialog opens with. A NULL result means cancellation; errors
+ * are available through dui_last_error_message(). Free paths with
+ * dui_file_dialog_free_path(). */
+DUI_API char* dui_window_save_file_dialog(
+    DuiWindow* window,
+    const char* title_utf8,
+    const char* initial_directory_utf8,
+    const DuiFileDialogFilter* filters,
+    size_t filter_count,
+    const char* default_name_utf8);
 DUI_API void dui_file_dialog_free_path(char* path);
 DUI_API double dui_window_get_content_scale(const DuiWindow* window);
 DUI_API int32_t dui_window_get_metrics(

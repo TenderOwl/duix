@@ -649,6 +649,16 @@ text-box:focus {
   border-color: #215db0;
 }
 
+/* The field of the search: the sign that takes the text away. */
+search-field {
+  clear-color: #5c6166;
+}
+
+/* The field of the number: the signs that change it. */
+number-field {
+  spin-color: #5c6166;
+}
+
 text-area {
   color: #1c2127;
   background: #ffffff;
@@ -1363,6 +1373,16 @@ text-box {
 
 text-box:focus {
   border-color: rgba(140, 187, 255, 0.752);
+}
+
+/* The field of the search: the sign that takes the text away. */
+search-field {
+  clear-color: #b6bcc4;
+}
+
+/* The field of the number: the signs that change it. */
+number-field {
+  spin-color: #b6bcc4;
 }
 
 text-area {

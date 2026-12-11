@@ -412,6 +412,25 @@ final class SdlSkiaHost
     );
   }
 
+  @override
+  Future<String?> showSaveFileDialog(
+    Window? parent, {
+    String? title,
+    String? initialDirectory,
+    String? defaultName,
+    List<FileDialogFilter> filters = const [],
+  }) async {
+    final session = parent == null ? null : _sessions[parent];
+    if (parent != null && (session == null || !session.open)) return null;
+    return bindings.saveFileDialog(
+      session?.pointer ?? nullptr,
+      title: title,
+      initialDirectory: initialDirectory,
+      defaultName: defaultName,
+      filters: filters,
+    );
+  }
+
   void pumpEvents() {
     _checkNotDisposed();
     _throwNativeCallbackError();

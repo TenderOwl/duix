@@ -40,25 +40,30 @@ NSString* file_extension(NSString* pattern, NSError** error) {
 
 }  // namespace
 
-char* dui_macos_open_file_dialog(
+char* dui_macos_file_dialog(
     SDL_Window* window,
     const char* title_utf8,
     const char* initial_directory_utf8,
     const DuiFileDialogFilter* filters,
     size_t filter_count,
+    const char* default_name_utf8,
+    bool save,
     std::string* error) {
   @autoreleasepool {
     if (![NSThread isMainThread]) {
-      *error = "The system open-file dialog must run on the main thread.";
+      *error = "The system file dialog must run on the main thread.";
       return nullptr;
     }
     if (filter_count > 0 && !filters) {
-      *error = "Invalid open-file dialog filters.";
+      *error = "Invalid file dialog filters.";
       return nullptr;
     }
 
     @try {
-      NSOpenPanel* panel = [NSOpenPanel openPanel];
+      // The panel of opening is the panel of saving that opens the files, so
+      // one piece of code paints both of them.
+      NSSavePanel* panel =
+          save ? [NSSavePanel savePanel] : [NSOpenPanel openPanel];
       panel.canChooseFiles = YES;
       panel.canChooseDirectories = NO;
       panel.allowsMultipleSelection = NO;
@@ -71,6 +76,10 @@ char* dui_macos_open_file_dialog(
         panel.directoryURL =
             [NSURL fileURLWithPath:directory isDirectory:YES];
       }
+      if (save && default_name_utf8 && *default_name_utf8) {
+        panel.nameFieldStringValue =
+            [NSString stringWithUTF8String:default_name_utf8];
+      }
 
       if (filter_count > 0) {
         NSMutableArray<NSString*>* extensions = [NSMutableArray array];
@@ -78,7 +87,7 @@ char* dui_macos_open_file_dialog(
         for (size_t index = 0; index < filter_count; ++index) {
           const auto& filter = filters[index];
           if (!filter.name_utf8 || !filter.spec_utf8) {
-            *error = "Invalid UTF-8 in the open-file dialog filters.";
+            *error = "Invalid UTF-8 in the file dialog filters.";
             return nullptr;
           }
           NSString* spec = [NSString stringWithUTF8String:filter.spec_utf8];
@@ -103,7 +112,7 @@ char* dui_macos_open_file_dialog(
         }
         if (!allow_all_files) {
           if (extensions.count == 0) {
-            *error = "An open-file dialog filter has no patterns.";
+            *error = "A file dialog filter has no patterns.";
             return nullptr;
           }
           if (@available(macOS 11.0, *)) {
@@ -113,7 +122,7 @@ char* dui_macos_open_file_dialog(
               if (type) [content_types addObject:type];
             }
             if (content_types.count == 0) {
-              *error = "Couldn't resolve the open-file dialog filters.";
+              *error = "Couldn't resolve the file dialog filters.";
               return nullptr;
             }
             panel.allowedContentTypes = content_types;
@@ -150,7 +159,7 @@ char* dui_macos_open_file_dialog(
 
       if (response == NSModalResponseCancel) return nullptr;
       if (response != NSModalResponseOK) {
-        *error = "The system open-file dialog failed to display.";
+        *error = "The system file dialog failed to display.";
         return nullptr;
       }
       NSString* path = panel.URL.path;
@@ -163,7 +172,7 @@ char* dui_macos_open_file_dialog(
       if (!result) *error = "Couldn't allocate the selected file path.";
       return result;
     } @catch (NSException* exception) {
-      *error = std::string("The system open-file dialog failed: ") +
+      *error = std::string("The system file dialog failed: ") +
                exception.reason.UTF8String;
       return nullptr;
     }

@@ -43,6 +43,37 @@ void main() {
     expect(dialogs.window, isNull);
   });
 
+  test('Window delegates save-file dialog with the default name', () async {
+    final dialogs = _FakeFileDialogs(result: r'C:\Documents\notes.txt');
+    final window = Window()..fileDialogHandler = dialogs;
+
+    final result = await window.showSaveFileDialog(
+      title: 'Сохранить файл',
+      defaultName: 'notes.txt',
+    );
+
+    expect(result, r'C:\Documents\notes.txt');
+    expect(dialogs.window, same(window));
+    expect(dialogs.title, 'Сохранить файл');
+    expect(dialogs.defaultName, 'notes.txt');
+  });
+
+  test('Window save-file dialog is unavailable without a backend', () async {
+    expect(await Window().showSaveFileDialog(), isNull);
+  });
+
+  test('Standalone FileDialog saves a file with its default name', () async {
+    final dialogs = _FakeFileDialogs(result: '/tmp/document.txt');
+    final dialog = FileDialog(dialogs)..defaultName = 'document.txt';
+    final parent = Window();
+
+    final result = await dialog.showSave(parent);
+
+    expect(result, '/tmp/document.txt');
+    expect(dialogs.window, same(parent));
+    expect(dialogs.defaultName, 'document.txt');
+  });
+
   test('FileDialog forwards initial directory and typed filters', () async {
     final dialogs = _FakeFileDialogs(result: '/tmp/readme.md');
     final dialog = FileDialog(dialogs);
@@ -69,6 +100,7 @@ final class _FakeFileDialogs implements FileDialogHandler {
   Window? window;
   String? title;
   String? initialDirectory;
+  String? defaultName;
   List<FileDialogFilter> filters = const [];
 
   @override
@@ -81,6 +113,22 @@ final class _FakeFileDialogs implements FileDialogHandler {
     this.window = window;
     this.title = title;
     this.initialDirectory = initialDirectory;
+    this.filters = filters;
+    return result;
+  }
+
+  @override
+  Future<String?> showSaveFileDialog(
+    Window? window, {
+    String? title,
+    String? initialDirectory,
+    String? defaultName,
+    List<FileDialogFilter> filters = const [],
+  }) async {
+    this.window = window;
+    this.title = title;
+    this.initialDirectory = initialDirectory;
+    this.defaultName = defaultName;
     this.filters = filters;
     return result;
   }

@@ -621,6 +621,15 @@ typedef _WindowOpenFileDialogNative =
       Pointer<DuiFileDialogFilterStruct>,
       Size,
     );
+typedef _WindowSaveFileDialogNative =
+    Pointer<Utf8> Function(
+      Pointer<DuiWindowOpaque>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<DuiFileDialogFilterStruct>,
+      Size,
+      Pointer<Utf8>,
+    );
 typedef _FileDialogFreePathNative = Void Function(Pointer<Utf8>);
 typedef _WindowContentScaleNative = Double Function(Pointer<DuiWindowOpaque>);
 typedef _WindowMetricsNative =
@@ -818,6 +827,15 @@ typedef _WindowOpenFileDialogDart =
       Pointer<Utf8>,
       Pointer<DuiFileDialogFilterStruct>,
       int,
+    );
+typedef _WindowSaveFileDialogDart =
+    Pointer<Utf8> Function(
+      Pointer<DuiWindowOpaque>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<DuiFileDialogFilterStruct>,
+      int,
+      Pointer<Utf8>,
     );
 typedef _FileDialogFreePathDart = void Function(Pointer<Utf8>);
 typedef _WindowContentScaleDart = double Function(Pointer<DuiWindowOpaque>);
@@ -1084,6 +1102,11 @@ final class NativeBindings {
             _WindowOpenFileDialogNative,
             _WindowOpenFileDialogDart
           >('dui_window_open_file_dialog'),
+      _windowSaveFileDialog = library
+          .lookupFunction<
+            _WindowSaveFileDialogNative,
+            _WindowSaveFileDialogDart
+          >('dui_window_save_file_dialog'),
       _fileDialogFreePath = library
           .lookupFunction<_FileDialogFreePathNative, _FileDialogFreePathDart>(
             'dui_file_dialog_free_path',
@@ -1253,7 +1276,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 17;
+  static const int expectedAbiVersion = 18;
 
   final _AbiVersionDart abiVersion;
 
@@ -1286,6 +1309,7 @@ final class NativeBindings {
   final _WindowSetSizeDart windowSetSize;
   final _WindowIdDart windowGetId;
   final _WindowOpenFileDialogDart _windowOpenFileDialog;
+  final _WindowSaveFileDialogDart _windowSaveFileDialog;
   final _FileDialogFreePathDart _fileDialogFreePath;
   final _WindowContentScaleDart windowGetContentScale;
   final _WindowMetricsDart _windowGetMetrics;
@@ -1342,63 +1366,99 @@ final class NativeBindings {
     List<FileDialogFilter> filters = const [],
   }) {
     return using<String?>((arena) {
-      final Pointer<Utf8> nativeTitle =
-          title?.toNativeUtf8(allocator: arena) ?? nullptr;
-      final Pointer<Utf8> nativeInitialDirectory =
-          initialDirectory?.toNativeUtf8(allocator: arena) ?? nullptr;
-      final Pointer<DuiFileDialogFilterStruct> nativeFilters = filters.isEmpty
-          ? nullptr
-          : arena(filters.length);
-      for (var index = 0; index < filters.length; index++) {
-        final filter = filters[index];
-        if (filter.name.trim().isEmpty || filter.extensions.isEmpty) {
-          throw ArgumentError.value(
-            filter,
-            'filters',
-            'Each filter needs a name and at least one extension.',
-          );
-        }
-        final spec = filter.extensions
-            .map((extension) {
-              final normalized = extension.startsWith('.')
-                  ? extension.substring(1)
-                  : extension;
-              if (normalized == '*') return '*.*';
-              if (normalized.isEmpty ||
-                  normalized.contains(RegExp(r'[*?;/\\]'))) {
-                throw ArgumentError.value(
-                  extension,
-                  'filters',
-                  'Invalid file extension.',
-                );
-              }
-              return '*.$normalized';
-            })
-            .join(';');
-        nativeFilters[index]
-          ..nameUtf8 = filter.name.toNativeUtf8(allocator: arena)
-          ..specUtf8 = spec.toNativeUtf8(allocator: arena);
-      }
       final path = _windowOpenFileDialog(
         window,
-        nativeTitle,
-        nativeInitialDirectory,
-        nativeFilters,
+        title?.toNativeUtf8(allocator: arena) ?? nullptr,
+        initialDirectory?.toNativeUtf8(allocator: arena) ?? nullptr,
+        _nativeFilters(arena, filters),
         filters.length,
       );
-      if (path == nullptr) {
-        final error = lastError;
-        if (error.isNotEmpty) {
-          throw StateError('Could not show open-file dialog: $error');
-        }
-        return null;
-      }
-      try {
-        return path.toDartString();
-      } finally {
-        _fileDialogFreePath(path);
-      }
+      return _dialogPath(path, 'open-file');
     });
+  }
+
+  /// Shows the save-file dialog of the system and returns the path of the
+  /// file that the user chose.
+  ///
+  /// The name of the file that the dialog opens with is the name of the
+  /// default. The result is null when the user closed the dialog without
+  /// choosing a file.
+  String? saveFileDialog(
+    Pointer<DuiWindowOpaque> window, {
+    String? title,
+    String? initialDirectory,
+    String? defaultName,
+    List<FileDialogFilter> filters = const [],
+  }) {
+    return using<String?>((arena) {
+      final path = _windowSaveFileDialog(
+        window,
+        title?.toNativeUtf8(allocator: arena) ?? nullptr,
+        initialDirectory?.toNativeUtf8(allocator: arena) ?? nullptr,
+        _nativeFilters(arena, filters),
+        filters.length,
+        defaultName?.toNativeUtf8(allocator: arena) ?? nullptr,
+      );
+      return _dialogPath(path, 'save-file');
+    });
+  }
+
+  /// Reads the path of the file that the user chose.
+  String? _dialogPath(Pointer<Utf8> path, String kind) {
+    if (path == nullptr) {
+      final error = lastError;
+      if (error.isNotEmpty) {
+        throw StateError('Could not show $kind dialog: $error');
+      }
+      return null;
+    }
+    try {
+      return path.toDartString();
+    } finally {
+      _fileDialogFreePath(path);
+    }
+  }
+
+  /// Puts the filters of the dialog into the memory of the native part.
+  Pointer<DuiFileDialogFilterStruct> _nativeFilters(
+    Arena arena,
+    List<FileDialogFilter> filters,
+  ) {
+    if (filters.isEmpty) return nullptr;
+    final Pointer<DuiFileDialogFilterStruct> nativeFilters = arena(
+      filters.length,
+    );
+    for (var index = 0; index < filters.length; index++) {
+      final filter = filters[index];
+      if (filter.name.trim().isEmpty || filter.extensions.isEmpty) {
+        throw ArgumentError.value(
+          filter,
+          'filters',
+          'Each filter needs a name and at least one extension.',
+        );
+      }
+      final spec = filter.extensions
+          .map((extension) {
+            final normalized = extension.startsWith('.')
+                ? extension.substring(1)
+                : extension;
+            if (normalized == '*') return '*.*';
+            if (normalized.isEmpty ||
+                normalized.contains(RegExp(r'[*?;/\\]'))) {
+              throw ArgumentError.value(
+                extension,
+                'filters',
+                'Invalid file extension.',
+              );
+            }
+            return '*.$normalized';
+          })
+          .join(';');
+      nativeFilters[index]
+        ..nameUtf8 = filter.name.toNativeUtf8(allocator: arena)
+        ..specUtf8 = spec.toNativeUtf8(allocator: arena);
+    }
+    return nativeFilters;
   }
 
   void pushClipRect(

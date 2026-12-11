@@ -509,6 +509,26 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
       ) ??
       Future<String?>.value();
 
+  /// Shows the save-file dialog of the system over the window.
+  ///
+  /// The dialog returns the path of the file that the user chose, and null
+  /// when the user closed it without choosing a file.
+  @override
+  Future<String?> showSaveFileDialog({
+    String? title,
+    String? initialDirectory,
+    String? defaultName,
+    List<FileDialogFilter> filters = const [],
+  }) =>
+      fileDialogHandler?.showSaveFileDialog(
+        this,
+        title: title,
+        initialDirectory: initialDirectory,
+        defaultName: defaultName,
+        filters: filters,
+      ) ??
+      Future<String?>.value();
+
   @override
   double get displayScale => _devicePixelRatio;
 
