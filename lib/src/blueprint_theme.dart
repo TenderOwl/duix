@@ -645,6 +645,17 @@ menu-item {
   separator-color: rgba(17, 20, 24, 0.15);
 }
 
+/* The menu bar: the strip of the titles of the menus. */
+menu-bar {
+  background: #f6f5f4;
+}
+
+menu-bar-item {
+  color: #1c2127;
+  font-size: 14px;
+  highlight-color: rgba(17, 20, 24, 0.08);
+}
+
 /* The toast: the white card with the thin frame and the shadow under it. The
    title stands above the description, and the sign at the end of the card
    closes the toast. */
@@ -1214,6 +1225,17 @@ menu-item {
   font-size: 14px;
   highlight-color: rgba(143, 153, 168, 0.15);
   separator-color: rgba(255, 255, 255, 0.2);
+}
+
+/* The menu bar: the strip of the titles of the menus. */
+menu-bar {
+  background: #2f343c;
+}
+
+menu-bar-item {
+  color: #f6f7f9;
+  font-size: 14px;
+  highlight-color: rgba(255, 255, 255, 0.08);
 }
 
 /* The toast: the dark card with the thin frame and the shadow under it. The

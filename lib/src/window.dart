@@ -15,6 +15,7 @@ import 'frame_scheduler.dart';
 import 'geometry.dart';
 import 'headless_text_layout.dart';
 import 'hotkey.dart';
+import 'observable.dart';
 import 'popup.dart';
 import 'properties.dart';
 import 'semantics.dart';
@@ -127,7 +128,9 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   final _scheduler = FrameScheduler();
   final _clickWatch = Stopwatch()..start();
   final _sizeChangedListeners = <SizeChangedListener>[];
-  final _hotkeys = HotkeyRegistry();
+  late final _hotkeys = HotkeyRegistry()..addListener(_hotkeysChanged);
+  final _hotkeyListeners = <VoidListener>[];
+  HotkeyRegistry? _applicationHotkeys;
   _Click? _lastClick;
   bool _isVisible = false;
 
@@ -138,6 +141,43 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   /// before the hotkey sees it.
   @override
   HotkeyRegistry get hotkeys => _hotkeys;
+
+  /// The registry of the hotkeys of the application of the window.
+  ///
+  /// The registry is null when the window does not belong to an application.
+  /// The window looks at its own registry first and at the registry of the
+  /// application then: the hotkeys of the application work in every window of
+  /// the program.
+  @override
+  HotkeyRegistry? get applicationHotkeys => _applicationHotkeys;
+
+  set applicationHotkeys(HotkeyRegistry? value) {
+    if (identical(_applicationHotkeys, value)) return;
+    _applicationHotkeys?.removeListener(_hotkeysChanged);
+    _applicationHotkeys = value;
+    value?.addListener(_hotkeysChanged);
+    _hotkeysChanged();
+  }
+
+  /// Adds a listener that hears about the change of the hotkeys of the window.
+  ///
+  /// The listener is called when the bindings of the registry of the window or
+  /// of the registry of the application change.
+  @override
+  void addHotkeyListener(VoidListener listener) =>
+      _hotkeyListeners.add(listener);
+
+  /// Takes the listener off the window.
+  @override
+  void removeHotkeyListener(VoidListener listener) =>
+      _hotkeyListeners.remove(listener);
+
+  /// The hotkeys of the window or of the application changed.
+  void _hotkeysChanged() {
+    for (final listener in List<VoidListener>.of(_hotkeyListeners)) {
+      listener();
+    }
+  }
 
   String get title => _title;
   set title(String value) {
@@ -829,7 +869,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
       logicalKeyCode: logicalKeyCode,
     );
     focusManager.focusedElement?.raiseEvent(UIElement.keyDown, args);
-    if (!args.handled && _hotkeys.handle(args)) {
+    if (!args.handled && _handleHotkey(args)) {
       // The hotkey of the window ran its command, so the press is taken.
       args.handled = true;
     }
@@ -847,8 +887,16 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     }
   }
 
-  /// The default button of the window, if it has one.
+  /// Runs the command of the hotkey that the press matches.
   ///
+  /// The window looks at its own registry first and at the registry of the
+  /// application then.
+  bool _handleHotkey(KeyEventArgs args) {
+    if (_hotkeys.handle(args)) return true;
+    return _applicationHotkeys?.handle(args) ?? false;
+  }
+
+  /// The default button of the window, if it has one.  ///
   /// The default button is the button that the Return key of the keyboard
   /// takes, even when the focus stands somewhere else. The window looks for
   /// the first button of its content that says that it is the default one.

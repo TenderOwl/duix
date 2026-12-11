@@ -9,6 +9,7 @@ import 'hyperlink.dart';
 import 'label.dart';
 import 'list_view.dart';
 import 'menu.dart';
+import 'menu_bar.dart';
 import 'progress_bar.dart';
 import 'radio_button.dart';
 import 'scroll_bar.dart';
@@ -261,6 +262,21 @@ const aquaLightTheme = Theme(
           StateValue.constant(Color(0x4D3B7DD8)),
         ),
         DuiSetter(MenuItem.separatorColorProperty, Color(0xFFC8C8CC)),
+      ],
+    ),
+    Style<MenuBar>(
+      setters: [DuiSetter(MenuBar.backgroundProperty, Color(0xFFECECEC))],
+    ),
+    Style<MenuBarItem>(
+      setters: [
+        DuiSetter(
+          MenuBarItem.colorProperty,
+          StateValue.constant(Color(0xFF000000)),
+        ),
+        DuiSetter(
+          MenuBarItem.highlightColorProperty,
+          StateValue.constant(Color(0x4D3B7DD8)),
+        ),
       ],
     ),
     Style<TreeView>(
@@ -796,6 +812,21 @@ const aquaDarkTheme = Theme(
           StateValue.constant(Color(0x668E8E93)),
         ),
         DuiSetter(MenuItem.separatorColorProperty, Color(0xFF3D3D3F)),
+      ],
+    ),
+    Style<MenuBar>(
+      setters: [DuiSetter(MenuBar.backgroundProperty, Color(0xFF1E1E1E))],
+    ),
+    Style<MenuBarItem>(
+      setters: [
+        DuiSetter(
+          MenuBarItem.colorProperty,
+          StateValue.constant(Color(0xFFFFFFFF)),
+        ),
+        DuiSetter(
+          MenuBarItem.highlightColorProperty,
+          StateValue.constant(Color(0x668E8E93)),
+        ),
       ],
     ),
     Style<TreeView>(

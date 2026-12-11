@@ -50,6 +50,7 @@ export 'src/items_control.dart';
 export 'src/list_model.dart';
 export 'src/list_view.dart';
 export 'src/menu.dart';
+export 'src/menu_bar.dart';
 export 'src/navigation_split_view.dart';
 export 'src/observable.dart';
 export 'src/observable_collection.dart';

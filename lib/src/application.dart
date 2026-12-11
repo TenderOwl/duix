@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'hotkey.dart';
 import 'theme.dart';
 import 'window.dart';
 
@@ -15,12 +16,32 @@ final class Application {
 
   /// The theme of the application.
   ///
-  /// The theme is the theme of every window that has no theme of its own, so
-  /// a program sets its look in one place. A window that has a theme of its
-  /// own keeps it.
+  /// The theme is the theme of every window that has no theme of its own, so a
+  /// program sets its look in one place. A window that has a theme of its own
+  /// keeps it.
   Theme? theme;
 
+  /// The registry of the hotkeys of the application.
+  ///
+  /// The hotkeys of the application work in every window of it: the program
+  /// binds the command of its menu bar once, and every window of the program
+  /// runs it. The window looks at its own registry first, so the hotkey of a
+  /// window wins over the hotkey of the application.
+  final HotkeyRegistry hotkeys = HotkeyRegistry();
+
   bool _running = false;
+
+  /// Takes the window into the application.
+  ///
+  /// The window gets the theme of the application, if it has no theme of its
+  /// own, and the registry of the hotkeys of the application.
+  void attach(Window window) {
+    final theme = this.theme;
+    if (theme != null && window.theme == null) {
+      window.theme = theme;
+    }
+    window.applicationHotkeys = hotkeys;
+  }
 
   /// Shows the window and runs its event loop until the window is closed.
   ///
@@ -28,10 +49,7 @@ final class Application {
   /// application until then.
   Future<void> run(Window mainWindow) async {
     if (_running) throw StateError('The application is already running.');
-    final theme = this.theme;
-    if (theme != null && mainWindow.theme == null) {
-      mainWindow.theme = theme;
-    }
+    attach(mainWindow);
     _running = true;
     try {
       await host.runWindow(mainWindow);

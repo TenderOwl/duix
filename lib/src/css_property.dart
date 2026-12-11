@@ -11,6 +11,7 @@ import 'hyperlink.dart';
 import 'label.dart';
 import 'list_view.dart';
 import 'menu.dart';
+import 'menu_bar.dart';
 import 'navigation_split_view.dart';
 import 'overlay_split_view.dart';
 import 'progress_bar.dart';
@@ -807,6 +808,26 @@ final cssTypes = <CssType>[
       'separator-color': _cssPlainColor(
         'separator-color',
         MenuItem.separatorColorProperty,
+      ),
+    },
+  ),
+  CssType(
+    names: const ['menu-bar'],
+    matches: (element) => element is MenuBar,
+    properties: {
+      'background': _cssPlainColor('background', MenuBar.backgroundProperty),
+      'look': _cssLook('look', MenuBar.lookProperty),
+    },
+  ),
+  CssType(
+    names: const ['menu-bar-item'],
+    matches: (element) => element is MenuBarItem,
+    properties: {
+      'color': _cssColor('color', MenuBarItem.colorProperty),
+      'font-size': _cssNumber('font-size', MenuBarItem.fontSizeProperty),
+      'highlight-color': _cssColor(
+        'highlight-color',
+        MenuBarItem.highlightColorProperty,
       ),
     },
   ),

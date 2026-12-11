@@ -166,7 +166,7 @@ final class MenuItem extends TemplatedControl with TextRendering {
 
   final _clickHandlers = <void Function(MenuItem item)>[];
   bool _isHighlighted = false;
-  HotkeyRegistry? _hotkeyRegistry;
+  WindowHost? _hotkeyHost;
   String? _hotkeyFromCommand;
 
   /// The command of the row.
@@ -339,23 +339,34 @@ final class MenuItem extends TemplatedControl with TextRendering {
     _watchHotkeys();
   }
 
-  /// The row watches the registry of the hotkeys of its window.
+  /// The row watches the hotkeys of its window.
   void _watchHotkeys() {
-    final registry = window?.hotkeys;
-    if (registry == null) return;
-    _hotkeyRegistry = registry;
-    registry.addListener(_hotkeysChanged);
+    final host = window;
+    if (host == null) return;
+    _hotkeyHost = host;
+    host.addHotkeyListener(_hotkeysChanged);
     _updateHotkeyText();
   }
 
-  /// The row stops watching the registry of the hotkeys.
+  /// The row stops watching the hotkeys of its window.
   void _unwatchHotkeys() {
-    _hotkeyRegistry?.removeListener(_hotkeysChanged);
-    _hotkeyRegistry = null;
+    _hotkeyHost?.removeHotkeyListener(_hotkeysChanged);
+    _hotkeyHost = null;
   }
 
   /// The hotkeys of the window changed, so the text of the row changes.
   void _hotkeysChanged() => _updateHotkeyText();
+
+  /// The hotkey of the command, if the command has one.
+  ///
+  /// The window looks at its own registry and at the registry of the
+  /// application then.
+  Hotkey? _hotkeyOf(Command command) {
+    final host = _hotkeyHost;
+    if (host == null) return null;
+    return host.hotkeys.hotkeyFor(command) ??
+        host.applicationHotkeys?.hotkeyFor(command);
+  }
 
   /// The text of the hotkey of the command, when the row shows it.
   ///
@@ -371,7 +382,7 @@ final class MenuItem extends TemplatedControl with TextRendering {
       }
       return;
     }
-    final text = _hotkeyRegistry?.hotkeyFor(command)?.label ?? '';
+    final text = _hotkeyOf(command)?.label ?? '';
     if (_hotkeyFromCommand == null) {
       // The program wrote the text of the hotkey, so the row keeps it.
       if (hotkey.isNotEmpty) return;

@@ -13,6 +13,7 @@ import 'file_reader.dart';
 import 'focus_decoration.dart';
 import 'geometry.dart';
 import 'hotkey.dart';
+import 'observable.dart';
 import 'popup.dart';
 import 'properties.dart';
 import 'semantics.dart';
@@ -38,6 +39,23 @@ abstract interface class WindowHost {
   ///
   /// A key press that nothing else handled runs the command of the hotkey.
   HotkeyRegistry get hotkeys;
+
+  /// The registry of the hotkeys of the application of the window.
+  ///
+  /// The registry is null when the window does not belong to an application.
+  /// The window looks at its own registry first and at the registry of the
+  /// application then: the hotkeys of the application work in every window of
+  /// the program.
+  HotkeyRegistry? get applicationHotkeys;
+
+  /// Adds a listener that hears about the change of the hotkeys of the window.
+  ///
+  /// The listener is called when the bindings of the registry of the window or
+  /// of the registry of the application change.
+  void addHotkeyListener(VoidListener listener) {}
+
+  /// Takes the listener off the window.
+  void removeHotkeyListener(VoidListener listener) {}
 
   /// Adds a listener that hears about the new size of the window.
   ///
