@@ -81,8 +81,9 @@ list, a combo box, a menu, a tree, a theme, the ready themes of the Aqua
 style, a list of 100 000 items, a ScrollViewer, templates that place the
 parts of a TextBox and a ScrollViewer, dialogs and file panels, the split
 views with their sidebar and their panel over the content, the breakpoints
-that change the state of the widgets of a window, and the commands that a
-button, a row of a menu and a hotkey run together.
+that change the state of the widgets of a window, the commands that a
+button, a row of a menu and a hotkey run together, and the menu bar of the
+program with the hotkeys of the application.
 
 ## Themes
 
@@ -161,7 +162,7 @@ when the focus stands somewhere else.
 The theme paints every control of the toolkit: the button, the label, the check
 box, the radio button, the switch, the slider, the progress bar, the scroll
 bar, the separator, the border, the text box, the text area, the combo box,
-the menu and the tree. It paints the window itself too: a style of a theme reaches the window through
+the menu, the menu bar and the tree. It paints the window itself too: a style of a theme reaches the window through
 `Style<Window>` and gives it a background. Every color of a control is a
 property that holds a `StateValue<Color>`, so a theme gives every control its
 own color in every state, and the `resolvedColor` of a control gives the color

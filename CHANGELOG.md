@@ -2,6 +2,19 @@
 
 ## 0.4.0
 
+- The menu of the program is here now: `MenuBar` holds the titles of the menus,
+  and a press on a title opens its menu under the title, in the popup layer of
+  the window. Only one menu of the bar stands open at a time — a press on
+  another title opens that menu and closes the one that stood open. A title can
+  hold a hotkey of its own, so `Alt+F` opens the menu of the title "File".
+
+- The commands of the program live in the registry of the hotkeys of the
+  application now: `Application.hotkeys` keeps them, and every window of the
+  program runs them, so the commands of the menus are bound once. The window
+  looks at its own registry first, so the hotkey of a window wins over the
+  hotkey of the program, and the row of a menu shows the hotkey that really
+  runs its command.
+
 - The action of the program lives in one place now: `Command` tells whether the
   action can run and runs it, and a button, a row of a menu and a hotkey of the
   window work with a command the same way — they run it when it can run, and

@@ -537,6 +537,52 @@ The press of the keys goes first to the element that holds the focus, so a
 field of the window takes the press of the copy before the hotkey of the window
 sees it.
 
+## The menu bar of the program
+
+| Widget | What it is |
+|---|---|
+| `MenuBar` | The strip of the titles of the menus of the program. |
+| `MenuBarItem` | A title of the bar with the menu that it opens. |
+
+```dart
+final bar = MenuBar(
+  items: [
+    MenuBarItem(
+      text: 'File',
+      hotkey: Hotkey.parse('Alt+F'),
+      menu: Menu(
+        items: [
+          MenuItem(text: 'Open', command: open),
+          MenuItem(text: 'Save', command: save),
+        ],
+      ),
+    ),
+  ],
+);
+```
+
+A press on a title opens its menu under the title, in the popup layer of the
+window. Only one menu of the bar stands open at a time: a press on another
+title opens that menu and closes the one that stood open. The menu closes when
+a row of it is chosen, when the pointer clicks outside of it or when the Escape
+key closes the popup.
+
+A title can hold a hotkey of its own — `Alt+F` opens the menu of the title
+"File". The hotkey of a title belongs to the window of the bar, so the title
+binds it in the registry of the hotkeys of the window while it lives in it.
+
+The commands of the rows belong to the program, so they are bound in the
+registry of the hotkeys of the application: the hotkeys work in every window of
+the program, and the rows show the hotkeys that really run their commands. The
+window looks at its own registry first, so the hotkey of a window wins over the
+hotkey of the program.
+
+```dart
+final application = Application(host: host);
+application.hotkeys.bind(Hotkey.parse('Ctrl+S'), save);
+await application.run(window);
+```
+
 ## The window and the services
 
 | Widget | What it is |

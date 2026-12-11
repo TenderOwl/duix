@@ -142,6 +142,15 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   disabled while it cannot. `Hotkey.parse('Ctrl+S')` names the keys, and a
   hotkey that is bound twice keeps the command that was bound last.
 
+### The menu bar of the program
+
+- `MenuBar` and `MenuBarItem` — the strip of the titles of the menus of the
+  program: a press on a title opens its menu under the title, in the popup
+  layer of the window, and only one menu of the bar stands open at a time. The
+  commands of the rows live in the registry of the hotkeys of the application,
+  so every window of the program runs them, and the rows show the hotkeys that
+  really run their commands.
+
 ### Layer 5 — the look and the windows
 
 - `Toast` and `ToastOverlay` — the short notification over the content of the
@@ -192,7 +201,6 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 | `Card` and `Surface` | A rounded container with a shadow. |
 | `Badge` and `Chip` | The small marks. |
 | `Dialog` and `MessageBox` | A modal dialog above the window of the program. |
-| `MenuBar` | The menu of the program with its hotkeys. |
 | `StatusBar` | The line of the state at the bottom of the window. |
 | Child windows | Today a process holds one window. |
 
@@ -200,7 +208,6 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 
 | Subsystem | What it is |
 |---|---|
-| `Command` | An action with `canExecute` and `execute`, so a button, an item of a menu and a hotkey behave the same way, and a registry of the hotkeys that settles the conflicts. The menu of the program needs it. |
 | `UndoStack` | The undo and the redo of the changes. `TextBox` and `TextArea` need it: without it a change of the text cannot be taken back. |
 | `Cursor` | The shape of the pointer: the I-beam in a field of text, the arrows of a splitter, the hand over a link. |
 | Drag and drop | The moving of the data between the elements. The events are in the native part, the model of the source, the target and the format is not. |
