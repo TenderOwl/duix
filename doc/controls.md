@@ -1165,6 +1165,27 @@ a number that is not there yet, and the field tells the program about it as
 soon as it is a number. The `value` of the field is null while the text is not
 a number.
 
+## The fields of a choice
+
+| Widget | What it is |
+|---|---|
+| `PickerField` | The base of the fields of a choice: the field shows the value and opens a popup under itself. |
+| `DatePicker` | The field of a date: the calendar opens under the field. |
+| `TimePicker` | The field of a time: the list of the hours and the minutes opens under the field. |
+| `ColorPicker` | The field of a color: the grid of the colors opens under the field. |
+
+```dart
+final date = DatePicker(date: DateTime(2026, 12, 12));
+date.addDateChangedHandler((picker) => print(picker.date));
+
+final time = TimePicker(hour: 9, minute: 30);
+final color = ColorPicker(selectedColor: const Color(0xFF3584E4));
+```
+
+The value of the field belongs to the program: the popup of the choice sets it
+too, but the program may set it at any time. The Escape key closes the popup,
+and the click outside of it closes it as well.
+
 ## The window and the services
 
 | Widget | What it is |
@@ -1218,5 +1239,5 @@ while any window of it stands open, and it draws the frames of all of them.
 
 ## What is not done yet
 
-The calendar, the choice of a color and the field with the suggestions are not
-done either. The roadmap of the project is in [roadmap.md](roadmap.md).
+The field with the suggestions is not done yet. The roadmap of the project is
+in [roadmap.md](roadmap.md).

@@ -2,6 +2,16 @@
 
 ## 0.4.0
 
+- The fields of a choice are here now: `DatePicker` opens the calendar under
+  the field, `TimePicker` opens the list of the hours and the minutes, and
+  `ColorPicker` opens the grid of the colors. All of them stand on
+  `PickerField`, the base of the fields of a choice: the field shows its value
+  and opens a popup under itself, the Escape key closes the popup, and the
+  value belongs to the program — the popup sets it too, but the program may set
+  it at any time. The calendar moves between the months with its arrows, the
+  list of the time keeps the step of the minutes that the program sets, and the
+  grid of the colors holds the palette of the program.
+
 - The fields of the input are here now: `SearchField` is the field of a search
   — the sign at its end takes the text away, the Escape key takes the text away
   too, and the program hears about every change of the text, so it searches

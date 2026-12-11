@@ -221,6 +221,10 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 - The save dialog of the system — `Window.showSaveFileDialog` and
   `FileDialog.showSave` ask the system for the name of a file and give the path
   of it back, so the native part grew to 18.
+- `DatePicker`, `TimePicker` and `ColorPicker` — the fields of a choice: the
+  field shows the value and opens a popup under itself, where the value is
+  chosen — the calendar of the date, the list of the hours and the minutes, and
+  the grid of the colors.
 
 ### Layer 5 — the look and the windows
 
@@ -298,8 +302,6 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 
 | Widget | What it is |
 |---|---|
-| `DatePicker` and `TimePicker` | The calendar and the time in a popup window. |
-| `ColorPicker` | The choice of a color in a popup window. |
 | `AutoCompleteBox` | A field with the suggestions in a popup window. |
 
 ### Layer 6 — the editor of a document
