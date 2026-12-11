@@ -166,6 +166,16 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   one step. The stack tells about its changes, so a program shows the state of
   the undo in a menu or in a button.
 
+### The icons
+
+- `IconTheme`, `IconData` and `IconWeight` — the theme of the named icons of a
+  window and of a program: a control asks for an icon by its name, and the
+  theme gives the picture of it. The icon takes the color of the control that
+  holds it, so a theme paints the icons like it paints the text. The set of
+  Phosphor comes with the toolkit (MIT): more than a thousand icons in the
+  weight of `regular`, and the script `tool/generate_icons.py` builds the
+  other weights of the set.
+
 ### Layer 5 — the look and the windows
 
 - `Toast` and `ToastOverlay` — the short notification over the content of the

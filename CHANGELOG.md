@@ -2,6 +2,23 @@
 
 ## 0.4.0
 
+- The icons are here now: `IconTheme` holds the named icons of a window and of
+  a program, and the control asks for an icon by its name — `Icon(iconName:
+  'plus')`. The icon takes the color of the control that holds it, so a theme
+  paints the icons the way it paints the text, and the weight of the icon tells
+  which picture of the set to take. A picture and an icon are two different
+  things, the way they are two different things in GTK: `Image` shows a
+  picture that the program has, `Icon` shows an icon of a theme. A button can
+  show an icon instead of its text, and the icon stands in the middle of the
+  button.
+
+- The set of the icons of Phosphor comes with the toolkit: more than a
+  thousand icons in the weight of `regular`, and the license of the set is MIT.
+  The set lives in `package:duix/icons.dart`, so a program that does not show
+  icons does not carry it. The other weights of the set are not bundled — the
+  script `tool/generate_icons.py` builds a file of them from the SVG files of
+  the set.
+
 - The change of the text can be taken back now: `UndoStack` keeps the changes
   that a program can undo, and a field of text keeps one, so `Ctrl+Z` takes the
   last change back and `Ctrl+Shift+Z` returns it. The letters that come one

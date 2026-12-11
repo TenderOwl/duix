@@ -84,8 +84,9 @@ views with their sidebar and their panel over the content, the breakpoints
 that change the state of the widgets of a window, the commands that a
 button, a row of a menu and a hotkey run together, the menu bar of the
 program with the hotkeys of the application, the shape of the pointer
-that tells what the place under it does, and the stack of the changes that
-the field of text takes back with Ctrl+Z.
+that tells what the place under it does, the stack of the changes that
+the field of text takes back with Ctrl+Z, and the icons of the set of
+Phosphor with the theme of the icons.
 
 ## Themes
 

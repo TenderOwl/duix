@@ -185,19 +185,75 @@ the text and scrolls it.
 | Widget | What it is |
 |---|---|
 | `Image` | A picture from a file, from the memory or from a vector. |
-| `Icon` | A small picture. |
+| `Icon` | A named icon of the theme of the icons, or a small picture. |
 
 ```dart
 Image(source: FileImageSource('assets/owl.png'), fit: ImageFit.contain);
 
 Image(source: SvgImageSource('<svg .../>'));
 
+Icon(iconName: 'plus', size: 16);
+
 Icon(source: FileImageSource('assets/owl.png'), size: 16);
 ```
 
 The source of a picture is one of `DecodedImageSource`, `PngImageSource`,
 `FileImageSource` and `SvgImageSource`. `Image` holds `source`, `fit`,
-`opacity` and `name`. `Icon` holds `size` instead of `fit`.
+`opacity` and `name`. `Icon` holds `size` instead of `fit`, and it holds the
+name of the icon, its weight and its color.
+
+## The icons
+
+| Widget | What it is |
+|---|---|
+| `IconTheme` | The theme of the named icons of a window or of a program. |
+| `IconData` | The picture of one icon in one or more weights. |
+| `IconWeight` | The weight of an icon: thin, light, regular, bold, fill, duotone. |
+
+```dart
+import 'package:duix/dui.dart';
+import 'package:duix/icons.dart';
+
+final window = Window(content: Button(icon: 'plus'));
+window.iconTheme.addAll(phosphorIcons);
+```
+
+A picture and an icon are two different things, the way they are two different
+things in GTK. `Image` shows a picture that the program has: a file, a picture
+in the memory or the markup of a vector. `Icon` shows an icon of a theme by its
+name, and the theme of the window gives the picture of it.
+
+The theme of the window is looked at first and the theme of the program then,
+so the icons of one window can differ from the icons of the others. The theme
+tells about its changes, so the icons of the window are drawn again when the
+set of them changes.
+
+The icon takes the color of the control that holds it, so a theme paints the
+icons of its controls the way it paints their text. The weight of the icon
+tells which picture of the theme to take: a set of icons can hold the same icon
+in several weights, and the usual weight answers for the weights that the set
+does not have.
+
+The set of Phosphor comes with the toolkit: it holds more than a thousand
+icons in the weight of `regular`, and the license of the set is MIT. The other
+weights of the set are not bundled — the theme holds them, and the script
+`tool/generate_icons.py` builds a file of them from the SVG files of the set.
+
+A button can show an icon instead of its text: the icon stands in the middle of
+the button, and the text of the program waits for the icon. The size and the
+color of the icon are the properties `iconSize` and `iconColor` of the button.
+
+```dart
+Button(icon: 'trash');
+
+Button(
+  content: Box(
+    orientation: Orientation.horizontal,
+    spacing: 8,
+    children: [Icon(iconName: 'plus'), Label(text: 'Add')],
+  ),
+);
+```
 
 ## Lists and the choice
 
