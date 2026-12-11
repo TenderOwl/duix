@@ -24,6 +24,7 @@ import 'state_value.dart';
 import 'styles.dart';
 import 'text_layout.dart';
 import 'theme.dart';
+import 'tooltip.dart';
 import 'widget_state.dart';
 
 /// Called when the window takes a new size.
@@ -104,6 +105,13 @@ abstract interface class WindowHost {
 
   /// The layer of the window that holds the open popup.
   PopupLayer get overlay;
+
+  /// The layer of the window that holds the shown hint.
+  ///
+  /// The layer is null when the window has no layer of its own, so a hint that
+  /// belongs to an element of the window does not come.
+  TooltipLayer? get tooltipLayer => null;
+
   UIElement? get rootElement => null;
   Control? get focusedElement => null;
   TextLayoutFactory get textLayoutFactory;

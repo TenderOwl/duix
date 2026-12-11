@@ -749,6 +749,49 @@ toast label.close {
   color: #5f6b7c;
 }
 
+/* The surface: the white card with the thin frame. The card is a surface that
+   stands above the content and casts a shadow on it. */
+surface {
+  background: #ffffff;
+  border-color: rgba(17, 20, 24, 0.1);
+  border-width: 1px;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+card {
+  look: shadow(#00000026, 8, 0, 2);
+}
+
+/* The badge: the small red mark with the count in it. */
+badge {
+  background: #e5484d;
+  color: #ffffff;
+  font-size: 11px;
+  border-radius: 9px;
+  padding: 2px 6px;
+}
+
+/* The chip: the gray tag with the thin frame and the sign at its end. */
+chip {
+  background: #eff0f4;
+  color: #2b2b2e;
+  border-color: rgba(17, 20, 24, 0.1);
+  border-width: 1px;
+  border-radius: 16px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+/* The hint: the dark card that stands over the content of the window. */
+tooltip-card {
+  background: #2f343c;
+  color: #f6f7f9;
+  font-size: 13px;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+
 /* The group of the controls: the gray title and the thin frame. */
 group-box {
   header-color: #5f6b7c;
@@ -1397,6 +1440,49 @@ toast label.description {
 
 toast label.close {
   color: #abb3bf;
+}
+
+/* The surface: the dark card with the thin frame. The card is a surface that
+   stands above the content and casts a shadow on it. */
+surface {
+  background: #2f343c;
+  border-color: rgba(255, 255, 255, 0.1);
+  border-width: 1px;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+card {
+  look: shadow(#00000066, 16, 0, 8);
+}
+
+/* The badge: the small red mark with the count in it. */
+badge {
+  background: #e5484d;
+  color: #ffffff;
+  font-size: 11px;
+  border-radius: 9px;
+  padding: 2px 6px;
+}
+
+/* The chip: the gray tag with the thin frame and the sign at its end. */
+chip {
+  background: #383e47;
+  color: #f6f7f9;
+  border-color: rgba(255, 255, 255, 0.1);
+  border-width: 1px;
+  border-radius: 16px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+/* The hint: the light card that stands over the content of the window. */
+tooltip-card {
+  background: #f6f7f9;
+  color: #2f343c;
+  font-size: 13px;
+  border-radius: 6px;
+  padding: 6px 10px;
 }
 
 /* The group of the controls: the gray title and the thin frame. */

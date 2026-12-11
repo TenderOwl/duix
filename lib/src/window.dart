@@ -24,6 +24,7 @@ import 'semantics.dart';
 import 'state_value.dart';
 import 'text_layout.dart';
 import 'theme.dart';
+import 'tooltip.dart';
 import 'ui_element.dart';
 import 'widget_state.dart';
 
@@ -69,6 +70,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     // that did not ask for a color of its own.
     setValue(backgroundProperty, StateValue.constant(background));
     overlay.mountTo(this);
+    tooltipLayer.mountTo(this);
     this.content = content;
   }
 
@@ -120,6 +122,14 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   /// that fall outside of the popup.
   @override
   final PopupLayer overlay = PopupLayer();
+
+  /// The layer of the window that holds the shown hint.
+  ///
+  /// The layer is drawn above the content of the window and above the popup,
+  /// and it takes no clicks: a hint is a text for the eye, so the content
+  /// under it stays alive.
+  @override
+  final TooltipLayer tooltipLayer = TooltipLayer();
   late final FocusManager focusManager = FocusManager(this);
   UIElement? _pointerCapture;
   Set<UIElement> _hoveredElements = <UIElement>{};
@@ -374,8 +384,9 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   /// the next frame.
   Rect? takePaintDamage() {
     // A popup stands above the content of the window and covers a part of it,
-    // so the window is painted whole while a popup is open.
-    if (overlay.isVisible) {
+    // so the window is painted whole while a popup is open. The same goes for
+    // a hint that stands on the screen.
+    if (overlay.isVisible || tooltipLayer.isVisible) {
       _damageFull = false;
       _damage = null;
       _frameDamage = null;
@@ -685,6 +696,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     _clearHover();
     _content?.mountTo(null);
     overlay.mountTo(null);
+    tooltipLayer.mountTo(null);
   }
 
   /// Releases the content tree and the resources it owns.
@@ -701,6 +713,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     }
     _controllers.clear();
     overlay.dispose();
+    tooltipLayer.dispose();
     super.dispose();
   }
 
@@ -1062,6 +1075,10 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
       overlay.arrange(
         Rect.fromLTWH(0, 0, logicalSize.width, logicalSize.height),
       );
+      tooltipLayer.measure(logicalSize);
+      tooltipLayer.arrange(
+        Rect.fromLTWH(0, 0, logicalSize.width, logicalSize.height),
+      );
     });
   }
 
@@ -1070,11 +1087,14 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     try {
       if (!_isVisible) return;
       final root = _content;
-      if (root == null && !overlay.isVisible) return;
+      if (root == null && !overlay.isVisible && !tooltipLayer.isVisible) {
+        return;
+      }
       updateLayout();
       _scheduler.paint(() {
         root?.render(context);
         overlay.render(context);
+        tooltipLayer.render(context);
       });
     } finally {
       _frameDamage = null;

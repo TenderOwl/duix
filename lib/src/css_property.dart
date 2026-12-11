@@ -1,3 +1,4 @@
+import 'badge.dart';
 import 'border.dart';
 import 'button.dart';
 import 'checkbox.dart';
@@ -24,10 +25,12 @@ import 'separator.dart';
 import 'slider.dart';
 import 'split_view_base.dart';
 import 'state_value.dart';
+import 'surface.dart';
 import 'switch.dart';
 import 'tab_control.dart';
 import 'text_area.dart';
 import 'text_box.dart';
+import 'tooltip.dart';
 import 'toast.dart';
 import 'tree_view.dart';
 import 'ui_element.dart';
@@ -992,6 +995,67 @@ final cssTypes = <CssType>[
         'shadow-blur',
         SplitViewBase.shadowBlurProperty,
       ),
+    },
+  ),
+  CssType(
+    names: const ['surface'],
+    matches: (element) => element is Surface,
+    properties: {
+      'background': _cssColor('background', Surface.backgroundProperty),
+      'border-color': _cssColor('border-color', Surface.borderColorProperty),
+      'border-width': _cssNumber('border-width', Surface.borderWidthProperty),
+      'border-radius': _cssNumber(
+        'border-radius',
+        Surface.cornerRadiusProperty,
+      ),
+      'padding': _cssInsets('padding', Surface.paddingProperty),
+      'look': _cssLook('look', Surface.lookProperty),
+    },
+  ),
+  CssType(
+    names: const ['card'],
+    matches: (element) => element is Card,
+    properties: {'look': _cssLook('look', Surface.lookProperty)},
+  ),
+  CssType(
+    names: const ['badge'],
+    matches: (element) => element is Badge,
+    properties: {
+      'background': _cssColor('background', Badge.backgroundProperty),
+      'color': _cssColor('color', Badge.colorProperty),
+      'font-size': _cssNumber('font-size', Badge.fontSizeProperty),
+      'border-radius': _cssNumber('border-radius', Badge.cornerRadiusProperty),
+      'padding': _cssInsets('padding', Badge.paddingProperty),
+      'look': _cssLook('look', Badge.lookProperty),
+    },
+  ),
+  CssType(
+    names: const ['chip'],
+    matches: (element) => element is Chip,
+    properties: {
+      'background': _cssColor('background', Chip.backgroundProperty),
+      'color': _cssColor('color', Chip.colorProperty),
+      'border-color': _cssColor('border-color', Chip.borderColorProperty),
+      'border-width': _cssNumber('border-width', Chip.borderWidthProperty),
+      'border-radius': _cssNumber('border-radius', Chip.cornerRadiusProperty),
+      'padding': _cssInsets('padding', Chip.paddingProperty),
+      'font-size': _cssNumber('font-size', Chip.fontSizeProperty),
+      'look': _cssLook('look', Chip.lookProperty),
+    },
+  ),
+  CssType(
+    names: const ['tooltip-card'],
+    matches: (element) => element is TooltipCard,
+    properties: {
+      'background': _cssColor('background', TooltipCard.backgroundProperty),
+      'color': _cssColor('color', TooltipCard.colorProperty),
+      'font-size': _cssNumber('font-size', TooltipCard.fontSizeProperty),
+      'border-radius': _cssNumber(
+        'border-radius',
+        TooltipCard.cornerRadiusProperty,
+      ),
+      'padding': _cssInsets('padding', TooltipCard.paddingProperty),
+      'look': _cssLook('look', TooltipCard.lookProperty),
     },
   ),
 ];
