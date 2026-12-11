@@ -1,6 +1,57 @@
 import 'observable.dart';
 import 'undo_stack.dart';
 
+/// The kind of a change of the text of a buffer.
+enum TextChangeKind {
+  /// The change was made.
+  applied,
+
+  /// The change was taken back.
+  undone,
+
+  /// The change was returned.
+  redone,
+}
+
+/// A change of the text of a buffer.
+///
+/// The change tells where the text changed, what text went away and what
+/// text came in its place, so a program that keeps its own data over the
+/// text may move that data along with the text.
+final class TextBufferChange {
+  /// Creates a change of the text.
+  const TextBufferChange({
+    required this.start,
+    required this.end,
+    required this.removed,
+    required this.inserted,
+    required this.kind,
+  });
+
+  /// The offset where the change began.
+  final int start;
+
+  /// The offset where the change ended, in the text before the change.
+  final int end;
+
+  /// The text that was in the range before the change.
+  final String removed;
+
+  /// The text that replaced the range.
+  final String inserted;
+
+  /// The kind of the change.
+  final TextChangeKind kind;
+
+  @override
+  String toString() =>
+      'TextBufferChange($start, $end, ${kind.name}, '
+      '"$removed" -> "$inserted")';
+}
+
+/// A listener that hears about the changes of the text of a buffer.
+typedef TextBufferChangeListener = void Function(TextBufferChange change);
+
 /// A text selection expressed in UTF-16 code unit offsets.
 final class TextSelection {
   const TextSelection({required this.baseOffset, required this.extentOffset});
@@ -45,11 +96,37 @@ final class TextBuffer extends ObservableObject {
 
   String _text;
   TextSelection _selection;
+  final List<TextBufferChangeListener> _changeListeners =
+      <TextBufferChangeListener>[];
 
   /// The stack of the changes of the text that can be taken back.
   ///
   /// The buffer keeps a stack of its own, unless the program brings one.
   final UndoStack undoStack;
+
+  /// Hears about the changes of the text.
+  ///
+  /// The listener hears where the text changed, what text went away and what
+  /// text came in its place. The change that was taken back and the change
+  /// that was returned come to the listener as well, so the data of a
+  /// program over the text walks with the text in every direction.
+  void addChangeListener(TextBufferChangeListener listener) {
+    _changeListeners.add(listener);
+  }
+
+  /// Stops hearing about the changes of the text.
+  void removeChangeListener(TextBufferChangeListener listener) {
+    _changeListeners.remove(listener);
+  }
+
+  /// Puts a record of the undo on the stack of the changes.
+  ///
+  /// The record describes a change of the program that is not a change of the
+  /// text: the program puts its own record here, so the change is taken back
+  /// together with the changes of the text and in the same order.
+  void pushUndo(UndoRecord record) {
+    undoStack.push(record);
+  }
 
   /// Whether the last change of the text can be taken back.
   bool get canUndo => undoStack.canUndo;
@@ -166,6 +243,15 @@ final class TextBuffer extends ObservableObject {
     final oldText = _text;
     _text = _text.replaceRange(start, end, inserted);
     _selection = selectionAfter;
+    _notifyChange(
+      TextBufferChange(
+        start: start,
+        end: end,
+        removed: removed,
+        inserted: inserted,
+        kind: TextChangeKind.applied,
+      ),
+    );
     if (oldText != _text) {
       notifyPropertyChanged(textProperty, oldText, _text);
     }
@@ -190,25 +276,46 @@ final class TextBuffer extends ObservableObject {
   ///
   /// The change goes into the text as it is: it does not come to the stack
   /// again, or the undo would take itself back.
-  void _applyChange(
-    int start,
-    int end,
-    String replacement,
-    TextSelection selection,
-  ) {
+  void _applyChange({
+    required int start,
+    required int end,
+    required String removed,
+    required String inserted,
+    required TextSelection selection,
+    required TextChangeKind kind,
+  }) {
     final oldText = _text;
     final oldSelection = _selection;
-    final newText = _text.replaceRange(start, end, replacement);
+    final newText = _text.replaceRange(start, end, inserted);
     _text = newText;
     _selection = TextSelection(
       baseOffset: selection.baseOffset.clamp(0, newText.length),
       extentOffset: selection.extentOffset.clamp(0, newText.length),
+    );
+    _notifyChange(
+      TextBufferChange(
+        start: start,
+        end: end,
+        removed: removed,
+        inserted: inserted,
+        kind: kind,
+      ),
     );
     if (oldText != newText) {
       notifyPropertyChanged(textProperty, oldText, newText);
     }
     if (oldSelection != _selection) {
       notifyPropertyChanged(selectionProperty, oldSelection, _selection);
+    }
+  }
+
+  /// Tells the listeners that the text changed.
+  void _notifyChange(TextBufferChange change) {
+    if (_changeListeners.isEmpty) return;
+    for (final listener in List<TextBufferChangeListener>.of(
+      _changeListeners,
+    )) {
+      listener(change);
     }
   }
 
@@ -418,16 +525,25 @@ final class TextUndoRecord extends UndoRecord {
   @override
   void undo() {
     _buffer._applyChange(
-      _start,
-      _start + _inserted.length,
-      _removed,
-      _selectionBefore,
+      start: _start,
+      end: _start + _inserted.length,
+      removed: _inserted,
+      inserted: _removed,
+      selection: _selectionBefore,
+      kind: TextChangeKind.undone,
     );
   }
 
   @override
   void redo() {
-    _buffer._applyChange(_start, _end, _inserted, _selectionAfter);
+    _buffer._applyChange(
+      start: _start,
+      end: _end,
+      removed: _removed,
+      inserted: _inserted,
+      selection: _selectionAfter,
+      kind: TextChangeKind.redone,
+    );
   }
 
   @override

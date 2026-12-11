@@ -2,6 +2,13 @@
 
 ## 0.4.0
 
+- The model of a document with markup is ready: `Document` holds the text, the
+  named styles (`TextTag` and `TextTagTable`), the named anchors (`TextMark`
+  and `TextMarkTable`), the blocks (`DocumentBlock`) and the objects inside
+  the text (`TextEmbed`), and the look of a piece of text (`TextStyle`). The
+  text is the spine of the document and everything else is a range over it, so
+  the ranges move with the text and the undo takes them back with it.
+
 - The new `RichText` shows a text whose parts have a look of their own: the text
   is a tree of `TextSpan`, every span holds the text of its part and the look of
   that part, so a text may be bold in one place, colored in another and a link
