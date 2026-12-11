@@ -17,7 +17,8 @@ import 'ui_element.dart';
 /// The canvas does not lay its children out: it measures the box that they
 /// take together and puts every child into it. The place of a child is the
 /// place of its margin box, so the margin of the child keeps it away from the
-/// point the program gave.
+/// point the program gave. A child that stands outside of the canvas is cut
+/// by its edge, the way the children of a container of GTK are.
 final class Canvas extends Panel {
   Canvas({bool isFocusScope = false, Iterable<UIElement> children = const []}) {
     this.isFocusScope = isFocusScope;
@@ -130,8 +131,15 @@ final class Canvas extends Panel {
 
   @override
   void renderCore(DrawingContext context) {
-    for (final child in children) {
-      child.render(context);
+    // A child that stands outside of the canvas is cut by its edge, the way
+    // the children of a container of GTK are cut by the clip of the container.
+    context.pushClipRect(bounds);
+    try {
+      for (final child in children) {
+        child.render(context);
+      }
+    } finally {
+      context.popClip();
     }
   }
 

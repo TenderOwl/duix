@@ -11,7 +11,9 @@
   `Fixed` of GTK does: `Canvas.put` sets the point of a child,
   `Canvas.setLeft` and `Canvas.setTop` write a side of it, and
   `Canvas.setWidth` and `Canvas.setHeight` give the child its size. A child
-  without a size keeps the size it asks for.
+  without a size keeps the size it asks for. A child that stands outside of
+  the canvas is cut by its edge, the way the children of a container of GTK
+  are.
 
 - The new `WrapPanel` arranges its children into lines: the children stand in
   a row, and a new line starts when the next child does not fit into the line.

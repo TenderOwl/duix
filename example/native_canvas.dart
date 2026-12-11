@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:duix/dui.dart';
 import 'package:duix/native.dart';
@@ -46,7 +47,21 @@ Future<void> main(List<String> args) async {
     Canvas.put(note, left: 24, top: 64);
     Canvas.put(badge, left: 24, top: 110);
 
-    var step = 0.0;
+    /// Moves the badge, but it stays inside the board.
+    void moveBadge({double dx = 0, double dy = 0}) {
+      final left = Canvas.getLeft(badge) + dx;
+      final top = Canvas.getTop(badge) + dy;
+      final maxLeft = math.max(
+        24.0,
+        board.bounds.width - badge.bounds.width - 24,
+      );
+      final maxTop = math.max(
+        24.0,
+        board.bounds.height - badge.bounds.height - 24,
+      );
+      Canvas.setLeft(badge, left.clamp(24.0, maxLeft));
+      Canvas.setTop(badge, top.clamp(24.0, maxTop));
+    }
 
     final controls = Box(
       orientation: Orientation.horizontal,
@@ -54,22 +69,15 @@ Future<void> main(List<String> args) async {
       children: [
         Button(
           content: Label(text: 'Move to the right', fontSize: 14),
-          onClick: () {
-            step += 24;
-            Canvas.setLeft(badge, 24 + step);
-          },
+          onClick: () => moveBadge(dx: 24),
         ),
         Button(
           content: Label(text: 'Move down', fontSize: 14),
-          onClick: () {
-            step += 24;
-            Canvas.setTop(badge, 110 + step);
-          },
+          onClick: () => moveBadge(dy: 24),
         ),
         Button(
           content: Label(text: 'Back to the start', fontSize: 14),
           onClick: () {
-            step = 0;
             Canvas.put(badge, left: 24, top: 110);
           },
         ),
@@ -127,6 +135,20 @@ Future<void> main(List<String> args) async {
       if (badge.bounds.left != canvas.bounds.left + 120) {
         throw StateError('The badge did not move to its new point.');
       }
+
+      // The badge stays inside the board, however often it is moved.
+      for (var press = 0; press < 9; press++) {
+        moveBadge(dy: 24);
+      }
+      window.updateLayout();
+      if (badge.bounds.bottom > board.bounds.bottom) {
+        throw StateError('The badge left the board.');
+      }
+      if (badge.bounds.right > board.bounds.right) {
+        throw StateError('The badge left the board.');
+      }
+      Canvas.put(badge, left: 24, top: 110);
+      window.updateLayout();
 
       // The canvas measures the box of its children.
       if (canvas.desiredSize.width < 560 || canvas.desiredSize.height < 260) {

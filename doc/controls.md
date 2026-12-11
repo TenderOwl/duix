@@ -621,7 +621,8 @@ between the lines. `Canvas` places its children by their own coordinates, the
 way the `Fixed` of GTK does: `Canvas.put` sets the point of a child,
 `Canvas.setLeft` and `Canvas.setTop` write a side of it, and
 `Canvas.setWidth` and `Canvas.setHeight` give the child its size; a child
-without a size keeps the size it asks for. `UniformGrid` divides its room into
+without a size keeps the size it asks for. A child that stands outside of the
+canvas is cut by its edge, the way the children of a container of GTK are. `UniformGrid` divides its room into
 equal cells: `columns` and `rows` say how many cells there are, a count of zero
 means that the grid counts it from the children, `spacing` keeps the cells
 apart, and the children fill the cell they stand in. `DockPanel` puts a child against an

@@ -107,6 +107,42 @@ void main() {
     // The place of the child does not follow the size of the canvas.
     expect(child.bounds, const Rect.fromLTWH(10, 20, 20, 10));
   });
+
+  test('the canvas cuts the children that stand outside of it', () {
+    final child = _PaintedElement(const Color(0xFFFF0000));
+    final canvas = Canvas(children: [child]);
+
+    // The child stands half outside of the canvas.
+    Canvas.setLeft(child, 90);
+    Canvas.setTop(child, 90);
+    _layout(canvas, const Size(100, 100));
+
+    final renderer = RecordingDrawingContext();
+    canvas.render(renderer);
+
+    // The child is drawn while the canvas cuts the picture, so it never
+    // stands outside of the canvas.
+    final clips = <Rect>[];
+    var inside = 0;
+    var outside = 0;
+    for (final command in renderer.commands) {
+      if (command is PushClipRectCommand) {
+        clips.add(command.rect);
+      } else if (command is PopClipCommand) {
+        if (clips.isNotEmpty) clips.removeLast();
+      } else if (command is DrawRectCommand &&
+          command.paint.color == const Color(0xFFFF0000)) {
+        if (clips.contains(canvas.bounds)) {
+          inside++;
+        } else {
+          outside++;
+        }
+      }
+    }
+
+    expect(inside, greaterThan(0));
+    expect(outside, 0);
+  });
 }
 
 void _layout(Canvas canvas, [Size available = const Size(200, 100)]) {
@@ -121,4 +157,18 @@ final class _FixedElement extends UIElement {
 
   @override
   Size measureCore(Size availableSize) => size;
+}
+
+final class _PaintedElement extends UIElement {
+  _PaintedElement(this.color);
+
+  final Color color;
+
+  @override
+  Size measureCore(Size availableSize) => const Size(20, 20);
+
+  @override
+  void renderCore(DrawingContext context) {
+    context.drawRect(bounds, Paint(color));
+  }
 }
