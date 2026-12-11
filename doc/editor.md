@@ -747,6 +747,7 @@ abstract class SyntaxHighlighter {
 
 final class SyntaxRegistry {
   void register(SyntaxHighlighter highlighter);
+  bool unregister(String language);
   SyntaxHighlighter? lookup(String language);
   List<String> get languages;
 }
@@ -757,6 +758,18 @@ block and lays the text of the block out with the ranges of the highlighter
 on top of the ranges of the document. The program of the document registers
 its highlighter, and the document itself does not know that the syntax is
 highlighted.
+
+The ranges of the highlighter may lie on top of each other and on top of the
+ranges of the document, so the control resolves them before the text is laid
+out: the look of every piece of the text is put together, and the pieces that
+have a look of their own become the spans of the layout. The spans never lie
+on top of each other, because the layout of the text takes them in order.
+
+The order of the looks is the same as the order of the document: the
+highlight of the syntax is the base, the look of the tags comes on top of it,
+and the look that the ranges carry by themselves comes on top of that. So the
+markup of a person lies on top of the highlight of the syntax, and the
+highlight never hides what the person wrote.
 
 The same shape serves the search: the matches of a search are ranges that are
 computed and thrown away, and the control may draw them over the text.

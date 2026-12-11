@@ -2,6 +2,14 @@
 
 ## 0.4.0
 
+- The syntax of a text may be highlighted now: `SyntaxHighlighter` gives the
+  look of the parts of a text of a program, `SyntaxRegistry` keeps the
+  highlighters by the name of their language, and the `TextView` asks the
+  registry for the highlighter of the language of a block of code. The
+  highlight is a derived layer: it is computed from the text and thrown away,
+  so it never reaches the file of the document and never goes to the stack of
+  the undo. The markup of the document lies on top of the highlight.
+
 - The objects of a document stand in the text as boxes now: a picture, a video,
   a formula or a widget of the program takes its place in the line of the text
   and the letters around it keep their place. The program draws an object with

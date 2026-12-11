@@ -243,6 +243,10 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   look, and the caret, the choice, the keyboard and the undo work as they work
   in a field of text. The commands of the writing — the bold, the heading, the
   list — are the commands of the document, and the keys call them.
+- The highlight of the syntax — `SyntaxHighlighter` and `SyntaxRegistry`: the
+  program registers its highlighter, and the control lays the text of a block
+  of code out with the ranges of the highlighter under the markup of the
+  document. The highlight is a derived layer, so it never reaches the file.
 - The objects of a document — a picture, a video, a formula, a widget of the
   program — stand in the text as boxes. The program draws them with
   `embedPainter` or gives them a widget of its own with `embedBuilder`, and the

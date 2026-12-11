@@ -219,6 +219,12 @@ the named styles, the named anchors, the blocks and the objects inside the
 text; [editor.md](editor.md) describes the model of a document, the file of a
 document and the import and the export of the formats of the world.
 
+The control holds `syntaxRegistry` — the registry of the highlighters of the
+program. The control asks the registry for the highlighter of the language of
+a block of code, and the highlight lies under the markup of the document. The
+highlight is a derived layer: it never reaches the file of the document and
+never goes to the stack of the undo.
+
 The objects of the document stand in the text as boxes. The program draws
 them with `embedPainter` or gives them a widget of its own with
 `embedBuilder`, and the control puts an object into the text with
