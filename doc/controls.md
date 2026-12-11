@@ -229,10 +229,23 @@ tells about its changes, so the icons of the window are drawn again when the
 set of them changes.
 
 The icon takes the color of the control that holds it, so a theme paints the
-icons of its controls the way it paints their text. The weight of the icon
-tells which picture of the theme to take: a set of icons can hold the same icon
-in several weights, and the usual weight answers for the weights that the set
-does not have.
+icons of its controls the way it paints their text. A stylesheet paints the
+icons with the type `icon`, and a rule that names an ancestor paints the icon
+of a button by the intent of the button:
+
+```css
+icon {
+  color: #f6f7f9;
+}
+
+button.intent-primary icon {
+  color: #ffffff;
+}
+```
+
+The weight of the icon tells which picture of the theme to take: a set of icons
+can hold the same icon in several weights, and the usual weight answers for the
+weights that the set does not have.
 
 The set of Phosphor comes with the toolkit: it holds more than a thousand
 icons in the weight of `regular`, and the license of the set is MIT. The other
@@ -240,8 +253,12 @@ weights of the set are not bundled — the theme holds them, and the script
 `tool/generate_icons.py` builds a file of them from the SVG files of the set.
 
 A button can show an icon instead of its text: the icon stands in the middle of
-the button, and the text of the program waits for the icon. The size and the
-color of the icon are the properties `iconSize` and `iconColor` of the button.
+the button, and the text of the program waits for the icon. The size of the
+icon is the property `iconSize` of the button. The color of the icon is the
+property `iconColor`, and it is empty by default: then the icon takes the
+color of the theme, like the text of the button takes it. A program that wants
+its own color sets it, and the color of the program is stronger than the color
+of the theme.
 
 ```dart
 Button(icon: 'trash');

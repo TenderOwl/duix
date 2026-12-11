@@ -12,6 +12,14 @@
   show an icon instead of its text, and the icon stands in the middle of the
   button.
 
+- The theme paints the icons now: the stylesheet knows the type `icon`, so a
+  rule paints an icon the way it paints the text of the program, and a rule that
+  names an ancestor paints the icon of a button by the intent of the button. The
+  themes of Blueprint and of Aqua paint their icons, so the icons of the dark
+  theme are light. The color of the icon of a button is empty by default: then
+  the icon takes the color of the theme, and the color that the program sets is
+  stronger than the color of the theme.
+
 - The set of the icons of Phosphor comes with the toolkit: more than a
   thousand icons in the weight of `regular`, and the license of the set is MIT.
   The set lives in `package:duix/icons.dart`, so a program that does not show

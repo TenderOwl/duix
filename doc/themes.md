@@ -249,12 +249,12 @@ Every control has its own properties as well: `box-fill-color` and
 button, `track-color` and `thumb-color` of a slider and of a switch, and so on.
 
 A rule names a control by its type, and the type of a control is the name that
-the stylesheet uses for it: `window`, `control`, `label`, `button`, `check-box`,
-`radio-button`, `switch`, `slider`, `progress-bar`, `separator`, `border`,
-`text-box`, `text-area`, `combo-box`, `list-box`, `list-view`, `tree-view`,
-`menu`, `menu-item`, `group-box`, `hyperlink`, `scroll-bar` and `toast`. A rule
-may name the ancestors of a control as well, so the text of a toast is painted
-by a rule of the toast:
+the stylesheet uses for it: `window`, `control`, `label`, `icon`, `button`,
+`check-box`, `radio-button`, `switch`, `slider`, `progress-bar`, `separator`,
+`border`, `text-box`, `text-area`, `combo-box`, `list-box`, `list-view`,
+`tree-view`, `menu`, `menu-item`, `group-box`, `hyperlink`, `scroll-bar` and
+`toast`. A rule may name the ancestors of a control as well, so the text of a
+toast is painted by a rule of the toast:
 
 ```css
 toast label.description {
