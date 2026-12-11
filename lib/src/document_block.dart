@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 /// The kinds of a block that the toolkit knows.
 ///
 /// A program may use any other kind: the kind that the toolkit does not know
@@ -39,9 +41,7 @@ final class DocumentBlock {
     Map<String, Object?>? attributes,
     List<DocumentBlock>? children,
   }) : attributes = Map.unmodifiable(attributes ?? const <String, Object?>{}),
-       children = List<DocumentBlock>.unmodifiable(
-         children ?? const <DocumentBlock>[],
-       );
+       _children = List<DocumentBlock>.of(children ?? const <DocumentBlock>[]);
 
   /// The kind of the block.
   String type;
@@ -55,8 +55,16 @@ final class DocumentBlock {
   /// The attributes of the block.
   Map<String, Object?> attributes;
 
+  final List<DocumentBlock> _children;
+
   /// The blocks that stand inside the block.
-  List<DocumentBlock> children;
+  List<DocumentBlock> get children =>
+      UnmodifiableListView<DocumentBlock>(_children);
+
+  /// Puts the block inside the block.
+  void addChild(DocumentBlock child) {
+    _children.add(child);
+  }
 
   /// Whether the block holds no text.
   bool get isEmpty => end <= start;

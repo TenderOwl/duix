@@ -2,6 +2,15 @@
 
 ## 0.4.0
 
+- The file of a document is JSON now: `DocumentFormat` keeps the text, the blocks,
+  the ranges of the markup, the objects and the marks, and it keeps the parts
+  that the toolkit does not know, so a file of a document does not lose anything
+  on its way through the toolkit. `DocumentBuilder` is the way a program writes
+  a document: it keeps the text, the blocks and the tags in step, so a reader
+  of a foreign format does not count the places of the text by hand.
+  `MarkdownCodec` and `HtmlCodec` read and write the headings, the paragraphs,
+  the lists, the quotes, the pieces of code and the inline marks of a text.
+
 - The model of a document with markup is ready: `Document` holds the text, the
   named styles (`TextTag` and `TextTagTable`), the named anchors (`TextMark`
   and `TextMarkTable`), the blocks (`DocumentBlock`) and the objects inside

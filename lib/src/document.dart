@@ -33,12 +33,16 @@ final class Document extends ObservableObject {
     List<DocumentBlock>? blocks,
     List<TextStyleRange>? ranges,
     List<TextEmbed>? embeds,
+    Map<String, Object?>? attributes,
   }) : buffer = buffer ?? TextBuffer(),
        tagTable = tagTable ?? TextTagTable(),
        markTable = markTable ?? TextMarkTable(),
        _blocks = List<DocumentBlock>.of(blocks ?? const <DocumentBlock>[]),
        _ranges = List<TextStyleRange>.of(ranges ?? const <TextStyleRange>[]),
-       _embeds = List<TextEmbed>.of(embeds ?? const <TextEmbed>[]) {
+       _embeds = List<TextEmbed>.of(embeds ?? const <TextEmbed>[]),
+       attributes = Map<String, Object?>.of(
+         attributes ?? const <String, Object?>{},
+       ) {
     this.buffer.addChangeListener(_onTextChanged);
     this.buffer.addPropertyListener(_onBufferChanged);
     this.tagTable.addPropertyListener(_onTagsChanged);
@@ -83,6 +87,13 @@ final class Document extends ObservableObject {
 
   /// The named anchors of the document.
   final TextMarkTable markTable;
+
+  /// The parts of the document that the toolkit does not know.
+  ///
+  /// The map keeps what a file of a document had in it besides the text, the
+  /// blocks, the ranges, the embeds and the marks, so the file keeps the
+  /// parts it does not know when it goes through the toolkit.
+  Map<String, Object?> attributes;
 
   final List<DocumentBlock> _blocks;
   final List<TextStyleRange> _ranges;
