@@ -219,6 +219,12 @@ the named styles, the named anchors, the blocks and the objects inside the
 text; [editor.md](editor.md) describes the model of a document, the file of a
 document and the import and the export of the formats of the world.
 
+The objects of the document stand in the text as boxes. The program draws
+them with `embedPainter` or gives them a widget of its own with
+`embedBuilder`, and the control puts an object into the text with
+`insertEmbed` and takes it out with `removeEmbed`. The size of the box comes
+from the attributes `width` and `height` of the object.
+
 The commands of the writing are `toggleBold`, `toggleItalic`,
 `toggleUnderline`, `toggleStrikethrough`, `toggleCode`, `setHeadingLevel`,
 `toggleQuote`, `toggleBulletList`, `toggleOrderedList` and `removeMarkup`. The

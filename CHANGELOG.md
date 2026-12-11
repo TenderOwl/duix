@@ -2,6 +2,15 @@
 
 ## 0.4.0
 
+- The objects of a document stand in the text as boxes now: a picture, a video,
+  a formula or a widget of the program takes its place in the line of the text
+  and the letters around it keep their place. The program draws an object with
+  `embedPainter` or gives it a widget of its own with `embedBuilder`, and the
+  control puts an object into the text with `insertEmbed` and takes it out
+  with `removeEmbed`. The size of the box comes from the attributes `width`
+  and `height` of the object. The native layout leaves the room for the box
+  of the object, so the C ABI grew to 16.
+
 - The commands of the writing are ready: `Document.toggleTag` adds a tag to the
   chosen text or takes it away, `setHeadingLevel`, `toggleQuote` and
   `toggleList` change the kind of the block, and `removeMarkup` takes the

@@ -243,6 +243,10 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   look, and the caret, the choice, the keyboard and the undo work as they work
   in a field of text. The commands of the writing — the bold, the heading, the
   list — are the commands of the document, and the keys call them.
+- The objects of a document — a picture, a video, a formula, a widget of the
+  program — stand in the text as boxes. The program draws them with
+  `embedPainter` or gives them a widget of its own with `embedBuilder`, and the
+  native layout leaves the room for the box of the object (the C ABI 16).
 
 ## What is next
 

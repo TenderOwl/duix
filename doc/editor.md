@@ -270,6 +270,18 @@ sign of the object (`\u{FFFC}`), and the layout puts the object in its place.
 The sign keeps the length of the text and the length of the ranges true, so
 the caret and the choice walk over an object as they walk over a letter.
 
+The object takes a box of its own size in the text. The size comes from the
+attributes of the object: `width` and `height` say how wide and how high the
+box is, and the control falls back to `TextView.defaultEmbedWidth` and
+`TextView.defaultEmbedHeight` when the attributes say nothing.
+
+The layout of the text knows the places that hold an object.
+`TextLayoutOptions` carries them as `TextLayoutPlaceholder`, and the layout
+gives the boxes of the objects back with `placeholderRects()`. The native
+backend puts a placeholder into the paragraph of Skia, so the sign of the
+object is not drawn and the box of the object stands in its place. That is
+the C ABI 16.
+
 The type of an embed names the kind of the object: `image`, `video`, `audio`,
 `widget`, `formula`. The program that shows the document answers the type
 with a widget of its own, and the type that the toolkit does not know is kept
@@ -663,6 +675,20 @@ final class TextView extends TemplatedControl {
 
   void removeMarkup();
 
+  // The objects of the document.
+  String insertEmbed({
+    required String type,
+    double? width,
+    double? height,
+    Map<String, Object?>? attributes,
+  });
+  bool removeEmbed(String id);
+  TextEmbed? get selectedEmbed;
+  Rect? embedRect(String id);
+
+  TextEmbedBuilder? get embedBuilder;
+  TextEmbedPainter? get embedPainter;
+
   // The state of the commands, for the panel of the program.
   bool get isBold;
   bool get isItalic;
@@ -697,6 +723,13 @@ block give its margin, its indent and its background, and a block of the kind
 
 The choice and the caret are the choice and the caret of the buffer of the
 document, and the keys of the editing work as they work in `TextBox`.
+
+The objects of the document stand in the text as boxes. The program says what
+an object looks like in two ways: `embedPainter` draws the object in the box
+that the object takes, and `embedBuilder` gives the object a widget of the
+program. The widget is made when the object shows up and it stays with the
+control until the object is gone, and it takes the pointer, so a program hears
+the click on its own object before the control hears it.
 
 ## The highlight of the syntax
 
