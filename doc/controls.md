@@ -183,11 +183,14 @@ itself.
 |---|---|
 | `TextBox` | A field with one line of text. |
 | `TextArea` | A field with many lines of text. |
+| `PasswordBox` | A field that hides its text. |
 
 ```dart
 TextBox(text: '', fontSize: 14, background: Colors.white);
 
 TextArea(text: '', fontSize: 14);
+
+PasswordBox();
 ```
 
 Both hold the same properties: `text`, `fontSize`, `color`, `background`,
@@ -196,6 +199,12 @@ Both hold the same properties: `text`, `fontSize`, `color`, `background`,
 They keep the caret, the selection and the composition of the input method,
 and they copy and paste through the clipboard of the window. `TextArea` wraps
 the text and scrolls it.
+
+`PasswordBox` is a `TextBox` that shows a mask instead of the characters: the
+`mask` property holds the character of the mask, and a null mask shows the text
+as it is. The mask stands where the characters stand, so the caret and the
+selection keep their places, and the text of the field never reaches the tree
+of the semantics, so it does not reach a screen reader either.
 
 ## Pictures
 

@@ -15,7 +15,7 @@ import 'text_layout.dart';
 ///
 /// The line is not wrapped: a long text is scrolled horizontally, and the
 /// offset of the scroll is counted from the start of the text.
-final class TextBox extends TextEditor with ControlLookMixin<TextBox> {
+class TextBox extends TextEditor with ControlLookMixin<TextBox> {
   TextBox({
     super.text,
     super.fontSize,
@@ -173,9 +173,7 @@ final class TextBox extends TextEditor with ControlLookMixin<TextBox> {
       return;
     }
 
-    final displayText = hasComposition
-        ? text.replaceRange(selection.start, selection.end, compositionText)
-        : text;
+    final displayText = this.displayText;
     var targetOffset = caretOffset;
     if (hasComposition) {
       final active = compositionSelection;

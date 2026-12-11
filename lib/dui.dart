@@ -61,6 +61,7 @@ export 'src/observable_collection.dart';
 export 'src/overlay.dart';
 export 'src/overlay_split_view.dart';
 export 'src/panel.dart';
+export 'src/password_box.dart';
 export 'src/path.dart';
 export 'src/picture.dart';
 export 'src/popup.dart';

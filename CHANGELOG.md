@@ -2,6 +2,11 @@
 
 ## 0.4.0
 
+- The new `PasswordBox` is a field of text that hides its text: the field shows
+  a mask instead of the characters, the caret and the selection stand where the
+  characters stand, and the text of the field never reaches the tree of the
+  semantics.
+
 - The new `SelectableLabel` shows a text that can be chosen with the pointer
   and copied into the clipboard: the choice stands under the text, the label
   takes the focus so the keyboard reaches it, `Ctrl+A` chooses the whole text

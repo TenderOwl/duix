@@ -380,7 +380,7 @@ abstract class TextEditor extends TemplatedControl {
 
   /// The layout of the text for the measure.
   TextLayout layoutForMeasure(Size availableSize) {
-    final options = _optionsFor(text, availableSize);
+    final options = _optionsFor(layoutText(text), availableSize);
     // A field without a room for its text has no text.
     if (options.maxWidth.isNaN || options.maxWidth <= 0) {
       return const EmptyTextLayout();
@@ -408,6 +408,32 @@ abstract class TextEditor extends TemplatedControl {
       return _measureLayout.current!;
     }
     return _renderLayout.resolve(options, factory);
+  }
+
+  /// The character that hides the text of the field.
+  ///
+  /// A field without a character shows its text as it is. A field with a
+  /// character shows that character instead of every character of the text,
+  /// the way the field of a password hides its text.
+  String? get maskCharacter => null;
+
+  /// The text that the layout shows.
+  ///
+  /// The text of the field goes through the mask, so a field that hides its
+  /// text lays out the mask instead of the text. The mask stands where the
+  /// characters stand, so the caret and the choice keep their places.
+  String layoutText(String value) {
+    final mask = maskCharacter;
+    if (mask == null || value.isEmpty) return value;
+    return mask * value.length;
+  }
+
+  /// The text that the layout shows, with the composed text in it.
+  String get displayText {
+    final value = hasComposition
+        ? text.replaceRange(selection.start, selection.end, compositionText)
+        : text;
+    return layoutText(value);
   }
 
   TextLayoutOptions _optionsFor(String value, Size availableSize) =>
@@ -777,9 +803,7 @@ abstract class TextEditor extends TemplatedControl {
     if (!identical(part, _textPart)) return;
     final area = _textPart.bounds;
     final compositionBase = selection.start;
-    final displayText = hasComposition
-        ? text.replaceRange(selection.start, selection.end, compositionText)
-        : text;
+    final displayText = this.displayText;
     final layout = layoutForRender(displayText);
     ensureCaretVisible(layout);
     final origin = contentOrigin(area, layout.width);
