@@ -247,9 +247,9 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   lines of the levels; it does not scroll either.
 - The free room is divided by `StackPanel` and `Box` alone: a grid gives the
   rest to its tracks, not to its children.
-- The cells of a table hold a text, and the table scrolls down only: a cell
-  with a widget of its own and a table that is wider than its area are not
-  done yet.
+- The table does not edit cells in place: a cell holds a text or a widget of
+  its own, but the program changes the value through its model. The width of a
+  column does not follow the width of its content.
 - The check box has two states; the third one — the indeterminate one — is
   not done.
 - The focus of a group of radio buttons stands on the first button and not on
