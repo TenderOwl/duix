@@ -1159,9 +1159,37 @@ final window = Window(
 `doc/app.md` describes the window, the host and the services of the program in
 detail, and `doc/themes.md` describes the theme.
 
+## The child windows of the program
+
+A window of the program may have a parent: a child window is a window of the
+system that belongs to another one. It stands above its parent and goes away
+with it.
+
+| Widget | What it is |
+|---|---|
+| `Window.parent` | The window that owns the window. It is null for a window that stands alone. |
+| `Window.isChild` | Whether the window belongs to another window. |
+| `Window.isModal` | Whether the child window takes the input of its parent for itself. |
+| `Window.isOpen` | Whether the window was shown and was not closed yet. |
+| `Application.show` | Shows a window of the application and gives it a parent. |
+| `Application.windows` | The windows of the application that stand open. |
+
+```dart
+final child = Window(
+  title: 'Settings',
+  width: 320,
+  height: 200,
+  content: content,
+);
+await application.show(child, parent: window);
+```
+
+The parent must stand on the screen already: the system keeps a child window
+hidden until the parent of it is on the screen. The loop of the program lives
+while any window of it stands open, and it draws the frames of all of them.
+
 ## What is not done yet
 
-The set has no child window of the program yet, so a program holds one
-window. The fields of a search and of a number, the calendar, the choice of a
+The fields of a search and of a number, the calendar, the choice of a
 color, the saving of a file and the field with the suggestions are not done
 either. The roadmap of the project is in [roadmap.md](roadmap.md).

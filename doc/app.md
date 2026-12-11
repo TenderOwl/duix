@@ -95,6 +95,16 @@ The window is also the host of the services a program needs: the focus
 manager, the popup layer, the clipboard, the file dialogs and the tree of
 semantics.
 
+A window may have a parent: then it is a child window of the system that
+stands above its parent and goes away with it. The program shows such a window
+with `Application.show` and the name of the parent, and the list of the open
+windows of the program is `Application.windows`.
+
+```dart
+final child = Window(title: 'Settings', width: 320, height: 200, content: content);
+await application.show(child, parent: window);
+```
+
 ```dart
 window.focusManager.focusedElement;
 window.overlay;

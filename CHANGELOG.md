@@ -2,6 +2,14 @@
 
 ## 0.4.0
 
+- A program may hold more than one window now: `Application.show` shows a window
+  and gives it a parent, `Window.parent` is the window that owns it, and
+  `Window.isModal` makes a child window take the input of its parent for itself.
+  A child window stands above its parent and goes away with it, the loop of the
+  program lives while any window of it stands open and it draws the frames of
+  all of them. The native part creates the child window with the parent of it
+  (`SDL_SetWindowParent`), so the C ABI grew to 17.
+
 - The dialog and the status bar are here now: `Dialog` is a modal dialog
   inside the window of the program — it stands in the middle of the window over
   the dimmed content, the content under it does not react to the clicks, the

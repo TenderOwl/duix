@@ -234,6 +234,11 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   it gives the answer of the question to the program.
 - `StatusBar` — the strip at the bottom of the window with the message of the
   state of the program; the messages stand in a stack.
+- The child windows of the program — a window may have a parent: it is a window
+  of the system that belongs to another one, stands above it and goes away with
+  it. The program shows such a window with `Application.show` and the name of
+  the parent, and the native part creates it with the parent of it, so the C ABI
+  grew to 17.
 
 ### Layer 6 — the editor of a document
 
@@ -290,12 +295,6 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 | `ColorPicker` | The choice of a color in a popup window. |
 | `SaveFileDialog` | The saving of a file — the opening of a file is done. |
 | `AutoCompleteBox` | A field with the suggestions in a popup window. |
-
-### Layer 5 — the windows
-
-| Widget | What it is |
-|---|---|
-| Child windows | Today a process holds one window. |
 
 ### Layer 6 — the editor of a document
 
