@@ -14,6 +14,7 @@ import 'templated_control.dart';
 import 'text_buffer.dart';
 import 'text_layout.dart';
 import 'ui_element.dart';
+import 'undo_stack.dart';
 
 /// The editing core that the text controls share.
 ///
@@ -429,6 +430,27 @@ abstract class TextEditor extends TemplatedControl {
       buffer.moveCaret(offset, extendSelection: extendSelection);
   void selectAll() => buffer.selectAll();
 
+  /// The stack of the changes of the text that can be taken back.
+  UndoStack get undoStack => buffer.undoStack;
+
+  /// Whether the last change of the text can be taken back.
+  bool get canUndo => buffer.canUndo;
+
+  /// Whether the last change that was taken back can be returned.
+  bool get canRedo => buffer.canRedo;
+
+  /// Takes the last change of the text back.
+  ///
+  /// The method returns whether a change was taken back: the control keeps
+  /// quiet when there is nothing to take back.
+  bool undo() => buffer.undo();
+
+  /// Returns the last change of the text that was taken back.
+  ///
+  /// The method returns whether a change was returned: the control keeps
+  /// quiet when there is nothing to return.
+  bool redo() => buffer.redo();
+
   bool copySelection() {
     if (selection.isCollapsed) return false;
     return _mountedHost?.writeClipboardText(selectedText) ?? false;
@@ -436,14 +458,16 @@ abstract class TextEditor extends TemplatedControl {
 
   bool cutSelection() {
     if (selection.isCollapsed || !copySelection()) return false;
-    buffer.replaceSelection('');
+    // The cut is a step of the undo of its own.
+    buffer.replaceSelection('', mergeable: false);
     return true;
   }
 
   bool paste() {
     final value = _mountedHost?.readClipboardText();
     if (value == null || value.isEmpty) return false;
-    buffer.replaceSelection(value);
+    // The paste is a step of the undo of its own.
+    buffer.replaceSelection(value, mergeable: false);
     return true;
   }
 
@@ -587,6 +611,10 @@ abstract class TextEditor extends TemplatedControl {
         cutSelection();
       case 'v' when shortcut:
         paste();
+      case 'z' when shortcut && !args.shiftPressed:
+        buffer.undo();
+      case 'z' when shortcut && args.shiftPressed:
+        buffer.redo();
       default:
         return;
     }

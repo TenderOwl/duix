@@ -1,4 +1,5 @@
 import 'observable.dart';
+import 'undo_stack.dart';
 
 /// A text selection expressed in UTF-16 code unit offsets.
 final class TextSelection {
@@ -29,10 +30,15 @@ final class TextSelection {
 }
 
 /// Owns editable text and selection independently from layout and rendering.
+///
+/// The buffer keeps the stack of the changes that can be taken back, so a
+/// program can undo a change of the text and return it again. Every change of
+/// the text goes to the stack, and the stack lives as long as the buffer.
 final class TextBuffer extends ObservableObject {
-  TextBuffer({String text = ''})
+  TextBuffer({String text = '', UndoStack? undoStack})
     : _text = text,
-      _selection = TextSelection.collapsed(text.length);
+      _selection = TextSelection.collapsed(text.length),
+      undoStack = undoStack ?? UndoStack();
 
   static const textProperty = 'text';
   static const selectionProperty = 'selection';
@@ -40,20 +46,45 @@ final class TextBuffer extends ObservableObject {
   String _text;
   TextSelection _selection;
 
+  /// The stack of the changes of the text that can be taken back.
+  ///
+  /// The buffer keeps a stack of its own, unless the program brings one.
+  final UndoStack undoStack;
+
+  /// Whether the last change of the text can be taken back.
+  bool get canUndo => undoStack.canUndo;
+
+  /// Whether the last change that was taken back can be returned.
+  bool get canRedo => undoStack.canRedo;
+
+  /// Takes the last change of the text back.
+  ///
+  /// The method returns whether a change was taken back: the buffer keeps
+  /// quiet when there is nothing to take back.
+  bool undo() => undoStack.undo();
+
+  /// Returns the last change of the text that was taken back.
+  ///
+  /// The method returns whether a change was returned: the buffer keeps quiet
+  /// when there is nothing to return.
+  bool redo() => undoStack.redo();
+
   String get text => _text;
   set text(String value) {
     if (_text == value) return;
-    final oldText = _text;
     final oldSelection = _selection;
-    _text = value;
-    _selection = TextSelection(
+    final newSelection = TextSelection(
       baseOffset: oldSelection.baseOffset.clamp(0, value.length),
       extentOffset: oldSelection.extentOffset.clamp(0, value.length),
     );
-    notifyPropertyChanged(textProperty, oldText, value);
-    if (oldSelection != _selection) {
-      notifyPropertyChanged(selectionProperty, oldSelection, _selection);
-    }
+    _recordChange(
+      start: 0,
+      end: _text.length,
+      removed: _text,
+      inserted: value,
+      selectionBefore: oldSelection,
+      selectionAfter: newSelection,
+    );
   }
 
   TextSelection get selection => _selection;
@@ -71,22 +102,108 @@ final class TextBuffer extends ObservableObject {
 
   void insertText(String value) => replaceSelection(value);
 
-  void replaceSelection(String replacement) {
-    replaceRange(_selection.start, _selection.end, replacement);
-  }
+  /// Replaces the selected text with the text.
+  ///
+  /// The change joins the changes that came before it, unless [mergeable] is
+  /// false: the text of a paste or of a cut is a step of the undo of its own.
+  void replaceSelection(String replacement, {bool mergeable = true}) =>
+      replaceRange(
+        _selection.start,
+        _selection.end,
+        replacement,
+        mergeable: mergeable,
+      );
 
-  void replaceRange(int start, int end, String replacement) {
+  /// Replaces the text in the range with the text.
+  ///
+  /// The change goes to the stack of the undo, so it can be taken back. The
+  /// change joins the changes that came before it, unless [mergeable] is
+  /// false.
+  void replaceRange(
+    int start,
+    int end,
+    String replacement, {
+    bool mergeable = true,
+  }) {
     _validateOffset(start);
     _validateOffset(end);
     if (start > end) {
       throw RangeError('Range start $start must not exceed end $end.');
     }
 
+    final oldSelection = _selection;
+    final removed = _text.substring(start, end);
+    if (removed == replacement) {
+      // The text of the range does not change, but the caret may move.
+      _selection = TextSelection.collapsed(start + replacement.length);
+      if (oldSelection != _selection) {
+        notifyPropertyChanged(selectionProperty, oldSelection, _selection);
+      }
+      return;
+    }
+
+    _recordChange(
+      start: start,
+      end: end,
+      removed: removed,
+      inserted: replacement,
+      selectionBefore: oldSelection,
+      selectionAfter: TextSelection.collapsed(start + replacement.length),
+      mergeable: mergeable,
+    );
+  }
+
+  /// Puts the change into the text and puts the record of it on the stack.
+  void _recordChange({
+    required int start,
+    required int end,
+    required String removed,
+    required String inserted,
+    required TextSelection selectionBefore,
+    required TextSelection selectionAfter,
+    bool mergeable = true,
+  }) {
+    final oldText = _text;
+    _text = _text.replaceRange(start, end, inserted);
+    _selection = selectionAfter;
+    if (oldText != _text) {
+      notifyPropertyChanged(textProperty, oldText, _text);
+    }
+    if (selectionBefore != _selection) {
+      notifyPropertyChanged(selectionProperty, selectionBefore, _selection);
+    }
+    undoStack.push(
+      TextUndoRecord._(
+        buffer: this,
+        start: start,
+        end: end,
+        removed: removed,
+        inserted: inserted,
+        selectionBefore: selectionBefore,
+        selectionAfter: selectionAfter,
+        mergeable: mergeable,
+      ),
+    );
+  }
+
+  /// Puts the change of a record of the stack of the undo into the text.
+  ///
+  /// The change goes into the text as it is: it does not come to the stack
+  /// again, or the undo would take itself back.
+  void _applyChange(
+    int start,
+    int end,
+    String replacement,
+    TextSelection selection,
+  ) {
     final oldText = _text;
     final oldSelection = _selection;
     final newText = _text.replaceRange(start, end, replacement);
     _text = newText;
-    _selection = TextSelection.collapsed(start + replacement.length);
+    _selection = TextSelection(
+      baseOffset: selection.baseOffset.clamp(0, newText.length),
+      extentOffset: selection.extentOffset.clamp(0, newText.length),
+    );
     if (oldText != newText) {
       notifyPropertyChanged(textProperty, oldText, newText);
     }
@@ -232,6 +349,140 @@ final class TextBuffer extends ObservableObject {
           0xDC00;
     }
     return first;
+  }
+}
+
+/// A record of a change of the text that the stack of the undo takes back.
+///
+/// The record knows the range of the text that changed, the text that was
+/// there and the text that came instead. The undo puts the old text back and
+/// the redo puts the new one back, and both of them bring the selection of
+/// the buffer back with them.
+///
+/// Two changes of the same kind join into one: the letters that come one
+/// after another are one step of the undo, and so are the letters that the
+/// backspace key takes away.
+final class TextUndoRecord extends UndoRecord {
+  TextUndoRecord._({
+    required TextBuffer buffer,
+    required int start,
+    required int end,
+    required String removed,
+    required String inserted,
+    required TextSelection selectionBefore,
+    required TextSelection selectionAfter,
+    required bool mergeable,
+  }) : _buffer = buffer,
+       _start = start,
+       _end = end,
+       _removed = removed,
+       _inserted = inserted,
+       _selectionBefore = selectionBefore,
+       _selectionAfter = selectionAfter,
+       _mergeable = mergeable,
+       super();
+
+  final TextBuffer _buffer;
+  int _start;
+  int _end;
+  String _removed;
+  String _inserted;
+  final TextSelection _selectionBefore;
+  TextSelection _selectionAfter;
+  final bool _mergeable;
+
+  /// The offset where the change began.
+  int get start => _start;
+
+  /// The offset where the change ended.
+  int get end => _end;
+
+  /// The text that was in the range before the change.
+  String get removedText => _removed;
+
+  /// The text that replaced the range.
+  String get insertedText => _inserted;
+
+  /// The selection of the buffer before the change.
+  TextSelection get selectionBefore => _selectionBefore;
+
+  /// The selection of the buffer after the change.
+  TextSelection get selectionAfter => _selectionAfter;
+
+  /// Whether the change only added the text.
+  bool get isInsertion => _removed.isEmpty && _inserted.isNotEmpty;
+
+  /// Whether the change only took the text away.
+  bool get isDeletion => _removed.isNotEmpty && _inserted.isEmpty;
+
+  @override
+  void undo() {
+    _buffer._applyChange(
+      _start,
+      _start + _inserted.length,
+      _removed,
+      _selectionBefore,
+    );
+  }
+
+  @override
+  void redo() {
+    _buffer._applyChange(_start, _end, _inserted, _selectionAfter);
+  }
+
+  @override
+  bool canMergeWith(UndoRecord other) {
+    if (other is! TextUndoRecord) return false;
+    if (!_mergeable || !other._mergeable) return false;
+    if (!identical(other._buffer, _buffer)) return false;
+    // The caret has to stay where it was: a move of the caret ends the run.
+    if (other._selectionBefore.extentOffset != _selectionAfter.extentOffset) {
+      return false;
+    }
+    if (isInsertion && other.isInsertion) {
+      return other._start == _start + _inserted.length;
+    }
+    if (isDeletion && other.isDeletion) {
+      return _isNextTo(other);
+    }
+    return false;
+  }
+
+  @override
+  void mergeWith(UndoRecord other) {
+    final next = other as TextUndoRecord;
+    if (isInsertion && next.isInsertion) {
+      _inserted = _inserted + next._inserted;
+      _selectionAfter = next._selectionAfter;
+      return;
+    }
+    if (isDeletion && next.isDeletion) {
+      if (next._end == _start) {
+        // The backspace key took the text before the range.
+        _start = next._start;
+        _removed = next._removed + _removed;
+      } else if (next._start == _end) {
+        // The delete key took the text after the range.
+        _end = next._end;
+        _removed = _removed + next._removed;
+      } else {
+        // The delete key took the text of the same range twice.
+        _end = _end + next._removed.length;
+        _removed = _removed + next._removed;
+      }
+      _selectionAfter = next._selectionAfter;
+    }
+  }
+
+  /// Whether the change of [other] follows the change of the record.
+  bool _isNextTo(TextUndoRecord other) {
+    // The same range: the delete key took the text of the range twice.
+    if (other._start == _start && other._end == _end) return true;
+    // The text before the range: the backspace key took it.
+    if (other._end == _start) return true;
+    // The text after the range: the delete key took it.
+    if (other._start == _end) return true;
+    return false;
   }
 }
 
