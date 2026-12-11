@@ -14,6 +14,7 @@ import 'file_reader.dart';
 import 'focus_decoration.dart';
 import 'geometry.dart';
 import 'hotkey.dart';
+import 'icon_theme.dart';
 import 'observable.dart';
 import 'popup.dart';
 import 'properties.dart';
@@ -48,6 +49,19 @@ abstract interface class WindowHost {
   /// application then: the hotkeys of the application work in every window of
   /// the program.
   HotkeyRegistry? get applicationHotkeys;
+
+  /// The theme of the icons of the window.
+  ///
+  /// The theme holds the named icons of the window: a control that asks for an
+  /// icon by its name gets the picture of it from here. The window looks at
+  /// its own theme first and at the theme of the application then.
+  IconTheme get iconTheme;
+
+  /// The markup of the icon of the name and of the weight.
+  ///
+  /// The method gives null when the theme of the window and the theme of the
+  /// application have no icon of that name.
+  String? iconMarkup(String name, {IconWeight weight = IconWeight.regular});
 
   /// Adds a listener that hears about the change of the hotkeys of the window.
   ///

@@ -8,9 +8,11 @@ import 'drawable_image.dart';
 import 'drawing.dart';
 import 'file_reader.dart';
 import 'geometry.dart';
+import 'icon_theme.dart';
 import 'picture.dart';
 import 'properties.dart';
 import 'semantics.dart';
+import 'state_value.dart';
 import 'svg.dart';
 import 'templated_control.dart';
 
@@ -171,6 +173,7 @@ class Image extends TemplatedControl {
   SvgPicture? _vectorPicture;
   Object? _vectorSource;
   String? _vectorMarkup;
+  Color? _vectorColor;
 
   FileImageSource? _fileSource;
   Uint8List? _fileBytes;
@@ -183,6 +186,8 @@ class Image extends TemplatedControl {
   /// The bytes of a PNG are decoded by the backend of the window and the
   /// markup of an SVG is parsed by the toolkit, so both kinds of picture come
   /// to the control the same way.
+  ///
+  /// A subclass can answer with another picture: the icon of the theme does.
   Picture? get picture => _resolvePicture();
 
   /// The error of the last attempt to get the picture, if it failed.
@@ -199,7 +204,7 @@ class Image extends TemplatedControl {
   /// The size of the picture in pixels is divided by the display scale of the
   /// window, so the picture keeps its size on every screen.
   Size get pictureSize {
-    final picture = _resolvePicture();
+    final picture = this.picture;
     if (picture == null) return Size.zero;
     return picture.naturalSize(window?.displayScale ?? 1);
   }
@@ -208,7 +213,7 @@ class Image extends TemplatedControl {
   ///
   /// The rectangle is empty when the control has no picture.
   Rect get pictureRect {
-    final picture = _resolvePicture();
+    final picture = this.picture;
     if (picture == null) return Rect.zero;
     final box = Rect.fromLTWH(
       bounds.left,
@@ -238,14 +243,14 @@ class Image extends TemplatedControl {
 
   @override
   Size measureContentCore(Size availableSize) {
-    final picture = _resolvePicture();
+    final picture = this.picture;
     if (picture == null) return Size.zero;
     return _fitInside(pictureSize, availableSize);
   }
 
   @override
   void renderContentCore(DrawingContext context) {
-    final picture = _resolvePicture();
+    final picture = this.picture;
     if (picture == null) return;
     final rect = pictureRect;
     if (rect.width <= 0 || rect.height <= 0) return;
@@ -371,15 +376,21 @@ class Image extends TemplatedControl {
   }
 
   /// The picture of the markup, parsed by the toolkit.
-  Picture? _vectorPictureFor(Object source, String markup) {
-    if (identical(_vectorSource, source) && _vectorMarkup == markup) {
+  ///
+  /// The [color] is the color of `currentColor`, so the same markup gives a
+  /// picture of any color.
+  Picture? _vectorPictureFor(Object source, String markup, {Color? color}) {
+    if (_vectorSource == source &&
+        _vectorMarkup == markup &&
+        _vectorColor == color) {
       return _vectorPicture;
     }
     _releaseVectorPicture();
     _vectorSource = source;
     _vectorMarkup = markup;
+    _vectorColor = color;
     try {
-      final picture = parseSvg(markup);
+      final picture = parseSvg(markup, color: color);
       _vectorPicture = picture;
       return picture;
     } catch (error) {
@@ -449,6 +460,7 @@ class Image extends TemplatedControl {
     _vectorPicture = null;
     _vectorSource = null;
     _vectorMarkup = null;
+    _vectorColor = null;
   }
 
   Rect _pictureRect(Size natural, Rect box) {
@@ -512,22 +524,72 @@ class Image extends TemplatedControl {
   );
 }
 
-/// A small picture.
+/// A small picture of the theme of the icons.
 ///
-/// The icon is an image with a fixed size: it stands in a square of [size] and
-/// keeps the proportions of the picture.
+/// The icon is named: the program gives the name of the icon, and the theme of
+/// the window gives the picture of it. The icon stands in a square of [size]
+/// and keeps the proportions of the picture.
+///
+/// The icon takes the color of the control that holds it, so a theme paints the
+/// icons of its controls the way it paints their text. The weight of the icon
+/// tells which picture of the theme to take: a set of icons can hold the same
+/// icon in several weights.
+///
+/// An icon with a [source] shows that picture instead of the icon of the theme,
+/// so a control can show a picture of its own in the place of an icon.
 final class Icon extends Image {
   Icon({
-    required ImageSource source,
+    String iconName = '',
+    IconWeight weight = IconWeight.regular,
+    super.source,
     double size = defaultSize,
+    StateValue<Color>? color,
     super.opacity = 1,
     super.name = '',
-  }) : super(source: source, fit: ImageFit.contain) {
+  }) : super(fit: ImageFit.contain) {
+    setValue(iconNameProperty, iconName);
+    setValue(weightProperty, weight);
     setValue(sizeProperty, size);
+    if (color != null) setValue(colorProperty, color);
   }
 
   /// The size of an icon.
   static const double defaultSize = 16;
+
+  /// The name of the icon in the theme of the icons.
+  ///
+  /// The name is empty when the icon has no name, and then the icon shows the
+  /// picture of its source, if it has one.
+  static const iconNameProperty = DuiProperty<Icon, String>(
+    name: 'iconName',
+    defaultValue: '',
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The weight of the icon.
+  ///
+  /// The theme gives the picture of the weight, and the usual weight of the
+  /// icon, when it has no picture of the weight that was asked for.
+  static const weightProperty = DuiProperty<Icon, IconWeight>(
+    name: 'weight',
+    defaultValue: IconWeight.regular,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The color of the icon.
+  ///
+  /// The value holds the color in every state of the control, so a theme can
+  /// tell how the icon looks under the pointer and under a pressed pointer.
+  static const colorProperty = DuiProperty<Icon, StateValue<Color>>(
+    name: 'color',
+    defaultValue: defaultColor,
+    affectsPaint: true,
+  );
+
+  /// The color of an icon that rests.
+  static const defaultColor = StateValue.constant(Color(0xFF000000));
 
   /// The size of the icon.
   static const sizeProperty = DuiProperty<Icon, double>(
@@ -537,9 +599,49 @@ final class Icon extends Image {
     affectsPaint: true,
   );
 
+  /// The name of the icon in the theme of the icons.
+  String get iconName => getValue(iconNameProperty);
+  set iconName(String value) => setValue(iconNameProperty, value);
+
+  /// The weight of the icon.
+  IconWeight get weight => getValue(weightProperty);
+  set weight(IconWeight value) => setValue(weightProperty, value);
+
+  /// The color of the icon.
+  StateValue<Color> get color => getValue(colorProperty);
+  set color(StateValue<Color> value) => setValue(colorProperty, value);
+
+  /// The color of the icon that fits the state of the control right now.
+  Color get resolvedColor =>
+      color.resolve(state) ??
+      defaultColor.resolve(state) ??
+      const Color(0xFF000000);
+
   /// The size of the icon.
   double get size => getValue(sizeProperty);
   set size(double value) => setValue(sizeProperty, value);
+
+  /// The picture of the icon of the theme, if the theme has it.
+  ///
+  /// The icon of the theme wins over the picture of the source, and the source
+  /// shows itself when the theme has no icon of that name.
+  @override
+  Picture? get picture {
+    final markup = _themeMarkup();
+    if (markup == null) return super.picture;
+    return _vectorPictureFor(
+      _ThemeIconKey(window, iconName, weight),
+      markup,
+      color: resolvedColor,
+    );
+  }
+
+  /// The markup of the icon of the theme, if the theme has it.
+  String? _themeMarkup() {
+    final name = iconName;
+    if (name.isEmpty) return null;
+    return window?.iconMarkup(name, weight: weight);
+  }
 
   @override
   Size measureContentCore(Size availableSize) {
@@ -552,4 +654,26 @@ final class Icon extends Image {
     }
     return Size(side < 0 ? 0 : side, side < 0 ? 0 : side);
   }
+}
+
+/// The key of the picture of an icon of the theme.
+///
+/// The key holds the window of the icon, so the picture of the icon is parsed
+/// again when the window changes its theme.
+final class _ThemeIconKey {
+  const _ThemeIconKey(this.window, this.name, this.weight);
+
+  final Object? window;
+  final String name;
+  final IconWeight weight;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ThemeIconKey &&
+      identical(other.window, window) &&
+      other.name == name &&
+      other.weight == weight;
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(window), name, weight);
 }

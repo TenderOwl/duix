@@ -60,7 +60,12 @@ final class SvgShape {
 /// The parser understands the part of SVG that icons and drawings use: the
 /// shapes, the paths, the groups, the transforms, the colors and the viewBox.
 /// It throws a [FormatException] when the markup has no SVG picture.
-SvgPicture parseSvg(String markup) => _SvgParser(markup).parse();
+///
+/// The [color] is the color of `currentColor`: a picture that is drawn with the
+/// color of its control takes the color that is given here, so the same markup
+/// gives a picture of any color.
+SvgPicture parseSvg(String markup, {Color? color}) =>
+    _SvgParser(markup, color: color).parse();
 
 /// The paint of a shape with another transparency.
 Paint _withOpacity(Paint paint, double opacity) {
@@ -76,9 +81,12 @@ Paint _withOpacity(Paint paint, double opacity) {
 
 /// Reads the markup of a picture.
 final class _SvgParser {
-  _SvgParser(this.markup);
+  _SvgParser(this.markup, {this.color});
 
   final String markup;
+
+  /// The color of `currentColor`.
+  final Color? color;
 
   SvgPicture parse() {
     final document = _parseXml(markup);
@@ -105,7 +113,16 @@ final class _SvgParser {
       );
     }
     final shapes = <SvgShape>[];
-    _walk(root, matrix, _Style.initial(), shapes, _collectIds(document));
+    // The attributes of the root of the picture belong to the picture itself,
+    // so the children of the root take them: the fill of the root is the fill
+    // of every shape that does not have a fill of its own.
+    _walk(
+      root,
+      matrix,
+      _styleFor(root, _Style.initial(color: color)),
+      shapes,
+      _collectIds(document),
+    );
     return SvgPicture(shapes, size);
   }
 
@@ -753,14 +770,14 @@ final class _Style {
     required this.color,
   });
 
-  factory _Style.initial() => _Style(
+  factory _Style.initial({Color? color}) => _Style(
     fill: 'black',
     stroke: null,
     strokeWidth: 1,
     fillOpacity: 1,
     strokeOpacity: 1,
     opacity: 1,
-    color: const Color(0xFF000000),
+    color: color ?? const Color(0xFF000000),
   );
 
   final String? fill;

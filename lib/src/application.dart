@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'hotkey.dart';
+import 'icon_theme.dart';
 import 'theme.dart';
 import 'window.dart';
 
@@ -29,6 +30,14 @@ final class Application {
   /// window wins over the hotkey of the application.
   final HotkeyRegistry hotkeys = HotkeyRegistry();
 
+  /// The theme of the icons of the application.
+  ///
+  /// The icons of the application work in every window of it: the program puts
+  /// the set of its icons here once, and every window of the program shows
+  /// them. The window looks at its own theme first, so the icons of one window
+  /// can differ from the icons of the others.
+  final IconTheme iconTheme = IconTheme();
+
   bool _running = false;
 
   /// Takes the window into the application.
@@ -41,6 +50,7 @@ final class Application {
       window.theme = theme;
     }
     window.applicationHotkeys = hotkeys;
+    window.applicationIconTheme = iconTheme;
   }
 
   /// Shows the window and runs its event loop until the window is closed.

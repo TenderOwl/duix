@@ -16,6 +16,7 @@ import 'frame_scheduler.dart';
 import 'geometry.dart';
 import 'headless_text_layout.dart';
 import 'hotkey.dart';
+import 'icon_theme.dart';
 import 'observable.dart';
 import 'popup.dart';
 import 'properties.dart';
@@ -151,8 +152,48 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   late final _hotkeys = HotkeyRegistry()..addListener(_hotkeysChanged);
   final _hotkeyListeners = <VoidListener>[];
   HotkeyRegistry? _applicationHotkeys;
+  late final _iconTheme = IconTheme()..addListener(_iconThemeChanged);
+  IconTheme? _applicationIconTheme;
   _Click? _lastClick;
   bool _isVisible = false;
+
+  /// The theme of the icons of the window.
+  ///
+  /// The theme holds the named icons of the window: a control that asks for an
+  /// icon by its name gets the picture of it from here. The window looks at
+  /// its own theme first and at the theme of the application then, so the icons
+  /// of one window can differ from the icons of the others.
+  @override
+  IconTheme get iconTheme => _iconTheme;
+
+  /// The theme of the icons of the application of the window.
+  ///
+  /// The theme is null when the window does not belong to an application.
+  IconTheme? get applicationIconTheme => _applicationIconTheme;
+
+  set applicationIconTheme(IconTheme? value) {
+    if (identical(_applicationIconTheme, value)) return;
+    _applicationIconTheme?.removeListener(_iconThemeChanged);
+    _applicationIconTheme = value;
+    value?.addListener(_iconThemeChanged);
+    _iconThemeChanged();
+  }
+
+  /// The markup of the icon of the name and of the weight.
+  ///
+  /// The window looks at its own theme first and at the theme of the
+  /// application then. The method gives null when neither theme has an icon of
+  /// that name.
+  @override
+  String? iconMarkup(String name, {IconWeight weight = IconWeight.regular}) =>
+      _iconTheme.markupFor(name, weight: weight) ??
+      _applicationIconTheme?.markupFor(name, weight: weight);
+
+  /// The icons of the window changed, so the whole window is damaged.
+  void _iconThemeChanged() {
+    addFullDamage();
+    requestFrame();
+  }
 
   /// The registry of the hotkeys of the window.
   ///

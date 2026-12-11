@@ -45,6 +45,7 @@ export 'src/group_box.dart';
 export 'src/headless_text_layout.dart';
 export 'src/hotkey.dart';
 export 'src/hyperlink.dart';
+export 'src/icon_theme.dart';
 export 'src/image.dart';
 export 'src/item_signals.dart';
 export 'src/items_control.dart';
