@@ -24,6 +24,7 @@ import 'slider.dart';
 import 'split_view_base.dart';
 import 'state_value.dart';
 import 'switch.dart';
+import 'tab_control.dart';
 import 'text_area.dart';
 import 'text_box.dart';
 import 'toast.dart';
@@ -570,6 +571,26 @@ final cssTypes = <CssType>[
     names: const ['icon'],
     matches: (element) => element is Icon,
     properties: {'color': _cssColor('color', Icon.colorProperty)},
+  ),
+  CssType(
+    names: const ['tab-control', 'tabs'],
+    matches: (element) => element is TabControl,
+    properties: {
+      'label-color': _cssColor('label-color', TabControl.labelColorProperty),
+      'selected-label-color': _cssColor(
+        'selected-label-color',
+        TabControl.selectedLabelColorProperty,
+      ),
+      'underline-color': _cssPlainColor(
+        'underline-color',
+        TabControl.underlineColorProperty,
+      ),
+      'divider-color': _cssPlainColor(
+        'divider-color',
+        TabControl.dividerColorProperty,
+      ),
+      'font-size': _cssNumber('font-size', TabControl.fontSizeProperty),
+    },
   ),
   CssType(
     names: const ['button'],

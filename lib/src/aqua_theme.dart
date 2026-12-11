@@ -19,6 +19,7 @@ import 'slider.dart';
 import 'state_value.dart';
 import 'styles.dart';
 import 'switch.dart';
+import 'tab_control.dart';
 import 'text_area.dart';
 import 'text_box.dart';
 import 'theme.dart';
@@ -132,6 +133,20 @@ const aquaLightTheme = Theme(
     Style<Label>(
       setters: [
         DuiSetter(Label.colorProperty, StateValue.constant(Color(0xFF000000))),
+      ],
+    ),
+    Style<TabControl>(
+      setters: [
+        DuiSetter(
+          TabControl.labelColorProperty,
+          StateValue.constant(Color(0xFF000000)),
+        ),
+        DuiSetter(
+          TabControl.selectedLabelColorProperty,
+          StateValue.constant(Color(0xFF000000)),
+        ),
+        DuiSetter(TabControl.underlineColorProperty, Color(0xFF3B7DD8)),
+        DuiSetter(TabControl.dividerColorProperty, Color(0x26000000)),
       ],
     ),
     Style<Icon>(
@@ -687,6 +702,20 @@ const aquaDarkTheme = Theme(
     Style<Label>(
       setters: [
         DuiSetter(Label.colorProperty, StateValue.constant(Color(0xFFFFFFFF))),
+      ],
+    ),
+    Style<TabControl>(
+      setters: [
+        DuiSetter(
+          TabControl.labelColorProperty,
+          StateValue.constant(Color(0xFFFFFFFF)),
+        ),
+        DuiSetter(
+          TabControl.selectedLabelColorProperty,
+          StateValue.constant(Color(0xFFFFFFFF)),
+        ),
+        DuiSetter(TabControl.underlineColorProperty, Color(0xFF8E8E93)),
+        DuiSetter(TabControl.dividerColorProperty, Color(0x40FFFFFF)),
       ],
     ),
     Style<Icon>(

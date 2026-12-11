@@ -153,6 +153,17 @@ icon {
   color: #1c2127;
 }
 
+
+/* The tabs: the titles of the headers take the color of the text of the
+   program, and the line under the chosen header is the line of the accent. */
+tab-control {
+  label-color: #1c2127;
+  selected-label-color: #1c2127;
+  underline-color: #2d72d2;
+  divider-color: rgba(17, 20, 24, 0.15);
+  font-size: 14px;
+}
+
 /* The button of the default intent: the fill of the palette, the frame of the
    button and the shadow under it. */
 button {
@@ -773,6 +784,17 @@ label {
 /* The icon of the theme takes the color of the text of the program. */
 icon {
   color: #f6f7f9;
+}
+
+
+/* The tabs: the titles of the headers take the color of the text of the
+   program, and the line under the chosen header is the line of the accent. */
+tab-control {
+  label-color: #f6f7f9;
+  selected-label-color: #f6f7f9;
+  underline-color: #8abbff;
+  divider-color: rgba(255, 255, 255, 0.2);
+  font-size: 14px;
 }
 
 /* The button of the default intent: the fill of the palette, the frame of the

@@ -81,6 +81,7 @@ export 'src/state_value.dart';
 export 'src/styles.dart';
 export 'src/svg.dart';
 export 'src/switch.dart';
+export 'src/tab_control.dart';
 export 'src/template_part.dart';
 export 'src/templated_control.dart';
 export 'src/theme.dart';
