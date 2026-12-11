@@ -2,6 +2,16 @@
 
 ## 0.4.0
 
+- The fields of the input are here now: `SearchField` is the field of a search
+  — the sign at its end takes the text away, the Escape key takes the text away
+  too, and the program hears about every change of the text, so it searches
+  while a person types. `NumberField` is the field of a number — the text of
+  the field is the truth of the number, the signs at its end and the arrow keys
+  change the number by the step, and the limits of the field hold it inside
+  them. The file can be saved now as well as opened: `Window.showSaveFileDialog`
+  and `FileDialog.showSave` ask the system for the name of a file and give the
+  path of it back, so the native part grew to 18.
+
 - A program may hold more than one window now: `Application.show` shows a window
   and gives it a parent, `Window.parent` is the window that owns it, and
   `Window.isModal` makes a child window take the input of its parent for itself.

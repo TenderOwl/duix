@@ -1137,6 +1137,34 @@ record of `UndoRecord` tells how to take the change back and how to return it,
 and two neighbouring records can join into one step. The stack keeps a hundred
 changes at most, and the oldest one falls away when the stack is full.
 
+## The fields of the input
+
+| Widget | What it is |
+|---|---|
+| `SearchField` | The field of a search: the sign at its end takes the text away, and the program hears about every change of the text. |
+| `NumberField` | The field of a number: the signs at its end and the arrow keys change the number by the step. |
+| `SaveFileDialog` | The save dialog of the system: it asks for the name of the file and gives the path of it back. |
+
+```dart
+final search = SearchField();
+search.addSearchHandler((field) => print(field.text));
+
+final count = NumberField(value: 3, minimum: 0, maximum: 10, step: 1);
+
+final path = await window.showSaveFileDialog(
+  title: 'Save the file',
+  defaultName: 'document.txt',
+  filters: const [
+    FileDialogFilter(name: 'Text', extensions: ['txt', 'md']),
+  ],
+);
+```
+
+The text of the field of a number is the truth of the number: a person may type
+a number that is not there yet, and the field tells the program about it as
+soon as it is a number. The `value` of the field is null while the text is not
+a number.
+
 ## The window and the services
 
 | Widget | What it is |
@@ -1190,6 +1218,5 @@ while any window of it stands open, and it draws the frames of all of them.
 
 ## What is not done yet
 
-The fields of a search and of a number, the calendar, the choice of a
-color, the saving of a file and the field with the suggestions are not done
-either. The roadmap of the project is in [roadmap.md](roadmap.md).
+The calendar, the choice of a color and the field with the suggestions are not
+done either. The roadmap of the project is in [roadmap.md](roadmap.md).

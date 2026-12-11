@@ -212,6 +212,15 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 - `PasswordBox` — a field that hides its text: the field shows a mask instead of
   the characters, the caret and the choice stand where the characters stand, and
   the text of the field never reaches the tree of the semantics.
+- `SearchField` — the field of a search: the sign at its end takes the text
+  away, the Escape key takes the text away too, and the program hears about
+  every change of the text, so it searches while a person types.
+- `NumberField` — the field of a number: the text of the field is the truth of
+  the number, the signs at its end and the arrow keys change the number by the
+  step, and the limits of the field hold the number inside them.
+- The save dialog of the system — `Window.showSaveFileDialog` and
+  `FileDialog.showSave` ask the system for the name of a file and give the path
+  of it back, so the native part grew to 18.
 
 ### Layer 5 — the look and the windows
 
@@ -289,11 +298,8 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 
 | Widget | What it is |
 |---|---|
-| `SearchField` | A field of a search with a button that clears it. |
-| `NumberField` | A number with the arrows beside it. |
 | `DatePicker` and `TimePicker` | The calendar and the time in a popup window. |
 | `ColorPicker` | The choice of a color in a popup window. |
-| `SaveFileDialog` | The saving of a file — the opening of a file is done. |
 | `AutoCompleteBox` | A field with the suggestions in a popup window. |
 
 ### Layer 6 — the editor of a document
