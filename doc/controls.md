@@ -358,8 +358,8 @@ The columns are given by the program: a column holds the title of its header,
 the text of its cells and the width it takes. A column with a `sortKey` or with
 a `comparator` of its own can be sorted, and a click on its header stands the
 rows in the order of that column. The next click on the same header turns the
-order around, and the mark under the title of the column shows the way of the
-sort.
+order around, and the mark at the right of the title of the column shows the
+way of the sort.
 
 The sort does not change the choice: the rows that are chosen stay chosen when
 the table is sorted, because the sort is only the order the rows stand in.
