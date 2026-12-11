@@ -789,6 +789,61 @@ Escape key — it takes the newest toast of the stack — or by the sign at its 
 The content under the toasts keeps its room: the toasts are measured and
 arranged on their own.
 
+## The hints, the cards and the tags
+
+| Widget | What it is |
+|---|---|
+| `Tooltip` | A hint that comes when the pointer rests on a control. |
+| `TooltipCard` | The card of a hint. |
+| `Surface` | A round body with a fill and a frame. |
+| `Card` | A surface that stands above the content and casts a shadow on it. |
+| `Badge` | A small mark with a count in it. |
+| `Chip` | A small tag with a sign that takes it away. |
+
+```dart
+final save = Button(content: Label(text: 'Save'));
+Tooltip(text: 'Saves the file').attachTo(save);
+
+final card = Card(
+  content: Label(text: 'The card stands above the content'),
+);
+
+final badge = Badge(text: '12');
+
+final chip = Chip(
+  text: 'work',
+  removable: true,
+  onClose: (chip) => remove(chip),
+);
+```
+
+`Tooltip` follows the hint of GTK: the hint belongs to an element, and it comes
+when the pointer rests on the element and stays there for the `delay` (half a
+second by default). The pointer that leaves takes the hint away, and the hint
+holds a text or a control of the program (`content`). The hint stands in the
+layer of the window that holds the shown hints (`Window.tooltipLayer`), so it
+covers the content of the window and takes no clicks: the content under the hint
+stays alive. The `placement` says where the hint stands, below the element by
+default, and above it when there is no room below.
+
+`Surface` paints a round body with a fill (`background`) and a frame
+(`borderColor`, `borderWidth`, `cornerRadius`), and it keeps the room around its
+content (`padding`). The theme paints the surface, so a program that wants
+another look sets the values itself.
+
+`Card` is a surface that stands above the content: it casts a shadow under
+itself. The shadow comes with the card, and a theme that paints a shadow of its
+own wins.
+
+`Badge` is a small mark with a count in it. It keeps the least size (`minSize`),
+so a badge with one sign stands as a circle.
+
+`Chip` is a small tag. A chip with `removable` shows a sign at its end, and the
+press of the sign calls `onClose`.
+
+The theme paints all of them: the names of the types of CSS are `surface`,
+`card`, `badge`, `chip` and `tooltip-card`.
+
 ## The split views
 
 | Widget | What it is |

@@ -2,6 +2,16 @@
 
 ## 0.4.0
 
+- The decorations of the controls are here now: `Tooltip` is a hint that
+  belongs to an element and comes when the pointer rests on it, `Surface` is a
+  round body with a fill and a frame, `Card` is a surface that stands above the
+  content and casts a shadow on it, `Badge` is a small mark with a count, and
+  `Chip` is a small tag with a sign that takes it away. The hint stands in its
+  own layer of the window (`Window.tooltipLayer`): it covers the content of the
+  window and takes no clicks, so the content under it stays alive. The theme
+  paints all of them: the names of the types of CSS are `surface`, `card`,
+  `badge`, `chip` and `tooltip-card`.
+
 - The file of Word is read and written now: `DocxCodec` takes the paragraphs,
   the headings, the lists, the quotes, the pieces of code, the bold, the
   slanted, the underlined, the struck through, the color of the text, the
