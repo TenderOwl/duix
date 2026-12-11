@@ -144,6 +144,16 @@ Future<void> main(List<String> args) async {
         throw StateError('The scroll of the rows took the choice away.');
       }
 
+      // The scroll up at the top of the table does nothing.
+      grid.scrollTo(0);
+      window.dispatchMouseWheel(Point(row.left + 10, row.top + 4), deltaY: 1);
+
+      if (grid.verticalOffset != 0) {
+        throw StateError(
+          'The scroll up at the top of the table moved the rows.',
+        );
+      }
+
       for (var frame = 0; frame < 3 && host.isOpen(window); frame++) {
         host.pumpEvents();
         host.presentWindow(window);

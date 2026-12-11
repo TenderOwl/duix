@@ -420,6 +420,40 @@ void main() {
       expect(table.grid.verticalOffset, table.grid.maxVerticalOffset);
     });
 
+    test('the scroll up at the top of the table does nothing', () async {
+      final table = _tableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      table.grid.scrollBy(-100);
+
+      expect(table.grid.verticalOffset, 0);
+    });
+
+    test('the wheel up at the top of the table does nothing', () async {
+      final table = _tableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      window.dispatchMouseWheel(const Point(100, 100), deltaY: 1);
+
+      expect(table.grid.verticalOffset, 0);
+    });
+
+    test('the wheel scrolls the rows by a part of a line', () async {
+      final table = _tableOf(20);
+      final window = Window(width: 400, height: 200, content: table.grid);
+      await window.show();
+      window.updateLayout();
+
+      // The wheel of a real device gives a part of a line.
+      window.dispatchMouseWheel(const Point(100, 100), deltaY: -0.5916667);
+
+      expect(table.grid.verticalOffset, closeTo(28.4, 0.01));
+    });
+
     test('the scroll bar moves the rows', () async {
       final table = _tableOf(20);
       final window = Window(width: 400, height: 200, content: table.grid);

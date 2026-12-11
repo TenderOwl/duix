@@ -591,11 +591,14 @@ final class DataGrid<T> extends TemplatedControl
   }
 
   /// Scrolls the rows by the given distance.
+  ///
+  /// The scroll stops at the first and at the last row, so a scroll past the
+  /// end of the table does nothing instead of failing.
   bool scrollBy(double distance) {
     if (!distance.isFinite) {
       throw ArgumentError('The distance of the scroll must be finite.');
     }
-    return scrollTo(_verticalOffset + distance);
+    return scrollTo(math.max(0.0, _verticalOffset + distance));
   }
 
   /// Scrolls the rows so that the row with the given number is visible.
