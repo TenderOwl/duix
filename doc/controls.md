@@ -1186,6 +1186,13 @@ The value of the field belongs to the program: the popup of the choice sets it
 too, but the program may set it at any time. The Escape key closes the popup,
 and the click outside of it closes it as well.
 
+The popup stands on a card of its own: it has a fill, a frame and a room around
+its content, so it does not lie on the content of the window. The theme paints
+all of it, and the panel of the popup takes the colors of the field, so the
+rules of the field paint the popup as well: `popup-background`,
+`popup-border-color`, `popup-border-width`, `popup-text-color`,
+`popup-muted-color`, `popup-chosen-color` and `popup-chosen-background`.
+
 ## The field of the suggestions
 
 | Widget | What it is |

@@ -224,7 +224,8 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 - `DatePicker`, `TimePicker` and `ColorPicker` — the fields of a choice: the
   field shows the value and opens a popup under itself, where the value is
   chosen — the calendar of the date, the list of the hours and the minutes, and
-  the grid of the colors.
+  the grid of the colors. The popup stands on a card of its own, and the theme
+  paints the card, the frame of it and the text inside it.
 - `AutoCompleteBox` — the field with the suggestions: the ones that fit the
   text of the field stand in a popup under it, the way the entry with a
   completion of GTK does it. The rule of the fit belongs to the program, the

@@ -2,6 +2,15 @@
 
 ## 0.4.0
 
+- The popups of the fields of a choice stand on a card now: the calendar of the
+  date, the list of the hours and the minutes and the grid of the colors used
+  to be drawn right on the content of the window, with nothing behind them.
+  Every popup has a fill, a frame and a room around its content now, and the
+  theme paints all of it — the colors of the popup belong to the field, so the
+  rules of the field paint the popup as well: `popup-background`,
+  `popup-border-color`, `popup-border-width`, `popup-text-color`,
+  `popup-muted-color`, `popup-chosen-color` and `popup-chosen-background`.
+
 - The field with the suggestions is here now: `AutoCompleteBox` shows the
   suggestions that fit the text of the field in a popup under it, the way the
   entry with a completion of GTK does it. The rule of the fit belongs to the
