@@ -89,11 +89,31 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     affectsPaint: true,
   );
 
+  /// The window that owns this window.
+  ///
+  /// A child window stands above its parent and goes away with it. The parent
+  /// is null for a window that stands alone.
+  static const parentProperty = DuiProperty<Window, Window?>(
+    name: 'parent',
+    defaultValue: null,
+  );
+
+  /// Whether the window takes the input of its parent for itself.
+  ///
+  /// The flag matters for a child window: a modal child blocks the parent
+  /// until it is closed.
+  static const isModalProperty = DuiProperty<Window, bool>(
+    name: 'isModal',
+    defaultValue: false,
+  );
+
   /// The state of a window that rests.
   ///
   /// A window is neither hovered nor pressed, so only the resting value of a
   /// color fits it.
   static const WidgetState _restingState = WidgetState();
+
+  bool _isOpen = false;
 
   /// The time between two clicks that make a double click.
   ///
@@ -185,6 +205,23 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   /// of one window can differ from the icons of the others.
   @override
   IconTheme get iconTheme => _iconTheme;
+
+  /// The window that owns this window.
+  ///
+  /// A child window stands above its parent and goes away with it. The parent
+  /// is null for a window that stands alone.
+  Window? get parent => getValue(parentProperty);
+  set parent(Window? value) => setValue(parentProperty, value);
+
+  /// Whether the window is a child of another window.
+  bool get isChild => parent != null;
+
+  /// Whether the window takes the input of its parent for itself.
+  bool get isModal => getValue(isModalProperty);
+  set isModal(bool value) => setValue(isModalProperty, value);
+
+  /// Whether the window was shown and was not closed yet.
+  bool get isOpen => _isOpen;
 
   /// The theme of the icons of the application of the window.
   ///
@@ -693,6 +730,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
 
   Future<void> show() async {
     _isVisible = true;
+    _isOpen = true;
     final focused = focusManager.focusedElement;
     if (focused != null) {
       startTextInput(focused);
@@ -703,6 +741,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
 
   void close() {
     _isVisible = false;
+    _isOpen = false;
     _clearHover();
     _content?.mountTo(null);
     overlay.mountTo(null);

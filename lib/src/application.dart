@@ -39,6 +39,7 @@ final class Application {
   final IconTheme iconTheme = IconTheme();
 
   bool _running = false;
+  final _windows = <Window>[];
 
   /// Takes the window into the application.
   ///
@@ -53,6 +54,26 @@ final class Application {
     window.applicationIconTheme = iconTheme;
   }
 
+  /// The windows of the application.
+  ///
+  /// The list holds the windows that the application showed and that stand
+  /// open now.
+  List<Window> get windows =>
+      List<Window>.unmodifiable(_windows.where((window) => window.isOpen));
+
+  /// Shows the window as a window of the application.
+  ///
+  /// The window gets the theme of the application and the registry of the
+  /// hotkeys of it, so the commands of the program work in it. A window with a
+  /// parent is a child of it: the child stands above the parent and goes away
+  /// with it.
+  Future<void> show(Window window, {Window? parent}) async {
+    attach(window);
+    window.parent = parent;
+    if (!_windows.contains(window)) _windows.add(window);
+    await host.showWindow(window);
+  }
+
   /// Shows the window and runs its event loop until the window is closed.
   ///
   /// The call returns when the user closes the window, so it blocks the
@@ -60,6 +81,7 @@ final class Application {
   Future<void> run(Window mainWindow) async {
     if (_running) throw StateError('The application is already running.');
     attach(mainWindow);
+    if (!_windows.contains(mainWindow)) _windows.add(mainWindow);
     _running = true;
     try {
       await host.runWindow(mainWindow);

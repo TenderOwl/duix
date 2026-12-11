@@ -289,8 +289,6 @@ struct DuiWindow {
   int pixel_height = 0;
   uint32_t background_rgba = 0xFFFFFFFF;
   bool frame_active = false;
-  // The window stays hidden until the first frame is on the screen.
-  bool shown = false;
   // The cursors of the system that the window used. Every shape is made once
   // and kept, so a change of the shape of the pointer costs nothing.
   SDL_Cursor* cursors[DUI_CURSOR_COUNT] = {};
@@ -1479,7 +1477,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 16; }
+uint32_t dui_abi_version(void) { return 17; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -1907,6 +1905,69 @@ SdlScope lock;
   return 1;
 }
 
+namespace {
+
+// Creates the window of the system and the renderer of it.
+//
+// The parent is the window that owns the new one: the child stands above its
+// parent and goes away with it. A modal child takes the input of the parent
+// for itself.
+DuiWindow* create_window(
+    DuiHost* host,
+    DuiWindow* parent,
+    const char* title_utf8,
+    int32_t width,
+    int32_t height,
+    bool modal) {
+  auto window = std::make_unique<DuiWindow>(host);
+  // The window starts hidden and is shown with its first frame, so the
+  // user never sees the empty window of the system.
+  window->window = SDL_CreateWindow(
+      title_utf8 ? title_utf8 : "DUI",
+      width,
+      height,
+      SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
+  if (!window->window) {
+    set_sdl_error();
+    return nullptr;
+  }
+  SDL_SetWindowSize(
+      window->window,
+      static_cast<int>(std::lround(
+          content_to_window_units(window->window, width))),
+      static_cast<int>(std::lround(
+          content_to_window_units(window->window, height))));
+  window->renderer = SDL_CreateRenderer(window->window, nullptr);
+  if (!window->renderer) {
+    destroy_window_resources(window.get());
+    set_sdl_error();
+    return nullptr;
+  }
+  if (!SDL_SetRenderVSync(window->renderer, 1)) {
+    destroy_window_resources(window.get());
+    set_sdl_error();
+    return nullptr;
+  }
+  if (parent && parent->window) {
+    // The child belongs to the parent, so it stands above it and goes away
+    // with it.
+    SDL_SetWindowParent(window->window, parent->window);
+    if (modal) {
+      SDL_SetWindowModal(window->window, true);
+    }
+  }
+
+#if defined(_WIN32)
+  dui_windows_install_uia(platform_window_handle(window->window));
+#endif
+
+  DuiWindow* result = window.get();
+  host->windows.push_back(std::move(window));
+  return result;
+}
+
+}  // namespace
+
 DuiWindow* dui_window_create(
     DuiHost* host,
     const char* title_utf8,
@@ -1919,49 +1980,37 @@ DuiWindow* dui_window_create(
     return nullptr;
   }
   try {
-    auto window = std::make_unique<DuiWindow>(host);
-    // The window starts hidden and is shown with its first frame, so the
-    // user never sees the empty window of the system.
-    window->window = SDL_CreateWindow(
-        title_utf8 ? title_utf8 : "DUI",
-        width,
-        height,
-        SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY |
-            SDL_WINDOW_HIDDEN);
-    if (!window->window) {
-      set_sdl_error();
-      return nullptr;
-    }
-    SDL_SetWindowSize(
-        window->window,
-        static_cast<int>(std::lround(
-            content_to_window_units(window->window, width))),
-        static_cast<int>(std::lround(
-            content_to_window_units(window->window, height))));
-    window->renderer = SDL_CreateRenderer(window->window, nullptr);
-    if (!window->renderer) {
-      destroy_window_resources(window.get());
-      set_sdl_error();
-      return nullptr;
-    }
-    if (!SDL_SetRenderVSync(window->renderer, 1)) {
-      destroy_window_resources(window.get());
-      set_sdl_error();
-      return nullptr;
-    }
-
-#if defined(_WIN32)
-    dui_windows_install_uia(platform_window_handle(window->window));
-#endif
-
-    DuiWindow* result = window.get();
-    host->windows.push_back(std::move(window));
-    return result;
+    return create_window(host, nullptr, title_utf8, width, height, false);
   } catch (const std::exception& error) {
     set_error(error.what());
     return nullptr;
   } catch (...) {
     set_error("Unknown native window creation error.");
+    return nullptr;
+  }
+}
+
+DuiWindow* dui_window_create_child(
+    DuiHost* host,
+    DuiWindow* parent,
+    const char* title_utf8,
+    int32_t width,
+    int32_t height,
+    int32_t modal) {
+    SdlScope lock;
+  clear_error();
+  if (!host || !parent || width <= 0 || height <= 0) {
+    set_error("Invalid child window creation arguments.");
+    return nullptr;
+  }
+  try {
+    return create_window(
+        host, parent, title_utf8, width, height, modal != 0);
+  } catch (const std::exception& error) {
+    set_error(error.what());
+    return nullptr;
+  } catch (...) {
+    set_error("Unknown native child window creation error.");
     return nullptr;
   }
 }
@@ -4530,8 +4579,11 @@ int32_t dui_window_present(DuiWindow* window) {SdlScope lock;
   window->frame_active = false;
   // The window appears together with its first frame. Before that the
   // window of the system would show its own background and its own size.
-  if (!window->shown && SDL_ShowWindow(window->window)) {
-    window->shown = true;
+  // A child window waits for its parent: the system keeps it hidden
+  // until the parent is on the screen, so the call is repeated until
+  // the window of the system stands on the screen.
+  if (SDL_GetWindowFlags(window->window) & SDL_WINDOW_HIDDEN) {
+    SDL_ShowWindow(window->window);
   }
   return 1;
 }

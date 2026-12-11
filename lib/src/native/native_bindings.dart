@@ -599,6 +599,15 @@ typedef _WindowCreateNative =
       Int32,
       Int32,
     );
+typedef _WindowCreateChildNative =
+    Pointer<DuiWindowOpaque> Function(
+      Pointer<DuiHostOpaque>,
+      Pointer<DuiWindowOpaque>,
+      Pointer<Utf8>,
+      Int32,
+      Int32,
+      Int32,
+    );
 typedef _WindowDestroyNative =
     Void Function(Pointer<DuiHostOpaque>, Pointer<DuiWindowOpaque>);
 typedef _WindowSetSizeNative =
@@ -786,6 +795,15 @@ typedef _WindowCreateDart =
     Pointer<DuiWindowOpaque> Function(
       Pointer<DuiHostOpaque>,
       Pointer<Utf8>,
+      int,
+      int,
+    );
+typedef _WindowCreateChildDart =
+    Pointer<DuiWindowOpaque> Function(
+      Pointer<DuiHostOpaque>,
+      Pointer<DuiWindowOpaque>,
+      Pointer<Utf8>,
+      int,
       int,
       int,
     );
@@ -1046,6 +1064,10 @@ final class NativeBindings {
           .lookupFunction<_WindowCreateNative, _WindowCreateDart>(
             'dui_window_create',
           ),
+      windowCreateChild = library
+          .lookupFunction<_WindowCreateChildNative, _WindowCreateChildDart>(
+            'dui_window_create_child',
+          ),
       windowDestroy = library
           .lookupFunction<_WindowDestroyNative, _WindowDestroyDart>(
             'dui_window_destroy',
@@ -1231,7 +1253,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 16;
+  static const int expectedAbiVersion = 17;
 
   final _AbiVersionDart abiVersion;
 
@@ -1259,6 +1281,7 @@ final class NativeBindings {
   final _HostWakeUpDart hostWakeUp;
   final _HostSetLiveResizeCallbackDart hostSetLiveResizeCallback;
   final _WindowCreateDart windowCreate;
+  final _WindowCreateChildDart windowCreateChild;
   final _WindowDestroyDart windowDestroy;
   final _WindowSetSizeDart windowSetSize;
   final _WindowIdDart windowGetId;

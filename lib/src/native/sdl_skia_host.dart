@@ -233,12 +233,25 @@ final class SdlSkiaHost
     window.fileReader = const IoFileReader();
     final title = window.title.toNativeUtf8();
     try {
-      final pointer = bindings.windowCreate(
-        _host,
-        title,
-        window.logicalSize.width.round(),
-        window.logicalSize.height.round(),
-      );
+      // A window with a parent is a child of it: the child stands above the
+      // parent and goes away with it.
+      final parent = window.parent;
+      final parentSession = parent == null ? null : _sessions[parent];
+      final pointer = parentSession != null && parentSession.open
+          ? bindings.windowCreateChild(
+              _host,
+              parentSession.pointer,
+              title,
+              window.logicalSize.width.round(),
+              window.logicalSize.height.round(),
+              window.isModal ? 1 : 0,
+            )
+          : bindings.windowCreate(
+              _host,
+              title,
+              window.logicalSize.width.round(),
+              window.logicalSize.height.round(),
+            );
       if (pointer == nullptr) {
         throw StateError('Could not create SDL window: ${bindings.lastError}');
       }
@@ -266,28 +279,49 @@ final class SdlSkiaHost
 
   @override
   Future<void> closeWindow(Window window) async {
-    window.close();
-    _destroySession(window);
-    window.textInputHandler = null;
-    window.clipboardHandler = null;
-    window.fileDialogHandler = null;
-    window.cursorHandler = null;
-    window.setFrameRequestHandler(null);
+    // The children of the window go away with it, so the program does not
+    // leave a window of the system without a parent.
+    _closeSession(window);
   }
 
   @override
   Future<void> runWindow(Window window) async {
     await showWindow(window);
     try {
-      while (isOpen(window)) {
+      // The loop lives while any window of the host stands open: a child
+      // window keeps the program alive after the main window is closed.
+      while (_hasOpenWindow()) {
         waitForEvent(window);
-        presentWindow(window);
+        _presentOpenWindows();
         // The loop has to give the Dart event loop a chance to run, otherwise
         // a timer that invalidates the window would never fire.
         await Future<void>.delayed(Duration.zero);
       }
     } finally {
       await closeWindow(window);
+    }
+  }
+
+  /// Whether any window of the host stands open.
+  bool _hasOpenWindow() {
+    for (final session in _sessions.values) {
+      if (session.open) return true;
+    }
+    return false;
+  }
+
+  /// Whether any window of the host waits for a frame.
+  bool _hasScheduledFrame() {
+    for (final entry in _sessions.entries) {
+      if (entry.value.open && entry.key.frameScheduled) return true;
+    }
+    return false;
+  }
+
+  /// Draws the frame of every window that stands open.
+  void _presentOpenWindows() {
+    for (final window in _sessions.keys.toList()) {
+      presentWindow(window);
     }
   }
 
@@ -402,9 +436,9 @@ final class SdlSkiaHost
   }) {
     _checkNotDisposed();
     _throwNativeCallbackError();
-    if (!isOpen(window)) return;
+    if (!_hasOpenWindow()) return;
     final wait = eventWaitTime(
-      frameScheduled: window.frameScheduled,
+      frameScheduled: _hasScheduledFrame(),
       timeout: timeout,
     );
     final timeoutMs = wait.inMilliseconds;
@@ -645,6 +679,10 @@ final class SdlSkiaHost
   void _closeSession(Window window) {
     window.close();
     _destroySession(window);
+    // The children of the window go away with it.
+    for (final child in _sessions.keys.toList()) {
+      if (identical(child.parent, window)) _closeSession(child);
+    }
     window.textInputHandler = null;
     window.clipboardHandler = null;
     window.fileDialogHandler = null;

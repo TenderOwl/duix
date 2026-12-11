@@ -373,6 +373,16 @@ DUI_API DuiWindow* dui_window_create(
     const char* title_utf8,
     int32_t width,
     int32_t height);
+/* Creates a window that belongs to the parent window: the child stands above
+ * its parent and goes away with it. A modal child takes the input of the
+ * parent for itself. The parent must belong to the same host. */
+DUI_API DuiWindow* dui_window_create_child(
+    DuiHost* host,
+    DuiWindow* parent,
+    const char* title_utf8,
+    int32_t width,
+    int32_t height,
+    int32_t modal);
 DUI_API void dui_window_destroy(DuiHost* host, DuiWindow* window);
 DUI_API int32_t dui_window_set_size(
     DuiWindow* window,
