@@ -50,6 +50,26 @@ final class DocumentBuilder {
     }
   }
 
+  /// Writes the text with a look of its own.
+  ///
+  /// The look of the text is carried by the range of the text itself, so the
+  /// text does not need a named tag for it. The tags that are open at the
+  /// moment keep the piece of the text too.
+  void writeStyled(String text, TextStyle style) {
+    if (text.isEmpty) return;
+    final start = _text.length;
+    _text.write(text);
+    for (final name in _tagStack) {
+      _ranges.add(
+        TextStyleRange(start: start, end: start + text.length, tag: name),
+      );
+    }
+    if (style.isEmpty) return;
+    _ranges.add(
+      TextStyleRange(start: start, end: start + text.length, style: style),
+    );
+  }
+
   /// Opens a block. The blocks nest.
   ///
   /// The block begins after the line break that stands between the blocks.
