@@ -32,7 +32,8 @@ document is in [editor.md](editor.md).
 - **The popup layer.** `PopupLayer` and `Window.overlay` — a layer above the
   content of the window with its own layout and its own clip. It takes the
   clicks outside of itself, closes on the Escape key and gives the focus back
-  to its owner.
+  to its owner. The popup may have an arrow that points at the thing that
+  opened it, and the arrow takes the colors of the surface of the popup.
 - **Templates.** Every widget that draws its own look has a template
   property, and the template creates one persistent subtree for the control.
   A control may also offer named parts: the text of a text box, the scroll

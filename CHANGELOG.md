@@ -2,6 +2,15 @@
 
 ## 0.4.0
 
+- The popups of a window have an arrow now: the arrow stands between the popup
+  and the thing that opened it and points at it, the way the popover of
+  Blueprint does it. The size of the arrow and its colors belong to the theme —
+  `arrow-size`, `arrow-color` and `arrow-border-color` of the type
+  `popup-layer` — and the arrow takes the colors of the surface of the popup,
+  so it looks like a part of it. The layers of the window follow the theme of
+  the window now, so the popup, the hint and the dialog of the window are
+  painted by the theme as well.
+
 - The popups of the fields of a choice stand on a card now: the calendar of the
   date, the list of the hours and the minutes and the grid of the colors used
   to be drawn right on the content of the window, with nothing behind them.

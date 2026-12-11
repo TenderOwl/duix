@@ -1223,6 +1223,26 @@ The theme paints the list: the type of CSS is `auto-complete`, and it gives the
 color of the text of a suggestion, the color and the fill of the chosen
 suggestion, and the fill and the frame of the list.
 
+## The popup of the window
+
+| Widget | What it is |
+|---|---|
+| `PopupLayer` | The layer of the window that holds the open popup. |
+| `PopupSurface` | The content of a popup that stands on a surface of its own. |
+
+The popup of the window stands above its content and closes itself when a click
+falls outside of it. It may have an arrow: the arrow stands between the popup
+and the thing that opened it and points at it, so the popup looks like a part
+of that thing. The size of the arrow (`arrowSize`) is the half of its width and
+its height at the same time, and a size of zero means that the popup has no
+arrow.
+
+The arrow takes the colors of the surface of the content of the popup: the
+content that stands on a surface of its own says so with `PopupSurface`, and
+then the arrow looks like a part of the popup. The theme sets the size and the
+colors of the arrow of the popups of the window: the type of CSS is
+`popup-layer`.
+
 ## The window and the services
 
 | Widget | What it is |

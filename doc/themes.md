@@ -245,6 +245,7 @@ A stylesheet writes the properties of the toolkit:
 | `ellipsize` | the way the text is cut when it does not fit |
 | `popup-background`, `popup-border-color`, `popup-border-width` | the surface of the popup of a field of a choice |
 | `popup-text-color`, `popup-muted-color`, `popup-chosen-color`, `popup-chosen-background` | the text and the chosen value inside that popup |
+| `arrow-size`, `arrow-color`, `arrow-border-color` | the arrow of a popup that points at the owner of it |
 
 Every control has its own properties as well: `box-fill-color` and
 `check-mark-color` of a check box, `circle-color` and `dot-color` of a radio
