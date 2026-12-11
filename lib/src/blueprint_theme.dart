@@ -148,6 +148,11 @@ label {
   font-size: 14px;
 }
 
+/* The icon of the theme takes the color of the text of the program. */
+icon {
+  color: #1c2127;
+}
+
 /* The button of the default intent: the fill of the palette, the frame of the
    button and the shadow under it. */
 button {
@@ -193,6 +198,9 @@ button.intent-primary:disabled {
 button.intent-primary label {
   color: #ffffff;
 }
+button.intent-primary icon {
+  color: #ffffff;
+}
 
 /* The button of the success intent. */
 button.intent-success {
@@ -212,6 +220,9 @@ button.intent-success:disabled {
 }
 
 button.intent-success label {
+  color: #ffffff;
+}
+button.intent-success icon {
   color: #ffffff;
 }
 
@@ -236,6 +247,9 @@ button.intent-warning:disabled {
 button.intent-warning label {
   color: #111418;
 }
+button.intent-warning icon {
+  color: #111418;
+}
 
 /* The button of the danger intent. */
 button.intent-danger {
@@ -255,6 +269,9 @@ button.intent-danger:disabled {
 }
 
 button.intent-danger label {
+  color: #ffffff;
+}
+button.intent-danger icon {
   color: #ffffff;
 }
 
@@ -323,6 +340,9 @@ button.intent-primary.variant-outline:disabled {
 button.intent-primary.variant-outline label {
   color: #2d72d2;
 }
+button.intent-primary.variant-outline icon {
+  color: #2d72d2;
+}
 
 /* The minimal button of the primary intent: the blue text of the intent. */
 button.intent-primary.variant-minimal {
@@ -340,6 +360,9 @@ button.intent-primary.variant-minimal:active {
 }
 
 button.intent-primary.variant-minimal label {
+  color: #2d72d2;
+}
+button.intent-primary.variant-minimal icon {
   color: #2d72d2;
 }
 
@@ -367,6 +390,9 @@ button.intent-success.variant-outline:disabled {
 button.intent-success.variant-outline label {
   color: #238551;
 }
+button.intent-success.variant-outline icon {
+  color: #238551;
+}
 
 /* The minimal button of the success intent: the green text of the intent. */
 button.intent-success.variant-minimal {
@@ -384,6 +410,9 @@ button.intent-success.variant-minimal:active {
 }
 
 button.intent-success.variant-minimal label {
+  color: #238551;
+}
+button.intent-success.variant-minimal icon {
   color: #238551;
 }
 
@@ -412,6 +441,9 @@ button.intent-warning.variant-outline:disabled {
 button.intent-warning.variant-outline label {
   color: #935610;
 }
+button.intent-warning.variant-outline icon {
+  color: #935610;
+}
 
 /* The minimal button of the warning intent: the dark orange text of the
    intent. */
@@ -430,6 +462,9 @@ button.intent-warning.variant-minimal:active {
 }
 
 button.intent-warning.variant-minimal label {
+  color: #935610;
+}
+button.intent-warning.variant-minimal icon {
   color: #935610;
 }
 
@@ -457,6 +492,9 @@ button.intent-danger.variant-outline:disabled {
 button.intent-danger.variant-outline label {
   color: #cd4246;
 }
+button.intent-danger.variant-outline icon {
+  color: #cd4246;
+}
 
 /* The minimal button of the danger intent: the red text of the intent. */
 button.intent-danger.variant-minimal {
@@ -474,6 +512,9 @@ button.intent-danger.variant-minimal:active {
 }
 
 button.intent-danger.variant-minimal label {
+  color: #cd4246;
+}
+button.intent-danger.variant-minimal icon {
   color: #cd4246;
 }
 
@@ -729,6 +770,11 @@ label {
   font-size: 14px;
 }
 
+/* The icon of the theme takes the color of the text of the program. */
+icon {
+  color: #f6f7f9;
+}
+
 /* The button of the default intent: the fill of the palette, the frame of the
    button and the shadow under it. */
 button {
@@ -773,6 +819,9 @@ button.intent-primary:disabled {
 button.intent-primary label {
   color: #ffffff;
 }
+button.intent-primary icon {
+  color: #ffffff;
+}
 
 /* The button of the success intent. */
 button.intent-success {
@@ -792,6 +841,9 @@ button.intent-success:disabled {
 }
 
 button.intent-success label {
+  color: #ffffff;
+}
+button.intent-success icon {
   color: #ffffff;
 }
 
@@ -816,6 +868,9 @@ button.intent-warning:disabled {
 button.intent-warning label {
   color: #111418;
 }
+button.intent-warning icon {
+  color: #111418;
+}
 
 /* The button of the danger intent. */
 button.intent-danger {
@@ -835,6 +890,9 @@ button.intent-danger:disabled {
 }
 
 button.intent-danger label {
+  color: #ffffff;
+}
+button.intent-danger icon {
   color: #ffffff;
 }
 
@@ -903,6 +961,9 @@ button.intent-primary.variant-outline:disabled {
 button.intent-primary.variant-outline label {
   color: #8abbff;
 }
+button.intent-primary.variant-outline icon {
+  color: #8abbff;
+}
 
 /* The minimal button of the primary intent: the light blue text of the
    intent. */
@@ -921,6 +982,9 @@ button.intent-primary.variant-minimal:active {
 }
 
 button.intent-primary.variant-minimal label {
+  color: #8abbff;
+}
+button.intent-primary.variant-minimal icon {
   color: #8abbff;
 }
 
@@ -948,6 +1012,9 @@ button.intent-success.variant-outline:disabled {
 button.intent-success.variant-outline label {
   color: #32a467;
 }
+button.intent-success.variant-outline icon {
+  color: #32a467;
+}
 
 /* The minimal button of the success intent: the light green text of the
    intent. */
@@ -966,6 +1033,9 @@ button.intent-success.variant-minimal:active {
 }
 
 button.intent-success.variant-minimal label {
+  color: #32a467;
+}
+button.intent-success.variant-minimal icon {
   color: #32a467;
 }
 
@@ -993,6 +1063,9 @@ button.intent-warning.variant-outline:disabled {
 button.intent-warning.variant-outline label {
   color: #ec9a3c;
 }
+button.intent-warning.variant-outline icon {
+  color: #ec9a3c;
+}
 
 /* The minimal button of the warning intent: the light orange text of the
    intent. */
@@ -1011,6 +1084,9 @@ button.intent-warning.variant-minimal:active {
 }
 
 button.intent-warning.variant-minimal label {
+  color: #ec9a3c;
+}
+button.intent-warning.variant-minimal icon {
   color: #ec9a3c;
 }
 
@@ -1038,6 +1114,9 @@ button.intent-danger.variant-outline:disabled {
 button.intent-danger.variant-outline label {
   color: #e76a6e;
 }
+button.intent-danger.variant-outline icon {
+  color: #e76a6e;
+}
 
 /* The minimal button of the danger intent: the light red text of the
    intent. */
@@ -1056,6 +1135,9 @@ button.intent-danger.variant-minimal:active {
 }
 
 button.intent-danger.variant-minimal label {
+  color: #e76a6e;
+}
+button.intent-danger.variant-minimal icon {
   color: #e76a6e;
 }
 

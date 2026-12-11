@@ -6,6 +6,7 @@ import 'control_look.dart';
 import 'geometry.dart';
 import 'group_box.dart';
 import 'hyperlink.dart';
+import 'image.dart';
 import 'label.dart';
 import 'list_view.dart';
 import 'menu.dart';
@@ -131,6 +132,11 @@ const aquaLightTheme = Theme(
     Style<Label>(
       setters: [
         DuiSetter(Label.colorProperty, StateValue.constant(Color(0xFF000000))),
+      ],
+    ),
+    Style<Icon>(
+      setters: [
+        DuiSetter(Icon.colorProperty, StateValue.constant(Color(0xFF000000))),
       ],
     ),
     Style<Hyperlink>(
@@ -681,6 +687,11 @@ const aquaDarkTheme = Theme(
     Style<Label>(
       setters: [
         DuiSetter(Label.colorProperty, StateValue.constant(Color(0xFFFFFFFF))),
+      ],
+    ),
+    Style<Icon>(
+      setters: [
+        DuiSetter(Icon.colorProperty, StateValue.constant(Color(0xFFFFFFFF))),
       ],
     ),
     Style<Hyperlink>(

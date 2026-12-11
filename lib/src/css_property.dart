@@ -8,6 +8,7 @@ import 'ellipsize.dart';
 import 'geometry.dart';
 import 'group_box.dart';
 import 'hyperlink.dart';
+import 'image.dart';
 import 'label.dart';
 import 'list_view.dart';
 import 'menu.dart';
@@ -564,6 +565,11 @@ final cssTypes = <CssType>[
       'color': _cssColor('color', Label.colorProperty),
       'font-size': _cssNumber('font-size', Label.fontSizeProperty),
     },
+  ),
+  CssType(
+    names: const ['icon'],
+    matches: (element) => element is Icon,
+    properties: {'color': _cssColor('color', Icon.colorProperty)},
   ),
   CssType(
     names: const ['button'],

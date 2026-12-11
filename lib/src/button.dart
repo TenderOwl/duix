@@ -80,17 +80,17 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   ///
   /// The value holds the color in every state of the button, so a theme can
   /// tell how the icon looks under the pointer and under a pressed pointer.
-  static const iconColorProperty = DuiProperty<Button, StateValue<Color>>(
+  ///
+  /// The color is empty by default: then the icon takes the color of the
+  /// theme, the way the text of the button takes it.
+  static const iconColorProperty = DuiProperty<Button, StateValue<Color>?>(
     name: 'iconColor',
-    defaultValue: defaultIconColor,
+    defaultValue: null,
     affectsPaint: true,
   );
 
   /// The size of the icon of a button that rests.
   static const double defaultIconSize = 16;
-
-  /// The color of the icon of a button that rests.
-  static const defaultIconColor = StateValue.constant(Color(0xFF000000));
 
   static const templateProperty = DuiProperty<Button, ControlTemplate<Button>?>(
     name: 'template',
@@ -319,8 +319,10 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   set iconSize(double value) => setValue(iconSizeProperty, value);
 
   /// The color of the icon of the button.
-  StateValue<Color> get iconColor => getValue(iconColorProperty);
-  set iconColor(StateValue<Color> value) => setValue(iconColorProperty, value);
+  ///
+  /// The color is empty when the icon takes the color of the theme.
+  StateValue<Color>? get iconColor => getValue(iconColorProperty);
+  set iconColor(StateValue<Color>? value) => setValue(iconColorProperty, value);
 
   /// The content of the button.
   ///
@@ -518,7 +520,14 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
     final element = _iconElement;
     if (element == null) return;
     element.size = iconSize;
-    element.color = iconColor;
+    final color = iconColor;
+    if (color == null) {
+      // The icon takes the color of the theme, so the color that the program
+      // gave to the icon goes away.
+      element.clearLocalValue(Icon.colorProperty);
+      return;
+    }
+    element.setLocalValue(Icon.colorProperty, color);
   }
 
   /// The button took another command.

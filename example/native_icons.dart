@@ -69,6 +69,10 @@ Future<void> main(List<String> args) async {
   // The theme of the window holds the icons of the set.
   window.iconTheme.addAll(phosphorIcons);
 
+  // The theme paints the icons the way it paints the text, so the icons of the
+  // dark theme are light.
+  window.theme = blueprintDarkTheme;
+
   try {
     if (args.contains('--smoke')) {
       await host.showWindow(window);
@@ -90,6 +94,12 @@ Future<void> main(List<String> args) async {
       final buttonIcon = button.content;
       if (buttonIcon is! Icon || buttonIcon.iconName != 'gear') {
         throw StateError('The button did not show the icon of the theme.');
+      }
+
+      // The theme paints the icon in the color of the text of the program, and
+      // the dark theme of Blueprint has a light text.
+      if (icon.resolvedColor.value != 0xFFF6F7F9) {
+        throw StateError('The icon did not take the color of the theme.');
       }
 
       for (var frame = 0; frame < 3 && host.isOpen(window); frame++) {
