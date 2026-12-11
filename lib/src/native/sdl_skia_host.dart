@@ -596,6 +596,7 @@ final class SdlSkiaHost
           shiftPressed: event.modifiers & 0x0003 != 0,
           controlPressed: event.modifiers & 0x00C0 != 0,
           metaPressed: event.modifiers & 0x0C00 != 0,
+          altPressed: event.modifiers & 0x0300 != 0,
           physicalKeyCode: event.scanCode,
           logicalKeyCode: event.keyCode,
         );
@@ -645,27 +646,94 @@ PointerButton _pointerButton(int button) => switch (button) {
   _ => PointerButton.primary,
 };
 
-String _keyName(int keyCode) => switch (keyCode) {
-  0x00000008 => 'backspace',
-  0x00000009 => 'tab',
-  0x0000000D => 'enter',
-  0x0000001B => 'escape',
-  0x00000020 => 'space',
-  0x00000061 => 'a',
-  0x00000063 => 'c',
-  0x00000076 => 'v',
-  0x00000078 => 'x',
-  0x0000007F => 'delete',
-  0x4000004A => 'home',
-  0x4000004B => 'pageup',
-  0x4000004D => 'end',
-  0x4000004E => 'pagedown',
-  0x4000004F => 'right',
-  0x40000050 => 'left',
-  0x40000051 => 'down',
-  0x40000052 => 'up',
-  _ => keyCode.toString(),
-};
+/// The name of a key of SDL, the way the rest of the library names it.
+///
+/// The letters and the digits keep their own names, so a hotkey of `Ctrl+S`
+/// finds the key of the letter. The named keys of SDL get their names here:
+/// the letters of the names of the keys of the system are the names of the
+/// keys of the library.
+String _keyName(int keyCode) {
+  if (keyCode >= 0x00000061 && keyCode <= 0x0000007A) {
+    // The letters of the Latin keyboard.
+    return String.fromCharCode(keyCode);
+  }
+  if (keyCode >= 0x00000030 && keyCode <= 0x00000039) {
+    // The digits of the Latin keyboard.
+    return String.fromCharCode(keyCode);
+  }
+  if (keyCode >= 0x4000003A && keyCode <= 0x40000045) {
+    // The function keys.
+    return 'f${keyCode - 0x4000003A + 1}';
+  }
+  return switch (keyCode) {
+    0x00000008 => 'backspace',
+    0x00000009 => 'tab',
+    0x0000000C => 'clear',
+    0x0000000D => 'enter',
+    0x0000001B => 'escape',
+    0x00000020 => 'space',
+    0x00000021 => 'exclam',
+    0x00000022 => 'quotedbl',
+    0x00000023 => 'numbersign',
+    0x00000024 => 'dollar',
+    0x00000025 => 'percent',
+    0x00000026 => 'ampersand',
+    0x00000027 => 'quote',
+    0x00000028 => 'leftparen',
+    0x00000029 => 'rightparen',
+    0x0000002A => 'asterisk',
+    0x0000002B => 'plus',
+    0x0000002C => 'comma',
+    0x0000002D => 'minus',
+    0x0000002E => 'period',
+    0x0000002F => 'slash',
+    0x0000003A => 'colon',
+    0x0000003B => 'semicolon',
+    0x0000003C => 'less',
+    0x0000003D => 'equals',
+    0x0000003E => 'greater',
+    0x0000003F => 'question',
+    0x00000040 => 'at',
+    0x0000005B => 'leftbracket',
+    0x0000005C => 'backslash',
+    0x0000005D => 'rightbracket',
+    0x0000005E => 'caret',
+    0x0000005F => 'underscore',
+    0x00000060 => 'backquote',
+    0x0000007B => 'leftbrace',
+    0x0000007C => 'pipe',
+    0x0000007D => 'rightbrace',
+    0x0000007E => 'asciitilde',
+    0x0000007F => 'delete',
+    0x40000046 => 'print',
+    0x40000047 => 'scrolllock',
+    0x40000048 => 'pause',
+    0x40000049 => 'insert',
+    0x4000004A => 'home',
+    0x4000004B => 'pageup',
+    0x4000004D => 'end',
+    0x4000004E => 'pagedown',
+    0x4000004F => 'right',
+    0x40000050 => 'left',
+    0x40000051 => 'down',
+    0x40000052 => 'up',
+    0x40000053 => 'numlockclear',
+    0x40000054 => 'divide',
+    0x40000055 => 'multiply',
+    0x40000056 => 'kpminus',
+    0x40000057 => 'kpplus',
+    0x40000058 => 'kpenter',
+    0x400000E0 => 'leftctrl',
+    0x400000E1 => 'leftshift',
+    0x400000E2 => 'leftalt',
+    0x400000E3 => 'leftgui',
+    0x400000E4 => 'rightctrl',
+    0x400000E5 => 'rightshift',
+    0x400000E6 => 'rightalt',
+    0x400000E7 => 'rightgui',
+    _ => keyCode.toString(),
+  };
+}
 
 final class NativeDrawingContext implements NativeTextDrawingContext {
   NativeDrawingContext(this.bindings, this.window);

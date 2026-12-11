@@ -805,6 +805,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     bool shiftPressed = false,
     bool controlPressed = false,
     bool metaPressed = false,
+    bool altPressed = false,
     int physicalKeyCode = 0,
     int logicalKeyCode = 0,
   }) {
@@ -813,6 +814,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
       shiftPressed: shiftPressed,
       controlPressed: controlPressed,
       metaPressed: metaPressed,
+      altPressed: altPressed,
       physicalKeyCode: physicalKeyCode,
       logicalKeyCode: logicalKeyCode,
     );

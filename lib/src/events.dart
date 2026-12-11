@@ -65,6 +65,7 @@ final class KeyEventArgs extends RoutedEventArgs {
     this.shiftPressed = false,
     this.controlPressed = false,
     this.metaPressed = false,
+    this.altPressed = false,
     this.physicalKeyCode = 0,
     this.logicalKeyCode = 0,
   });
@@ -79,6 +80,11 @@ final class KeyEventArgs extends RoutedEventArgs {
   final bool shiftPressed;
   final bool controlPressed;
   final bool metaPressed;
+
+  /// Whether the Alt key is down.
+  ///
+  /// The Alt key is the Option key of Mac OS X.
+  final bool altPressed;
 
   bool get primaryShortcutPressed => controlPressed || metaPressed;
 }
