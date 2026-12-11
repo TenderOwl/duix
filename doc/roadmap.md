@@ -220,6 +220,20 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   with a title, an optional description and an optional button with an action,
   and the layer that shows the toasts over the content in a stack, with a
   priority for the toast.
+- `Tooltip` — the hint that belongs to an element and comes when the pointer
+  rests on it: it waits for its time, stands under the element in the layer of
+  the hints of the window and takes no clicks, so the content under it stays
+  alive.
+- `Surface` and `Card` — the round body with a fill and a frame, and the same
+  body that stands above the content and casts a shadow on it.
+- `Badge` and `Chip` — the small mark with a count and the small tag with a
+  sign that takes it away.
+- `Dialog` and `MessageBox` — the modal dialog inside the window of the
+  program: it stands in the middle of the window over the dimmed content, it
+  takes the clicks that fall outside of it, it holds the focus inside itself and
+  it gives the answer of the question to the program.
+- `StatusBar` — the strip at the bottom of the window with the message of the
+  state of the program; the messages stand in a stack.
 
 ### Layer 6 — the editor of a document
 
@@ -277,15 +291,10 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 | `SaveFileDialog` | The saving of a file — the opening of a file is done. |
 | `AutoCompleteBox` | A field with the suggestions in a popup window. |
 
-### Layer 5 — the look and the windows
+### Layer 5 — the windows
 
 | Widget | What it is |
 |---|---|
-| `Tooltip` | A hint that comes after a delay. |
-| `Card` and `Surface` | A rounded container with a shadow. |
-| `Badge` and `Chip` | The small marks. |
-| `Dialog` and `MessageBox` | A modal dialog above the window of the program. |
-| `StatusBar` | The line of the state at the bottom of the window. |
 | Child windows | Today a process holds one window. |
 
 ### Layer 6 — the editor of a document

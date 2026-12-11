@@ -2,6 +2,18 @@
 
 ## 0.4.0
 
+- The dialog and the status bar are here now: `Dialog` is a modal dialog
+  inside the window of the program — it stands in the middle of the window over
+  the dimmed content, the content under it does not react to the clicks, the
+  Escape key closes it and it gives the answer of the question to the program
+  through a `Future` of `DialogResult`. `MessageBox` is the ready-made dialog
+  with a question and the buttons of the answers. `StatusBar` is the strip at
+  the bottom of the window with the message of the state of the program, and the
+  messages stand in a stack. The window keeps three layers above its content —
+  the popup, the hint and the dialog — because the three of them behave
+  differently: the popup closes itself, the hint takes no clicks, and the
+  dialog takes the clicks that fall outside of it.
+
 - The decorations of the controls are here now: `Tooltip` is a hint that
   belongs to an element and comes when the pointer rests on it, `Surface` is a
   round body with a fill and a frame, `Card` is a surface that stands above the

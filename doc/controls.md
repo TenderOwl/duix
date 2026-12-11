@@ -844,6 +844,49 @@ press of the sign calls `onClose`.
 The theme paints all of them: the names of the types of CSS are `surface`,
 `card`, `badge`, `chip` and `tooltip-card`.
 
+## The dialogs and the status bar
+
+| Widget | What it is |
+|---|---|
+| `Dialog` | A modal dialog over the content of a window. |
+| `MessageBox` | A dialog with a question and the buttons of the answer. |
+| `StatusBar` | The strip at the bottom of a window that tells the state. |
+
+```dart
+final answer = await window.showDialog(
+  MessageBox(
+    title: 'Save the file?',
+    message: 'The file is not saved yet.',
+    buttons: const [DialogResult.yes, DialogResult.no],
+  ),
+);
+
+final status = StatusBar(text: 'Ready');
+status.showMessage('The file is saved');
+```
+
+`Dialog` is a modal dialog inside the window of the program: it is not a window
+of the system. The dialog stands in the middle of the window over the dimmed
+content, the content under it does not react to the clicks, and the Escape key
+closes it. The dialog holds a title, a body and the buttons of the answer, and
+`show()` gives a `Future` of the answer (`DialogResult`).
+
+`MessageBox` is the ready-made dialog of a question: it holds the text of the
+question and the buttons of the answers, and every button closes the dialog with
+its own result.
+
+The dialog stands in the layer of the window that holds the open dialog
+(`Window.dialogLayer`), and it is a separate layer from the popup of the window
+(`Window.overlay`) and from the layer of the hints (`Window.tooltipLayer`),
+because the three of them behave differently: the popup closes itself when a
+click falls outside of it, the hint takes no clicks at all, and the dialog takes
+the clicks that fall outside of it and gives them to nobody.
+
+`StatusBar` is the strip at the bottom of the window. It holds a message and an
+icon at its start. The messages stand in a stack: `showMessage` puts a message
+on the top of the stack, `popMessage` takes the top one away and shows the one
+under it, and `clearMessages` empties the stack.
+
 ## The split views
 
 | Widget | What it is |
@@ -1118,6 +1161,7 @@ detail, and `doc/themes.md` describes the theme.
 
 ## What is not done yet
 
-The set has no `TabControl`, no `DataGrid`, no `WrapPanel`, no `Canvas`, no
-`RichText`, no `Tooltip`, no `Dialog` and no `SaveFileDialog` yet. The
-roadmap of the project is in [roadmap.md](roadmap.md).
+The set has no child window of the program yet, so a program holds one
+window. The fields of a search and of a number, the calendar, the choice of a
+color, the saving of a file and the field with the suggestions are not done
+either. The roadmap of the project is in [roadmap.md](roadmap.md).
