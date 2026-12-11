@@ -1,4 +1,5 @@
 import 'controllers/drag_controller.dart';
+import 'cursor.dart';
 import 'drawing.dart';
 import 'geometry.dart';
 import 'ui_element.dart';
@@ -14,6 +15,9 @@ import 'ui_element.dart';
 /// divides.
 final class SplitHandle extends Control {
   SplitHandle({required this.onDragged, this.width = defaultWidth}) {
+    // The handle is a vertical border, so the pointer over it changes the
+    // width of the parts beside it.
+    cursor = Cursor.resizeHorizontal;
     _drag = DragController()..addDragListener(_dragged);
     addController(_drag);
   }

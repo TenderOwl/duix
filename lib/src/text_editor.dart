@@ -1,4 +1,5 @@
 import 'control_look.dart';
+import 'cursor.dart';
 import 'drawing.dart';
 import 'events.dart';
 import 'focus_decoration.dart';
@@ -58,6 +59,9 @@ abstract class TextEditor extends TemplatedControl {
        _cornerRadiusProperty = cornerRadiusProperty,
        _borderColorProperty = borderColorProperty,
        _borderWidthProperty = borderWidthProperty {
+    // The pointer stands over a field of text as the I-beam, so the shape
+    // reaches the parts of the field too.
+    cursor = Cursor.text;
     _textPart = TemplatePart('text', this);
     registerPart('text', _textPart);
     setValue(_textProperty, text);

@@ -1,4 +1,5 @@
 import 'control_template.dart';
+import 'cursor.dart';
 import 'drawing.dart';
 import 'events.dart';
 import 'geometry.dart';
@@ -27,6 +28,9 @@ final class Hyperlink extends TemplatedControl with TextRendering {
     bool isUnderlined = true,
     void Function()? onClick,
   }) : super(templateProperty: templateProperty) {
+    // The pointer stands over a link as the hand, so the shape reaches the
+    // text of the link too.
+    cursor = Cursor.pointer;
     setValue(textProperty, text);
     setValue(fontSizeProperty, fontSize);
     setValue(colorProperty, StateValue.constant(color));

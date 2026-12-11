@@ -1,4 +1,5 @@
 import 'package:duix/dui.dart';
+import 'package:duix/src/split_handle.dart';
 import 'package:test/test.dart';
 
 /// The point over the element.
@@ -38,6 +39,33 @@ void main() {
       panel.children.add(label);
 
       expect(label.cursor, Cursor.text);
+    });
+  });
+
+  group('The shape of the pointer of the controls', () {
+    test('the field of text takes the I-beam', () {
+      expect(TextBox().cursor, Cursor.text);
+      expect(TextArea().cursor, Cursor.text);
+    });
+
+    test('the shape of the field reaches the text of it', () {
+      final field = TextBox();
+
+      expect(field.part('text')!.cursor, Cursor.text);
+    });
+
+    test('the link takes the hand', () {
+      expect(Hyperlink(text: 'link').cursor, Cursor.pointer);
+    });
+
+    test('the border of the split view takes the arrows of the width', () {
+      final handle = SplitHandle(onDragged: (_) {});
+
+      expect(handle.cursor, Cursor.resizeHorizontal);
+    });
+
+    test('the button takes the usual arrow', () {
+      expect(Button(content: Label(text: 'Go')).cursor, Cursor.arrow);
     });
   });
 
