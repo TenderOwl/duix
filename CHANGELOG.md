@@ -2,6 +2,11 @@
 
 ## 0.4.0
 
+- The new `UniformGrid` divides its room into equal cells: `columns` and
+  `rows` say how many cells there are, a count of zero means that the grid
+  counts it from the children, `spacing` keeps the cells apart, and the
+  children fill the cell they stand in.
+
 - The new `Canvas` places its children by their own coordinates, the way the
   `Fixed` of GTK does: `Canvas.put` sets the point of a child,
   `Canvas.setLeft` and `Canvas.setTop` write a side of it, and

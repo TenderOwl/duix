@@ -590,6 +590,8 @@ Canvas(children: [marker, badge]);
 Canvas.put(marker, left: 24, top: 24);
 Canvas.setWidth(badge, 120);
 
+UniformGrid(columns: 4, spacing: 8, children: tiles);
+
 Grid(
   columns: [ColumnDefinition(width: GridLength.star())],
   rows: [RowDefinition(height: GridLength.pixel(120))],
@@ -619,7 +621,10 @@ between the lines. `Canvas` places its children by their own coordinates, the
 way the `Fixed` of GTK does: `Canvas.put` sets the point of a child,
 `Canvas.setLeft` and `Canvas.setTop` write a side of it, and
 `Canvas.setWidth` and `Canvas.setHeight` give the child its size; a child
-without a size keeps the size it asks for. `DockPanel` puts a child against an
+without a size keeps the size it asks for. `UniformGrid` divides its room into
+equal cells: `columns` and `rows` say how many cells there are, a count of zero
+means that the grid counts it from the children, `spacing` keeps the cells
+apart, and the children fill the cell they stand in. `DockPanel` puts a child against an
 edge with `DockPanel.setDock` and lets the last child take the rest. `Grid`
 measures its rows and columns with `GridLength.auto`, `GridLength.pixel` and
 `GridLength.star`.
