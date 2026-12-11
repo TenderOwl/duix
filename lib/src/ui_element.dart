@@ -5,6 +5,7 @@ import 'control_look.dart';
 import 'controllers/event_controller.dart';
 import 'css.dart';
 import 'cursor.dart';
+import 'dialog.dart';
 import 'drawing.dart';
 import 'drawable_image.dart';
 import 'ellipsize.dart';
@@ -111,6 +112,12 @@ abstract interface class WindowHost {
   /// The layer is null when the window has no layer of its own, so a hint that
   /// belongs to an element of the window does not come.
   TooltipLayer? get tooltipLayer => null;
+
+  /// The layer of the window that holds the open dialog.
+  ///
+  /// The layer is null when the window has no layer of its own, so a dialog
+  /// cannot be shown in it.
+  DialogLayer? get dialogLayer => null;
 
   UIElement? get rootElement => null;
   Control? get focusedElement => null;

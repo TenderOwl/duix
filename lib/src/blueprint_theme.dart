@@ -792,6 +792,29 @@ tooltip-card {
   padding: 6px 10px;
 }
 
+/* The dialog: the white card with the thin frame and the shadow under it. The
+   dialog stands in the middle of the window over the dimmed content. */
+dialog {
+  background: #ffffff;
+  border-color: rgba(17, 20, 24, 0.1);
+  border-width: 1px;
+  border-radius: 12px;
+  padding: 16px;
+  look: shadow(#00000026, 16, 0, 4);
+}
+
+dialog label.title {
+  font-size: 16px;
+  color: #1c2127;
+}
+
+/* The status bar: the gray strip at the bottom of the window. */
+status-bar {
+  background: #f6f5f4;
+  color: #5f6b7c;
+  font-size: 12px;
+}
+
 /* The group of the controls: the gray title and the thin frame. */
 group-box {
   header-color: #5f6b7c;
@@ -1483,6 +1506,29 @@ tooltip-card {
   font-size: 13px;
   border-radius: 6px;
   padding: 6px 10px;
+}
+
+/* The dialog: the dark card with the thin frame and the shadow under it. The
+   dialog stands in the middle of the window over the dimmed content. */
+dialog {
+  background: #2f343c;
+  border-color: rgba(255, 255, 255, 0.1);
+  border-width: 1px;
+  border-radius: 12px;
+  padding: 16px;
+  look: shadow(#00000066, 24, 0, 8);
+}
+
+dialog label.title {
+  font-size: 16px;
+  color: #f6f7f9;
+}
+
+/* The status bar: the dark strip at the bottom of the window. */
+status-bar {
+  background: #2f343c;
+  color: #abb3bf;
+  font-size: 12px;
 }
 
 /* The group of the controls: the gray title and the thin frame. */

@@ -6,6 +6,7 @@ import 'clipboard.dart';
 import 'controllers/event_controller.dart';
 import 'css.dart';
 import 'cursor.dart';
+import 'dialog.dart';
 import 'drawing.dart';
 import 'drawable_image.dart';
 import 'events.dart';
@@ -71,6 +72,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     setValue(backgroundProperty, StateValue.constant(background));
     overlay.mountTo(this);
     tooltipLayer.mountTo(this);
+    dialogLayer.mountTo(this);
     this.content = content;
   }
 
@@ -130,6 +132,14 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   /// under it stays alive.
   @override
   final TooltipLayer tooltipLayer = TooltipLayer();
+
+  /// The layer of the window that holds the open dialog.
+  ///
+  /// The layer is drawn above everything else of the window, and it takes the
+  /// clicks that fall outside of the dialog: a dialog is modal, so the content
+  /// under it does not react to them.
+  @override
+  final DialogLayer dialogLayer = DialogLayer();
   late final FocusManager focusManager = FocusManager(this);
   UIElement? _pointerCapture;
   Set<UIElement> _hoveredElements = <UIElement>{};
@@ -385,8 +395,8 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   Rect? takePaintDamage() {
     // A popup stands above the content of the window and covers a part of it,
     // so the window is painted whole while a popup is open. The same goes for
-    // a hint that stands on the screen.
-    if (overlay.isVisible || tooltipLayer.isVisible) {
+    // a hint that stands on the screen and for a dialog.
+    if (overlay.isVisible || tooltipLayer.isVisible || dialogLayer.isVisible) {
       _damageFull = false;
       _damage = null;
       _frameDamage = null;
@@ -697,7 +707,14 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     _content?.mountTo(null);
     overlay.mountTo(null);
     tooltipLayer.mountTo(null);
+    dialogLayer.mountTo(null);
   }
+
+  /// Shows the dialog over the content of the window and waits for the answer.
+  ///
+  /// The dialog is modal: the content of the window is dimmed under it and does
+  /// not react to the clicks, and the Escape key closes the dialog.
+  Future<DialogResult> showDialog(Dialog dialog) => dialog.show(window: this);
 
   /// Releases the content tree and the resources it owns.
   ///
@@ -714,6 +731,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     _controllers.clear();
     overlay.dispose();
     tooltipLayer.dispose();
+    dialogLayer.dispose();
     super.dispose();
   }
 
@@ -1079,6 +1097,10 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
       tooltipLayer.arrange(
         Rect.fromLTWH(0, 0, logicalSize.width, logicalSize.height),
       );
+      dialogLayer.measure(logicalSize);
+      dialogLayer.arrange(
+        Rect.fromLTWH(0, 0, logicalSize.width, logicalSize.height),
+      );
     });
   }
 
@@ -1087,7 +1109,10 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     try {
       if (!_isVisible) return;
       final root = _content;
-      if (root == null && !overlay.isVisible && !tooltipLayer.isVisible) {
+      if (root == null &&
+          !overlay.isVisible &&
+          !tooltipLayer.isVisible &&
+          !dialogLayer.isVisible) {
         return;
       }
       updateLayout();
@@ -1095,6 +1120,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
         root?.render(context);
         overlay.render(context);
         tooltipLayer.render(context);
+        dialogLayer.render(context);
       });
     } finally {
       _frameDamage = null;
@@ -1103,8 +1129,13 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
 
   /// The control under the position.
   ///
-  /// The overlay of the window is above its content, so it is checked first.
+  /// The dialog of the window is above everything else and the overlay of the
+  /// window is above its content, so they are checked first.
   UIElement? _hitTest(Point position) {
+    // A dialog is modal: it takes the clicks that fall outside of it, and the
+    // content under the dialog does not react to them.
+    final dialogTarget = dialogLayer.hitTest(position);
+    if (dialogTarget != null) return dialogTarget;
     final overlayTarget = overlay.hitTest(position);
     if (overlayTarget != null) return overlayTarget;
     return _content?.hitTest(position);

@@ -6,6 +6,7 @@ import 'combo_box.dart';
 import 'control_look.dart';
 import 'css.dart';
 import 'data_grid.dart';
+import 'dialog.dart';
 import 'ellipsize.dart';
 import 'geometry.dart';
 import 'group_box.dart';
@@ -25,6 +26,7 @@ import 'separator.dart';
 import 'slider.dart';
 import 'split_view_base.dart';
 import 'state_value.dart';
+import 'status_bar.dart';
 import 'surface.dart';
 import 'switch.dart';
 import 'tab_control.dart';
@@ -1041,6 +1043,28 @@ final cssTypes = <CssType>[
       'padding': _cssInsets('padding', Chip.paddingProperty),
       'font-size': _cssNumber('font-size', Chip.fontSizeProperty),
       'look': _cssLook('look', Chip.lookProperty),
+    },
+  ),
+  CssType(
+    names: const ['dialog'],
+    matches: (element) => element is Dialog,
+    properties: {
+      'background': _cssColor('background', Dialog.backgroundProperty),
+      'border-color': _cssColor('border-color', Dialog.borderColorProperty),
+      'border-width': _cssNumber('border-width', Dialog.borderWidthProperty),
+      'border-radius': _cssNumber('border-radius', Dialog.cornerRadiusProperty),
+      'padding': _cssInsets('padding', Dialog.paddingProperty),
+      'look': _cssLook('look', Dialog.lookProperty),
+    },
+  ),
+  CssType(
+    names: const ['status-bar'],
+    matches: (element) => element is StatusBar,
+    properties: {
+      'color': _cssColor('color', StatusBar.colorProperty),
+      'background': _cssPlainColor('background', StatusBar.backgroundProperty),
+      'font-size': _cssNumber('font-size', StatusBar.fontSizeProperty),
+      'look': _cssLook('look', StatusBar.lookProperty),
     },
   ),
   CssType(
