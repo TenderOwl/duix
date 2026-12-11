@@ -100,4 +100,5 @@ export 'src/text_rendering.dart';
 export 'src/ui_element.dart';
 export 'src/undo_stack.dart';
 export 'src/widget_state.dart';
+export 'src/wrap_panel.dart';
 export 'src/window.dart';

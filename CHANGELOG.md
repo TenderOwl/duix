@@ -2,6 +2,12 @@
 
 ## 0.4.0
 
+- The new `WrapPanel` arranges its children into lines: the children stand in
+  a row, and a new line starts when the next child does not fit into the line.
+  The `orientation` picks the rows or the columns, the `spacing` is the space
+  between the children of one line, and the `lineSpacing` is the space between
+  the lines. The panel follows the `WrapBox` of libadwaita.
+
 - The layout of the toolkit follows GTK closer now: a control asks for the
   free room of its parent along one axis with `expandsHorizontally` and
   `expandsVertically` — the `hexpand` and the `vexpand` of GTK — and the box

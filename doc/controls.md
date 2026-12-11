@@ -579,6 +579,13 @@ DockPanel.setDock(sidebar, Dock.left);
 
 DockPanel(children: [sidebar, content]);
 
+WrapPanel(
+  orientation: Orientation.horizontal,
+  spacing: 8,
+  lineSpacing: 8,
+  children: [chip, card, badge],
+);
+
 Grid(
   columns: [ColumnDefinition(width: GridLength.star())],
   rows: [RowDefinition(height: GridLength.pixel(120))],
@@ -600,7 +607,11 @@ children are added, inserted, moved and removed with `append`, `prepend`,
 beginning, and a child that is moved stays mounted and keeps the focus.
 `StackPanel` divides the free room between the children that ask for it along
 its own axis — with `expandsHorizontally` or `expandsVertically` — and `Box`
-does the same. `DockPanel` puts a child against an
+does the same. `WrapPanel` follows the `WrapBox` of libadwaita: the children
+stand in a row, and a new line starts when the next child does not fit into
+the line; the `orientation` picks the rows or the columns, the `spacing` is
+the space between the children of one line, and the `lineSpacing` is the space
+between the lines. `DockPanel` puts a child against an
 edge with `DockPanel.setDock` and lets the last child take the rest. `Grid`
 measures its rows and columns with `GridLength.auto`, `GridLength.pixel` and
 `GridLength.star`.
