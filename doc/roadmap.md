@@ -151,6 +151,13 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   so every window of the program runs them, and the rows show the hotkeys that
   really run their commands.
 
+### The shape of the pointer
+
+- `Cursor` — the shape of the pointer of the mouse: the I-beam over a field of
+  text, the hand over a link, the arrows over the border of a split view. The
+  shape is the inherited property `cursor` of an element, and the window
+  follows the element under the pointer.
+
 ### Layer 5 — the look and the windows
 
 - `Toast` and `ToastOverlay` — the short notification over the content of the
@@ -209,7 +216,6 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 | Subsystem | What it is |
 |---|---|
 | `UndoStack` | The undo and the redo of the changes. `TextBox` and `TextArea` need it: without it a change of the text cannot be taken back. |
-| `Cursor` | The shape of the pointer: the I-beam in a field of text, the arrows of a splitter, the hand over a link. |
 | Drag and drop | The moving of the data between the elements. The events are in the native part, the model of the source, the target and the format is not. |
 | The bridges of macOS and Linux | NSAccessibility and AT-SPI. They need machines of their own. |
 

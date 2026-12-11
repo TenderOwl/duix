@@ -82,8 +82,9 @@ style, a list of 100 000 items, a ScrollViewer, templates that place the
 parts of a TextBox and a ScrollViewer, dialogs and file panels, the split
 views with their sidebar and their panel over the content, the breakpoints
 that change the state of the widgets of a window, the commands that a
-button, a row of a menu and a hotkey run together, and the menu bar of the
-program with the hotkeys of the application.
+button, a row of a menu and a hotkey run together, the menu bar of the
+program with the hotkeys of the application, and the shape of the pointer
+that tells what the place under it does.
 
 ## Themes
 

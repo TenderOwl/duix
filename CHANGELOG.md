@@ -2,6 +2,14 @@
 
 ## 0.4.0
 
+- The pointer of the mouse takes the shape of the place under it: `Cursor` names
+  the shapes of the system — the I-beam over a field of text, the hand over a
+  link, the arrows over the border of a split view. The shape is the inherited
+  property `cursor` of an element, so it reaches the parts of the element, and
+  the window follows the element under the pointer. The window tells the shape
+  right now — `window.cursor` — so a program can show it. The native part grew
+  to ABI 13 for the cursors of the system.
+
 - The menu of the program is here now: `MenuBar` holds the titles of the menus,
   and a press on a title opens its menu under the title, in the popup layer of
   the window. Only one menu of the bar stands open at a time — a press on

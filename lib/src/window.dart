@@ -133,8 +133,18 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   /// shape that fits the place where the pointer stands.
   void Function(Cursor cursor)? cursorHandler;
 
+  /// The shape of the pointer of the mouse right now.
+  ///
+  /// The value changes when the pointer comes over another element, so a
+  /// program can show the shape or react to it.
+  final ObservableValue<Cursor> cursorValue = ObservableValue<Cursor>(
+    Cursor.arrow,
+  );
+
+  /// The shape of the pointer of the mouse right now.
+  Cursor get cursor => cursorValue.value;
+
   UIElement? _cursorElement;
-  Cursor _cursor = Cursor.arrow;
   final _scheduler = FrameScheduler();
   final _clickWatch = Stopwatch()..start();
   final _sizeChangedListeners = <SizeChangedListener>[];
@@ -819,8 +829,8 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   void _updateCursor(UIElement? target) {
     _watchCursorElement(target);
     final cursor = target?.cursor ?? Cursor.arrow;
-    if (cursor == _cursor) return;
-    _cursor = cursor;
+    if (cursor == cursorValue.value) return;
+    cursorValue.value = cursor;
     cursorHandler?.call(cursor);
   }
 

@@ -583,6 +583,34 @@ application.hotkeys.bind(Hotkey.parse('Ctrl+S'), save);
 await application.run(window);
 ```
 
+## The shape of the pointer
+
+| Widget | What it is |
+|---|---|
+| `Cursor` | The shape of the pointer of the mouse. |
+
+```dart
+final field = TextBox(text: 'Text')..cursor = Cursor.text;
+final link = Hyperlink(text: 'Link')..cursor = Cursor.pointer;
+```
+
+The shape is the property `cursor` of an element, and the value is inherited:
+a child without a value of its own follows the parent, so the I-beam of a field
+of text reaches the parts of the field, and the hand of a link reaches the text
+of the link.
+
+The window follows the element under the pointer, so the shape changes when the
+pointer comes over another element, and the element under the pointer that
+takes another shape changes it right away. The window tells the shape right now
+— `window.cursor` — so a program can show it or react to it.
+
+The field of text takes the I-beam, the link takes the hand and the border of
+the split view takes the arrows of the width. A program names another shape
+when it needs one: `Cursor.arrow`, `Cursor.text`, `Cursor.wait`,
+`Cursor.progress`, `Cursor.crosshair`, `Cursor.move`,
+`Cursor.resizeHorizontal`, `Cursor.resizeVertical`, `Cursor.resizeTopLeft`,
+`Cursor.resizeTopRight`, `Cursor.pointer` and `Cursor.notAllowed`.
+
 ## The window and the services
 
 | Widget | What it is |
