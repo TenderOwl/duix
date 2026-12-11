@@ -10,6 +10,7 @@ export 'src/breakpoint.dart';
 export 'src/breakpoint_view.dart';
 export 'src/button.dart';
 export 'src/button_variant.dart';
+export 'src/canvas.dart';
 export 'src/checkable.dart';
 export 'src/checkbox.dart';
 export 'src/clipboard.dart';
