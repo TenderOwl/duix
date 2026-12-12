@@ -269,6 +269,37 @@ They keep the caret, the selection and the composition of the input method,
 and they copy and paste through the clipboard of the window. `TextArea` wraps
 the text and scrolls it.
 
+The field holds a document, and the document holds the look of the pieces of
+the text. The program makes the chosen text bold, slanted, underlined or
+struck through, and the field asks whether the style stands at the chosen
+text:
+
+```dart
+final editor = TextArea();
+editor.selection = const TextSelection(baseOffset: 0, extentOffset: 3);
+editor.toggleBold();
+print(editor.isBoldActive); // true
+```
+
+The styles are the tags of the document (`strong`, `emphasis`, `underline`
+and `strike`), so they do not hide each other: a piece of text may be bold
+and slanted at the same time. A caret takes the style for the text that comes
+after it, and the change of the style is taken back with Ctrl+Z together with
+the changes of the text. The keys Ctrl+B, Ctrl+I, Ctrl+U and Ctrl+Shift+X
+change the styles.
+
+The field tells the program about the change of the styles, so a program that
+shows them may show them again:
+
+```dart
+editor.addPropertyListener((event) {
+  if (event.property == TextEditor.stylesProperty) updateThePanelOfStyles();
+});
+```
+
+The file of the disk keeps the plain text: the styles live in the document of
+the field and nowhere else.
+
 The family of the font of the text is `fontFamily`: the system takes the font
 of the family, and it falls back to the font of its own when it has no font of
 that family. The stylesheet says the same with the property `font-family` of
@@ -431,6 +462,21 @@ tab-control {
   label-color: #f6f7f9;
   underline-color: #8abbff;
 }
+```
+
+## The line through the text
+
+The span of a text knows the bold, the slant, the underline and the line
+through the text, so a piece of text may have all of them at once:
+
+```dart
+const TextSpan(
+  text: 'The text',
+  bold: true,
+  italic: true,
+  underline: true,
+  strikethrough: true,
+);
 ```
 
 ## The table

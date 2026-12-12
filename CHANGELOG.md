@@ -2,6 +2,20 @@
 
 ## 0.4.0
 
+- The field of text carries the styles of its text now. The field holds a
+  document, and the document holds the look of the pieces of the text: the
+  program makes the chosen text bold, slanted, underlined or struck through
+  (`toggleBold`, `toggleItalic`, `toggleUnderline`, `toggleStrikethrough`),
+  and the keys Ctrl+B, Ctrl+I, Ctrl+U and Ctrl+Shift+X do the same. The styles
+  are taken back with the other changes of the text, and the file of the disk
+  keeps the plain text.
+
+- The native part draws the line through the text now: a span of a text has
+  the flag `DUI_TEXT_SPAN_STRIKETHROUGH`, the C ABI grew to 20, and the
+  libraries of the platforms are built again. The span of a text and the rich
+  text know the strike through as well, so the set of the styles is the same
+  everywhere.
+
 - The notepad example keeps every document in its own tab now. The strip of
   the tabs opens a new document, shows the document in front and closes the
   one that is not needed, and the tab of a changed document carries the
