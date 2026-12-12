@@ -89,7 +89,9 @@ the field of text takes back with Ctrl+Z, the icons of the set of
 Phosphor with the theme of the icons, and a text editor like the Notepad of
 Windows, with a menu, a tab for every document, a panel of the styles of
 the text, a file of the disk, the hotkeys of the commands and a question
-before the changes are thrown away.
+before the changes are thrown away. The editor lays out the lines of the text
+that are seen only, so a file of many megabytes opens at once and a change of
+the zoom takes a moment.
 
 ## Themes
 

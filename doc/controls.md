@@ -213,10 +213,13 @@ final document = Document(buffer: TextBuffer(text: 'Hello'));
 final view = TextView(document: document);
 ```
 
-`TextView` holds `document`, `fontSize`, `color`, `background`,
-`selectionColor`, `caretColor` and `readOnly`. The document holds the text,
-the named styles, the named anchors, the blocks and the objects inside the
-text; [editor.md](editor.md) describes the model of a document, the file of a
+`TextView` holds `document`, `fontSize`, `fontFamily`, `color`, `background`,
+`selectionColor`, `caretColor` and `readOnly`, and the commands of the clipboard
+`copySelection`, `cutSelection` and `paste`. The control lays out the lines of
+the text that are seen only and gives the other lines the estimated height, so
+a document of many megabytes opens at once. The document holds the text, the
+named styles, the named anchors, the blocks and the objects inside the text;
+[editor.md](editor.md) describes the model of a document, the file of a
 document and the import and the export of the formats of the world.
 
 The formats of the world live next to the control: `DocumentFormat` for the

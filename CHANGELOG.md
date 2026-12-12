@@ -2,6 +2,20 @@
 
 ## 0.4.0
 
+- The text view lays out the lines that are seen only now. A line outside the
+  window takes the estimated height: the mean height of the lines of the same
+  look (the size and the family of the font) that were laid out, and the height
+  of the block when no line of that look was laid out yet. The estimate is
+  learned once and stays until the width, the font or the zoom changes, the
+  first line that is seen keeps its place when the heights become exact, and
+  the layouts of the lines that the window left are released. The view follows
+  the caret until the person scrolls the text himself. A document of 50 000
+  lines opens in 11 ms, a change of the zoom takes 3 ms and a jump to the end of
+  the text takes no time at all, where the field of text needed 8.6 s for the
+  jump and 26 s for a key at the end of the text. The view knows `fontFamily`
+  and the commands of the clipboard (`copySelection`, `cutSelection`, `paste`)
+  now, and the notepad example uses the text view and its API.
+
 - The field of text carries the styles of its text now. The field holds a
   document, and the document holds the look of the pieces of the text: the
   program makes the chosen text bold, slanted, underlined or struck through

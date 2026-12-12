@@ -664,12 +664,22 @@ GTK: `TextBox` and `TextArea` are for a line and for a plain text, and
 
 ```dart
 final class TextView extends TemplatedControl {
-  TextView({Document? document});
+  TextView({
+    Document? document,
+    double fontSize = 14,
+    String? fontFamily,
+    Color? color,
+    Color? background,
+    Color? selectionColor,
+    Color? caretColor,
+    bool readOnly = false,
+  });
 
   Document get document;
   set document(Document value);
 
   double get fontSize;
+  String? get fontFamily;
   bool get readOnly;
 
   TextSelection get selection;
@@ -688,6 +698,11 @@ final class TextView extends TemplatedControl {
   void toggleOrderedList();
 
   void removeMarkup();
+
+  // The commands of the clipboard.
+  bool copySelection();
+  bool cutSelection();
+  bool paste();
 
   // The objects of the document.
   String insertEmbed({
@@ -728,12 +743,30 @@ takes the change back. The keys of the control do the same: `Ctrl+B` is bold,
 headings, `Ctrl+Shift+7` is the numbered list and `Ctrl+Shift+8` is the list of
 dots.
 
-The control shows the blocks one under another. Every block is a paragraph of
-the layout of the text, and the look of its parts comes from the ranges of the
-document: the ranges that fall inside the block become the spans of the
-paragraph, the same way the spans of `RichText` do. The attributes of the
-block give its margin, its indent and its background, and a block of the kind
-`code` is drawn with the font of the code.
+The control shows the blocks one under another, and it lays the text out line
+by line: every line of a block is a layout of the text of its own, and the look
+of its parts comes from the ranges of the document — the ranges that fall inside
+the line become the spans of the layout, the same way the spans of `RichText`
+do. The attributes of the block give its margin, its indent and its background,
+and a block of the kind `code` is drawn with the font of the code.
+
+The control lays out the lines that are seen only. A line outside the window
+takes the estimated height: the mean height of the lines of the same look (the
+size and the family of the font) that were laid out, and the height that the
+block gives when no line of that look was laid out yet. The estimate is learned
+once and stays, so the text above the window does not move while a person
+scrolls, and it is forgotten when the width, the font or the zoom changes. The
+first line that is seen keeps its place when the heights become exact, and the
+layouts of the lines that the window left are released, so a document that is
+scrolled from the start to the end does not keep the layouts of all its lines.
+A document of 50 000 lines opens in a moment, and a change of the zoom lays the
+visible lines out again instead of the whole text.
+
+The control follows the caret: when the caret moves out of the window, the text
+scrolls to it, until the person scrolls the text himself.
+
+The control takes the text that the keyboard gives it, and the composition of
+an input method (IME) is not supported yet.
 
 The choice and the caret are the choice and the caret of the buffer of the
 document, and the keys of the editing work as they work in `TextBox`.
