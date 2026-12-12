@@ -217,7 +217,11 @@ final view = TextView(document: document);
 `selectionColor`, `caretColor` and `readOnly`, and the commands of the clipboard
 `copySelection`, `cutSelection` and `paste`. The control lays out the lines of
 the text that are seen only and gives the other lines the estimated height, so
-a document of many megabytes opens at once. The document holds the text, the
+a document of many megabytes opens at once. The document scrolls inside the
+control: `verticalScrollBar` is the bar that the control shows when the text
+does not fit, the thumb of the bar is dragged with the pointer, a click on the
+track scrolls by one page, and the press on the bar leaves the caret and the
+selection of the text alone. The document holds the text, the
 named styles, the named anchors, the blocks and the objects inside the text;
 [editor.md](editor.md) describes the model of a document, the file of a
 document and the import and the export of the formats of the world.

@@ -521,10 +521,19 @@ final class TextView extends TemplatedControl {
   bool get handlesPointerPress => true;
 
   @override
-  UIElement? hitTestContentCore(Point position) => _embedWidgetAt(position);
+  UIElement? hitTestContentCore(Point position) {
+    // The scroll bar stands above the text, so it takes the pointer first:
+    // the thumb of the bar is dragged with it.
+    final bar = _scrollBar.hitTest(position);
+    if (bar != null) return bar;
+    return _embedWidgetAt(position);
+  }
 
   @override
   UIElement? hitTestPart(UIElement part, Point position) {
+    // The scroll bar takes the pointer itself, so the control answers with
+    // nothing and the bar stays the target of the press.
+    if (identical(part, _scrollBar)) return null;
     if (!identical(part, _contentPart)) return null;
     return _embedWidgetAt(position);
   }
@@ -1209,11 +1218,24 @@ final class TextView extends TemplatedControl {
 
   void _pointerDown(Object sender, PointerEventArgs args) {
     if (!isEnabled || args.button != PointerButton.primary) return;
+    // The press on the scroll bar belongs to the bar: the bar drags its thumb
+    // and takes the pointer, so the text keeps its caret and its selection.
+    if (_comesFromScrollBar(args.originalSource)) return;
     focus();
     _document.buffer.moveCaret(_offsetAt(args.position));
     _isSelecting = true;
     capturePointer();
     args.handled = true;
+  }
+
+  /// Whether the event came from the scroll bar of the control.
+  bool _comesFromScrollBar(Object? source) {
+    UIElement? current = source is UIElement ? source : null;
+    while (current != null) {
+      if (identical(current, _scrollBar)) return true;
+      current = current.logicalParent;
+    }
+    return false;
   }
 
   void _pointerMove(Object sender, PointerEventArgs args) {

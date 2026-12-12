@@ -150,6 +150,58 @@ void main() {
       expect(view.verticalScrollBar.bounds.left, greaterThan(0));
     });
 
+    test('the scroll bar takes the press and drags its thumb', () {
+      final view = TextView(
+        document: _documentOf(['one', 'two', 'three', 'four', 'five']),
+        fontSize: 10,
+      );
+      final window = Window(width: 200, height: 30, content: view);
+      window.updateLayout();
+      view.scrollTo(0);
+      window.updateLayout();
+      final bar = view.verticalScrollBar;
+      final thumb = bar.thumbRect;
+      final start = Point(thumb.left + thumb.width / 2, thumb.top + 1);
+
+      expect(view.hitTest(start), same(bar));
+
+      window.dispatchPointerDown(start);
+      expect(window.hasPointerCapture(bar), isTrue);
+      expect(window.hasPointerCapture(view), isFalse);
+      window.dispatchPointerMove(Point(start.x, start.y + 10));
+
+      expect(view.verticalOffset, greaterThan(0));
+      expect(bar.value, view.verticalOffset);
+
+      window.dispatchPointerUp(Point(start.x, start.y + 10));
+      expect(window.hasPointerCapture(bar), isFalse);
+    });
+
+    test('the press on the scroll bar leaves the caret alone', () {
+      final view = TextView(
+        document: _documentOf(['one', 'two', 'three', 'four', 'five']),
+        fontSize: 10,
+      );
+      final window = Window(width: 200, height: 30, content: view);
+      window.updateLayout();
+      view.scrollTo(0);
+      window.updateLayout();
+      final caret = view.caretOffset;
+      final selection = view.selection;
+      final bar = view.verticalScrollBar;
+      final track = bar.scrollTrackRect;
+      // The place under the thumb scrolls the document by one page.
+      final point = Point(track.left + track.width / 2, track.bottom - 1);
+
+      window.dispatchPointerDown(point);
+      window.dispatchPointerUp(point);
+
+      expect(view.verticalOffset, greaterThan(0));
+      expect(view.caretOffset, caret);
+      expect(view.selection.start, selection.start);
+      expect(view.selection.end, selection.end);
+    });
+
     test('Ctrl+B makes the chosen text bold', () {
       final view = TextView(document: _documentOf(['one two']), fontSize: 10);
       final window = Window(width: 200, height: 200, content: view);

@@ -2,6 +2,13 @@
 
 ## 0.4.0
 
+- The scroll bar of the text view takes the pointer now. The bar is a part of
+  the control that no template places, and the control looked for the element
+  under the pointer among its own content only, so a press on the bar belonged
+  to the control: the caret went to the end of the text and the control took
+  the pointer, and the thumb could not be dragged. The control looks at its bar
+  first, and it leaves a press that comes from the bar to the bar.
+
 - The tab view fills its container now. The view asked for nothing but the room
   of the content of its page, so a panel that shares its free space gave the
   page only the height that the page asked for, and a text view inside a page
