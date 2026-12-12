@@ -2,6 +2,12 @@
 
 ## 0.4.0
 
+- The native library builds on macOS again: the file dialog declared its panel as
+  a panel of saving, but the properties that choose the files and the folders
+  belong to the panel of opening, so the compiler refused the code. The panel of
+  opening and the panel of saving are separate now, and the library of every
+  platform is built again under the C ABI 19.
+
 - The drawing of an element can be changed now: `Transform` holds a shift, a
   scale and a turn, and the property `renderTransform` of an element changes
   the drawing of the element and of its descendants — the layout of the
