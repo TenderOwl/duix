@@ -609,22 +609,44 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     if (identical(_theme, value)) return;
     _theme = value;
     _applyThemeStyles(value);
-    _applyTheme(_content);
+    _applyTheme(_content, value);
     // The layers of the window stand above its content, and they follow the
     // theme of the window as well: the popup, the hint and the dialog of the
     // window are painted by the theme too.
-    _applyTheme(overlay);
-    _applyTheme(tooltipLayer);
-    _applyTheme(dialogLayer);
+    _applyLayerThemes();
     // The theme paints the background of the window and the look of every
     // control, so the whole window is damaged.
     addFullDamage();
     requestFrame();
   }
 
-  /// Gives the theme of the window to the root of a tree.
-  void _applyTheme(UIElement? element) {
-    final theme = _theme;
+  /// The theme of the layers that stand above the content of the window.
+  ///
+  /// The layers are not a part of the tree of the content, so they cannot
+  /// inherit the theme of that tree. They take the theme of the window, and
+  /// the theme of the root of the content when the window has none of its
+  /// own: a program that gives the theme to the root of its tree gets its
+  /// dialogs, its popups and its hints in the same theme.
+  Theme? get _layerTheme => _theme ?? _content?.theme;
+
+  /// Gives the theme of the window to the layers above its content.
+  void _applyLayerThemes() {
+    final theme = _layerTheme;
+    _applyTheme(overlay, theme);
+    _applyTheme(tooltipLayer, theme);
+    _applyTheme(dialogLayer, theme);
+  }
+
+  /// The theme of the root of the content changed.
+  void _contentThemeChanged(PropertyChangedEvent event) {
+    if (!identical(event.property, UIElement.themeProperty)) return;
+    _applyLayerThemes();
+    addFullDamage();
+    requestFrame();
+  }
+
+  /// Gives a theme to the root of a tree.
+  void _applyTheme(UIElement? element, Theme? theme) {
     if (element == null) return;
     if (theme == null) {
       element.clearInheritedValue(UIElement.themeProperty);
@@ -712,12 +734,17 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     for (final controller in _controllers) {
       old?.removeController(controller);
     }
+    // The layers follow the theme of the root of the content, so the window
+    // stops watching the theme of the old content and watches the new one.
+    old?.removePropertyListener(_contentThemeChanged);
     old?.attachToParent(null);
     old?.mountTo(null);
     _content = value;
     _content?.attachToParent(null);
+    _content?.addPropertyListener(_contentThemeChanged);
     _applyFlowDirection(_content);
-    _applyTheme(_content);
+    _applyTheme(_content, _theme);
+    _applyLayerThemes();
     _content?.mountTo(this);
     for (final controller in _controllers) {
       _content?.addController(controller);

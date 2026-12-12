@@ -9,6 +9,18 @@
   the pointer, and the thumb could not be dragged. The control looks at its bar
   first, and it leaves a press that comes from the bar to the bar.
 
+- The dialogs follow the theme of the window and of its content. The layers of
+  a window — the dialog, the popup and the hint — stand above the content and
+  are not a part of its tree, so they took the theme of the window alone: a
+  program that gave the theme to the root of its tree got dialogs in the look
+  of the toolkit and not in its own. The layers take the theme of the window,
+  and the theme of the root of the content when the window has none of its own,
+  and they follow the change of that theme.
+
+- The example of the text editor takes the theme of Blueprint now, so the
+  controls of the editor and the dialogs of it — the question about the
+  changes, the question about the program — look like one program.
+
 - The tab view fills its container now. The view asked for nothing but the room
   of the content of its page, so a panel that shares its free space gave the
   page only the height that the page asked for, and a text view inside a page

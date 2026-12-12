@@ -1049,6 +1049,12 @@ because the three of them behave differently: the popup closes itself when a
 click falls outside of it, the hint takes no clicks at all, and the dialog takes
 the clicks that fall outside of it and gives them to nobody.
 
+The layers are not a part of the tree of the content, so they cannot inherit
+the theme of that tree: they take the theme of the window, and the theme of the
+root of the content when the window has none of its own. A dialog, a popup and
+a hint are painted by the theme of the program, so their buttons and their
+corners look like the rest of the window.
+
 `StatusBar` is the strip at the bottom of the window. It holds a message and an
 icon at its start. The messages stand in a stack: `showMessage` puts a message
 on the top of the stack, `popMessage` takes the top one away and shows the one

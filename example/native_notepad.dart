@@ -297,7 +297,10 @@ final class _Notepad {
           _status,
         ],
       ),
-    );
+      // The theme of the window paints the controls of the editor and the
+      // dialogs of it, so the questions of the program look like the rest of
+      // the window.
+    )..theme = blueprintTheme(isDark: false);
 
     // The program asks the user about the changes of the documents before the
     // window goes away.

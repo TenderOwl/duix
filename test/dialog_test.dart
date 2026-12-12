@@ -148,6 +148,41 @@ void main() {
       expect(dialog.title, 'Save the file?');
     });
 
+    test('the dialog follows the theme of the window', () async {
+      final (window, _) = await _windowWithContent();
+      window.theme = blueprintTheme(isDark: false);
+      final dialog = MessageBox(title: 'Save the file?');
+
+      window.showDialog(dialog);
+      window.updateLayout();
+
+      expect(dialog.theme?.name, 'blueprint-light');
+      expect(dialog.buttons.first.theme?.name, 'blueprint-light');
+      expect(dialog.buttons.first.cornerRadius, 4);
+    });
+
+    test('the dialog follows the theme of the root of the content', () async {
+      final counter = _Counter(const Size(300, 200));
+      final window = Window(width: 300, height: 200, content: counter);
+      await window.show();
+      window.updateLayout();
+      counter.theme = blueprintTheme(isDark: false);
+      final dialog = MessageBox(title: 'Save the file?');
+
+      window.showDialog(dialog);
+      window.updateLayout();
+
+      expect(dialog.theme?.name, 'blueprint-light');
+      expect(dialog.buttons.first.cornerRadius, 4);
+
+      // The theme of the content changes while the dialog is open.
+      counter.theme = blueprintTheme(isDark: true);
+      window.updateLayout();
+
+      expect(dialog.theme?.name, 'blueprint-dark');
+      expect(dialog.buttons.first.theme?.name, 'blueprint-dark');
+    });
+
     test('the dialog without a window throws', () {
       final dialog = MessageBox(title: 'Save the file?');
 
