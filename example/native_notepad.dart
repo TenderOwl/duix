@@ -85,8 +85,13 @@ String get _editorFontFamily {
 ///
 /// The document keeps the control of its text, so every document has its own
 /// caret, its own choice, its own history of the changes and its own styles.
+/// The document has a page of its own in the view of the editor, and the page
+/// shows the control of the text.
 final class _Document {
-  _Document({this.path, this.encoding = 'utf-8', this.lineEnding = '\n'});
+  _Document({this.path, this.encoding = 'utf-8', this.lineEnding = '\n'}) {
+    editor.expandsVertically = true;
+    page = TabPage(title: name, isClosable: true, content: editor);
+  }
 
   /// The control of the text of the document.
   ///
@@ -96,6 +101,12 @@ final class _Document {
     fontSize: _baseFontSize,
     fontFamily: _editorFontFamily,
   );
+
+  /// The page of the document in the view of the editor.
+  ///
+  /// The page holds the control of the text, and the title of the page is the
+  /// name of the document with the mark of the changes that are not saved.
+  late final TabPage page;
 
   /// The file of the document, if the document has one.
   String? path;
@@ -128,9 +139,21 @@ final class _Notepad {
   _Notepad(this._host) {
     _newCommand = CallbackCommand(name: 'new', onExecute: _newDocument);
     _openCommand = CallbackCommand(name: 'open', onExecute: _openDocument);
-    _saveCommand = CallbackCommand(name: 'save', onExecute: _saveDocument);
-    _saveAsCommand = CallbackCommand(name: 'save-as', onExecute: _saveAs);
-    _closeCommand = CallbackCommand(name: 'close', onExecute: _closeDocument);
+    _saveCommand = CallbackCommand(
+      name: 'save',
+      canExecute: () => _activeDocument != null,
+      onExecute: _saveDocument,
+    );
+    _saveAsCommand = CallbackCommand(
+      name: 'save-as',
+      canExecute: () => _activeDocument != null,
+      onExecute: _saveAs,
+    );
+    _closeCommand = CallbackCommand(
+      name: 'close',
+      canExecute: () => _activeDocument != null,
+      onExecute: _closeDocument,
+    );
     _exitCommand = CallbackCommand(name: 'exit', onExecute: _exit);
     _undoCommand = CallbackCommand(
       name: 'undo',
@@ -154,6 +177,7 @@ final class _Notepad {
     );
     _pasteCommand = CallbackCommand(
       name: 'paste',
+      canExecute: () => _activeDocument != null,
       onExecute: () => _active.editor.paste(),
     );
     _deleteCommand = CallbackCommand(
@@ -163,25 +187,34 @@ final class _Notepad {
     );
     _selectAllCommand = CallbackCommand(
       name: 'select-all',
+      canExecute: () => _activeDocument != null,
       onExecute: () => _active.editor.buffer.selectAll(),
     );
     _boldCommand = CallbackCommand(
       name: 'bold',
+      canExecute: () => _activeDocument != null,
       onExecute: () => _active.editor.toggleBold(),
     );
     _italicCommand = CallbackCommand(
       name: 'italic',
+      canExecute: () => _activeDocument != null,
       onExecute: () => _active.editor.toggleItalic(),
     );
     _underlineCommand = CallbackCommand(
       name: 'underline',
+      canExecute: () => _activeDocument != null,
       onExecute: () => _active.editor.toggleUnderline(),
     );
     _strikethroughCommand = CallbackCommand(
       name: 'strikethrough',
+      canExecute: () => _activeDocument != null,
       onExecute: () => _active.editor.toggleStrikethrough(),
     );
-    _timeCommand = CallbackCommand(name: 'time', onExecute: _insertTime);
+    _timeCommand = CallbackCommand(
+      name: 'time',
+      canExecute: () => _activeDocument != null,
+      onExecute: _insertTime,
+    );
     _zoomInCommand = CallbackCommand(
       name: 'zoom-in',
       onExecute: () => _setZoom(_zoom + 0.1),
@@ -204,7 +237,19 @@ final class _Notepad {
       onExecute: _nextDocument,
     );
 
-    _tabs = StackPanel(orientation: Orientation.horizontal, spacing: 4);
+    _view = TabView()..onClosePage = _confirmClose;
+    _view.addChangedListener(_pageChanged);
+    _bar = TabBar(view: _view);
+    _newButton = Button(
+      content: Label(text: '+', fontSize: 12),
+      onClick: _newDocument,
+    )..background = _quietFill;
+    _tabRow = StackPanel(
+      orientation: Orientation.horizontal,
+      spacing: 4,
+      children: [_bar, _newButton],
+    );
+    _emptyState = _buildEmptyState();
     _boldButton = _formatButton('B', _boldCommand);
     _italicButton = _formatButton('I', _italicCommand);
     _underlineButton = _formatButton('U', _underlineCommand);
@@ -219,7 +264,7 @@ final class _Notepad {
         _strikethroughButton,
       ],
     );
-    _editorHost = StackPanel();
+    _editorHost = StackPanel(children: [_emptyState, _view]);
     _countLabel = Label(text: '0 characters', fontSize: 12);
     _typeLabel = Label(text: 'Plain text', fontSize: 12);
     _zoomLabel = Label(text: '100%', fontSize: 12);
@@ -240,12 +285,12 @@ final class _Notepad {
       ..trailing = _statusRight;
     _menu = _buildMenu();
     _window = Window(
-      title: 'Untitled — Notepad',
+      title: 'Notepad',
       width: 900,
       height: 640,
       content: StackPanel(
         children: [
-          _tabs,
+          _tabRow,
           _menu,
           _formatBar,
           _editorHost..expandsVertically = true,
@@ -264,7 +309,11 @@ final class _Notepad {
 
   late final Window _window;
   late final MenuBar _menu;
-  late final StackPanel _tabs;
+  late final TabBar _bar;
+  late final TabView _view;
+  late final Button _newButton;
+  late final StackPanel _tabRow;
+  late final StackPanel _emptyState;
   late final StackPanel _formatBar;
   late final Button _boldButton;
   late final Button _italicButton;
@@ -307,9 +356,6 @@ final class _Notepad {
   /// The open documents of the editor.
   final List<_Document> _documents = [];
 
-  /// The place of the document that the program works with.
-  int _activeIndex = 0;
-
   /// The zoom of the text.
   double _zoom = 1;
 
@@ -318,11 +364,13 @@ final class _Notepad {
 
   /// The names of the open documents as the strip of the tabs shows them.
   List<String> get documentNames =>
-      _documents.map((document) => document.tabTitle).toList();
+      _view.pages.map((page) => page.title).toList();
 
   /// The document that the program works with.
-  _Document? get _activeDocument =>
-      _documents.isEmpty ? null : _documents[_activeIndex];
+  ///
+  /// The document is the one of the chosen page of the view, so the program
+  /// and the strip of the tabs always agree.
+  _Document? get _activeDocument => _documentOf(_view.selectedPage);
 
   /// The document that the program works with.
   _Document get _active {
@@ -451,7 +499,8 @@ final class _Notepad {
   /// Adds a document to the editor and shows it.
   ///
   /// The document keeps the field of its text, so the caret, the choice and
-  /// the history of the changes stay with it.
+  /// the history of the changes stay with it. The document gets a page of its
+  /// own in the view of the editor.
   void _addDocument({
     String? path,
     String encoding = 'utf-8',
@@ -463,6 +512,7 @@ final class _Notepad {
       encoding: encoding,
       lineEnding: lineEnding,
     );
+    document.editor.fontSize = _baseFontSize * _zoom;
     document.isLoading = true;
     try {
       document.editor.buffer.text = text;
@@ -482,30 +532,70 @@ final class _Notepad {
       }
     });
     _documents.add(document);
+    _view.addPage(document.page);
     _showDocument(_documents.length - 1);
+    _updateEmptyState();
   }
 
   /// Shows the document at the given place.
   void _showDocument(int index) {
     if (index < 0 || index >= _documents.length) return;
-    _activeIndex = index;
-    final document = _active;
-    document.editor.fontSize = _baseFontSize * _zoom;
-    document.editor.expandsVertically = true;
-    _editorHost.children
-      ..clear()
-      ..add(document.editor);
-    _rebuildTabs();
+    _view.selectedPage = _documents[index].page;
+  }
+
+  /// The choice of the view changed.
+  ///
+  /// The editor follows the choice of the view: the title of the window, the
+  /// strip of the state and the commands of the program follow the document
+  /// that is in front.
+  void _pageChanged(TabView view, TabPage? oldPage, TabPage? newPage) {
     _updateTitle();
     _updateStatus();
     _updateCommands();
-    document.editor.focus();
+    _documentOf(newPage)?.editor.focus();
+  }
+
+  /// The document of the page.
+  _Document? _documentOf(TabPage? page) {
+    if (page == null) return null;
+    for (final document in _documents) {
+      if (identical(document.page, page)) return document;
+    }
+    return null;
+  }
+
+  /// The empty state of the editor.
+  ///
+  /// The state stands in the place of the text when no document is open: it
+  /// tells the user that the editor waits for a document.
+  StackPanel _buildEmptyState() {
+    final state =
+        StackPanel(
+            spacing: 8,
+            children: [
+              Label(text: 'No document is open', fontSize: 16)
+                ..alignment = TextAlignment.center,
+              Label(text: 'Ctrl+N opens a new one.', fontSize: 12)
+                ..alignment = TextAlignment.center,
+            ],
+          )
+          ..verticalAlignment = VerticalAlignment.center
+          ..expandsVertically = true;
+    return state;
+  }
+
+  /// Shows the empty state or the view of the documents.
+  void _updateEmptyState() {
+    final isEmpty = _documents.isEmpty;
+    _emptyState.isVisible = isEmpty;
+    _view.isVisible = !isEmpty;
   }
 
   /// Shows the next document of the editor.
   void _nextDocument() {
     if (_documents.length < 2) return;
-    _showDocument((_activeIndex + 1) % _documents.length);
+    final index = _view.selectedIndex;
+    _view.selectedPage = _documents[(index + 1) % _documents.length].page;
   }
 
   /// Makes a button of the panel of the styles.
@@ -520,33 +610,12 @@ final class _Notepad {
     return button;
   }
 
-  /// Builds the strip of the tabs of the open documents.
+  /// Puts the name of the document into the title of its tab.
   ///
-  /// Every tab shows the name of its document, and the tab of the document
-  /// that the program works with shows also the cross that closes it.
-  void _rebuildTabs() {
-    _tabs.children.clear();
-    for (var index = 0; index < _documents.length; index++) {
-      final document = _documents[index];
-      final isActive = index == _activeIndex;
-      final tab = Button(
-        content: Label(text: document.tabTitle, fontSize: 12),
-        onClick: () => _showDocument(index),
-      )..background = isActive ? _activeFill : _quietFill;
-      _tabs.children.add(tab);
-      if (isActive) {
-        final cross = Button(
-          content: Label(text: '×', fontSize: 12),
-          onClick: _closeDocument,
-        )..background = _quietFill;
-        _tabs.children.add(cross);
-      }
-    }
-    final plus = Button(
-      content: Label(text: '+', fontSize: 12),
-      onClick: _newDocument,
-    )..background = _quietFill;
-    _tabs.children.add(plus);
+  /// The name of a document that changed carries the mark of the changes that
+  /// are not saved, and the tab of the document shows it.
+  void _updateTabTitle(_Document document) {
+    document.page.title = document.tabTitle;
   }
 
   /// The text of the document changed or the caret moved.
@@ -564,7 +633,7 @@ final class _Notepad {
   void _setDirty(_Document document, bool value) {
     if (document.isDirty == value) return;
     document.isDirty = value;
-    _rebuildTabs();
+    _updateTabTitle(document);
     if (identical(document, _activeDocument)) {
       _updateTitle();
     }
@@ -573,14 +642,25 @@ final class _Notepad {
   /// Puts the name of the document into the title of the window.
   void _updateTitle() {
     final document = _activeDocument;
-    if (document == null) return;
+    if (document == null) {
+      _window.title = 'Notepad';
+      return;
+    }
     _window.title = '${document.tabTitle} — Notepad';
   }
 
   /// Puts the state of the document into the strip of the state.
   void _updateStatus() {
     final document = _activeDocument;
-    if (document == null) return;
+    if (document == null) {
+      _status.text = 'No document';
+      _countLabel.text = '0 characters';
+      _typeLabel.text = 'Plain text';
+      _zoomLabel.text = '${(_zoom * 100).round()}%';
+      _lineEndingLabel.text = 'LF';
+      _encodingLabel.text = 'UTF-8';
+      return;
+    }
     final editor = document.editor;
     final text = editor.buffer.text;
     final offset = editor.caretOffset.clamp(0, text.length);
@@ -623,6 +703,17 @@ final class _Notepad {
   /// text, so the program tells the user what the chosen text looks like.
   void _updateFormatBar() {
     final editor = _activeDocument?.editor;
+    final hasDocument = editor != null;
+    for (final button in <Button>[
+      _boldButton,
+      _italicButton,
+      _underlineButton,
+      _strikethroughButton,
+    ]) {
+      // Without a document there is no text to make bold, so the buttons of
+      // the styles rest.
+      button.isEnabled = hasDocument;
+    }
     if (editor == null) return;
     _setFormatState(_boldButton, editor.isBold);
     _setFormatState(_italicButton, editor.isItalic);
@@ -718,7 +809,7 @@ final class _Notepad {
       if (!saved) return false;
     }
     document.isDirty = false;
-    _rebuildTabs();
+    _updateTabTitle(document);
     _updateTitle();
     return true;
   }
@@ -777,6 +868,7 @@ final class _Notepad {
       final chosen = await _askForFile(document);
       if (chosen == null) return false;
       document.path = chosen;
+      _updateTabTitle(document);
     }
     return _writeTo(document, document.path!);
   }
@@ -797,7 +889,7 @@ final class _Notepad {
       return false;
     }
     document.isDirty = false;
-    _rebuildTabs();
+    _updateTabTitle(document);
     _updateTitle();
     return true;
   }
@@ -809,6 +901,7 @@ final class _Notepad {
     final chosen = await _askForFile(document);
     if (chosen == null) return;
     document.path = chosen;
+    _updateTabTitle(document);
     await _saveDocumentOf(document);
   }
 
@@ -825,18 +918,27 @@ final class _Notepad {
   }
 
   /// Closes the document that the program works with.
+  ///
+  /// The page of the document goes away, and the editor shows the next
+  /// document. The last document leaves an empty editor behind, and the
+  /// window stays open.
   Future<void> _closeDocument() async {
     final document = _activeDocument;
     if (document == null) return;
-    if (!await _confirmChanges(document)) return;
+    await _view.closePage(document.page);
+  }
+
+  /// The program is asked before the page of a document is closed.
+  ///
+  /// The question stands only when the document changed since the last save.
+  /// The document goes away when the user lets it go.
+  Future<bool> _confirmClose(TabPage page) async {
+    final document = _documentOf(page);
+    if (document == null) return true;
+    if (!await _confirmChanges(document)) return false;
     _documents.remove(document);
-    if (_documents.isEmpty) {
-      _window.close();
-      return;
-    }
-    _showDocument(
-      _activeIndex >= _documents.length ? _documents.length - 1 : _activeIndex,
-    );
+    _updateEmptyState();
+    return true;
   }
 
   /// The text of the bytes of a file, the encoding of them and the ending of
@@ -962,6 +1064,33 @@ final class _Notepad {
     // The editor opens with one document.
     if (_documents.length != 1) {
       throw StateError('The editor did not open a document.');
+    }
+
+    // The last document goes away: the window stays open and the editor waits
+    // for a new document.
+    await _closeDocument();
+    if (_documents.isNotEmpty) {
+      throw StateError('The document did not go away.');
+    }
+    if (!_window.isOpen) {
+      throw StateError('The window closed with the last document.');
+    }
+    if (!_emptyState.isVisible) {
+      throw StateError('The editor did not show the empty state.');
+    }
+    if (_view.isVisible) {
+      throw StateError(
+        'The view of the documents stayed with the empty editor.',
+      );
+    }
+
+    // A new document opens in the empty editor.
+    _addDocument();
+    if (_documents.length != 1) {
+      throw StateError('The editor did not open a document.');
+    }
+    if (!_view.isVisible) {
+      throw StateError('The view of the documents did not come back.');
     }
 
     // The text of the document changes, so the title carries the asterisk.
@@ -1120,6 +1249,11 @@ final class _Notepad {
     }
     if (_window.isOpen) {
       throw StateError('The window did not close after the answer.');
+    }
+    if (host.isOpen(_window)) {
+      throw StateError(
+        'The window of the system did not close with the window of the program.',
+      );
     }
 
     for (var frame = 0; frame < 3 && host.isOpen(_window); frame++) {
