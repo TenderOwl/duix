@@ -19,8 +19,8 @@ import 'package:duix_inspector/duix_inspector.dart';
 /// asterisk in its tab, and the program asks the user before it throws the
 /// changes away.
 ///
-/// The flag `--inspector` turns the inspector of the window on: the hotkey
-/// Control+Shift+I opens its window over the tree of the editor and closes it
+/// The flag `--inspector` turns the inspector of the window on and opens its
+/// window over the tree of the editor; the hotkey F12 closes it and opens it
 /// again. The program runs without the inspector unless the flag is there.
 Future<void> main(List<String> args) async {
   final host = await SdlSkiaHost.initialize(
@@ -32,13 +32,26 @@ Future<void> main(List<String> args) async {
     notepad.bindHotkeys(application.hotkeys);
     // inspector:begin
     // The inspector is a tool of the development, so a release runs without
-    // it: the flag turns it on, and Control+Shift+I opens its window over the
-    // tree of the editor and closes it again. The inspector is a package of
-    // its own that does not travel with the toolkit, so the tools of the
-    // package take the block between the marks away when they assemble the
-    // folder that is published.
+    // it: the flag turns it on and opens its window over the tree of the
+    // editor, and the hotkey F12 closes the window and opens it again. The
+    // window of the editor has to stand before the window of the inspector
+    // opens, so the inspector becomes a child of it. The inspector is a
+    // package of its own that does not travel with the toolkit, so the tools
+    // of the package take the block between the marks away when they assemble
+    // the folder that is published.
     if (args.contains('--inspector')) {
-      Inspector(target: notepad.window, application: application);
+      final inspector = Inspector(
+        target: notepad.window,
+        application: application,
+      );
+      Future<void> openWhenShown() async {
+        while (!notepad.window.isOpen) {
+          await Future<void>.delayed(const Duration(milliseconds: 16));
+        }
+        await inspector.open();
+      }
+
+      unawaited(openWhenShown());
     }
     // inspector:end
     if (args.contains('--smoke')) {
