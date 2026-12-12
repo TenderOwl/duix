@@ -449,10 +449,14 @@ final view = TabView(
 final bar = TabBar(view: view);
 ```
 
-The view holds the pages and shows the content of the chosen one. A click on
-the button of a page in the bar chooses it, and the keyboard moves the choice
-with the arrows and with the page up and the page down keys, the way a notebook
-of GTK moves it. The program hears about the change of the choice:
+The view holds the pages and shows the content of the chosen one. It fills its
+container: it asks for the free space along both axes, the way a tab view of
+Adwaita does, and the page stretches with its content to the whole room of the
+view — a text view inside a page gets the height of the tab and scrolls inside
+it. A click on the button of a page in the bar chooses it, and the keyboard
+moves the choice with the arrows and with the page up and the page down keys,
+the way a notebook of GTK moves it. The program hears about the change of the
+choice:
 
 ```dart
 view.addChangedListener((view, oldPage, newPage) {

@@ -2,6 +2,13 @@
 
 ## 0.4.0
 
+- The tab view fills its container now. The view asked for nothing but the room
+  of the content of its page, so a panel that shares its free space gave the
+  page only the height that the page asked for, and a text view inside a page
+  stood at its least height instead of the height of the tab. The view asks for
+  the free space along both axes, the way a tab view of Adwaita does, and the
+  page and its content stretch to the whole room of the view.
+
 - The set of the tabs answers to the design of Adwaita now: `TabView` holds the
   pages of a program and shows one of them, `TabBar` shows the button of every
   page and keeps them in step with the view, `TabButton` is the button of one

@@ -133,6 +133,23 @@ void main() {
       expect(tabs.view.selectedPage, same(tabs.first));
     });
 
+    test('the view takes the free room of its container', () async {
+      final tabs = _tabs();
+      final window = Window(
+        width: 400,
+        height: 200,
+        content: StackPanel(children: [tabs.bar, tabs.view]),
+      );
+      await window.show();
+      window.updateLayout();
+
+      // The view asks for the free room of the panel, so the page and the
+      // content of the page stretch to the whole height of the view.
+      expect(tabs.view.bounds.height, greaterThan(100));
+      expect(tabs.first.bounds.height, tabs.view.bounds.height);
+      expect(tabs.first.content!.bounds.height, tabs.view.bounds.height);
+    });
+
     test('the pages move along the strip', () async {
       final tabs = _tabs();
 

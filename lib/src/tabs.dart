@@ -153,6 +153,13 @@ final class TabView extends Control {
       _selectedPage = chosen;
       chosen.isSelected = true;
     }
+    // The view shows a page in the whole room of the container, the way a
+    // tab view of Adwaita does. A page that scrolls needs the room of the
+    // view and not the room of its text: a container that shares its free
+    // space gives it to a view that asks for it, and the page stretches
+    // inside the view.
+    expandsHorizontally = true;
+    expandsVertically = true;
     addHandler(UIElement.keyDown, _keyDown);
   }
 
