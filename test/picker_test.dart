@@ -1,6 +1,20 @@
 import 'package:duix/dui.dart';
 import 'package:test/test.dart';
 
+/// The texts that the frame of the window holds.
+List<String> textsOf(RecordingDrawingContext renderer) => renderer.commands
+    .whereType<DrawTextCommand>()
+    .map((command) => command.text)
+    .toList();
+
+/// The place of the text in the frame of the window.
+Point? placeOf(RecordingDrawingContext renderer, String text) {
+  for (final command in renderer.commands.whereType<DrawTextCommand>()) {
+    if (command.text == text) return command.position;
+  }
+  return null;
+}
+
 /// The place of a day of the calendar under the pointer.
 Point dayPosition(UIElement calendar, DateTime day) {
   final first = DateTime(day.year, day.month);
@@ -140,6 +154,236 @@ void main() {
       expect(picker.date?.day, 15);
       expect(picker.date?.month, 12);
       expect(picker.isPickerOpen, isFalse);
+    });
+
+    test('the arrow of the head changes the month', () async {
+      final picker = DatePicker(date: DateTime(2026, 12, 12));
+      final window = Window(
+        width: 400,
+        height: 300,
+        content: StackPanel(children: [picker]),
+      );
+      await window.show();
+      window.updateLayout();
+      picker.openPicker();
+      window.updateLayout();
+
+      final panel = window.overlay.content!;
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+      expect(textsOf(renderer), contains('December'));
+
+      // The arrow at the left of the head stands at the edge of the content
+      // of the panel.
+      window.dispatchPointerDown(
+        Point(
+          panel.bounds.left + DatePicker.popupPadding + 10,
+          panel.bounds.top +
+              DatePicker.popupPadding +
+              DatePicker.headerHeight / 2,
+        ),
+      );
+
+      final after = RecordingDrawingContext();
+      window.renderFrame(after);
+      expect(textsOf(after), contains('November'));
+      expect(textsOf(after), isNot(contains('December')));
+    });
+
+    test('the name of the month opens the months of the year', () async {
+      final picker = DatePicker(date: DateTime(2026, 12, 12));
+      final window = Window(
+        width: 400,
+        height: 300,
+        content: StackPanel(children: [picker]),
+      );
+      await window.show();
+      window.updateLayout();
+      picker.openPicker();
+      window.updateLayout();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+      final place = placeOf(renderer, 'December');
+      expect(place, isNotNull);
+
+      window.dispatchPointerDown(place!);
+
+      final after = RecordingDrawingContext();
+      window.renderFrame(after);
+      expect(textsOf(after), contains('Jan'));
+      expect(textsOf(after), contains('Dec'));
+    });
+
+    test('the year opens the years of a decade', () async {
+      final picker = DatePicker(date: DateTime(2026, 12, 12));
+      final window = Window(
+        width: 400,
+        height: 300,
+        content: StackPanel(children: [picker]),
+      );
+      await window.show();
+      window.updateLayout();
+      picker.openPicker();
+      window.updateLayout();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+      final place = placeOf(renderer, '2026');
+      expect(place, isNotNull);
+
+      window.dispatchPointerDown(place!);
+
+      final after = RecordingDrawingContext();
+      window.renderFrame(after);
+      expect(textsOf(after), contains('2020'));
+      expect(textsOf(after), contains('2029'));
+    });
+
+    test('a month of the year opens the days of it', () async {
+      final picker = DatePicker(date: DateTime(2026, 12, 12));
+      final window = Window(
+        width: 400,
+        height: 300,
+        content: StackPanel(children: [picker]),
+      );
+      await window.show();
+      window.updateLayout();
+      picker.openPicker();
+      window.updateLayout();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+      window.dispatchPointerDown(placeOf(renderer, 'December')!);
+
+      final months = RecordingDrawingContext();
+      window.renderFrame(months);
+      window.dispatchPointerDown(placeOf(months, 'Jan')!);
+
+      final after = RecordingDrawingContext();
+      window.renderFrame(after);
+      expect(textsOf(after), contains('January'));
+    });
+
+    test('the keyboard walks through the days and chooses the day', () async {
+      final picker = DatePicker(date: DateTime(2026, 12, 12));
+      final window = Window(
+        width: 400,
+        height: 300,
+        content: StackPanel(children: [picker]),
+      );
+      await window.show();
+      window.updateLayout();
+      picker.openPicker();
+      window.updateLayout();
+
+      // The calendar takes the focus, so the keyboard walks through the days.
+      expect(window.focusedElement, isNot(same(picker)));
+
+      window.dispatchKeyDown('right');
+      window.dispatchKeyDown('down');
+      window.dispatchKeyDown('enter');
+
+      expect(picker.date, DateTime(2026, 12, 20));
+      expect(picker.isPickerOpen, isFalse);
+    });
+
+    test('the page up key moves the calendar to another month', () async {
+      final picker = DatePicker(date: DateTime(2026, 12, 12));
+      final window = Window(
+        width: 400,
+        height: 300,
+        content: StackPanel(children: [picker]),
+      );
+      await window.show();
+      window.updateLayout();
+      picker.openPicker();
+      window.updateLayout();
+
+      window.dispatchKeyDown('pageup');
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+      expect(textsOf(renderer), contains('November'));
+      expect(textsOf(renderer), isNot(contains('December')));
+    });
+
+    test('the panel of the calendar is as high as the view it shows', () async {
+      final picker = DatePicker(date: DateTime(2026, 12, 12));
+      final window = Window(
+        width: 400,
+        height: 300,
+        content: StackPanel(children: [picker]),
+      );
+      await window.show();
+      window.updateLayout();
+      picker.openPicker();
+      window.updateLayout();
+
+      final days = window.overlay.content!.bounds.height;
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+      window.dispatchPointerDown(placeOf(renderer, 'December')!);
+      window.updateLayout();
+
+      // The grid of the months takes less room than the grid of the days, so
+      // the popup of the field takes less room with it.
+      expect(window.overlay.content!.bounds.height, lessThan(days));
+    });
+
+    test('the keyboard walks through the months and opens the days', () async {
+      final picker = DatePicker(date: DateTime(2026, 12, 12));
+      final window = Window(
+        width: 400,
+        height: 300,
+        content: StackPanel(children: [picker]),
+      );
+      await window.show();
+      window.updateLayout();
+      picker.openPicker();
+      window.updateLayout();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+      window.dispatchPointerDown(placeOf(renderer, 'December')!);
+      window.updateLayout();
+
+      // The left key moves the focus to the month before it, and the enter key
+      // opens the days of the month under the focus.
+      window.dispatchKeyDown('left');
+      window.dispatchKeyDown('enter');
+
+      final after = RecordingDrawingContext();
+      window.renderFrame(after);
+      expect(textsOf(after), contains('November'));
+    });
+
+    test('the keyboard walks through the years and opens the months', () async {
+      final picker = DatePicker(date: DateTime(2026, 12, 12));
+      final window = Window(
+        width: 400,
+        height: 300,
+        content: StackPanel(children: [picker]),
+      );
+      await window.show();
+      window.updateLayout();
+      picker.openPicker();
+      window.updateLayout();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+      window.dispatchPointerDown(placeOf(renderer, '2026')!);
+      window.updateLayout();
+
+      // The right key moves the focus to the year after it, and the enter key
+      // opens the months of the year under the focus.
+      window.dispatchKeyDown('right');
+      window.dispatchKeyDown('enter');
+
+      final after = RecordingDrawingContext();
+      window.renderFrame(after);
+      expect(textsOf(after), contains('2027'));
     });
 
     test('the escape key closes the calendar', () async {
