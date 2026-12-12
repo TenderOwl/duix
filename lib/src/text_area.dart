@@ -355,6 +355,33 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
   }
 
   @override
+  UIElement? hitTestContentCore(Point position) {
+    // The scroll bar stands above the text, so it takes the pointer first:
+    // the thumb of the bar is dragged with it.
+    return _scrollBar.hitTest(position);
+  }
+
+  @override
+  UIElement? hitTestPart(UIElement part, Point position) {
+    // The scroll bar takes the pointer itself, so the control answers with
+    // nothing and the bar stays the target of the press.
+    if (identical(part, _scrollBar)) return null;
+    return super.hitTestPart(part, position);
+  }
+
+  @override
+  bool takesPressFrom(Object? source) {
+    // The press on the scroll bar belongs to the bar: the bar drags its thumb
+    // and takes the pointer, so the text keeps its caret and its selection.
+    UIElement? current = source is UIElement ? source : null;
+    while (current != null) {
+      if (identical(current, _scrollBar)) return false;
+      current = current.logicalParent;
+    }
+    return true;
+  }
+
+  @override
   Size measurePart(UIElement part, Size availableSize) {
     if (!identical(part, textPart)) {
       return super.measurePart(part, availableSize);

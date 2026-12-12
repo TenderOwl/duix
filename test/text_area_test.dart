@@ -80,6 +80,52 @@ void main() {
       expect(area.verticalScrollBar.bounds.width, 0);
     });
 
+    test('the scroll bar takes the press and drags its thumb', () {
+      final area = TextArea(text: 'one\ntwo\nthree\nfour\nfive', fontSize: 10);
+      final window = Window(width: 200, height: 40, content: area);
+      window.updateLayout();
+      area.scrollTo(0);
+      window.updateLayout();
+      final bar = area.verticalScrollBar;
+      final thumb = bar.thumbRect;
+      final start = Point(thumb.left + thumb.width / 2, thumb.top + 1);
+
+      expect(area.hitTest(start), same(bar));
+
+      window.dispatchPointerDown(start);
+      expect(window.hasPointerCapture(bar), isTrue);
+      expect(window.hasPointerCapture(area), isFalse);
+      window.dispatchPointerMove(Point(start.x, start.y + 10));
+
+      expect(area.verticalOffset, greaterThan(0));
+      expect(bar.value, area.verticalOffset);
+
+      window.dispatchPointerUp(Point(start.x, start.y + 10));
+      expect(window.hasPointerCapture(bar), isFalse);
+    });
+
+    test('the press on the scroll bar leaves the caret alone', () {
+      final area = TextArea(text: 'one\ntwo\nthree\nfour\nfive', fontSize: 10);
+      final window = Window(width: 200, height: 40, content: area);
+      window.updateLayout();
+      area.scrollTo(0);
+      window.updateLayout();
+      final caret = area.caretOffset;
+      final selection = area.selection;
+      final bar = area.verticalScrollBar;
+      final track = bar.scrollTrackRect;
+      // The place under the thumb scrolls the text by one page.
+      final point = Point(track.left + track.width / 2, track.bottom - 1);
+
+      window.dispatchPointerDown(point);
+      window.dispatchPointerUp(point);
+
+      expect(area.verticalOffset, greaterThan(0));
+      expect(area.caretOffset, caret);
+      expect(area.selection.start, selection.start);
+      expect(area.selection.end, selection.end);
+    });
+
     test('the arrows move the caret between the lines', () {
       final area = TextArea(text: 'one\ntwo');
       final window = Window(width: 200, height: 100, content: area);

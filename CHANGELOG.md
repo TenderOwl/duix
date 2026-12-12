@@ -2,12 +2,13 @@
 
 ## 0.4.0
 
-- The scroll bar of the text view takes the pointer now. The bar is a part of
-  the control that no template places, and the control looked for the element
-  under the pointer among its own content only, so a press on the bar belonged
-  to the control: the caret went to the end of the text and the control took
-  the pointer, and the thumb could not be dragged. The control looks at its bar
-  first, and it leaves a press that comes from the bar to the bar.
+- The scroll bars of the text view and of the text area take the pointer now.
+  A bar is a part of its control that no template places, and the control
+  looked for the element under the pointer among its own content only, so a
+  press on the bar belonged to the control: the caret went to the place of the
+  press, the control took the pointer, and the thumb could not be dragged. The
+  controls look at their bar first, and they leave a press that comes from the
+  bar to the bar.
 
 - The dialogs follow the theme of the window and of its content. The layers of
   a window — the dialog, the popup and the hint — stand above the content and

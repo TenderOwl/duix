@@ -634,8 +634,18 @@ abstract class TextEditor extends TemplatedControl {
     notifyPropertyChanged(stylesProperty, null, null);
   }
 
+  /// Whether a press that comes from the given source belongs to the field.
+  ///
+  /// The field takes a press that comes from itself or from a part that only
+  /// shows the text. A control that owns a part which takes the pointer
+  /// itself — the scroll bar of a text area — answers with `false` for a
+  /// press that comes from that part: the part keeps the press, and the field
+  /// keeps its caret and its selection.
+  bool takesPressFrom(Object? source) => true;
+
   void _pointerDown(Object sender, PointerEventArgs args) {
     if (!isEnabled || args.button != PointerButton.primary) return;
+    if (!takesPressFrom(args.originalSource)) return;
     _clearComposition();
     focus();
     buffer.moveCaret(_hitTestOffset(args.position));

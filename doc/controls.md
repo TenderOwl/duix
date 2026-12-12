@@ -274,7 +274,10 @@ Both hold the same properties: `text`, `fontSize`, `fontFamily`, `color`,
 `compositionUnderlineColor`, `cornerRadius`, `borderColor` and `borderWidth`.
 They keep the caret, the selection and the composition of the input method,
 and they copy and paste through the clipboard of the window. `TextArea` wraps
-the text and scrolls it.
+the text and scrolls it: `verticalScrollBar` is the bar it shows when the text
+does not fit, the thumb of the bar is dragged with the pointer, a click on the
+track scrolls by one page, and the press on the bar leaves the caret and the
+selection of the text alone.
 
 The field holds a document, and the document holds the look of the pieces of
 the text. The program makes the chosen text bold, slanted, underlined or
