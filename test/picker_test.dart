@@ -197,6 +197,41 @@ void main() {
       expect(picker.isPickerOpen, isTrue);
     });
 
+    test('the list of the hours stands inside the popup', () async {
+      final picker = TimePicker(hour: 9, minute: 5);
+      final window = Window(
+        width: 400,
+        height: 300,
+        content: StackPanel(
+          padding: const EdgeInsets.all(20),
+          children: [picker],
+        ),
+      );
+      await window.show();
+      window.updateLayout();
+      picker.openPicker();
+      window.updateLayout();
+
+      final panel = window.overlay.content!;
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+
+      final texts = renderer.commands.whereType<DrawTextCommand>().toList();
+      expect(texts, isNotEmpty);
+      for (final text in texts) {
+        expect(
+          text.position.x,
+          greaterThanOrEqualTo(panel.bounds.left - 0.5),
+          reason: 'the number ${text.text} stands inside the popup',
+        );
+        expect(
+          text.position.x,
+          lessThanOrEqualTo(panel.bounds.right + 0.5),
+          reason: 'the number ${text.text} stands inside the popup',
+        );
+      }
+    });
+
     test('a minute of the list is chosen', () async {
       final picker = TimePicker(hour: 9, minute: 5);
       final window = Window(

@@ -229,10 +229,16 @@ final class PopupLayer extends Control {
 
   /// The place of the arrow on the upper edge of the popup.
   ///
-  /// The arrow stands at the middle of the owner of the popup, but it stays
-  /// inside the popup when the owner is wider than the popup.
+  /// The arrow points at the owner of the popup, so it stands at the middle of
+  /// the part of the owner that the popup covers: the owner is often wider
+  /// than the popup, and then the arrow stands at the middle of the popup.
   double _arrowX(Rect owner, Rect popup, double size) {
-    final center = owner.left + owner.width / 2;
+    final center = _middleOfOverlap(
+      owner.left,
+      owner.right,
+      popup.left,
+      popup.right,
+    );
     final left = popup.left + size;
     final right = popup.right - size;
     if (center < left) return left;
@@ -242,12 +248,33 @@ final class PopupLayer extends Control {
 
   /// The place of the arrow on the side edge of the popup.
   double _arrowY(Rect owner, Rect popup, double size) {
-    final center = owner.top + owner.height / 2;
+    final center = _middleOfOverlap(
+      owner.top,
+      owner.bottom,
+      popup.top,
+      popup.bottom,
+    );
     final top = popup.top + size;
     final bottom = popup.bottom - size;
     if (center < top) return top;
     if (center > bottom) return bottom;
     return center;
+  }
+
+  /// The middle of the part of the owner that the popup covers.
+  ///
+  /// The owner and the popup lie one over another, and the arrow points at
+  /// the middle of the part of the owner that lies under the popup.
+  double _middleOfOverlap(
+    double ownerStart,
+    double ownerEnd,
+    double popupStart,
+    double popupEnd,
+  ) {
+    final start = math.max(ownerStart, popupStart);
+    final end = math.min(ownerEnd, popupEnd);
+    if (end <= start) return (ownerStart + ownerEnd) / 2;
+    return (start + end) / 2;
   }
 
   /// Opens the popup with [content].
@@ -485,11 +512,12 @@ final class PopupLayer extends Control {
       final progress = _progress;
       if (progress < 1) context.pushOpacity(progress);
       try {
-        // The arrow stands behind the popup, so the surface of the popup hides
-        // the base of it and the frame of the popup goes on into the slants of
-        // the arrow.
-        _drawArrow(context);
+        // The content of the popup draws its surface, and the arrow stands on
+        // top of it: the fill of the arrow hides the place where the frame of
+        // the popup crosses the arrow, and the frame of the arrow goes on into
+        // the slants of it, so the arrow looks like a part of the popup.
         content.render(context);
+        _drawArrow(context);
       } finally {
         if (progress < 1) context.popOpacity();
       }
@@ -502,7 +530,11 @@ final class PopupLayer extends Control {
   ///
   /// The arrow is a triangle with the slants of forty-five degrees. Its fill
   /// is the color of the surface of the content of the popup, and its frame is
-  /// the color of the frame of that surface.
+  /// the color of the frame of that surface. The arrow is drawn twice: the
+  /// outline of it holds the frame of the arrow, and the fill of it stands
+  /// inside the outline, so the frame of the arrow is the band between them.
+  /// The frame of the popup goes on into the slants of the arrow, so the arrow
+  /// looks like a part of the popup and not like a piece that hangs on it.
   void _drawArrow(DrawingContext context) {
     final points = arrowPoints;
     if (points.length != 3) return;
@@ -516,35 +548,83 @@ final class PopupLayer extends Control {
       border = surface.surfaceBorderColor;
       width = surface.surfaceBorderWidth;
     }
-    context.drawPath(_arrowPath(points), Paint(border));
+    final tip = points[0];
+    final middle = Point(
+      (points[1].x + points[2].x) / 2,
+      (points[1].y + points[2].y) / 2,
+    );
+    // The direction from the tip into the popup and the direction along the
+    // edge of the popup, where the base of the arrow stands.
+    final into = _unitVector(middle.x - tip.x, middle.y - tip.y);
+    final along = _unitVector(
+      points[2].x - points[1].x,
+      points[2].y - points[1].y,
+    );
+    if (into == null || along == null) return;
+    final size = _distanceBetween(points[1], points[2]) / 2;
+    final half = width / 2;
+    // The outline of the arrow stands on the edge of the popup: its base is
+    // half of the frame of the popup below the edge, so the frame of the popup
+    // and the frame of the arrow are one frame.
+    context.drawPath(
+      _arrowPath(
+        tip,
+        _shift(middle, into, half, along, -(size + half)),
+        _shift(middle, into, half, along, size + half),
+      ),
+      Paint(border),
+    );
     if (width <= 0) return;
-    context.drawPath(_arrowPath(_insetTriangle(points, width)), Paint(fill));
+    // The fill of the arrow stands inside the outline, so the frame of the
+    // arrow is the band between them. The slants of the fill run parallel to
+    // the slants of the outline, and the distance between them is the width
+    // of the frame.
+    final inset = math.max(0.0, size + half - width * math.sqrt2);
+    context.drawPath(
+      _arrowPath(
+        _shift(tip, into, width * math.sqrt2, along, 0),
+        _shift(middle, into, half, along, -inset),
+        _shift(middle, into, half, along, inset),
+      ),
+      Paint(fill),
+    );
   }
 
   /// The path of the triangle of the arrow.
-  Path _arrowPath(List<Point> points) => Path()
-    ..moveTo(points[0])
-    ..lineTo(points[1])
-    ..lineTo(points[2])
+  Path _arrowPath(Point tip, Point left, Point right) => Path()
+    ..moveTo(tip)
+    ..lineTo(left)
+    ..lineTo(right)
     ..close();
 
-  /// The points of the triangle moved toward its middle.
-  ///
-  /// The triangle of the arrow is drawn twice: the outer one holds the color
-  /// of the frame and the inner one the fill of the surface, so the frame of
-  /// the arrow has the same width on every side.
-  List<Point> _insetTriangle(List<Point> points, double distance) {
-    final middleX = (points[0].x + points[1].x + points[2].x) / 3;
-    final middleY = (points[0].y + points[1].y + points[2].y) / 3;
-    return points.map((point) {
-      final dx = middleX - point.x;
-      final dy = middleY - point.y;
-      final length = math.sqrt(dx * dx + dy * dy);
-      if (length <= 0) return point;
-      final share = (length - distance) / length;
-      return Point(point.x + dx * share, point.y + dy * share);
-    }).toList();
+  /// The unit vector of a direction.
+  Point? _unitVector(double x, double y) {
+    final length = math.sqrt(x * x + y * y);
+    if (length <= 0) return null;
+    return Point(x / length, y / length);
   }
+
+  /// The distance between two points.
+  double _distanceBetween(Point first, Point second) {
+    final dx = second.x - first.x;
+    final dy = second.y - first.y;
+    return math.sqrt(dx * dx + dy * dy);
+  }
+
+  /// The point that stands from the point in two directions.
+  ///
+  /// The point moves [depth] along the direction [into] the popup and
+  /// [across] along the direction [side] of the edge of the popup.
+  Point _shift(
+    Point point,
+    Point into,
+    double depth,
+    Point side,
+    double across,
+  ) => Point(
+    point.x + into.x * depth + side.x * across,
+    point.y + into.y * depth + side.y * across,
+  );
 
   @override
   UIElement? hitTestCore(Point position) {

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:duix/dui.dart';
 import 'package:test/test.dart';
 
@@ -365,7 +367,7 @@ void main() {
       // stands at the lower edge of the owner.
       expect(window.overlay.popupRect, const Rect.fromLTWH(10, 38, 40, 20));
       expect(window.overlay.arrowPoints.length, 3);
-      expect(window.overlay.arrowPoints.first, const Point(35, 30));
+      expect(window.overlay.arrowPoints.first, const Point(30, 30));
     });
 
     test('the arrow follows the placement of the popup', () async {
@@ -384,7 +386,7 @@ void main() {
         placement: PopupPlacement.above,
       );
       window.updateLayout();
-      expect(window.overlay.arrowPoints.first, const Point(35, 40));
+      expect(window.overlay.arrowPoints.first, const Point(30, 40));
 
       window.overlay.open(
         _FixedControl(const Size(40, 20)),
@@ -447,6 +449,70 @@ void main() {
       expect(paths.last.paint.color, const Color(0xFF445566));
     });
 
+    test(
+      'the arrow points at the middle of the part of the owner that the popup covers',
+      () async {
+        final window = Window(
+          width: 400,
+          height: 200,
+          content: Label(text: 'Base'),
+        );
+        await window.show();
+        window.overlay.arrowSize = 8;
+        // The owner is much wider than the popup, so the arrow stands at the
+        // middle of the popup and not at the edge of it.
+        window.overlay.open(
+          _FixedControl(const Size(40, 20)),
+          ownerArea: const Rect.fromLTWH(10, 10, 200, 20),
+        );
+        window.updateLayout();
+
+        expect(window.overlay.popupRect, const Rect.fromLTWH(10, 38, 40, 20));
+        expect(window.overlay.arrowPoints.first, const Point(30, 30));
+      },
+    );
+
+    test(
+      'the frame of the popup goes on into the slants of the arrow',
+      () async {
+        final window = Window(
+          width: 200,
+          height: 200,
+          content: Label(text: 'Base'),
+        );
+        await window.show();
+        window.overlay.arrowSize = 8;
+        window.overlay.open(
+          _SurfaceControl(const Size(40, 20)),
+          ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+        );
+        window.updateLayout();
+
+        final renderer = RecordingDrawingContext();
+        window.renderFrame(renderer);
+
+        final paths = renderer.commands.whereType<DrawPathCommand>().toList();
+        expect(paths.length, 2);
+        final outline = _pointsOf(paths.first.path);
+        final fill = _pointsOf(paths.last.path);
+        // The outline of the arrow stands on the edge of the popup: its base is
+        // half of the frame below the edge, so the frame of the popup and the
+        // frame of the arrow are one frame.
+        expect(outline[1].x, closeTo(21.5, 0.01));
+        expect(outline[1].y, closeTo(38.5, 0.01));
+        expect(outline[2].x, closeTo(38.5, 0.01));
+        expect(outline[2].y, closeTo(38.5, 0.01));
+        // The fill of the arrow stands inside the outline, so the frame of the
+        // arrow is the band between them: the distance between the slants is
+        // the width of the frame of the popup.
+        expect(fill[0].y, greaterThan(outline[0].y));
+        expect(
+          _distanceToLine(fill[0], outline[0], outline[1]),
+          closeTo(1, 0.01),
+        );
+      },
+    );
+
     test('a click on the arrow does not close the popup', () async {
       final window = Window(
         width: 200,
@@ -462,11 +528,27 @@ void main() {
       window.updateLayout();
 
       // The arrow stands between the owner and the popup.
-      window.dispatchPointerDown(const Point(35, 32));
+      window.dispatchPointerDown(const Point(31, 33));
 
       expect(window.overlay.isOpen, isTrue);
     });
   });
+}
+
+/// The points of the path of a triangle.
+List<Point> _pointsOf(Path path) => path.commands
+    .where((command) => command.type != PathCommandType.close)
+    .map((command) => Point(command.x1, command.y1))
+    .toList();
+
+/// The distance from the point to the line through the two points.
+double _distanceToLine(Point point, Point first, Point second) {
+  final dx = second.x - first.x;
+  final dy = second.y - first.y;
+  final length = math.sqrt(dx * dx + dy * dy);
+  if (length <= 0) return 0;
+  final cross = dx * (point.y - first.y) - dy * (point.x - first.x);
+  return (cross / length).abs();
 }
 
 /// A control that stands on a surface of its own.

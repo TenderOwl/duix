@@ -223,7 +223,7 @@ final class _TimePanel extends Control with TextRendering, PickerPopupSurface {
   /// Draws the grid of the hours.
   void _drawHours(DrawingContext context) {
     for (var value = 0; value < _hours; value++) {
-      final area = _cellArea(value, gridLeft: 0);
+      final area = _cellArea(value, gridLeft: _content.left);
       _drawNumber(context, area, '$value', chosen: value == hour);
     }
   }
