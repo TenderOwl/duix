@@ -83,13 +83,16 @@ String get _editorFontFamily {
 
 /// One open document of the editor.
 ///
-/// The document keeps the field of its text, so every document has its own
-/// caret, its own choice and its own history of the changes.
+/// The document keeps the control of its text, so every document has its own
+/// caret, its own choice, its own history of the changes and its own styles.
 final class _Document {
   _Document({this.path, this.encoding = 'utf-8', this.lineEnding = '\n'});
 
-  /// The field of the text of the document.
-  final TextArea editor = TextArea(
+  /// The control of the text of the document.
+  ///
+  /// The control shows the document of the text, so the text stays a plain
+  /// text and the styles of the pieces of it live in the document.
+  final TextView editor = TextView(
     fontSize: _baseFontSize,
     fontFamily: _editorFontFamily,
   );
@@ -132,12 +135,12 @@ final class _Notepad {
     _undoCommand = CallbackCommand(
       name: 'undo',
       canExecute: () => _canUndo,
-      onExecute: () => _active.editor.undo(),
+      onExecute: () => _active.editor.document.undo(),
     );
     _redoCommand = CallbackCommand(
       name: 'redo',
       canExecute: () => _canRedo,
-      onExecute: () => _active.editor.redo(),
+      onExecute: () => _active.editor.document.redo(),
     );
     _cutCommand = CallbackCommand(
       name: 'cut',
@@ -160,7 +163,7 @@ final class _Notepad {
     );
     _selectAllCommand = CallbackCommand(
       name: 'select-all',
-      onExecute: () => _active.editor.selectAll(),
+      onExecute: () => _active.editor.buffer.selectAll(),
     );
     _boldCommand = CallbackCommand(
       name: 'bold',
@@ -331,10 +334,10 @@ final class _Notepad {
   }
 
   /// Whether the last change of the text can be taken back.
-  bool get _canUndo => _activeDocument?.editor.canUndo ?? false;
+  bool get _canUndo => _activeDocument?.editor.document.canUndo ?? false;
 
   /// Whether the last change that was taken back can be returned.
-  bool get _canRedo => _activeDocument?.editor.canRedo ?? false;
+  bool get _canRedo => _activeDocument?.editor.document.canRedo ?? false;
 
   /// Whether the text of the document has a choice.
   bool get _hasSelection =>
@@ -462,16 +465,21 @@ final class _Notepad {
     );
     document.isLoading = true;
     try {
-      document.editor.text = text;
-      document.editor.moveCaret(0);
+      document.editor.buffer.text = text;
+      document.editor.buffer.moveCaret(0);
     } finally {
       document.isLoading = false;
     }
     document.editor.buffer.addPropertyListener(
       (event) => _documentChanged(document, event),
     );
-    document.editor.addPropertyListener((event) {
-      if (event.property == TextEditor.stylesProperty) _updateFormatBar();
+    // The styles of the pieces of the text live in the document of the
+    // control, so the panel of the styles hears about them from there.
+    document.editor.document.addPropertyListener((event) {
+      if (event.property == Document.rangesProperty ||
+          event.property == Document.tagsProperty) {
+        _updateFormatBar();
+      }
     });
     _documents.add(document);
     _showDocument(_documents.length - 1);
@@ -574,11 +582,18 @@ final class _Notepad {
     final document = _activeDocument;
     if (document == null) return;
     final editor = document.editor;
-    final text = editor.text;
+    final text = editor.buffer.text;
     final offset = editor.caretOffset.clamp(0, text.length);
-    final before = text.substring(0, offset);
-    final line = '\n'.allMatches(before).length + 1;
-    final column = offset - before.lastIndexOf('\n');
+    // The place of the caret is counted without a list of the matches, so a
+    // long document does not slow the strip of the state down.
+    var line = 1;
+    var breakAt = text.indexOf('\n');
+    while (breakAt >= 0 && breakAt < offset) {
+      line++;
+      breakAt = text.indexOf('\n', breakAt + 1);
+    }
+    final breakBefore = offset > 0 ? text.lastIndexOf('\n', offset - 1) : -1;
+    final column = offset - breakBefore;
     _status.text = 'Ln $line, Col $column';
     _countLabel.text = '${text.length} characters';
     _zoomLabel.text = '${(_zoom * 100).round()}%';
@@ -609,10 +624,10 @@ final class _Notepad {
   void _updateFormatBar() {
     final editor = _activeDocument?.editor;
     if (editor == null) return;
-    _setFormatState(_boldButton, editor.isBoldActive);
-    _setFormatState(_italicButton, editor.isItalicActive);
-    _setFormatState(_underlineButton, editor.isUnderlineActive);
-    _setFormatState(_strikethroughButton, editor.isStrikethroughActive);
+    _setFormatState(_boldButton, editor.isBold);
+    _setFormatState(_italicButton, editor.isItalic);
+    _setFormatState(_underlineButton, editor.isUnderlined);
+    _setFormatState(_strikethroughButton, editor.isStrikethrough);
   }
 
   /// Shows the state of one style of the chosen text.
@@ -640,14 +655,14 @@ final class _Notepad {
   void _deleteSelection() {
     final editor = _active.editor;
     if (editor.selection.isCollapsed) return;
-    editor.insertText('');
+    editor.buffer.insertText('');
   }
 
   /// Puts the time and the date into the text.
   void _insertTime() {
     final now = DateTime.now();
     String two(int value) => value.toString().padLeft(2, '0');
-    _active.editor.insertText(
+    _active.editor.buffer.insertText(
       '${two(now.hour)}:${two(now.minute)} ${two(now.day)}/'
       '${two(now.month)}/${now.year}',
     );
@@ -772,7 +787,10 @@ final class _Notepad {
   /// of it, so a program that knows the name of the file writes it at once.
   Future<bool> _writeTo(_Document document, String path) async {
     try {
-      final text = document.editor.text.replaceAll('\n', document.lineEnding);
+      final text = document.editor.buffer.text.replaceAll(
+        '\n',
+        document.lineEnding,
+      );
       await File(path).writeAsBytes(_encode(text, document.encoding));
     } on FileSystemException catch (error) {
       await _showError('Cannot save the file.', error.message);
@@ -948,7 +966,7 @@ final class _Notepad {
 
     // The text of the document changes, so the title carries the asterisk.
     final editor = _active.editor;
-    editor.text = 'The text of the document.';
+    editor.buffer.text = 'The text of the document.';
     _window.updateLayout();
     if (!_window.title.startsWith('*')) {
       throw StateError('The title of the window did not mark the change.');
@@ -958,12 +976,12 @@ final class _Notepad {
     }
 
     // The change can be taken back.
-    editor.undo();
-    if (editor.text.isNotEmpty) {
+    editor.document.undo();
+    if (editor.buffer.text.isNotEmpty) {
       throw StateError('The change of the text was not taken back.');
     }
-    editor.redo();
-    if (editor.text != 'The text of the document.') {
+    editor.document.redo();
+    if (editor.buffer.text != 'The text of the document.') {
       throw StateError('The change of the text was not returned.');
     }
 
@@ -999,30 +1017,30 @@ final class _Notepad {
     editor.buffer.moveCaret(0);
     editor.buffer.moveCaret(4, extendSelection: true);
     editor.toggleBold();
-    if (!editor.isBoldActive) {
+    if (!editor.isBold) {
       throw StateError('The chosen text did not become bold.');
     }
     if (editor.document.ranges.isEmpty) {
       throw StateError('The bold text did not leave a range in the document.');
     }
     editor.toggleItalic();
-    if (!editor.isItalicActive) {
+    if (!editor.isItalic) {
       throw StateError('The chosen text did not become slanted.');
     }
     editor.toggleBold();
-    if (editor.isBoldActive) {
+    if (editor.isBold) {
       throw StateError('The chosen text did not lose its bold.');
     }
-    if (!editor.isItalicActive) {
+    if (!editor.isItalic) {
       throw StateError('The slant of the chosen text was taken away too.');
     }
 
     // The text of a long document scrolls in the window.
-    editor.text = List.generate(
+    editor.buffer.text = List.generate(
       400,
       (index) => 'Line $index of the document.',
     ).join('\n');
-    editor.moveCaret(0);
+    editor.buffer.moveCaret(0);
     _window.updateLayout();
     if (!editor.isScrollBarVisible) {
       throw StateError('The text of the document does not scroll.');
@@ -1047,28 +1065,28 @@ final class _Notepad {
     if (_window.title.startsWith('*')) {
       throw StateError('The title of the window did not mark the save.');
     }
-    editor.text = '';
+    editor.buffer.text = '';
     await _openFile(file.path);
     if (_documents.length != 3) {
       throw StateError('The file did not open in its own tab.');
     }
-    if (!_active.editor.text.contains('Line 399 of the document.')) {
+    if (!_active.editor.buffer.text.contains('Line 399 of the document.')) {
       throw StateError('The file did not give its text back.');
     }
     // Every tab keeps its own text, and the file comes back to the front.
     _showDocument(0);
-    if (_active.editor.text.isNotEmpty) {
+    if (_active.editor.buffer.text.isNotEmpty) {
       throw StateError('The first document did not keep its own text.');
     }
     _showDocument(2);
-    if (!_active.editor.text.contains('Line 399 of the document.')) {
+    if (!_active.editor.buffer.text.contains('Line 399 of the document.')) {
       throw StateError('The file did not give its text back to its tab.');
     }
 
     // The window asks the user about the changes that are not saved, and it
     // stays open while the question stands. Every document that changed gets
     // its own question, so the smoke answers them one after another.
-    _active.editor.text = 'A change that is not saved.';
+    _active.editor.buffer.text = 'A change that is not saved.';
     final changed = _documents.where((document) => document.isDirty).length;
     if (changed == 0) {
       throw StateError('The smoke did not leave a document changed.');

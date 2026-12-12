@@ -11,6 +11,7 @@ import 'observable.dart';
 import 'properties.dart';
 import 'scroll_bar.dart';
 import 'semantics.dart';
+import 'size_request.dart';
 import 'state_value.dart';
 import 'syntax_registry.dart';
 import 'template_part.dart';
@@ -18,6 +19,7 @@ import 'templated_control.dart';
 import 'text_buffer.dart';
 import 'text_embed.dart';
 import 'text_layout.dart';
+import 'text_lines.dart';
 import 'text_spans.dart';
 import 'text_style.dart';
 import 'text_style_range.dart';
@@ -53,6 +55,7 @@ final class TextView extends TemplatedControl {
   TextView({
     Document? document,
     double fontSize = 14,
+    String? fontFamily,
     Color? color,
     Color? background,
     Color? selectionColor,
@@ -65,7 +68,14 @@ final class TextView extends TemplatedControl {
     _scrollBar = ScrollBar(orientation: Orientation.vertical);
     registerPart('verticalScrollBar', _scrollBar);
     _scrollBar.addPropertyListener(_scrollBarChanged);
+    _lines = TextLineLayouts(
+      builder: _buildLine,
+      lookOf: _lookOf,
+      fallbackHeightOf: _fallbackHeightOf,
+      spacingAfter: _spacingAfter,
+    );
     setValue(fontSizeProperty, fontSize);
+    setValue(fontFamilyProperty, fontFamily);
     if (color != null) setValue(colorProperty, StateValue.constant(color));
     if (background != null) {
       setValue(backgroundProperty, StateValue.constant(background));
@@ -98,6 +108,18 @@ final class TextView extends TemplatedControl {
   static const fontSizeProperty = DuiProperty<TextView, double>(
     name: 'fontSize',
     defaultValue: 14,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The family of the font of the text.
+  ///
+  /// The family names the font of the text, and the system falls back to the
+  /// font of its own when it has no font of that family. A block of code
+  /// takes the font of a monospace family whatever the family of the text is.
+  static const fontFamilyProperty = DuiProperty<TextView, String?>(
+    name: 'fontFamily',
+    defaultValue: null,
     affectsMeasure: true,
     affectsPaint: true,
   );
@@ -152,11 +174,17 @@ final class TextView extends TemplatedControl {
   /// The height of the box of an object that does not say how high it is.
   static const double defaultEmbedHeight = 90.0;
 
+  /// Smallest width the control reports so an empty document stays visible.
+  static const double _minimumWidth = 80;
+
+  /// Smallest height the control reports so an empty document stays visible.
+  static const double _minimumHeight = 60;
+
   static const _headlessFactory = HeadlessTextLayoutFactory();
 
   late final TemplatePart _contentPart;
   late final ScrollBar _scrollBar;
-  final List<_BlockLayout> _blocks = <_BlockLayout>[];
+  late final TextLineLayouts _lines;
   final Map<String, UIElement> _embedWidgets = <String, UIElement>{};
   Document _document;
   bool _readOnly;
@@ -165,6 +193,11 @@ final class TextView extends TemplatedControl {
   SyntaxRegistry _syntaxRegistry = SyntaxRegistry();
   double _contentHeight = 0;
   double _verticalOffset = 0;
+  double _layoutWidth = double.infinity;
+  double _linesViewport = 0;
+  String? _layoutSignature;
+  bool _areLinesStale = true;
+  bool _followsCaret = true;
   bool _isScrollBarVisible = false;
   bool _isSyncingScrollBar = false;
   bool _isSelecting = false;
@@ -177,6 +210,7 @@ final class TextView extends TemplatedControl {
     _document.removePropertyListener(_documentChanged);
     _document = value;
     _document.addPropertyListener(_documentChanged);
+    _areLinesStale = true;
     invalidateMeasure();
     invalidatePaint();
   }
@@ -184,6 +218,10 @@ final class TextView extends TemplatedControl {
   /// The size of the font of the text.
   double get fontSize => getValue(fontSizeProperty);
   set fontSize(double value) => setValue(fontSizeProperty, value);
+
+  /// The family of the font of the text.
+  String? get fontFamily => getValue(fontFamilyProperty);
+  set fontFamily(String? value) => setValue(fontFamilyProperty, value);
 
   /// The color of the text.
   StateValue<Color> get color => getValue(colorProperty);
@@ -283,6 +321,25 @@ final class TextView extends TemplatedControl {
     if (_readOnly) return;
     _document.removeMarkup();
   }
+
+  /// Puts the chosen text into the clipboard.
+  ///
+  /// The method returns whether the text went into the clipboard: a caret
+  /// without a choice has nothing to copy.
+  bool copySelection() => _copySelection();
+
+  /// Takes the chosen text into the clipboard and away from the document.
+  ///
+  /// The method returns whether the text was taken: a caret without a choice
+  /// has nothing to cut.
+  bool cutSelection() => _cutSelection();
+
+  /// Puts the text of the clipboard into the document.
+  ///
+  /// The method returns whether the text came into the document: the
+  /// clipboard may be empty, and a document that may not be changed keeps its
+  /// text.
+  bool paste() => _paste();
 
   /// Whether the chosen text is bold.
   bool get isBold => _document.isTagActive(Document.strongTag);
@@ -486,14 +543,17 @@ final class TextView extends TemplatedControl {
   }
 
   /// The objects of the document with their boxes on the screen.
+  ///
+  /// An object that stands in a line that was not laid out has no box: the
+  /// line is not on the screen.
   List<(TextEmbed, Rect)> _embedBoxes() {
     final result = <(TextEmbed, Rect)>[];
+    if (_document.embeds.isEmpty) return result;
     final area = _contentPart.bounds;
-    for (final entry in _blocks) {
-      final layout = entry.layout;
-      if (layout == null) continue;
-      final boxes = layout.placeholderRects();
-      final embeds = entry.embeds;
+    for (final line in _lines.measuredLines) {
+      final embeds = _embedsFor(_lines.startOf(line), _lines.endOf(line));
+      if (embeds.isEmpty) continue;
+      final boxes = _lines.layoutOf(line).placeholderRects();
       for (
         var index = 0;
         index < embeds.length && index < boxes.length;
@@ -503,8 +563,8 @@ final class TextView extends TemplatedControl {
         result.add((
           embeds[index],
           Rect.fromLTWH(
-            area.left + entry.indent + box.left,
-            area.top + entry.top - _verticalOffset + box.top,
+            area.left + _indentFor(_lines.blockOf(line)) + box.left,
+            area.top + _lines.topOf(line) - _verticalOffset + box.top,
             box.width,
             box.height,
           ),
@@ -519,6 +579,10 @@ final class TextView extends TemplatedControl {
     final next = offset.clamp(0.0, _maximumOffset).toDouble();
     if (next == _verticalOffset) return false;
     _verticalOffset = next;
+    // The scroll takes the lines that come into the viewport, so they are
+    // laid out again.
+    _followsCaret = false;
+    invalidateMeasure();
     invalidateArrange();
     invalidatePaint();
     _syncScrollBar();
@@ -565,13 +629,25 @@ final class TextView extends TemplatedControl {
   }
 
   void _releaseLayouts() {
-    for (final entry in _blocks) {
-      entry.layout?.dispose();
-    }
-    _blocks.clear();
+    _lines.releaseLayouts();
   }
 
   void _documentChanged(PropertyChangedEvent event) {
+    final property = event.property;
+    if (property == Document.textProperty ||
+        property == Document.blocksProperty ||
+        property == Document.rangesProperty ||
+        property == Document.embedsProperty ||
+        property == Document.tagsProperty) {
+      // The text, the blocks, the look of the pieces and the objects move the
+      // lines of the text, so the lines are built again and laid out again.
+      _areLinesStale = true;
+    }
+    if (property == Document.selectionProperty ||
+        property == Document.textProperty) {
+      // The caret moved, so the scroll follows it again.
+      _followsCaret = true;
+    }
     _syncEmbedWidgets();
     invalidateMeasure();
     invalidatePaint();
@@ -582,6 +658,7 @@ final class TextView extends TemplatedControl {
     if (!identical(part, _contentPart)) {
       return super.measurePart(part, availableSize);
     }
+    final viewport = _viewportHeightFor(availableSize);
     var size = Size.zero;
     for (var pass = 0; pass < 4; pass++) {
       final width = math
@@ -591,15 +668,47 @@ final class TextView extends TemplatedControl {
                 (_isScrollBarVisible ? scrollBarThickness : 0),
           )
           .toDouble();
-      _updateLayouts(width);
+      _updateLines(width, viewport);
       size = Size(width, _contentHeight);
-      final visible =
-          availableSize.height.isFinite &&
-          _contentHeight > availableSize.height;
+      final visible = _contentHeight > viewport;
       if (visible == _isScrollBarVisible) break;
       _isScrollBarVisible = visible;
     }
     return size;
+  }
+
+  @override
+  SizeRequest measureRequest(Size availableSize) {
+    final size = measureCore(availableSize);
+    return SizeRequest(
+      minimum: const Size(_minimumWidth, _minimumHeight),
+      natural: _naturalSize(size, availableSize),
+    );
+  }
+
+  /// The size the control asks for.
+  ///
+  /// The document scrolls inside the control, so the control does not ask for
+  /// the room of the whole document: the height of the text stays in the
+  /// extent of the scroll. A panel that measures its children without a height
+  /// gives no room at all, and the control asks then for the least room it
+  /// may have.
+  Size _naturalSize(Size size, Size availableSize) {
+    if (availableSize.height.isFinite) return size;
+    return Size(size.width, _minimumHeight);
+  }
+
+  /// The height the document is shown in.
+  ///
+  /// A panel that measures its children without a height gives no room, so the
+  /// control takes the room it had the last time, and the least room it may
+  /// have when it had none.
+  double _viewportHeightFor(Size availableSize) {
+    if (availableSize.height.isFinite) {
+      return math.max(0, availableSize.height);
+    }
+    final viewport = _viewportHeight;
+    return viewport > 0 ? viewport : _minimumHeight;
   }
 
   @override
@@ -628,9 +737,53 @@ final class TextView extends TemplatedControl {
 
   @override
   void arrangeCore(Rect finalRect) {
-    _verticalOffset = _verticalOffset.clamp(0.0, _maximumOffset);
     super.arrangeCore(finalRect);
+    final viewport = _viewportHeight;
+    if (viewport > 0 && viewport != _linesViewport) {
+      // The room of the document is known now, so the lines that it shows are
+      // laid out.
+      _updateLines(_layoutWidth, viewport);
+    }
+    // The room of the document is known now, so the scroll bar may come or go:
+    // the document that does not fit into the control scrolls in it.
+    final visible = _contentHeight > viewport;
+    if (visible != _isScrollBarVisible) {
+      _isScrollBarVisible = visible;
+      invalidateMeasure();
+      invalidateArrange();
+    }
+    _verticalOffset = _verticalOffset.clamp(0.0, _maximumOffset);
+    if (_followsCaret) _scrollCaretIntoView();
     _syncScrollBar();
+  }
+
+  /// Scrolls the document so the caret stands inside the viewport.
+  ///
+  /// The scroll follows the caret as long as a person does not scroll the
+  /// document away from it: the scroll of the wheel or of the bar stops
+  /// following, and the next move of the caret starts it again.
+  void _scrollCaretIntoView() {
+    final viewport = _viewportHeight;
+    if (viewport <= 0 || _lines.lineCount == 0) return;
+    final offset = _document.caretOffset;
+    final line = _lines.lineAtOffset(offset);
+    if (line < 0) return;
+    final layout = _lines.layoutOf(line);
+    final start = _lines.startOf(line);
+    final end = _lines.endOf(line);
+    final caret = layout.caretRect((offset - start).clamp(0, end - start));
+    final top = _lines.topOf(line) + caret.top;
+    final height = caret.height > 0 ? caret.height : _lines.heightOf(line);
+    var next = _verticalOffset;
+    if (top < next) {
+      next = top;
+    } else if (top + height > next + viewport) {
+      next = top + height - viewport;
+    }
+    next = next.clamp(0.0, _maximumOffset);
+    if (next == _verticalOffset) return;
+    _verticalOffset = next;
+    invalidatePaint();
   }
 
   @override
@@ -655,19 +808,27 @@ final class TextView extends TemplatedControl {
     context.pushClipRect(area);
     try {
       final selection = _document.selection;
-      final text = _document.text;
-      for (final entry in _blocks) {
+      if (_lines.lineCount == 0) return;
+      final selectionPaint = Paint(
+        selectionColor.resolve(state) ?? const Color(0x5580CFFF),
+      );
+      final textPaint = Paint(color.resolve(state) ?? const Color(0xFF000000));
+      // Only the lines that the viewport shows are drawn: the lines that
+      // stand outside of it were never laid out.
+      final first = _lines.lineAtY(_verticalOffset);
+      final last = _lines.lineAtY(_verticalOffset + area.height);
+      for (var line = first; line <= last; line++) {
+        final layout = _lines.layoutOf(line);
+        final block = _lines.blockOf(line);
+        final start = _lines.startOf(line);
+        final end = _lines.endOf(line);
         final origin = Point(
-          area.left + entry.indent,
-          area.top + entry.top - _verticalOffset,
+          area.left + _indentFor(block),
+          area.top + _lines.topOf(line) - _verticalOffset,
         );
-        final layout = entry.layout;
-        if (layout == null) continue;
-        final blockStart = entry.block.start;
-        final blockEnd = entry.block.end;
         if (!selection.isCollapsed) {
-          final from = math.max(selection.start, blockStart) - blockStart;
-          final to = math.min(selection.end, blockEnd) - blockStart;
+          final from = math.max(selection.start, start) - start;
+          final to = math.min(selection.end, end) - start;
           if (to > from) {
             for (final rect in layout.selectionRects(from, to)) {
               context.drawRect(
@@ -677,53 +838,68 @@ final class TextView extends TemplatedControl {
                   rect.width,
                   rect.height,
                 ),
-                Paint(selectionColor.resolve(state) ?? const Color(0x5580CFFF)),
+                selectionPaint,
               );
             }
+          } else if (start == end &&
+              selection.start <= start &&
+              selection.end > start) {
+            // A line without letters still shows that it is chosen.
+            context.drawRect(
+              Rect.fromLTWH(
+                origin.x,
+                origin.y,
+                layout.width,
+                _lines.heightOf(line),
+              ),
+              selectionPaint,
+            );
           }
         }
-        layout.draw(
-          context,
-          origin,
-          paint: Paint(color.resolve(state) ?? const Color(0xFF000000)),
-        );
-        _renderEmbeds(context, entry, origin);
+        layout.draw(context, origin, paint: textPaint);
+        _renderEmbeds(context, line, origin);
       }
 
       if (isFocused && selection.isCollapsed) {
-        final entry = _entryAt(caretOffset);
-        final layout = entry?.layout;
-        if (layout != null) {
-          final caret = layout.caretRect(caretOffset - entry!.block.start);
+        final offset = caretOffset;
+        final line = _lines.lineAtOffset(offset);
+        if (line >= 0) {
+          final layout = _lines.layoutOf(line);
+          final start = _lines.startOf(line);
+          final end = _lines.endOf(line);
+          final caret = layout.caretRect(
+            (offset - start).clamp(0, end - start),
+          );
           context.drawRect(
             Rect.fromLTWH(
-              area.left + entry.indent + caret.left,
-              area.top + entry.top - _verticalOffset + caret.top,
+              area.left + _indentFor(_lines.blockOf(line)) + caret.left,
+              area.top + _lines.topOf(line) - _verticalOffset + caret.top,
               1,
-              caret.height > 0 ? caret.height : layout.height,
+              caret.height > 0 ? caret.height : _lines.heightOf(line),
             ),
             Paint(caretColor.resolve(state) ?? const Color(0xFF202020)),
           );
         }
       }
-      if (text.isEmpty) return;
     } finally {
       context.popClip();
     }
   }
 
-  /// Draws the objects of the block.
+  /// Draws the objects of the line.
   ///
   /// Every object takes a box in the line of the text, and the box is the
   /// place of the object on the screen. The painter of the program draws the
   /// object in the box, and the widget of the program stands on top of the
-  /// drawing.
-  void _renderEmbeds(DrawingContext context, _BlockLayout entry, Point origin) {
-    final embeds = entry.embeds;
+  /// drawing. An object that stands in more than one line draws its widget in
+  /// the line that holds the start of it.
+  void _renderEmbeds(DrawingContext context, int line, Point origin) {
+    if (_document.embeds.isEmpty) return;
+    final start = _lines.startOf(line);
+    final end = _lines.endOf(line);
+    final embeds = _embedsFor(start, end);
     if (embeds.isEmpty) return;
-    final layout = entry.layout;
-    if (layout == null) return;
-    final boxes = layout.placeholderRects();
+    final boxes = _lines.layoutOf(line).placeholderRects();
     final painter = _embedPainter;
     for (
       var index = 0;
@@ -739,6 +915,7 @@ final class TextView extends TemplatedControl {
         box.height,
       );
       painter?.call(context, embed, rect);
+      if (embed.start < start || embed.start >= end) continue;
       final widget = _widgetFor(embed);
       if (widget == null) continue;
       // The box of the object moves with the text when the document is
@@ -771,11 +948,16 @@ final class TextView extends TemplatedControl {
   ///
   /// The widget of an object is made when the object shows up, so the program
   /// hears about the object as soon as it is in the document.
-  void _ensureEmbedWidgets(List<TextEmbed> embeds) {
-    if (_embedBuilder == null) return;
-    for (final embed in embeds) {
-      if (_embedWidgets.containsKey(embed.id)) continue;
-      _widgetFor(embed);
+  void _ensureEmbedWidgets() {
+    if (_embedBuilder == null || _document.embeds.isEmpty) return;
+    for (final line in _lines.measuredLines) {
+      for (final embed in _embedsFor(
+        _lines.startOf(line),
+        _lines.endOf(line),
+      )) {
+        if (_embedWidgets.containsKey(embed.id)) continue;
+        _widgetFor(embed);
+      }
     }
   }
 
@@ -811,83 +993,94 @@ final class TextView extends TemplatedControl {
     ..._embedWidgets.values,
   ];
 
-  /// The layout of the blocks of the document.
-  void _updateLayouts(double width) {
-    final text = _document.text;
-    final factory = window?.textLayoutFactory ?? _headlessFactory;
-    final previous = <DocumentBlock, _BlockLayout>{};
-    for (final entry in _blocks) {
-      previous[entry.block] = entry;
+  /// Lays the lines of the document out.
+  ///
+  /// The lines that the viewport shows are laid out, and the lines that it
+  /// does not show take the height that the lines that were laid out tell, so
+  /// a long document costs the work of the lines on the screen and not the
+  /// work of the whole text.
+  void _updateLines(double width, double viewportHeight) {
+    if (_areLinesStale) {
+      _lines.rebuild(_document.text, _document.blocks);
+      _areLinesStale = false;
     }
-    final result = <_BlockLayout>[];
-    var top = 0.0;
-    for (final block in _document.blocks) {
-      final entry = previous.remove(block) ?? _BlockLayout(block);
-      entry.block = block;
-      entry.embeds = _embedsFor(block);
-      _ensureEmbedWidgets(entry.embeds);
-      final options = _optionsFor(block, text, width);
-      if (entry.options != options || entry.layout == null) {
-        entry.layout?.dispose();
-        entry.layout = factory.create(options);
-        entry.options = options;
-      }
-      entry.top = top;
-      entry.height = entry.layout?.height ?? 0;
-      entry.indent = _indentFor(block);
-      top += entry.height + _spacingAfter(block);
-      result.add(entry);
+    final signature =
+        '$width|${window?.displayScale ?? 1}|'
+        '${flowDirection.name}|$fontSize|$fontFamily';
+    if (_layoutSignature != signature) {
+      _layoutSignature = signature;
+      _layoutWidth = width;
+      _lines.releaseLayouts();
+      _lines.forgetEstimates();
     }
-    for (final entry in previous.values) {
-      entry.layout?.dispose();
-    }
-    _blocks
-      ..clear()
-      ..addAll(result);
-    _contentHeight = top;
+    _linesViewport = viewportHeight;
+    _verticalOffset = _lines.update(
+      viewportHeight: viewportHeight,
+      scrollOffset: _verticalOffset,
+    );
+    _contentHeight = _lines.contentHeight;
+    _ensureEmbedWidgets();
   }
 
-  /// The options of the layout of the block.
-  TextLayoutOptions _optionsFor(
-    DocumentBlock block,
-    String text,
-    double width,
-  ) {
-    final start = block.start.clamp(0, text.length);
-    final end = block.end.clamp(start, text.length);
+  /// The layout of the line of the text of the block.
+  TextLayout _buildLine(DocumentBlock block, int start, int end) {
+    final options = _optionsFor(block, start, end);
+    // A control without a room for its text has no text.
+    if (options.maxWidth.isNaN || options.maxWidth <= 0) {
+      return const EmptyTextLayout();
+    }
+    final factory = window?.textLayoutFactory ?? _headlessFactory;
+    return factory.create(options);
+  }
+
+  /// The options of the layout of the line.
+  TextLayoutOptions _optionsFor(DocumentBlock block, int start, int end) {
+    final text = _document.text;
+    final from = start.clamp(0, text.length);
+    final to = end.clamp(from, text.length);
+    final line = text.substring(from, to);
     return TextLayoutOptions(
-      text: text.substring(start, end),
+      // A line without letters still takes the height of a line, so an empty
+      // line is laid out with a space that is never drawn. The places of the
+      // caret and of the choice are the places of the line itself.
+      text: line.isEmpty ? ' ' : line,
       fontSize: _fontSizeFor(block),
       fontFamily: _fontFamilyFor(block),
-      maxWidth: width,
+      maxWidth: _layoutWidth,
       scale: window?.displayScale ?? 1,
       direction: flowDirection,
-      spans: _spansFor(block, start, end),
-      placeholders: _placeholdersFor(block, start, end),
+      spans: _spansFor(block, from, to),
+      placeholders: _placeholdersFor(from, to),
     );
   }
 
-  /// The objects that stand inside the block.
-  List<TextEmbed> _embedsFor(DocumentBlock block) {
+  /// The name of the look of the lines of the block.
+  String _lookOf(DocumentBlock block) =>
+      '${_fontSizeFor(block)}|${_fontFamilyFor(block)}';
+
+  /// The height of a line of the block before a line of that look was laid
+  /// out.
+  double _fallbackHeightOf(DocumentBlock block) => _fontSizeFor(block) * 1.36;
+
+  /// The objects that stand inside the range of the text.
+  List<TextEmbed> _embedsFor(int start, int end) {
+    if (_document.embeds.isEmpty) return const [];
     final embeds = <TextEmbed>[];
     for (final embed in _document.embeds) {
-      if (embed.end <= block.start || embed.start >= block.end) continue;
+      if (embed.end <= start || embed.start >= end) continue;
       embeds.add(embed);
     }
     return embeds;
   }
 
-  /// The places of the block that hold an object.
+  /// The places of the range that hold an object.
   ///
-  /// Every object of the block takes a box of its own size, and the letters
+  /// Every object of the line takes a box of its own size, and the letters
   /// that stand for the object are not drawn.
-  List<TextLayoutPlaceholder> _placeholdersFor(
-    DocumentBlock block,
-    int start,
-    int end,
-  ) {
+  List<TextLayoutPlaceholder> _placeholdersFor(int start, int end) {
+    if (_document.embeds.isEmpty) return const [];
     final placeholders = <TextLayoutPlaceholder>[];
-    for (final embed in _embedsFor(block)) {
+    for (final embed in _embedsFor(start, end)) {
       final from = math.max(embed.start, start) - start;
       final to = math.min(embed.end, end) - start;
       if (to <= from) continue;
@@ -910,7 +1103,7 @@ final class TextView extends TemplatedControl {
   /// become the spans of the layout. The parts of the text between the spans
   /// take the look of the text itself.
   List<TextLayoutSpan> _spansFor(DocumentBlock block, int start, int end) {
-    final ranges = _rangesFor(block);
+    final ranges = _rangesFor(start, end);
     final syntax = _syntaxFor(block, start, end);
     if (ranges.isEmpty && syntax.isEmpty) return const [];
     // The highlight of the syntax is the base, the look of the tags comes on
@@ -925,11 +1118,12 @@ final class TextView extends TemplatedControl {
     return layoutSpansOf(effective, start, end, styleOf: _styleOfRange);
   }
 
-  /// The ranges of the document that fall inside the block.
-  List<TextStyleRange> _rangesFor(DocumentBlock block) {
+  /// The ranges of the document that fall inside the range of the text.
+  List<TextStyleRange> _rangesFor(int start, int end) {
+    if (_document.ranges.isEmpty) return const [];
     final ranges = <TextStyleRange>[];
     for (final range in _document.ranges) {
-      if (range.end <= block.start || range.start >= block.end) continue;
+      if (range.end <= start || range.start >= end) continue;
       ranges.add(range);
     }
     return ranges;
@@ -980,7 +1174,7 @@ final class TextView extends TemplatedControl {
   /// The family of the font of the block.
   String? _fontFamilyFor(DocumentBlock block) {
     if (block.type == BlockTypes.code) return 'monospace';
-    return null;
+    return fontFamily;
   }
 
   /// The indent of the block.
@@ -996,37 +1190,21 @@ final class TextView extends TemplatedControl {
     return blockSpacing;
   }
 
-  /// The block that holds the place.
-  _BlockLayout? _entryAt(int offset) {
-    for (final entry in _blocks) {
-      if (offset < entry.block.start || offset > entry.block.end) continue;
-      return entry;
-    }
-    if (_blocks.isEmpty) return null;
-    return offset < _blocks.first.block.start ? _blocks.first : _blocks.last;
-  }
-
   /// The place of the text under the point.
   int _offsetAt(Point position) {
     final area = _contentPart.bounds;
     final y = position.y - area.top + _verticalOffset;
-    _BlockLayout? entry;
-    for (final candidate in _blocks) {
-      if (y < candidate.top || y > candidate.top + candidate.height) continue;
-      entry = candidate;
-      break;
-    }
-    entry ??= _blocks.isEmpty
-        ? null
-        : (y < _blocks.first.top ? _blocks.first : _blocks.last);
-    final layout = entry?.layout;
-    if (entry == null || layout == null) return 0;
+    final line = _lines.lineAtY(y);
+    if (line < 0) return 0;
+    final layout = _lines.layoutOf(line);
     final local = Point(
-      position.x - area.left - entry.indent,
-      position.y - area.top + _verticalOffset - entry.top,
+      position.x - area.left - _indentFor(_lines.blockOf(line)),
+      y - _lines.topOf(line),
     );
     final hit = layout.hitTest(local);
-    return (entry.block.start + hit.offset).clamp(0, _document.text.length);
+    final start = _lines.startOf(line);
+    final end = _lines.endOf(line);
+    return (start + hit.offset).clamp(start, end);
   }
 
   void _pointerDown(Object sender, PointerEventArgs args) {
@@ -1168,16 +1346,24 @@ final class TextView extends TemplatedControl {
 
   /// Moves the caret to the line above or below.
   void _moveCaretVertically(int direction, bool extendSelection) {
-    final entry = _entryAt(_document.caretOffset);
-    final layout = entry?.layout;
-    if (entry == null || layout == null) return;
-    final caret = layout.caretRect(_document.caretOffset - entry.block.start);
-    final lineHeight = caret.height > 0 ? caret.height : layout.height;
-    final hit = layout.hitTest(
-      Point(caret.left, caret.top + direction * lineHeight),
-    );
+    final offset = _document.caretOffset;
+    final line = _lines.lineAtOffset(offset);
+    if (line < 0) return;
+    final layout = _lines.layoutOf(line);
+    final start = _lines.startOf(line);
+    final end = _lines.endOf(line);
+    final caret = layout.caretRect((offset - start).clamp(0, end - start));
+    final lineHeight = caret.height > 0 ? caret.height : _lines.heightOf(line);
+    final targetY = _lines.topOf(line) + caret.top + direction * lineHeight;
+    final target = _lines.lineAtY(targetY);
+    if (target < 0) return;
+    final hit = _lines
+        .layoutOf(target)
+        .hitTest(Point(caret.left, targetY - _lines.topOf(target)));
+    final targetStart = _lines.startOf(target);
+    final targetEnd = _lines.endOf(target);
     _document.buffer.moveCaret(
-      (entry.block.start + hit.offset).clamp(0, _document.text.length),
+      (targetStart + hit.offset).clamp(targetStart, targetEnd),
       extendSelection: extendSelection,
     );
   }
@@ -1258,6 +1444,8 @@ final class TextView extends TemplatedControl {
     final value = event.newValue as double;
     if (value == _verticalOffset) return;
     _verticalOffset = value;
+    _followsCaret = false;
+    invalidateMeasure();
     invalidateArrange();
     invalidatePaint();
   }
@@ -1267,20 +1455,4 @@ final class TextView extends TemplatedControl {
 
   static bool _isLowSurrogate(int codeUnit) =>
       codeUnit >= 0xDC00 && codeUnit <= 0xDFFF;
-}
-
-/// The layout of one block of the document.
-final class _BlockLayout {
-  _BlockLayout(this.block);
-
-  DocumentBlock block;
-
-  /// The objects that stand inside the block.
-  List<TextEmbed> embeds = const [];
-
-  TextLayout? layout;
-  TextLayoutOptions? options;
-  double top = 0;
-  double height = 0;
-  double indent = 0;
 }
