@@ -61,12 +61,18 @@ char* dui_macos_file_dialog(
 
     @try {
       // The panel of opening is the panel of saving that opens the files, so
-      // one piece of code paints both of them.
-      NSSavePanel* panel =
-          save ? [NSSavePanel savePanel] : [NSOpenPanel openPanel];
-      panel.canChooseFiles = YES;
-      panel.canChooseDirectories = NO;
-      panel.allowsMultipleSelection = NO;
+      // one piece of code paints both of them. Only the panel of opening knows
+      // how to choose the files and the directories.
+      NSSavePanel* panel = nullptr;
+      if (save) {
+        panel = [NSSavePanel savePanel];
+      } else {
+        NSOpenPanel* open_panel = [NSOpenPanel openPanel];
+        open_panel.canChooseFiles = YES;
+        open_panel.canChooseDirectories = NO;
+        open_panel.allowsMultipleSelection = NO;
+        panel = open_panel;
+      }
       if (title_utf8 && *title_utf8) {
         panel.title = [NSString stringWithUTF8String:title_utf8];
       }
