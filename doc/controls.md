@@ -274,6 +274,12 @@ of the family, and it falls back to the font of its own when it has no font of
 that family. The stylesheet says the same with the property `font-family` of
 the type `text-box`.
 
+A field that scrolls does not ask for the room of the whole text: it takes
+the room it has and the least room it may have when it has none, and the
+height of the text stays in the extent of the scroll. A panel that measures
+its children without a height therefore does not push the text out of the
+window.
+
 `PasswordBox` is a `TextBox` that shows a mask instead of the characters: the
 `mask` property holds the character of the mask, and a null mask shows the text
 as it is. The mask stands where the characters stand, so the caret and the
@@ -731,6 +737,11 @@ measures its rows and columns with `GridLength.auto`, `GridLength.pixel` and
 `borderWidth`. `GroupBox` holds `header`, `headerFontSize`, `headerColor`,
 `borderColor`, `borderWidth`, `cornerRadius` and `padding`. `Separator` holds
 `orientation`, `thickness` and `color`.
+
+`ScrollViewer` takes the room it has and the least room it may have when it
+has none — 60 by 60 — so a panel that measures its children without a height
+does not push the content out of the window. The content scrolls in the room
+the viewer gets.
 
 `ScrollBar` holds `minimum`, `maximum`, `value`, `viewportSize`, `thickness`
 and `orientation`. A bar with `showsArrows` draws the arrows of Mac OS X: both
