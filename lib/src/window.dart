@@ -765,7 +765,22 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     requestFrame();
   }
 
-  void close() {
+  /// The program asks the window before it closes.
+  ///
+  /// The handler returns whether the window may close. A window that the
+  /// program does not let close stays open, and the program closes it later
+  /// when it lets it. The program asks the window when the user closes it with
+  /// the cross of the system, and the window asks it when the program closes
+  /// the window itself.
+  bool Function(Window window)? onCloseRequested;
+
+  /// Closes the window.
+  ///
+  /// The method returns whether the window closed: a window that the program
+  /// does not let close stays open, and the method returns false.
+  bool close() {
+    final requested = onCloseRequested;
+    if (requested != null && !requested(this)) return false;
     _isVisible = false;
     _isOpen = false;
     _clearHover();
@@ -773,6 +788,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     overlay.mountTo(null);
     tooltipLayer.mountTo(null);
     dialogLayer.mountTo(null);
+    return true;
   }
 
   /// Shows the dialog over the content of the window and waits for the answer.

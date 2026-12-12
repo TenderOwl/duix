@@ -618,6 +618,8 @@ final class SdlSkiaHost
     _disposed = true;
     bindings.hostSetLiveResizeCallback(_host, nullptr, nullptr);
     for (final window in _sessions.keys.toList()) {
+      // The host goes away, so the program cannot keep a window of it.
+      window.onCloseRequested = null;
       _closeSession(window);
     }
     bindings.hostDestroy(_host);
@@ -697,7 +699,9 @@ final class SdlSkiaHost
   }
 
   void _closeSession(Window window) {
-    window.close();
+    // The program can keep the window open, and then the session of the window
+    // stays with it.
+    if (!window.close()) return;
     _destroySession(window);
     // The children of the window go away with it.
     for (final child in _sessions.keys.toList()) {

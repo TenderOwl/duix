@@ -176,5 +176,53 @@ void main() {
       expect(area.part('verticalScrollBar'), isNotNull);
       expect(area.textPart.logicalParent, area);
     });
+
+    test('the family of the font reaches the layout of the text', () async {
+      final factory = _RecordingTextLayoutFactory();
+      final area = TextArea(text: 'one', fontFamily: 'Consolas');
+      final window = Window(
+        width: 200,
+        height: 100,
+        content: area,
+        textLayoutFactory: factory,
+      );
+      await window.show();
+      window.updateLayout();
+
+      expect(factory.options.first.fontFamily, 'Consolas');
+    });
+
+    test('another family of the font makes another layout', () async {
+      final factory = _RecordingTextLayoutFactory();
+      final area = TextArea(text: 'one', fontFamily: 'Consolas');
+      final window = Window(
+        width: 200,
+        height: 100,
+        content: area,
+        textLayoutFactory: factory,
+      );
+      await window.show();
+      window.updateLayout();
+      final before = factory.options.length;
+
+      area.fontFamily = 'Menlo';
+      window.updateLayout();
+
+      expect(factory.options.length, greaterThan(before));
+      expect(factory.options.last.fontFamily, 'Menlo');
+    });
   });
+}
+
+/// A factory that keeps the options of every layout it builds.
+final class _RecordingTextLayoutFactory implements TextLayoutFactory {
+  static const _headless = HeadlessTextLayoutFactory();
+
+  final options = <TextLayoutOptions>[];
+
+  @override
+  TextLayout create(TextLayoutOptions options) {
+    this.options.add(options);
+    return _headless.create(options);
+  }
 }

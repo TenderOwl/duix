@@ -26,6 +26,7 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
   TextArea({
     super.text,
     super.fontSize,
+    super.fontFamily,
     super.color,
     super.background,
     super.selectionColor,
@@ -38,6 +39,7 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
   }) : super(
          textProperty: textProperty,
          fontSizeProperty: fontSizeProperty,
+         fontFamilyProperty: fontFamilyProperty,
          colorProperty: colorProperty,
          backgroundProperty: backgroundProperty,
          selectionColorProperty: selectionColorProperty,
@@ -86,6 +88,17 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
   static const fontSizeProperty = DuiProperty<TextArea, double>(
     name: 'fontSize',
     defaultValue: 14,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The family of the font of the text of the area.
+  ///
+  /// The family names the font of the text, and the system falls back to the
+  /// font of its own when it has no font of that family.
+  static const fontFamilyProperty = DuiProperty<TextArea, String?>(
+    name: 'fontFamily',
+    defaultValue: null,
     affectsMeasure: true,
     affectsPaint: true,
   );

@@ -89,6 +89,7 @@ final class StatusBar extends TemplatedControl
   String _text = '';
   final _messages = <String>[];
   UIElement? _icon;
+  UIElement? _trailing;
 
   @override
   DuiProperty<StatusBar, StateValue<ControlLook>> get lookPropertyOf =>
@@ -143,6 +144,28 @@ final class StatusBar extends TemplatedControl
     invalidateMeasure();
   }
 
+  /// The part at the end of the bar.
+  ///
+  /// The part stands at the right end of the bar: a zoom of the program, a
+  /// count of the things that wait. The bar keeps its own height, and the part
+  /// is as high as the bar.
+  UIElement? get trailing => _trailing;
+  set trailing(UIElement? value) {
+    if (identical(_trailing, value)) return;
+    if (value?.logicalParent != null) {
+      throw StateError('The part already belongs to another parent.');
+    }
+    final old = _trailing;
+    _trailing = value;
+    old
+      ?..attachToParent(null)
+      ..mountTo(null);
+    value
+      ?..attachToParent(this)
+      ..mountTo(window);
+    invalidateMeasure();
+  }
+
   /// Shows a message over the message that stands now.
   ///
   /// The messages stand in a stack: the last one is the message of the bar,
@@ -171,18 +194,21 @@ final class StatusBar extends TemplatedControl
   @override
   Iterable<UIElement> get logicalChildren {
     final icon = _icon;
-    return icon == null ? const [] : [icon];
+    final trailing = _trailing;
+    return [if (icon != null) icon, if (trailing != null) trailing];
   }
 
   @override
   void removeChild(UIElement child) {
     if (identical(child, _icon)) _icon = null;
+    if (identical(child, _trailing)) _trailing = null;
   }
 
   @override
   void onMounted() {
     super.onMounted();
     _icon?.mountTo(window);
+    _trailing?.mountTo(window);
   }
 
   @override
@@ -202,13 +228,21 @@ final class StatusBar extends TemplatedControl
     );
     final icon = _icon;
     final iconSize = icon?.measure(room) ?? Size.zero;
-    final textWidth = _textWidth(room.width, iconSize.width);
+    final trailing = _trailing;
+    final trailingSize = trailing?.measure(room) ?? Size.zero;
+    final textWidth = _textWidth(
+      room.width,
+      iconSize.width,
+      trailingSize.width,
+    );
     final textHeight = _textHeight();
     return Size(
       itemPadding * 2 +
           iconSize.width +
           (iconSize.width > 0 ? iconGap : 0) +
-          textWidth,
+          textWidth +
+          trailingSize.width +
+          (trailingSize.width > 0 ? iconGap : 0),
       iconSize.height > textHeight ? iconSize.height : textHeight,
     );
   }
@@ -229,20 +263,39 @@ final class StatusBar extends TemplatedControl
       );
       left += size.width + iconGap;
     }
+    final trailing = _trailing;
+    if (trailing != null) {
+      final size = trailing.desiredSize;
+      trailing.arrange(
+        Rect.fromLTWH(
+          finalRect.right - itemPadding - size.width,
+          finalRect.top + (finalRect.height - size.height) / 2,
+          size.width,
+          size.height,
+        ),
+      );
+    }
   }
 
   @override
   void renderContentCore(DrawingContext context) {
     context.drawRect(bounds, Paint(background));
     _icon?.render(context);
+    _trailing?.render(context);
     final icon = _icon;
     final iconWidth = icon?.desiredSize.width ?? 0;
+    final trailing = _trailing;
+    final trailingWidth = trailing?.desiredSize.width ?? 0;
     final left =
         bounds.left + itemPadding + (iconWidth > 0 ? iconWidth + iconGap : 0);
+    // The part at the end of the bar keeps its room, so the message of the bar
+    // does not run into it.
     final layout = _textLayout(
       bounds.width -
           itemPadding * 2 -
-          (iconWidth > 0 ? iconWidth + iconGap : 0),
+          (iconWidth > 0 ? iconWidth + iconGap : 0) -
+          trailingWidth -
+          (trailingWidth > 0 ? iconGap : 0),
     );
     if (layout.width <= 0) return;
     layout.draw(
@@ -260,8 +313,9 @@ final class StatusBar extends TemplatedControl
   );
 
   /// The width of the message of the bar.
-  double _textWidth(double room, double iconWidth) {
-    final width = room - (iconWidth > 0 ? iconWidth + iconGap : 0);
+  double _textWidth(double room, double iconWidth, double trailingWidth) {
+    var width = room - (iconWidth > 0 ? iconWidth + iconGap : 0);
+    width -= trailingWidth + (trailingWidth > 0 ? iconGap : 0);
     if (width <= 0) return 0;
     return _textLayout(width).width;
   }

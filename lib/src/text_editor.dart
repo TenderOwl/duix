@@ -26,6 +26,7 @@ abstract class TextEditor extends TemplatedControl {
   TextEditor({
     required DuiProperty<dynamic, String> textProperty,
     required DuiProperty<dynamic, double> fontSizeProperty,
+    required DuiProperty<dynamic, String?> fontFamilyProperty,
     required DuiProperty<dynamic, StateValue<Color>> colorProperty,
     required DuiProperty<dynamic, StateValue<Color>> backgroundProperty,
     required DuiProperty<dynamic, StateValue<Color>> selectionColorProperty,
@@ -39,6 +40,7 @@ abstract class TextEditor extends TemplatedControl {
     required super.templateProperty,
     String text = '',
     double fontSize = 14,
+    String? fontFamily,
     Color? color,
     Color? background,
     Color? selectionColor,
@@ -51,6 +53,7 @@ abstract class TextEditor extends TemplatedControl {
   }) : buffer = TextBuffer(text: text),
        _textProperty = textProperty,
        _fontSizeProperty = fontSizeProperty,
+       _fontFamilyProperty = fontFamilyProperty,
        _colorProperty = colorProperty,
        _backgroundProperty = backgroundProperty,
        _selectionColorProperty = selectionColorProperty,
@@ -67,6 +70,7 @@ abstract class TextEditor extends TemplatedControl {
     registerPart('text', _textPart);
     setValue(_textProperty, text);
     setValue(_fontSizeProperty, fontSize);
+    setValue(_fontFamilyProperty, fontFamily);
     if (color != null) setValue(_colorProperty, StateValue.constant(color));
     if (background != null) {
       setValue(_backgroundProperty, StateValue.constant(background));
@@ -112,6 +116,7 @@ abstract class TextEditor extends TemplatedControl {
 
   /// The property that holds the size of the font of the control.
   final DuiProperty<dynamic, double> _fontSizeProperty;
+  final DuiProperty<dynamic, String?> _fontFamilyProperty;
 
   /// The property that holds the color of the text of the control.
   final DuiProperty<dynamic, StateValue<Color>> _colorProperty;
@@ -188,6 +193,14 @@ abstract class TextEditor extends TemplatedControl {
   /// The size of the font of the control.
   double get fontSize => getValue(_fontSizeProperty);
   set fontSize(double value) => setValue(_fontSizeProperty, value);
+
+  /// The family of the font of the text.
+  ///
+  /// The family names the font of the text, and the system falls back to the
+  /// font of its own when it has no font of that family. An empty family means
+  /// that the font of the system is used.
+  String? get fontFamily => getValue(_fontFamilyProperty);
+  set fontFamily(String? value) => setValue(_fontFamilyProperty, value);
 
   /// The color of the text of the control.
   ///
@@ -440,6 +453,7 @@ abstract class TextEditor extends TemplatedControl {
       TextLayoutOptions(
         text: value,
         fontSize: fontSize,
+        fontFamily: fontFamily,
         maxWidth: layoutWidthFor(availableSize),
         scale: window?.displayScale ?? 1,
         direction: flowDirection,

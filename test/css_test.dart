@@ -324,6 +324,13 @@ void main() {
     expect(look?.gloss, 0.35);
   });
 
+  test('a rule of a type gives the family of the font to the control', () {
+    final box = TextBox(text: 'Text');
+    _cssWindow(box, 'text-box { font-family: Consolas; }');
+
+    expect(box.fontFamily, 'Consolas');
+  });
+
   test('the parser skips the comments of the stylesheet', () {
     final sheet = CssStyleSheet.parse('''
       /* the look of the buttons */

@@ -19,6 +19,7 @@ class TextBox extends TextEditor with ControlLookMixin<TextBox> {
   TextBox({
     super.text,
     super.fontSize,
+    super.fontFamily,
     super.color,
     super.background,
     super.selectionColor,
@@ -31,6 +32,7 @@ class TextBox extends TextEditor with ControlLookMixin<TextBox> {
   }) : super(
          textProperty: textProperty,
          fontSizeProperty: fontSizeProperty,
+         fontFamilyProperty: fontFamilyProperty,
          colorProperty: colorProperty,
          backgroundProperty: backgroundProperty,
          selectionColorProperty: selectionColorProperty,
@@ -60,6 +62,17 @@ class TextBox extends TextEditor with ControlLookMixin<TextBox> {
   static const fontSizeProperty = DuiProperty<TextBox, double>(
     name: 'fontSize',
     defaultValue: 14,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The family of the font of the text of the field.
+  ///
+  /// The family names the font of the text, and the system falls back to the
+  /// font of its own when it has no font of that family.
+  static const fontFamilyProperty = DuiProperty<TextBox, String?>(
+    name: 'fontFamily',
+    defaultValue: null,
     affectsMeasure: true,
     affectsPaint: true,
   );

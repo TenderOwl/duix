@@ -859,6 +859,7 @@ final cssTypes = <CssType>[
         TextBox.cornerRadiusProperty,
       ),
       'font-size': _cssNumber('font-size', TextBox.fontSizeProperty),
+      'font-family': _cssText('font-family', TextBox.fontFamilyProperty),
       'look': _cssLook('look', TextBox.lookProperty),
     },
   ),
@@ -1302,6 +1303,19 @@ CssValueProperty<T, Color?> _cssOptionalColor<T>(
   name: name,
   property: property,
   parse: parseCssColor,
+);
+
+/// A binding of a property that holds a text.
+///
+/// The text of the rule is the value of the property, and the spaces around
+/// it are cut away.
+CssValueProperty<T, String?> _cssText<T>(
+  String name,
+  DuiProperty<T, String?> property,
+) => CssValueProperty<T, String?>(
+  name: name,
+  property: property,
+  parse: (text) => text.trim(),
 );
 
 CssValueProperty<T, double> _cssNumber<T>(
