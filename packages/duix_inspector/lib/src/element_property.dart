@@ -1,4 +1,11 @@
+// The mirrors read the values of every enumeration, so no table of names is
+// needed. They are deprecated, but no other way reads a type at run time.
+// ignore: deprecated_member_use
+import 'dart:mirrors';
+
 import 'package:duix/dui.dart';
+
+import 'mirrored_property.dart';
 
 /// The way the inspector edits a property.
 enum ElementPropertyKind {
@@ -18,11 +25,12 @@ enum ElementPropertyKind {
 
 /// A property of an element as the inspector shows it.
 ///
-/// A property comes from one of three places: from the registry of CSS, which
+/// A property comes from one of four places: from the registry of CSS, which
 /// knows the look of every control and how the text of a value is parsed; from
 /// the list of the properties of the content in this file — the text of a
-/// label, the flag of a check box, the value of a slider; or from a plain field
-/// of the element, like the visibility.
+/// label, the flag of a check box, the value of a slider; from a plain field of
+/// the element, like the visibility; or from the classes of the element, which
+/// the mirrors of Dart read.
 final class ElementProperty {
   const ElementProperty._({
     required this.name,
@@ -30,6 +38,7 @@ final class ElementProperty {
     this.property,
     this.binding,
     this.parse,
+    this.parseWith,
     this.choices,
     this.readField,
     this.writeField,
@@ -90,6 +99,28 @@ final class ElementProperty {
     parse: _parseFlag,
   );
 
+  /// A property that the mirrors of Dart found on the classes of an element.
+  ///
+  /// The parser reads the text of a value with the element at hand, so a value
+  /// that holds a state of its own keeps the states that are not edited. The
+  /// writer stands in for the plain write of the local layer: it goes through
+  /// the setter of the element when the element has one.
+  factory ElementProperty.mirrored({
+    required String name,
+    required ElementPropertyKind kind,
+    required DuiProperty<dynamic, dynamic> property,
+    required void Function(UIElement element, Object? value) write,
+    Object? Function(UIElement element, String text)? parseWith,
+    List<Object>? choices,
+  }) => ElementProperty._(
+    name: name,
+    kind: kind,
+    property: property,
+    parseWith: parseWith,
+    choices: choices,
+    writeField: write,
+  );
+
   /// The name of the property in the panel.
   final String name;
 
@@ -104,6 +135,10 @@ final class ElementProperty {
 
   /// Reads the text of a value, when the property can be edited.
   final Object? Function(String text)? parse;
+
+  /// Reads the text of a value with the element at hand, when the property can
+  /// be edited and the value depends on the value the element holds now.
+  final Object? Function(UIElement element, String text)? parseWith;
 
   /// The values a choice offers.
   final List<Object>? choices;
@@ -124,8 +159,9 @@ final class ElementProperty {
 /// The properties of an element in the order the panel shows them.
 ///
 /// The plain fields come first, then the properties of the content of the
-/// control, then the properties of the registry of CSS that the control has.
-/// A property that is already in the list does not come twice.
+/// control, then the properties of the registry of CSS that the control has,
+/// then every other property that the classes of the element declare. A
+/// property that is already in the list does not come twice.
 List<ElementProperty> propertiesOf(UIElement element) {
   final result = <ElementProperty>[];
   final seen = <DuiProperty<dynamic, dynamic>>{};
@@ -161,6 +197,10 @@ List<ElementProperty> propertiesOf(UIElement element) {
       addLayered(ElementProperty.css(binding));
     }
   }
+
+  for (final entry in mirroredPropertiesOf(element)) {
+    addLayered(entry);
+  }
   return result;
 }
 
@@ -186,8 +226,12 @@ DuiValueSource? sourceOf(UIElement element, ElementProperty entry) {
 /// that keeps the other states and takes the new resting value. The method
 /// throws a [FormatException] when the text is not a value of the property.
 Object? parseProperty(UIElement element, ElementProperty entry, String text) {
+  final parseWith = entry.parseWith;
+  if (parseWith != null) return parseWith(element, text);
   final parse = entry.parse;
   if (parse == null) {
+    final choices = entry.choices;
+    if (choices != null) return _choiceParser(choices)(text);
     throw FormatException('The property ${entry.name} cannot be edited.');
   }
   final parsed = parse(text);
@@ -219,11 +263,13 @@ Object? parseProperty(UIElement element, ElementProperty entry, String text) {
 /// The value is written into the local layer, so it stands above the value of
 /// a style, of a theme and of a binding, and the element shows it at once.
 void writeProperty(UIElement element, ElementProperty entry, Object? value) {
-  final property = entry.property;
-  if (property == null) {
-    entry.writeField!(element, value);
+  final writeField = entry.writeField;
+  if (writeField != null) {
+    writeField(element, value);
     return;
   }
+  final property = entry.property;
+  if (property == null) return;
   if (!property.accepts(value)) {
     throw ArgumentError.value(
       value,
@@ -248,7 +294,8 @@ void resetProperty(UIElement element, ElementProperty entry) {
 ///
 /// A color is written the way CSS writes it: `#RRGGBB`, and `#RRGGBBAA` when
 /// the color is not opaque, so the text of the panel can be read by the parser
-/// of CSS without a change.
+/// of CSS without a change. A set of insets is written as four numbers, a time
+/// as a number of milliseconds, and a list of texts as a list with commas.
 String formatPropertyValue(Object? value) {
   if (value == null) return '';
   if (value is StateValue) return formatPropertyValue(value.normal);
@@ -256,7 +303,17 @@ String formatPropertyValue(Object? value) {
   if (value is double) return _formatNumber(value);
   if (value is String) return value;
   if (value is bool || value is num) return value.toString();
-  if (_enumChoices.containsKey(value.runtimeType)) return _nameOf(value);
+  if (value is EdgeInsets) {
+    return [
+      value.left,
+      value.top,
+      value.right,
+      value.bottom,
+    ].map(_formatNumber).join(' ');
+  }
+  if (value is Duration) return '${value.inMilliseconds}ms';
+  if (value is List<String>) return value.join(', ');
+  if (enumValuesOf(value.runtimeType) != null) return _nameOf(value);
   return value.toString();
 }
 
@@ -271,13 +328,27 @@ String describeValueSource(DuiValueSource source) => switch (source) {
   DuiValueSource.animation => 'animation',
 };
 
-/// The values of the enumerations that the inspector edits as a list.
-const _enumChoices = <Type, List<Object>>{
-  Orientation: Orientation.values,
-  Ellipsize: Ellipsize.values,
-  FlowDirection: FlowDirection.values,
-  ButtonVariant: ButtonVariant.values,
-};
+/// The values of the enumeration of the given type.
+///
+/// The list is null when the type is not an enumeration. The mirrors of Dart
+/// read the values, so every enumeration of duix and of a program that uses it
+/// can be edited as a list, without a table of names in the inspector.
+List<Object>? enumValuesOf(Type type) {
+  if (_enumValues.containsKey(type)) return _enumValues[type];
+  List<Object>? values;
+  try {
+    final mirror = reflectClass(type);
+    if (mirror.isEnum) {
+      final field = mirror.getField(#values).reflectee;
+      if (field is List<Object>) values = List<Object>.unmodifiable(field);
+    }
+  } on Object {
+    values = null;
+  }
+  return _enumValues[type] = values;
+}
+
+final _enumValues = <Type, List<Object>?>{};
 
 /// The properties of the content of the controls that the inspector knows.
 List<ElementProperty> _contentProperties(UIElement element) {
@@ -324,7 +395,7 @@ List<ElementProperty> _contentProperties(UIElement element) {
     result.add(
       ElementProperty.content(
         Slider.orientationProperty,
-        choices: _enumChoices[Orientation],
+        choices: enumValuesOf(Orientation),
       ),
     );
   }
@@ -334,7 +405,7 @@ List<ElementProperty> _contentProperties(UIElement element) {
     result.add(
       ElementProperty.content(
         ProgressBar.orientationProperty,
-        choices: _enumChoices[Orientation],
+        choices: enumValuesOf(Orientation),
       ),
     );
   }
@@ -371,7 +442,7 @@ List<Object>? _choicesOf(Object? sample, List<Object>? explicit) {
   if (explicit != null) return explicit;
   final value = sample is StateValue ? sample.normal : sample;
   if (value == null) return null;
-  return _enumChoices[value.runtimeType];
+  return enumValuesOf(value.runtimeType);
 }
 
 Object? Function(String text) _choiceParser(List<Object> choices) => (text) {

@@ -58,6 +58,26 @@
     build the panel of the properties, so a program may show the properties of
     an element in a window of its own.
 
+  - The panel holds every property of the element, not only the ones that a
+    list of the inspector names. `mirroredPropertiesOf` reads the static fields
+    of the class of the element, of its mixins and of its ancestors with the
+    mirrors of Dart, and the properties that duix attaches to an element as
+    well, like the row of a `Grid` or the left of a `Canvas`. A control of a
+    program that declares a property of its own shows it without a line of code
+    in the inspector.
+
+  - A value of such a property is edited when its type can be read from a text:
+    a flag, a whole number, a number, a text, a color, a set of insets, a time,
+    a list of texts, a value of an enumeration — `enumValuesOf` reads the values
+    of any enumeration — and a value that holds a color or a look for every
+    state of a control. A property that may hold nothing takes nothing when its
+    field is empty. The write goes through the setter of the element when the
+    element has one, and the local value is written anyway when the setter
+    drops a value that equals the default.
+
+  - The mirrors are not there in a program that was compiled ahead of time, so
+    the inspector belongs to a program that runs from its sources.
+
   - `buildElementTree`, `buildElementNode`, `describeElement`, `findElementNode`
     and `pathToNode` build the tree of a window and describe its elements without
     the inspector, so a program may show the tree in a window of its own.

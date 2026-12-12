@@ -24,4 +24,5 @@ export 'src/element_highlight.dart';
 export 'src/element_property.dart';
 export 'src/element_tree.dart';
 export 'src/inspector.dart';
+export 'src/mirrored_property.dart';
 export 'src/property_panel.dart';

@@ -94,8 +94,29 @@ them while the program runs:
   field and of a check box, the flag of a check box, of a switch and of a radio
   button, the value, the least and the greatest value and the step of a slider,
   of a bar of progress and of a field of a number.
+- **Every other property** comes from the classes of the element. The inspector
+  reads the static fields of the class of the element, of its mixins and of its
+  ancestors with the mirrors of Dart, so a property that no list of the
+  inspector names is there as well: the icon of a button, the id and the classes
+  of an element, the row and the column that a `Grid` attaches to a child, the
+  left and the top that a `Canvas` attaches. A control of a program that
+  declares a property of its own shows it too, without a line of code in the
+  inspector.
 - **The state** of the element — `isVisible` and `isEnabled` — stands at the
   top.
+
+A value of such a property is edited when its type can be read from a text: a
+flag, a whole number, a number, a text, a color, a set of insets, a time, a list
+of texts, a value of an enumeration, and a value that holds a color or a look
+for every state of a control. A property that may hold nothing takes nothing
+when its field is empty. Every other value — a command, a template, a model, a
+style, a transformation — is shown and left alone. The write goes through the
+setter of the element when the element has one, so the steps that a setter takes
+are not skipped, and the local value is written anyway when the setter drops a
+value that equals the default.
+
+The mirrors are not there in a program that was compiled ahead of time, so the
+inspector belongs to a program that runs from its sources.
 
 Every row holds the name of the property, the editor of its value, the name of
 the layer the value comes from and the button that takes the local value away:
@@ -135,10 +156,14 @@ is typed in it.
 - `ElementHighlight` — the control that marks an element: a translucent fill
   with a line around it. It never takes the pointer.
 - `propertiesOf(UIElement)` and `ElementProperty` — the properties of an
-  element: the plain fields, the content of the control and the properties of
-  the registry of CSS. `readProperty`, `parseProperty`, `writeProperty` and
-  `resetProperty` read, parse, write and reset a value, `sourceOf` names the
-  layer it comes from and `formatPropertyValue` writes it as a text.
+  element: the plain fields, the content of the control, the properties of
+  the registry of CSS and every property that the classes of the element
+  declare. `readProperty`, `parseProperty`, `writeProperty` and `resetProperty`
+  read, parse, write and reset a value, `sourceOf` names the layer it comes from
+  and `formatPropertyValue` writes it as a text.
+- `mirroredPropertiesOf(UIElement)` — the properties that the mirrors of Dart
+  find on the classes of an element, and `enumValuesOf(Type)` — the values of
+  an enumeration.
 - `PropertyPanel` and `PropertyRow` — the panel of the properties and its rows,
   with `ColorSwatch`, the square that shows a color.
 
@@ -146,12 +171,8 @@ is typed in it.
 
 The inspector shows the tree, picks an element and edits its properties. It
 does not show the boxes of the layout, it has no editor of styles and it cannot
-edit a property whose value is not a text, a number, a flag, a color, a set of
-insets or a value of an enumeration — a command, a template or a model is shown
-and left alone. The list of the properties of the content covers the controls
-of the toolkit that hold a text, a flag or a number; a control of a program
-that holds a property of its own shows the properties of the registry of CSS
-alone.
+edit a property whose value cannot be read from a text — a command, a template
+or a model is shown and left alone.
 
 ## The example
 

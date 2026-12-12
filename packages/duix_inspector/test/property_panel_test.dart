@@ -101,6 +101,25 @@ void main() {
       expect(panel.rowOf('text')!.textBox?.text, 'Changed');
     });
 
+    test('the panel shows a property that the classes of the element hold', () {
+      final button = Button(content: Label(text: 'Press'));
+      final panel = PropertyPanel()..show(button);
+      final row = panel.rowOf('icon')!;
+
+      expect(row.textBox?.text, '');
+      expect(row.source.text, 'default');
+
+      row.textBox!.text = 'star';
+
+      expect(button.getValue(Button.iconProperty), 'star');
+      expect(row.source.text, 'local');
+
+      row.reset.activate();
+
+      expect(button.getValue(Button.iconProperty), isNull);
+      expect(row.source.text, 'default');
+    });
+
     test('the panel shows nothing when nothing is chosen', () {
       final panel = PropertyPanel()..show(null);
 
