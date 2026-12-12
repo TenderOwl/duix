@@ -348,7 +348,9 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
 
   void _mouseWheel(Object sender, MouseWheelEventArgs args) {
     if (!isEnabled) return;
-    final handled = scrollBy(args.deltaY * wheelScrollDistance);
+    // The wheel is a physical device: a positive delta means that the wheel
+    // goes away from the user, so the text goes down.
+    final handled = scrollBy(-args.deltaY * wheelScrollDistance);
     args.handled = handled;
   }
 
@@ -391,8 +393,20 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
 
   /// The height the text is shown in: the height of the area without the
   /// padding of the control.
-  double _viewportHeightFor(Size availableSize) =>
-      math.max(0, availableSize.height - TextEditor.contentPaddingVertical);
+  ///
+  /// A panel that measures its children without a height gives no room, so the
+  /// area takes the room it had the last time, and the least room it may have
+  /// when it had none.
+  double _viewportHeightFor(Size availableSize) {
+    if (availableSize.height.isFinite) {
+      return math.max(
+        0,
+        availableSize.height - TextEditor.contentPaddingVertical,
+      );
+    }
+    final viewport = _viewportHeight;
+    return viewport > 0 ? viewport : _minimumHeight;
+  }
 
   bool _needsScrollBar(double contentHeight, double availableHeight) {
     if (!availableHeight.isFinite) return false;
@@ -425,8 +439,16 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
 
   @override
   void arrangeCore(Rect finalRect) {
-    _verticalScrollOffset = _verticalScrollOffset.clamp(0.0, _maximumOffset);
     super.arrangeCore(finalRect);
+    // The room of the text is known now, so the scroll bar may come or go: the
+    // text that does not fit into the area scrolls in it.
+    final visible = _contentHeight > textPart.bounds.height;
+    if (visible != _isScrollBarVisible) {
+      _isScrollBarVisible = visible;
+      // The parts take their places again: the text gives the room of the bar.
+      invalidateArrange();
+    }
+    _verticalScrollOffset = _verticalScrollOffset.clamp(0.0, _maximumOffset);
     _syncScrollBar();
   }
 
@@ -455,8 +477,22 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
   }
 
   @override
-  SizeRequest measureRequest(Size availableSize) => SizeRequest(
-    minimum: const Size(_minimumWidth, _minimumHeight),
-    natural: measureCore(availableSize),
-  );
+  SizeRequest measureRequest(Size availableSize) {
+    final size = measureCore(availableSize);
+    return SizeRequest(
+      minimum: const Size(_minimumWidth, _minimumHeight),
+      natural: _naturalSize(size, availableSize),
+    );
+  }
+
+  /// The size the area asks for.
+  ///
+  /// The text of the area scrolls inside it, so the area does not ask for the
+  /// room of the whole text: the height of the text stays in the extent of
+  /// the scroll. A panel that measures its children without a height gives no
+  /// room at all, and the area asks then for the least room it may have.
+  Size _naturalSize(Size size, Size availableSize) {
+    if (availableSize.height.isFinite) return size;
+    return Size(size.width, _minimumHeight);
+  }
 }

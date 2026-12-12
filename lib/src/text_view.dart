@@ -1104,7 +1104,9 @@ final class TextView extends TemplatedControl {
 
   void _mouseWheel(Object sender, MouseWheelEventArgs args) {
     if (!isEnabled) return;
-    args.handled = scrollBy(args.deltaY * wheelScrollDistance);
+    // The wheel is a physical device: a positive delta means that the wheel
+    // goes away from the user, so the text goes down.
+    args.handled = scrollBy(-args.deltaY * wheelScrollDistance);
   }
 
   void _keyDown(Object sender, KeyEventArgs args) {

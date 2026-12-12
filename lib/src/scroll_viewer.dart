@@ -8,6 +8,7 @@ import 'geometry.dart';
 import 'observable.dart';
 import 'properties.dart';
 import 'scroll_bar.dart';
+import 'size_request.dart';
 import 'template_part.dart';
 import 'ui_element.dart';
 
@@ -55,6 +56,14 @@ final class ScrollViewer extends ContentControl {
   static const scrollBarThickness = ScrollBar.defaultThickness;
   static const wheelScrollDistance = 48.0;
   static const lineScrollDistance = 40.0;
+
+  /// The least room the viewer shows the content in.
+  ///
+  /// The viewer takes the room it has, and it takes the least room it may
+  /// have when it has none: a panel that measures its children without a
+  /// height gives no room at all, and the content of the viewer scrolls in
+  /// the room the viewer gets.
+  static const double minimumViewport = 60.0;
 
   ScrollBarVisibility _horizontalScrollBarVisibility;
   ScrollBarVisibility _verticalScrollBarVisibility;
@@ -226,6 +235,12 @@ final class ScrollViewer extends ContentControl {
       _contentPart.measure(availableSize);
 
   @override
+  SizeRequest measureRequest(Size availableSize) => SizeRequest(
+    minimum: const Size(minimumViewport, minimumViewport),
+    natural: measureCore(availableSize),
+  );
+
+  @override
   Size measurePart(UIElement part, Size availableSize) {
     if (!identical(part, _contentPart)) {
       return super.measurePart(part, availableSize);
@@ -283,8 +298,11 @@ final class ScrollViewer extends ContentControl {
       _subtractBar(availableSize.width, showVertical),
       _subtractBar(availableSize.height, showHorizontal),
     );
-    _viewportWidth = math.min(contentSize.width, maximumViewport.width);
-    _viewportHeight = math.min(contentSize.height, maximumViewport.height);
+    _viewportWidth = _viewportExtent(contentSize.width, maximumViewport.width);
+    _viewportHeight = _viewportExtent(
+      contentSize.height,
+      maximumViewport.height,
+    );
     _extentWidth = math.max(contentSize.width, _viewportWidth);
     _extentHeight = math.max(contentSize.height, _viewportHeight);
     // The viewport of the measure is only an estimate: a template may measure
@@ -301,6 +319,15 @@ final class ScrollViewer extends ContentControl {
       _viewportWidth + (showVertical ? scrollBarThickness : 0),
       _viewportHeight + (showHorizontal ? scrollBarThickness : 0),
     );
+  }
+
+  /// The room the viewer shows the content in.
+  ///
+  /// The viewer takes the room it has, and it takes the least room it may
+  /// have when it has none: the content scrolls in the room the viewer gets.
+  static double _viewportExtent(double content, double available) {
+    if (available.isFinite) return math.min(content, available);
+    return math.min(content, minimumViewport);
   }
 
   static double _subtractBar(double available, bool visible) {

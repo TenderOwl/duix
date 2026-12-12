@@ -128,7 +128,7 @@ Future<void> main(List<String> args) async {
       final offset = area.verticalOffset;
       window.dispatchMouseWheel(
         Point(area.bounds.left + 20, area.bounds.top + 20),
-        deltaY: 1,
+        deltaY: -1,
       );
       if (area.verticalOffset == offset) {
         throw StateError('TextArea smoke did not scroll the text.');

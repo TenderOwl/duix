@@ -20,6 +20,26 @@ void main() {
     expect(content.bounds, const Rect.fromLTWH(0, 0, 400, 300));
   });
 
+  test('the viewer in a panel scrolls the content instead of growing', () {
+    final content = _FixedControl(const Size(400, 300));
+    final viewer = ScrollViewer(content: content)..expandsVertically = true;
+    final window = Window(
+      width: 200,
+      height: 100,
+      content: StackPanel(children: [viewer]),
+    );
+    window.updateLayout();
+
+    // The viewer takes the room of the panel and no more: the content
+    // scrolls in it instead of pushing the panel away.
+    expect(viewer.bounds.height, 100);
+    expect(viewer.canScrollVertically, isTrue);
+
+    window.dispatchMouseWheel(const Point(20, 20), deltaY: -1);
+
+    expect(viewer.verticalOffset, greaterThan(0));
+  });
+
   test('does not show automatic scrollbars when content fits', () {
     final viewer = ScrollViewer(content: _FixedControl(const Size(100, 50)));
     final window = Window(width: 200, height: 100, content: viewer);

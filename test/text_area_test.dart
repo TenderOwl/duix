@@ -113,7 +113,8 @@ void main() {
       final window = Window(width: 200, height: 40, content: area);
       window.updateLayout();
 
-      window.dispatchMouseWheel(const Point(20, 20), deltaY: 1);
+      // The wheel of a real device gives a negative delta when it goes down.
+      window.dispatchMouseWheel(const Point(20, 20), deltaY: -1);
 
       expect(area.verticalOffset, greaterThan(0));
       expect(area.verticalScrollBar.value, area.verticalOffset);
@@ -167,6 +168,41 @@ void main() {
       expect(texts, hasLength(2));
       expect(texts.first.position.x, 8);
       expect(texts.last.position.y, greaterThan(texts.first.position.y));
+    });
+
+    test('the area in a panel scrolls the text instead of growing', () {
+      final area = TextArea(
+        text: List.generate(200, (index) => 'Line $index').join('\n'),
+      )..moveCaret(0);
+      area.expandsVertically = true;
+      final window = Window(
+        width: 200,
+        height: 100,
+        content: StackPanel(children: [area]),
+      );
+      window.updateLayout();
+
+      // The area takes the room of the panel and no more: the text scrolls in
+      // it instead of pushing the panel away.
+      expect(area.bounds.height, 100);
+      expect(area.isScrollBarVisible, isTrue);
+      expect(area.verticalOffset, 0);
+
+      // The wheel of a real device gives a negative delta when it goes down.
+      window.dispatchMouseWheel(const Point(20, 20), deltaY: -1);
+
+      expect(area.verticalOffset, greaterThan(0));
+      expect(area.verticalScrollBar.value, area.verticalOffset);
+    });
+
+    test('the wheel up at the top of the text does nothing', () {
+      final area = TextArea(text: 'one\ntwo\nthree\nfour');
+      final window = Window(width: 200, height: 40, content: area);
+      window.updateLayout();
+
+      window.dispatchMouseWheel(const Point(20, 20), deltaY: 1);
+
+      expect(area.verticalOffset, 0);
     });
 
     test('the parts of the area are the text and the scroll bar', () {
