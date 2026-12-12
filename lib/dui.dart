@@ -41,6 +41,7 @@ export 'src/drawable_image.dart';
 export 'src/drawing.dart';
 export 'src/ellipsize.dart';
 export 'src/events.dart';
+export 'src/expander.dart';
 export 'src/file_dialog.dart';
 export 'src/file_reader.dart';
 export 'src/filter_model.dart';

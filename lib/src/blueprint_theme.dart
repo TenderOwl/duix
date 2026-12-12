@@ -862,6 +862,13 @@ status-bar {
   font-size: 12px;
 }
 
+/* The expander: the gray title and the arrow beside it. */
+expander {
+  title-color: #5f6b7c;
+  arrow-color: #5f6b7c;
+  header-font-size: 14px;
+}
+
 /* The group of the controls: the gray title and the thin frame. */
 group-box {
   header-color: #5f6b7c;
@@ -1623,6 +1630,13 @@ status-bar {
   background: #2f343c;
   color: #abb3bf;
   font-size: 12px;
+}
+
+/* The expander: the gray title and the arrow beside it. */
+expander {
+  title-color: #abb3bf;
+  arrow-color: #abb3bf;
+  header-font-size: 14px;
 }
 
 /* The group of the controls: the gray title and the thin frame. */

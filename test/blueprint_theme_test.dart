@@ -160,6 +160,15 @@ void main() {
     expect(link.isUnderlined, isFalse);
   });
 
+  test('the expander has a gray title and a gray arrow', () {
+    final expander = Expander(title: 'Details');
+    _blueprintWindow(expander);
+
+    expect(expander.resolvedTitleColor, const Color(0xFF5F6B7C));
+    expect(expander.resolvedArrowColor, const Color(0xFF5F6B7C));
+    expect(expander.headerFontSize, 14);
+  });
+
   test('the menu is white with a shadow under it', () {
     final menu = Menu();
     _blueprintWindow(menu);

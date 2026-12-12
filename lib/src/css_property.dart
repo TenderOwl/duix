@@ -11,6 +11,7 @@ import 'data_grid.dart';
 import 'date_picker.dart';
 import 'dialog.dart';
 import 'ellipsize.dart';
+import 'expander.dart';
 import 'geometry.dart';
 import 'group_box.dart';
 import 'hyperlink.dart';
@@ -1006,6 +1007,22 @@ final cssTypes = <CssType>[
       'border-radius': _cssNumber('border-radius', Toast.cornerRadiusProperty),
       'padding': _cssInsets('padding', Toast.paddingProperty),
       'look': _cssLook('look', Toast.lookProperty),
+    },
+  ),
+  CssType(
+    names: const ['expander'],
+    matches: (element) => element is Expander,
+    properties: {
+      'title-color': _cssColor('title-color', Expander.titleColorProperty),
+      'arrow-color': _cssColor('arrow-color', Expander.arrowColorProperty),
+      'header-height': _cssNumber(
+        'header-height',
+        Expander.headerHeightProperty,
+      ),
+      'header-font-size': _cssNumber(
+        'header-font-size',
+        Expander.headerFontSizeProperty,
+      ),
     },
   ),
   CssType(
