@@ -91,6 +91,19 @@ The size of the window is in logical pixels, and the window knows the scale of
 the display it stands on. `resize` changes the size, `updateLayout` measures
 and places the tree again, `close` closes the window.
 
+The program may keep the window open: `onCloseRequested` is the question of the
+program before the window goes away, and `close()` returns whether the window
+closed. A window that the program did not let close stays open, so a program
+that asks about the changes of the document keeps the document on the screen.
+
+```dart
+window.onCloseRequested = (window) {
+  if (document.isSaved) return true;
+  askAboutTheChanges();
+  return false;
+};
+```
+
 The window is also the host of the services a program needs: the focus
 manager, the popup layer, the clipboard, the file dialogs and the tree of
 semantics.

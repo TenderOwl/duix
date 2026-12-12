@@ -2,6 +2,18 @@
 
 ## 0.4.0
 
+- The example of a text editor is here now: `example/native_notepad.dart` is
+  a program like the Notepad of Windows — a menu bar, a field of the text and a
+  strip of the state. The commands of the menu work with the hotkeys of the
+  application, the document keeps the encoding of the file, and the program
+  asks the user before it throws the changes away.
+
+- The program may keep its window open now: `Window.onCloseRequested` is the
+  question of the program before the window goes away, and `close()` says
+  whether the window closed. The strip of the state takes a part at its end now
+  (`StatusBar.trailing`), and the fields of the text take the family of the
+  font (`fontFamily`, and the property `font-family` of the stylesheet).
+
 - The popups of a window grow now: the popup comes out of the thing that
   opened it and grows to its full size, the way the popover of Blueprint does
   it. The size of the beginning of the animation is `animationScale` of the

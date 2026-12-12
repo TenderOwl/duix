@@ -262,12 +262,17 @@ TextArea(text: '', fontSize: 14);
 PasswordBox();
 ```
 
-Both hold the same properties: `text`, `fontSize`, `color`, `background`,
-`selectionColor`, `caretColor`, `compositionColor`,
+Both hold the same properties: `text`, `fontSize`, `fontFamily`, `color`,
+`background`, `selectionColor`, `caretColor`, `compositionColor`,
 `compositionUnderlineColor`, `cornerRadius`, `borderColor` and `borderWidth`.
 They keep the caret, the selection and the composition of the input method,
 and they copy and paste through the clipboard of the window. `TextArea` wraps
 the text and scrolls it.
+
+The family of the font of the text is `fontFamily`: the system takes the font
+of the family, and it falls back to the font of its own when it has no font of
+that family. The stylesheet says the same with the property `font-family` of
+the type `text-box`.
 
 `PasswordBox` is a `TextBox` that shows a mask instead of the characters: the
 `mask` property holds the character of the mask, and a null mask shows the text
@@ -887,6 +892,14 @@ icon at its start. The messages stand in a stack: `showMessage` puts a message
 on the top of the stack, `popMessage` takes the top one away and shows the one
 under it, and `clearMessages` empties the stack.
 
+The part at the end of the bar is `trailing`: a zoom of the program, a count of
+the things that wait. The part is measured together with the bar, it stands at
+the right end of it, and the message of the bar does not run into it.
+
+```dart
+final status = StatusBar(text: 'Ln 1, Col 1')..trailing = Label(text: '100%');
+```
+
 ## The region that opens
 
 | Widget | What it is |
@@ -1363,6 +1376,19 @@ final window = Window(
   height: 600,
   content: content,
 )..theme = aquaLightTheme;
+```
+
+The program may keep its window open: `onCloseRequested` is the question of
+the program before the window goes away, and `close()` returns whether the
+window closed. A window that the program did not let close stays open, and the
+program closes it later when it lets it.
+
+```dart
+window.onCloseRequested = (window) {
+  if (document.isSaved) return true;
+  askAboutTheChanges();
+  return false;
+};
 ```
 
 `doc/app.md` describes the window, the host and the services of the program in

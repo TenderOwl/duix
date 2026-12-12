@@ -237,6 +237,7 @@ A stylesheet writes the properties of the toolkit:
 | `background` | the fill of the body |
 | `border-color`, `border-width`, `border-radius` | the frame of the body |
 | `font-size` | the size of the text |
+| `font-family` | the family of the font of the text |
 | `look` | the gradient, the shine and the shadow of the body |
 | `padding` | the space inside the frame |
 | `selection-color` | the fill of the chosen items |

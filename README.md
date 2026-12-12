@@ -85,8 +85,10 @@ that change the state of the widgets of a window, the commands that a
 button, a row of a menu and a hotkey run together, the menu bar of the
 program with the hotkeys of the application, the shape of the pointer
 that tells what the place under it does, the stack of the changes that
-the field of text takes back with Ctrl+Z, and the icons of the set of
-Phosphor with the theme of the icons.
+the field of text takes back with Ctrl+Z, the icons of the set of
+Phosphor with the theme of the icons, and a text editor like the Notepad of
+Windows, with a menu, a file of the disk, the hotkeys of the commands and a
+question before the changes are thrown away.
 
 ## Themes
 
