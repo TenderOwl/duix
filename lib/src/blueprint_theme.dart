@@ -164,6 +164,22 @@ tab-control {
   font-size: 14px;
 }
 
+/* The buttons of the pages: the title of a page that rests is the muted text
+   of the program, the title of the chosen page is the text of the program,
+   and the line of the accent stands under the chosen page. */
+tab-button {
+  label-color: #5c7080;
+  selected-label-color: #1c2127;
+  hover-color: rgba(17, 20, 24, 0.05);
+  close-color: #5c7080;
+  underline-color: #2d72d2;
+  font-size: 14px;
+}
+
+tab-bar {
+  divider-color: rgba(17, 20, 24, 0.15);
+}
+
 /* The table: the text of the cells takes the color of the text of the program,
    the header of the columns is a pale band, and the mark of the sort is the
    accent of the theme. */
@@ -932,6 +948,22 @@ tab-control {
   underline-color: #8abbff;
   divider-color: rgba(255, 255, 255, 0.2);
   font-size: 14px;
+}
+
+/* The buttons of the pages: the title of a page that rests is the muted text
+   of the program, the title of the chosen page is the text of the program,
+   and the line of the accent stands under the chosen page. */
+tab-button {
+  label-color: #abb3bf;
+  selected-label-color: #f6f7f9;
+  hover-color: rgba(255, 255, 255, 0.06);
+  close-color: #abb3bf;
+  underline-color: #8abbff;
+  font-size: 14px;
+}
+
+tab-bar {
+  divider-color: rgba(255, 255, 255, 0.2);
 }
 
 /* The table: the text of the cells takes the color of the text of the program,

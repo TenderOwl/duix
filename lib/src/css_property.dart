@@ -39,6 +39,7 @@ import 'surface.dart';
 import 'time_picker.dart';
 import 'switch.dart';
 import 'tab_control.dart';
+import 'tabs.dart';
 import 'text_area.dart';
 import 'text_box.dart';
 import 'tooltip.dart';
@@ -676,6 +677,34 @@ final cssTypes = <CssType>[
         TabControl.dividerColorProperty,
       ),
       'font-size': _cssNumber('font-size', TabControl.fontSizeProperty),
+    },
+  ),
+  CssType(
+    names: const ['tab-bar'],
+    matches: (element) => element is TabBar,
+    properties: {
+      'divider-color': _cssPlainColor(
+        'divider-color',
+        TabBar.dividerColorProperty,
+      ),
+    },
+  ),
+  CssType(
+    names: const ['tab-button'],
+    matches: (element) => element is TabButton,
+    properties: {
+      'label-color': _cssColor('label-color', TabButton.labelColorProperty),
+      'selected-label-color': _cssColor(
+        'selected-label-color',
+        TabButton.selectedLabelColorProperty,
+      ),
+      'hover-color': _cssColor('hover-color', TabButton.hoverColorProperty),
+      'close-color': _cssColor('close-color', TabButton.closeColorProperty),
+      'underline-color': _cssPlainColor(
+        'underline-color',
+        TabButton.underlineColorProperty,
+      ),
+      'font-size': _cssNumber('font-size', TabButton.fontSizeProperty),
     },
   ),
   CssType(

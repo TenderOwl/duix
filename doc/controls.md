@@ -416,8 +416,98 @@ Button(
 
 | Widget | What it is |
 |---|---|
+| `TabView` | The pages of a program: it holds them and shows one of them. |
+| `TabBar` | The strip of the buttons of the pages of a view. |
+| `TabButton` | The button of one page in the bar. |
+| `TabPage` | One page of a view: its content and the data of its header. |
+| `TabOverview` | The page that shows all the pages of a view at once. |
 | `TabControl` | The pages of a notebook under their headers. |
 | `Tab` | One page of a notebook: its content and the data of its header. |
+
+The set of the tabs answers to the design of Adwaita: the view holds the pages
+of a program and shows one of them, the bar shows the button of every page and
+keeps them in step with the view, and the overview is a page that shows all the
+pages at once.
+
+```dart
+final view = TabView(
+  pages: [
+    TabPage(
+      title: 'Home',
+      icon: 'house',
+      content: Label(text: 'The first page'),
+    ),
+    TabPage(
+      title: 'Files',
+      icon: 'folder',
+      isClosable: true,
+      content: Label(text: 'The second page'),
+    ),
+  ],
+);
+
+final bar = TabBar(view: view);
+```
+
+The view holds the pages and shows the content of the chosen one. A click on
+the button of a page in the bar chooses it, and the keyboard moves the choice
+with the arrows and with the page up and the page down keys, the way a notebook
+of GTK moves it. The program hears about the change of the choice:
+
+```dart
+view.addChangedListener((view, oldPage, newPage) {
+  print('The chosen page is "${newPage?.title}".');
+});
+```
+
+A page that may be closed has a cross at the end of its button, and a click on
+the cross closes the page. The program is asked first, so a page that holds
+changes may stay:
+
+```dart
+view.onClosePage = (page) async {
+  final answer = await askAboutTheChanges(page);
+  return answer == Answer.discard;
+};
+```
+
+The bar takes the button of every page of the view and follows the choice of
+the view, so the program does not build the strip of buttons itself. A page
+that comes to the view gets a button, and a page that leaves takes its button
+with it. The bar draws the line under the strip of the buttons, and the chosen
+page has the line of the accent under it — the look of the tabs of Blueprint.
+
+The overview is a page of the view: when it is chosen, the view shows the
+button of every page, and a click on one of them chooses that page.
+
+```dart
+final overview = TabOverview();
+final view = TabView(pages: [first, second, overview]);
+```
+
+The theme paints the buttons of the pages through their properties:
+`labelColor` and `selectedLabelColor` are the colors of the titles,
+`hoverColor` is the fill under the pointer, `closeColor` is the color of the
+cross, and `underlineColor` is the color of the line under the chosen page. The
+line under the whole strip is the `dividerColor` of the bar. A table of styles
+of CSS paints them the same way:
+
+```css
+tab-button {
+  label-color: #5c7080;
+  selected-label-color: #1c2127;
+  underline-color: #2d72d2;
+}
+
+tab-bar {
+  divider-color: rgba(17, 20, 24, 0.15);
+}
+```
+
+### The notebook
+
+The `TabControl` is the older set of the tabs: it holds the pages of a notebook
+and draws the headers of all of them itself.
 
 ```dart
 final tabs = TabControl(
@@ -452,8 +542,7 @@ the control, at its bottom or at its side: `tabPosition` is `TabPosition.top`,
 
 The control draws the headers itself, so it does not close a page and does not
 open a new one. A program that needs a cross on the header and a button of a
-new page builds its own strip of buttons, the way the example of the text
-editor does.
+new page takes the set of the tabs above.
 
 The theme paints the headers through the properties of the control:
 `labelColor` and `selectedLabelColor` are the colors of the titles, and

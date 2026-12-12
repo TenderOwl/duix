@@ -101,6 +101,7 @@ export 'src/switch.dart';
 export 'src/syntax_highlighter.dart';
 export 'src/syntax_registry.dart';
 export 'src/tab_control.dart';
+export 'src/tabs.dart';
 export 'src/template_part.dart';
 export 'src/templated_control.dart';
 export 'src/theme.dart';

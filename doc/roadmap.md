@@ -108,6 +108,12 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 - `TabControl` — the pages of a notebook under their headers: the title and the
   icon of every page, the choice of the page by a click and by the keyboard,
   and the place of the headers at the top, at the bottom or at the side.
+- `TabView`, `TabBar`, `TabButton`, `TabPage` and `TabOverview` — the tabs of a
+  program, the way libadwaita does them: the view holds the pages and shows one
+  of them, the bar shows the button of every page and keeps them in step with
+  the view, a page that may be closed has a cross at the end of its button, and
+  the overview is a page that shows all the pages at once. The look of the
+  buttons is the look of the tabs of Blueprint.
 - `DataGrid` — a table of rows and columns, the way a table of GTK and a table
   of Blueprint are: the rows come from the chain of the models, the columns are
   given by the program, a click on the header of a column stands the rows in
