@@ -887,6 +887,31 @@ icon at its start. The messages stand in a stack: `showMessage` puts a message
 on the top of the stack, `popMessage` takes the top one away and shows the one
 under it, and `clearMessages` empties the stack.
 
+## The region that opens
+
+| Widget | What it is |
+|---|---|
+| `Expander` | A region that opens and closes under a header. |
+
+```dart
+final details = Expander(
+  title: 'Details',
+  child: TextBox(text: 'Something'),
+);
+```
+
+The header of an expander is a button: a click on it opens the region or
+closes it, and the arrow of the header says which of the two it is. The
+keyboard does the same — the Enter and the Space keys open the region and
+close it. The program may open the region itself (`expand`, `collapse`,
+`toggle`) and hears about it (`addExpandedHandler`,
+`addCollapsedHandler`).
+
+The region opens and closes with an animation, so it grows and shrinks
+instead of appearing at once. The theme paints the expander: the type of
+CSS is `expander`, and it gives the color of the title, the color of the
+arrow, the height of the header and the size of the font of the title.
+
 ## The split views
 
 | Widget | What it is |

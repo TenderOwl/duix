@@ -2,6 +2,14 @@
 
 ## 0.4.0
 
+- The region that opens is here now: `Expander` shows its content under a
+  header and hides it again. The header is a button — a click on it opens the
+  region or closes it, and the arrow of the header says which of the two it
+  is — and the Enter and the Space keys do the same. The region opens and
+  closes with an animation, so it grows and shrinks instead of appearing at
+  once. The theme paints the expander: the type of CSS is `expander`, with
+  `title-color`, `arrow-color`, `header-height` and `header-font-size`.
+
 - The splitter is here now: `Splitter` divides its room between any number
   of panes, and the border between every two of them can be dragged, so
   the pane before the border grows and the pane after it shrinks. The
