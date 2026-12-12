@@ -416,6 +416,11 @@ The control is the place of the headers, so the headers can stand at the top of
 the control, at its bottom or at its side: `tabPosition` is `TabPosition.top`,
 `TabPosition.bottom`, `TabPosition.left` or `TabPosition.right`.
 
+The control draws the headers itself, so it does not close a page and does not
+open a new one. A program that needs a cross on the header and a button of a
+new page builds its own strip of buttons, the way the example of the text
+editor does.
+
 The theme paints the headers through the properties of the control:
 `labelColor` and `selectedLabelColor` are the colors of the titles, and
 `underlineColor` is the color of the line under the chosen header. A table of

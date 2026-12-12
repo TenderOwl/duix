@@ -2,6 +2,12 @@
 
 ## 0.4.0
 
+- The notepad example keeps every document in its own tab now. The strip of
+  the tabs opens a new document, shows the document in front and closes the
+  one that is not needed, and the tab of a changed document carries the
+  asterisk of the change. Every document keeps its own field of the text, so
+  the caret, the choice and the history of the changes stay with it, and the
+  window asks the user about every document that changed.
 - The text of a field scrolls inside its panel now. A field that scrolls does
   not ask for the room of the whole text, so a panel that measures its
   children without a height does not push the text out of the window: the
