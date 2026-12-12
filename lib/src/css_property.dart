@@ -1240,6 +1240,10 @@ final cssTypes = <CssType>[
         'animation-duration',
         PopupLayer.animationDurationProperty,
       ),
+      'animation-scale': _cssNumber(
+        'animation-scale',
+        PopupLayer.animationScaleProperty,
+      ),
     },
   ),
   CssType(

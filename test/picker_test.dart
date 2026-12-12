@@ -594,6 +594,9 @@ void main() {
       window.updateLayout();
       picker.openPicker();
       window.updateLayout();
+      // The popup of the theme grows to its full size, and the test looks at
+      // the popup at its full size.
+      await Future<void>.delayed(const Duration(milliseconds: 300));
 
       final renderer = RecordingDrawingContext();
       window.renderFrame(renderer);

@@ -233,6 +233,12 @@ void main() {
     expect(window.overlay.animationDuration, const Duration(milliseconds: 150));
   });
 
+  test('the popups of the window grow to their full size', () {
+    final window = _blueprintWindow(Label(text: 'Text'));
+
+    expect(window.overlay.animationScale, 0.85);
+  });
+
   test('the dark theme holds the light accent of the primary intent', () {
     expect(
       blueprintDarkTheme.token(blueprintAccentToken),

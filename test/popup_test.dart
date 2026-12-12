@@ -348,6 +348,179 @@ void main() {
     });
   });
 
+  group('the scale of a popup', () {
+    test(
+      'the popup grows from the size of the animation to its full size',
+      () async {
+        final window = Window(
+          width: 200,
+          height: 200,
+          content: Label(text: 'Base'),
+        );
+        await window.show();
+        window.overlay.animationDuration = const Duration(milliseconds: 120);
+        window.overlay.animationScale = 0.5;
+
+        window.overlay.open(
+          _FixedControl(const Size(40, 20)),
+          ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+        );
+
+        // The popup stands at once, but it is not at its full size yet.
+        expect(window.overlay.scale, 0.5);
+
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        expect(window.overlay.scale, 1);
+      },
+    );
+
+    test('the drawing of the popup is smaller while it comes', () async {
+      final window = Window(
+        width: 200,
+        height: 200,
+        content: Label(text: 'Base'),
+      );
+      await window.show();
+      window.overlay.animationDuration = const Duration(milliseconds: 120);
+      window.overlay.animationScale = 0.5;
+
+      window.overlay.open(
+        _FixedControl(const Size(40, 20)),
+        ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+      );
+      window.updateLayout();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+      final rectangle = renderer.commands.whereType<DrawRectCommand>().last;
+
+      // The popup takes the place of the owner and it grows from the middle of
+      // the edge of the owner, so it is half as big while it comes.
+      expect(rectangle.rect.width, 20);
+      expect(rectangle.rect.height, 10);
+      expect(rectangle.rect.left, 22.5);
+      expect(rectangle.rect.top, 30);
+    });
+
+    test('the arrow of the popup grows with it', () async {
+      final window = Window(
+        width: 200,
+        height: 200,
+        content: Label(text: 'Base'),
+      );
+      await window.show();
+      window.overlay.animationDuration = const Duration(milliseconds: 120);
+      window.overlay.animationScale = 0.5;
+      window.overlay.arrowSize = 8;
+
+      window.overlay.open(
+        _FixedControl(const Size(40, 20)),
+        ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+      );
+      window.updateLayout();
+
+      final small = window.overlay.arrowPoints;
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      final full = window.overlay.arrowPoints;
+
+      expect(small.length, 3);
+      expect(full.length, 3);
+      // The base of the arrow is twice as wide as the arrow itself.
+      expect((full[1].x - full[2].x).abs(), 16);
+      expect((small[1].x - small[2].x).abs(), 8);
+    });
+
+    test('the pointer follows the popup that grows', () async {
+      var clicks = 0;
+      final window = Window(
+        width: 200,
+        height: 200,
+        content: Label(text: 'Base'),
+      );
+      await window.show();
+      window.overlay.animationDuration = const Duration(milliseconds: 120);
+      window.overlay.animationScale = 0.5;
+
+      window.overlay.open(
+        _FixedControl(const Size(40, 20), onPointerDown: () => clicks++),
+        ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+      );
+      window.updateLayout();
+
+      // The popup is seen at half of its size, so the click reaches it.
+      window.dispatchPointerDown(const Point(25, 35));
+      expect(clicks, 1);
+      expect(window.overlay.isOpen, isTrue);
+
+      // The place the popup takes in the layout is empty now, and a click
+      // there closes the popup.
+      window.dispatchPointerDown(const Point(12, 35));
+      expect(window.overlay.isOpen, isFalse);
+    });
+
+    test(
+      'a popup that comes back while it goes does not shrink twice',
+      () async {
+        final window = Window(
+          width: 200,
+          height: 200,
+          content: Label(text: 'Base'),
+        );
+        await window.show();
+        window.overlay.animationDuration = const Duration(milliseconds: 120);
+        window.overlay.animationScale = 0.5;
+        final content = _FixedControl(const Size(40, 20));
+
+        window.overlay.open(
+          content,
+          ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+
+        window.overlay.close();
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        window.overlay.open(
+          content,
+          ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+        );
+
+        // The size of the animation is in the drawing of the content once and
+        // not twice.
+        expect(
+          content.renderTransform!.scaleX,
+          closeTo(window.overlay.scale, 0.0001),
+        );
+
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        expect(window.overlay.animationProgress, 1);
+        expect(window.overlay.scale, 1);
+        // The content keeps the change of the drawing of the program.
+        expect(content.renderTransform, isNull);
+      },
+    );
+
+    test('a popup without a scale stands at its full size', () async {
+      final window = Window(
+        width: 200,
+        height: 200,
+        content: Label(text: 'Base'),
+      );
+      await window.show();
+
+      window.overlay.open(
+        _FixedControl(const Size(40, 20)),
+        ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+      );
+      window.updateLayout();
+
+      expect(window.overlay.scale, 1);
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+      final rectangle = renderer.commands.whereType<DrawRectCommand>().last;
+      expect(rectangle.rect, const Rect.fromLTWH(10, 30, 40, 20));
+    });
+  });
+
   group('the arrow of a popup', () {
     test('the arrow points at the owner of the popup', () async {
       final window = Window(

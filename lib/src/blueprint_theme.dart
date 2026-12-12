@@ -656,6 +656,7 @@ popup-layer {
   arrow-color: #ffffff;
   arrow-border-color: rgba(17, 20, 24, 0.2);
   animation-duration: 150ms;
+  animation-scale: 0.85;
 }
 
 /* The field of a choice: the value of it and the arrow that opens the
@@ -1426,6 +1427,7 @@ popup-layer {
   arrow-color: #2f343c;
   arrow-border-color: rgba(255, 255, 255, 0.1);
   animation-duration: 150ms;
+  animation-scale: 0.85;
 }
 
 /* The field of a choice: the value of it and the arrow that opens the

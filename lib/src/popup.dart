@@ -6,6 +6,7 @@ import 'events.dart';
 import 'geometry.dart';
 import 'path.dart';
 import 'properties.dart';
+import 'transform.dart';
 import 'ui_element.dart';
 
 /// The surface of a popup that the layer of the popups paints the arrow for.
@@ -111,6 +112,20 @@ final class PopupLayer extends Control {
     affectsPaint: true,
   );
 
+  /// The size the popup has at the beginning of the animation.
+  ///
+  /// The popup grows from this size to its full size while it comes and it
+  /// shrinks back to it while it goes. A size of one means that the popup does
+  /// not change its size at all.
+  static const double defaultAnimationScale = 1;
+
+  /// The size the popup has at the beginning of the animation.
+  static const animationScaleProperty = DuiProperty<PopupLayer, double>(
+    name: 'animationScale',
+    defaultValue: defaultAnimationScale,
+    affectsPaint: true,
+  );
+
   UIElement? _content;
   Rect _ownerArea = Rect.zero;
   Point _pointerPosition = const Point(0, 0);
@@ -121,6 +136,8 @@ final class PopupLayer extends Control {
   ValueAnimation? _animation;
   double _progress = 1;
   bool _isClosing = false;
+  Transform? _contentTransform;
+  Point? _contentTransformOrigin;
 
   /// The content of the popup, if a popup is open.
   UIElement? get content => _content;
@@ -170,6 +187,28 @@ final class PopupLayer extends Control {
   set animationDuration(Duration value) =>
       setValue(animationDurationProperty, value);
 
+  /// The size the popup has at the beginning of the animation.
+  ///
+  /// The popup grows from this size to its full size while it comes and it
+  /// shrinks back to it while it goes, the way the popover of Blueprint does
+  /// it. A size of one means that the popup does not change its size at all.
+  double get animationScale => getValue(animationScaleProperty);
+  set animationScale(double value) {
+    if (animationScale == value) return;
+    setValue(animationScaleProperty, value);
+    _applyTransform();
+  }
+
+  /// The size of the popup that stands right now.
+  ///
+  /// The value is the size of the beginning of the animation while the popup
+  /// comes and one while it stands.
+  double get scale {
+    final start = animationScale;
+    if (start == 1) return 1;
+    return start + (1 - start) * _progress;
+  }
+
   /// The share of the animation that is over.
   ///
   /// The value is zero while the popup comes and one while it stands.
@@ -180,7 +219,25 @@ final class PopupLayer extends Control {
   /// The three points are the tip of the arrow and the ends of its base. The
   /// list is empty when the popup has no arrow or when it stands at the
   /// pointer, because there is nothing to point at then.
+  ///
+  /// The points are the points of the arrow as it is drawn: while the popup
+  /// grows, the arrow grows with it.
   List<Point> get arrowPoints {
+    final points = _arrowPointsInLayout;
+    final factor = scale;
+    if (factor == 1) return points;
+    final anchor = _anchorPoint;
+    return [
+      for (final point in points)
+        Point(
+          anchor.x + (point.x - anchor.x) * factor,
+          anchor.y + (point.y - anchor.y) * factor,
+        ),
+    ];
+  }
+
+  /// The points of the arrow of the popup in the place it takes in the layout.
+  List<Point> get _arrowPointsInLayout {
     final size = arrowSize;
     final content = _content;
     if (size <= 0 || content == null) return const [];
@@ -225,6 +282,81 @@ final class PopupLayer extends Control {
       ];
     }
     return const [];
+  }
+
+  /// The point the popup grows from.
+  ///
+  /// The popup grows from the place where it meets its owner: the tip of the
+  /// arrow, or the middle of the edge of the owner when the popup has no
+  /// arrow.
+  Point get _anchorPoint {
+    final points = _arrowPointsInLayout;
+    if (points.length == 3) return points[0];
+    final owner = _ownerArea;
+    final middleX = owner.left + owner.width / 2;
+    final middleY = owner.top + owner.height / 2;
+    switch (_placement) {
+      case PopupPlacement.below:
+        return Point(middleX, owner.bottom);
+      case PopupPlacement.above:
+        return Point(middleX, owner.top);
+      case PopupPlacement.right:
+        return Point(owner.right, middleY);
+      case PopupPlacement.left:
+        return Point(owner.left, middleY);
+      case PopupPlacement.atPointer:
+        return _pointerPosition;
+      case PopupPlacement.atOwner:
+        return Point(owner.left, owner.top);
+    }
+  }
+
+  /// The place the content of the popup takes on the screen.
+  ///
+  /// While the popup grows, its drawing is smaller than the place it takes in
+  /// the layout, and it may even reach out of it. The pointer looks at the
+  /// place the popup is seen at.
+  Rect get _visualBounds {
+    final content = _content;
+    if (content == null) return Rect.zero;
+    final rect = content.bounds;
+    final factor = scale;
+    if (factor == 1) return rect;
+    final anchor = _anchorPoint;
+    return Rect.fromLTWH(
+      anchor.x + (rect.left - anchor.x) * factor,
+      anchor.y + (rect.top - anchor.y) * factor,
+      rect.width * factor,
+      rect.height * factor,
+    );
+  }
+
+  /// Gives the content of the popup the size that the animation asks for.
+  ///
+  /// The change of the drawing does not move the content in the layout: the
+  /// popup stands where it stands, and only its drawing grows and shrinks.
+  /// The change of the drawing that the program gave to the content stays and
+  /// the size of the animation is multiplied into it.
+  void _applyTransform() {
+    final content = _content;
+    if (content == null) return;
+    final factor = scale;
+    final own = _contentTransform;
+    if (factor == 1) {
+      // The popup stands at its full size, and the change of the drawing of
+      // the program is the only one that is left.
+      content.renderTransform = own;
+      content.renderTransformOrigin = _contentTransformOrigin;
+      return;
+    }
+    content.renderTransform = Transform(
+      offsetX: own?.offsetX ?? 0,
+      offsetY: own?.offsetY ?? 0,
+      scaleX: (own?.scaleX ?? 1) * factor,
+      scaleY: (own?.scaleY ?? 1) * factor,
+      rotation: own?.rotation ?? 0,
+    );
+    content.renderTransformOrigin = _anchorPoint;
   }
 
   /// The place of the arrow on the upper edge of the popup.
@@ -298,6 +430,11 @@ final class PopupLayer extends Control {
       _isClosing = false;
       _animation?.stop();
       _content = null;
+      // The content takes the change of the drawing of the program back, so
+      // the animation that starts again does not multiply its size into the
+      // size of the animation that was interrupted.
+      content.renderTransform = _contentTransform;
+      content.renderTransformOrigin = _contentTransformOrigin;
       content
         ..attachToParent(null)
         ..mountTo(null);
@@ -313,6 +450,10 @@ final class PopupLayer extends Control {
     _isOpen = true;
     _isClosing = false;
     _content = content;
+    // The change of the drawing of the content belongs to the program, and the
+    // animation multiplies its size into it.
+    _contentTransform = content.renderTransform;
+    _contentTransformOrigin = content.renderTransformOrigin;
     content
       ..attachToParent(this)
       ..mountTo(window);
@@ -353,6 +494,13 @@ final class PopupLayer extends Control {
     _animation?.stop();
     final content = _content;
     _content = null;
+    if (content != null) {
+      // The content takes the change of the drawing of the program back.
+      content.renderTransform = _contentTransform;
+      content.renderTransformOrigin = _contentTransformOrigin;
+    }
+    _contentTransform = null;
+    _contentTransformOrigin = null;
     content
       ?..attachToParent(null)
       ..mountTo(null);
@@ -374,8 +522,13 @@ final class PopupLayer extends Control {
     );
     animation.duration = duration;
     // The popup takes the share of the run at once, so it does not stand in
-    // full for a frame before the animation moves it.
-    if (from != null) _setProgress(from);
+    // full for a frame before the animation moves it. The share may be the
+    // same as the one the popup had, and then the size of the popup still
+    // takes the size of the animation.
+    if (from != null) {
+      _progress = from;
+      _applyTransform();
+    }
     animation.animateTo(to, from: from);
   }
 
@@ -386,6 +539,7 @@ final class PopupLayer extends Control {
       return;
     }
     _progress = value;
+    _applyTransform();
     invalidatePaint();
     if (_isClosing && value <= 0) _finishClose();
   }
@@ -434,6 +588,9 @@ final class PopupLayer extends Control {
     final content = _content;
     if (content == null) return;
     content.arrange(_popupArea(content.desiredSize));
+    // The place of the popup is known now, so the size of the animation can
+    // grow the popup from the point where it meets its owner.
+    _applyTransform();
   }
 
   Rect _popupArea(Size size) {
@@ -536,8 +693,27 @@ final class PopupLayer extends Control {
   /// The frame of the popup goes on into the slants of the arrow, so the arrow
   /// looks like a part of the popup and not like a piece that hangs on it.
   void _drawArrow(DrawingContext context) {
-    final points = arrowPoints;
+    final points = _arrowPointsInLayout;
     if (points.length != 3) return;
+    final factor = scale;
+    if (factor == 1) {
+      _drawArrowShape(context, points);
+      return;
+    }
+    // The arrow is a part of the popup, so it grows and shrinks with it.
+    context.pushTransform(
+      Transform(scaleX: factor, scaleY: factor),
+      origin: _anchorPoint,
+    );
+    try {
+      _drawArrowShape(context, points);
+    } finally {
+      context.popTransform();
+    }
+  }
+
+  /// Draws the shape of the arrow of the popup.
+  void _drawArrowShape(DrawingContext context, List<Point> points) {
     var fill = arrowColor;
     var border = arrowBorderColor;
     var width = 1.0;
@@ -630,7 +806,7 @@ final class PopupLayer extends Control {
   UIElement? hitTestCore(Point position) {
     final content = _content;
     if (content == null || _isClosing) return null;
-    if (content.bounds.contains(position)) return content.hitTest(position);
+    if (_visualBounds.contains(position)) return content.hitTest(position);
     // The arrow is a part of the popup, so a click on it does not close it.
     if (_isInArrow(position)) return content;
     return null;
@@ -668,10 +844,29 @@ final class PopupLayer extends Control {
     // A click outside of the popup closes it, and the click does not reach
     // the content under the popup. The arrow is a part of the popup, so a
     // click on it keeps the popup open.
-    final content = _content;
-    if (content != null && content.bounds.contains(args.position)) return;
-    if (_isInArrow(args.position)) return;
+    //
+    // The place of the click is the place of the element that took it, and the
+    // content of the popup is drawn through the change of the drawing of the
+    // animation, so the place cannot be compared with the place of the popup.
+    // The element that took the click tells whether the click stands on the
+    // popup.
+    if (_standsOnPopup(args.originalSource)) return;
     close();
     args.handled = true;
+  }
+
+  /// Whether the element that took the click stands on the popup.
+  ///
+  /// The content of the popup and everything in it belong to the popup, and so
+  /// does the arrow: the layer takes the arrow for its own.
+  bool _standsOnPopup(Object? source) {
+    final content = _content;
+    if (content == null) return false;
+    var element = source is UIElement ? source : null;
+    while (element != null) {
+      if (identical(element, content)) return true;
+      element = element.logicalParent;
+    }
+    return false;
   }
 }
