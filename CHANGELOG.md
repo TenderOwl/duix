@@ -2,6 +2,30 @@
 
 ## 0.4.0
 
+- The set of the tabs answers to the design of Adwaita now: `TabView` holds the
+  pages of a program and shows one of them, `TabBar` shows the button of every
+  page and keeps them in step with the view, `TabButton` is the button of one
+  page in the bar, `TabPage` is a page of a view, and `TabOverview` is a page
+  that shows all the pages at once. A page that may be closed has a cross at
+  the end of its button, and the program is asked before the page goes away
+  (`onClosePage`). The look of the buttons is the look of the tabs of
+  Blueprint: the title of a page that rests is the muted text of the program,
+  the title of the chosen page is the text of the program, and the line of the
+  accent stands under the chosen page. The theme paints them through the
+  properties of the button and through the rules of CSS.
+
+- The window that the program closes goes away with the window of the system.
+  The program closed the window of its own accord, the window of the system
+  stayed, and the loop of the program spun on it forever: the program hung
+  instead of quitting. Now the window of the system closes with the window of
+  the program, so the loop ends and the program quits.
+
+- The example of the text editor takes the set of the tabs now: every document
+  has a page of its own, the tab of the document shows the name of it and the
+  mark of the changes that are not saved, and the cross of the tab closes the
+  document. The last document leaves an empty editor behind — the window stays
+  open and waits for a new document, the way the editor of the system does.
+
 - The text view lays out the lines that are seen only now. A line outside the
   window takes the estimated height: the mean height of the lines of the same
   look (the size and the family of the font) that were laid out, and the height
