@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'animation.dart';
+import 'controllers/drag_controller.dart';
 import 'controllers/event_controller.dart';
 import 'drawing.dart';
 import 'events.dart';
@@ -424,11 +425,12 @@ abstract class SplitViewBase extends Control {
   }
 
   /// Moves the border with the pointer.
-  void _dragged(double delta) {
+  void _dragged(DragEventArgs args) {
+    if (args.phase != DragPhase.update) return;
     // The part with the width grows when the pointer goes to the side where
     // the other part stands.
     final grows = firstPaneHasTheWidth ? !isRightToLeft : isRightToLeft;
-    final signed = grows ? delta : -delta;
+    final signed = grows ? args.totalDelta.x : -args.totalDelta.x;
     final base = sizedWidth.clamp(minSizedWidth, maxSizedWidth);
     final lowest = math.min(minSizedWidth, maxSizedWidth);
     final highest = math.max(minSizedWidth, maxSizedWidth);

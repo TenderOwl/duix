@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'controllers/click_gesture.dart';
+import 'controllers/drag_controller.dart';
 import 'controllers/gesture.dart';
 import 'drawing.dart';
 import 'ellipsize.dart';
@@ -1688,7 +1689,10 @@ final class DataGrid<T> extends TemplatedControl
     while (_handles.length < wanted) {
       final index = _handles.length;
       final handle = SplitHandle(
-        onDragged: (delta) => _resizeColumn(index, delta),
+        onDragged: (args) {
+          if (args.phase != DragPhase.update) return;
+          _resizeColumn(index, args.totalDelta.x);
+        },
       );
       handle.addHandler(UIElement.pointerDown, (sender, args) {
         _resizeIndex = index;

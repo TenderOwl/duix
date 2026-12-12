@@ -5,6 +5,13 @@ import 'ui_element.dart';
 abstract class Panel extends UIElement {
   late final ElementChildrenList children = ElementChildrenList._(this);
 
+  /// Called when the list of the children changes.
+  ///
+  /// A panel that keeps something beside its children — the borders of a
+  /// splitter, for example — hears about the change here and keeps its own
+  /// parts in step with the list.
+  void onChildrenChanged() {}
+
   @override
   Iterable<UIElement> get logicalChildren => children;
 
@@ -51,6 +58,7 @@ final class ElementChildrenList extends ListBase<UIElement> {
     oldValue.attachToParent(null);
     oldValue.mountTo(null);
     owner.invalidateMeasure();
+    owner.onChildrenChanged();
   }
 
   @override
@@ -58,6 +66,7 @@ final class ElementChildrenList extends ListBase<UIElement> {
     _prepareChild(element);
     _items.add(element);
     owner.invalidateMeasure();
+    owner.onChildrenChanged();
   }
 
   @override
@@ -68,6 +77,7 @@ final class ElementChildrenList extends ListBase<UIElement> {
     _prepareChild(element);
     _items.insert(index, element);
     owner.invalidateMeasure();
+    owner.onChildrenChanged();
   }
 
   /// Moves [element] to [index] without taking it out of the tree.
@@ -91,6 +101,7 @@ final class ElementChildrenList extends ListBase<UIElement> {
     _items.removeAt(from);
     _items.insert(index, element);
     owner.invalidateMeasure();
+    owner.onChildrenChanged();
   }
 
   @override
@@ -99,6 +110,7 @@ final class ElementChildrenList extends ListBase<UIElement> {
     element.attachToParent(null);
     element.mountTo(null);
     owner.invalidateMeasure();
+    owner.onChildrenChanged();
     return element;
   }
 
@@ -110,6 +122,7 @@ final class ElementChildrenList extends ListBase<UIElement> {
     }
     _items.clear();
     owner.invalidateMeasure();
+    owner.onChildrenChanged();
   }
 
   void _prepareChild(UIElement element) {
