@@ -1243,6 +1243,15 @@ then the arrow looks like a part of the popup. The theme sets the size and the
 colors of the arrow of the popups of the window: the type of CSS is
 `popup-layer`.
 
+The arrow points at the thing that opened the popup: it stands at the middle
+of the part of the owner that the popup covers, so the arrow points at the
+owner even when the owner is much wider than the popup. The frame of the popup
+goes on into the slants of the arrow: the arrow is drawn on top of the surface
+of the popup, its fill hides the place where the frame of the popup crosses
+the arrow, and the frame of the arrow is the band between the outline of the
+arrow and the fill of it, as wide as the frame of the popup. So the arrow
+looks like a part of the popup and not like a piece that hangs on it.
+
 The popup may fade in and fade out. `animationDuration` is the time the popup
 takes to come and to go, and a time of zero means that the popup comes and goes
 at once. The popup is closed at once when it goes, so the program does not

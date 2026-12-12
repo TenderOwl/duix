@@ -2,6 +2,13 @@
 
 ## 0.4.0
 
+- The arrow of a popup is a part of the popup now: it points at the thing that
+  opened it — it stands at the middle of the part of the owner that the popup
+  covers — and the frame of the popup goes on into the slants of the arrow, the
+  way the popover of Blueprint does it. The list of the hours of the field of a
+  time stands inside its popup now: it used to be drawn from the left edge of
+  the window and went out of the popup.
+
 - The popups of a window fade in and fade out now: the popup comes with an
   animation and goes with one, the way the popover of Blueprint does it. The
   time of the animation belongs to the theme — `animation-duration` of the type
