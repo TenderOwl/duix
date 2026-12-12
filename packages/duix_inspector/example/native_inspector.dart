@@ -6,9 +6,9 @@ import 'package:duix_inspector/duix_inspector.dart';
 
 /// A small program that shows the inspector.
 ///
-/// The flag `--inspector` turns the inspector on: the hotkey Control+Shift+I
-/// opens its window and closes it again. Without the flag the program runs
-/// without the inspector, the way a release runs.
+/// The flag `--inspector` turns the inspector on: the hotkey F12 opens its
+/// window and closes it again. Without the flag the program runs without the
+/// inspector, the way a release runs.
 Future<void> main(List<String> args) async {
   final host = await SdlSkiaHost.initialize(
     diagnosticsEnabled: args.contains('--diagnostics'),
@@ -48,7 +48,7 @@ Window _buildWindow() {
         Label(text: 'Inspector', fontSize: 24),
         Label(
           text:
-              'Control+Shift+I opens the inspector. The button of the pick '
+              'F12 opens the inspector. The button of the pick '
               'mode chooses an element with the pointer, and the tree shows '
               'where the element lives.',
           fontSize: 14,
@@ -74,7 +74,7 @@ Future<void> _runSmoke(
   window.updateLayout();
 
   // The hotkey opens the window of the inspector.
-  window.dispatchKeyDown('i', controlPressed: true, shiftPressed: true);
+  window.dispatchKeyDown('f12');
   await Future<void>.delayed(const Duration(milliseconds: 50));
   if (!inspector.isOpen) {
     throw StateError('The hotkey did not open the inspector.');

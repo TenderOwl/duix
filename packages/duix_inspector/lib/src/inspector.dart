@@ -36,9 +36,13 @@ final class Inspector {
     attach();
   }
 
-  /// The hotkey that opens the inspector: Control+Shift+I, the way the
-  /// inspector of GTK opens.
-  static const defaultHotkey = Hotkey('i', primary: true, shift: true);
+  /// The hotkey that opens the inspector: F12.
+  ///
+  /// The key needs no modifier, so a text control that holds the focus takes
+  /// nothing of it. Control+Shift+I, the key of the inspector of GTK, is taken
+  /// by the text controls of the toolkit, which turn the italic on with every
+  /// Control+I whatever the Shift key does.
+  static const defaultHotkey = Hotkey('f12');
 
   /// The window the inspector shows.
   final Window target;

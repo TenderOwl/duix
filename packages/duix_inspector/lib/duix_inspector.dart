@@ -13,7 +13,7 @@
 ///   final host = await SdlSkiaHost.initialize();
 ///   final application = Application(host: host);
 ///   final window = Window(title: 'Program', content: Label(text: 'Hello'));
-///   // The hotkey Control+Shift+I opens the inspector.
+///   // The hotkey F12 opens the inspector.
 ///   Inspector(target: window, application: application);
 ///   await application.run(window);
 /// }

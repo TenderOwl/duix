@@ -28,8 +28,11 @@ Future<void> main(List<String> args) async {
 }
 ```
 
-The inspector binds its hotkey to the window at once: Control+Shift+I opens the
-window of the inspector and closes it again. A program that wants another key
+The inspector binds its hotkey to the window at once: F12 opens the window of
+the inspector and closes it again. The key needs no modifier, so a text control
+that holds the focus takes nothing of it — the text controls of the toolkit turn
+the italic on with every Control+I, whatever the Shift key does, so
+Control+Shift+I never reaches the window. A program that wants another key
 passes its own:
 
 ```dart
@@ -38,6 +41,22 @@ Inspector(
   application: application,
   hotkey: Hotkey('i', primary: true, shift: true, alt: true),
 );
+```
+
+A program that wants the window of the inspector at once opens it itself once
+the window of the program stands, so the inspector becomes a child of it:
+
+```dart
+final inspector = Inspector(target: window, application: application);
+unawaited(
+  Future<void>(() async {
+    while (!window.isOpen) {
+      await Future<void>.delayed(const Duration(milliseconds: 16));
+    }
+    await inspector.open();
+  }),
+);
+await application.run(window);
 ```
 
 The window of the inspector holds the tree of the elements of the window — the

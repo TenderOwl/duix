@@ -40,32 +40,36 @@ void main() {
 
       expect(inspector.isOpen, isFalse);
 
-      counter.window.dispatchKeyDown(
-        'i',
-        controlPressed: true,
-        shiftPressed: true,
-      );
+      counter.window.dispatchKeyDown('f12');
       expect(inspector.isOpen, isTrue);
       expect(inspector.window, isNotNull);
 
-      counter.window.dispatchKeyDown(
-        'i',
-        controlPressed: true,
-        shiftPressed: true,
-      );
+      counter.window.dispatchKeyDown('f12');
       expect(inspector.isOpen, isFalse);
     });
+
+    test(
+      'the hotkey opens the inspector when a text view holds the focus',
+      () async {
+        final editor = TextView();
+        final window = Window(content: editor);
+        await window.show();
+        window.updateLayout();
+        editor.focus();
+        final inspector = Inspector(target: window);
+
+        window.dispatchKeyDown('f12');
+
+        expect(inspector.isOpen, isTrue);
+      },
+    );
 
     test('the hotkey of the inspector is taken off with detach', () async {
       final counter = _Counter();
       await counter.show();
       final inspector = Inspector(target: counter.window)..detach();
 
-      counter.window.dispatchKeyDown(
-        'i',
-        controlPressed: true,
-        shiftPressed: true,
-      );
+      counter.window.dispatchKeyDown('f12');
 
       expect(inspector.isOpen, isFalse);
     });

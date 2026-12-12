@@ -5,9 +5,10 @@
 - The first version of the inspector of a window of duix.
 
   - `Inspector` shows the tree of the elements of a window in a window of its
-    own, and the hotkey Control+Shift+I opens that window and closes it again.
-    The hotkey is bound to the registry of the target window, so it works
-    whatever holds the focus, and a program may pass another hotkey.
+    own, and the hotkey F12 opens that window and closes it again. The hotkey
+    is bound to the registry of the target window and needs no modifier, so it
+    reaches the window whatever holds the focus; a program may pass another
+    hotkey.
 
   - The pick mode takes the pointer of the target window: the element under the
     pointer is marked while the pointer moves, a click chooses it and ends the

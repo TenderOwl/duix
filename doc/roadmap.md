@@ -322,7 +322,7 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 - `packages/duix_inspector` — the inspector of a window, the way the inspector
   of GTK works. A window of its own shows the tree of the elements of a program
   — the content of the window, its overlay, the layer of the hints and the layer
-  of the dialogs — and the hotkey Control+Shift+I opens it and closes it again.
+  of the dialogs — and the hotkey F12 opens it and closes it again.
   The pick mode marks the element under the pointer and chooses it with a click,
   and the chosen element is marked in the window of the program. The tree follows
   the window: it is built again when the elements change, and the open nodes and

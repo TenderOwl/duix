@@ -203,7 +203,7 @@ items that became visible and the ones that are hidden.
 `packages/duix_inspector` is an inspector of a window, the way the inspector of
 GTK works: a window of its own shows the tree of the elements of a program, the
 pick mode chooses an element with the pointer and marks it in the window of the
-program, and the hotkey Control+Shift+I opens the inspector and closes it again.
+program, and the hotkey F12 opens the inspector and closes it again.
 It is a tool of the development, so a program turns it on behind a flag:
 
 ```dart
