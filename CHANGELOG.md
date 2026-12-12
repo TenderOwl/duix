@@ -2,6 +2,15 @@
 
 ## 0.4.0
 
+- The popups of a window grow now: the popup comes out of the thing that
+  opened it and grows to its full size, the way the popover of Blueprint does
+  it. The size of the beginning of the animation is `animationScale` of the
+  layer of the popups, and a size of one means that the popup does not change
+  its size at all. The theme sets the size: the property of CSS is
+  `animation-scale` of the type `popup-layer`, and the theme of Blueprint gives
+  the popup 0.85. The growth changes the drawing of the popup and not the place
+  it takes in the layout, and the pointer follows the popup that grows.
+
 - The native library builds on macOS again: the file dialog declared its panel as
   a panel of saving, but the properties that choose the files and the folders
   belong to the panel of opening, so the compiler refused the code. The panel of

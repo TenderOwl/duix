@@ -247,9 +247,11 @@ A stylesheet writes the properties of the toolkit:
 | `popup-text-color`, `popup-muted-color`, `popup-chosen-color`, `popup-chosen-background` | the text and the chosen value inside that popup |
 | `arrow-size`, `arrow-color`, `arrow-border-color` | the arrow of a popup that points at the owner of it |
 | `animation-duration` | the time a popup takes to come and to go |
+| `animation-scale` | the size a popup has at the beginning of its animation |
 
 The time of the animation is a time of CSS: `150ms`, `0.2s` or a plain
-number of milliseconds.
+number of milliseconds. The size of the beginning of the animation is a plain
+number: `0.85` means that the popup is a bit smaller while it comes.
 
 Every control has its own properties as well: `box-fill-color` and
 `check-mark-color` of a check box, `circle-color` and `dot-color` of a radio

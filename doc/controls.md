@@ -1334,6 +1334,18 @@ is over, and the popup that fades out takes no clicks. The theme sets the time
 of the animation: the property of CSS is `animation-duration` of the type
 `popup-layer`, and the value is a time — `150ms` or `0.2s`.
 
+The popup may also grow while it comes. `animationScale` is the size the popup
+has at the beginning of the animation, and it grows to its full size while it
+comes and shrinks back to it while it goes. The size of one means that the
+popup does not change its size at all. The popup grows from the place where it
+meets the thing that opened it: the tip of the arrow, or the middle of the edge
+of the owner when the popup has no arrow. The growth changes the drawing of the
+popup and not the place it takes in the layout, and the pointer follows the
+popup that grows, so a click that stands on the popup reaches it. The theme
+sets the size of the beginning of the animation: the property of CSS is
+`animation-scale` of the type `popup-layer`, and the value is a plain number —
+`0.85`.
+
 ## The window and the services
 
 | Widget | What it is |
