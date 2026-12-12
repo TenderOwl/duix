@@ -130,7 +130,9 @@ enum DuiTextSpanFlags {
   DUI_TEXT_SPAN_UNDERLINE = 1 << 2,
   /* The span has a color of its own. The color of the span keeps its place
    * when the text is drawn in another color. */
-  DUI_TEXT_SPAN_HAS_COLOR = 1 << 3
+  DUI_TEXT_SPAN_HAS_COLOR = 1 << 3,
+  /* The text of the span is struck through. */
+  DUI_TEXT_SPAN_STRIKETHROUGH = 1 << 4
 };
 
 /* One part of a text with a look of its own.

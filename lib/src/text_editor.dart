@@ -1,6 +1,7 @@
 import 'control_look.dart';
 import 'cursor.dart';
 import 'drawing.dart';
+import 'document.dart';
 import 'events.dart';
 import 'focus_decoration.dart';
 import 'geometry.dart';
@@ -13,6 +14,9 @@ import 'template_part.dart';
 import 'templated_control.dart';
 import 'text_buffer.dart';
 import 'text_layout.dart';
+import 'text_spans.dart';
+import 'text_style.dart';
+import 'text_style_range.dart';
 import 'ui_element.dart';
 import 'undo_stack.dart';
 
@@ -50,7 +54,7 @@ abstract class TextEditor extends TemplatedControl {
     double? cornerRadius,
     Color? borderColor,
     double? borderWidth,
-  }) : buffer = TextBuffer(text: text),
+  }) : _document = Document(buffer: TextBuffer(text: text)),
        _textProperty = textProperty,
        _fontSizeProperty = fontSizeProperty,
        _fontFamilyProperty = fontFamilyProperty,
@@ -103,6 +107,7 @@ abstract class TextEditor extends TemplatedControl {
       setValue(_borderWidthProperty, borderWidth);
     }
     buffer.addPropertyListener(_bufferChanged);
+    _document.addPropertyListener(_documentChanged);
     addHandler(UIElement.pointerDown, _pointerDown);
     addHandler(UIElement.pointerMove, _pointerMove);
     addHandler(UIElement.pointerUp, _pointerUp);
@@ -110,6 +115,14 @@ abstract class TextEditor extends TemplatedControl {
     addHandler(UIElement.textEditing, _textEditing);
     addHandler(UIElement.keyDown, _keyDown);
   }
+
+  /// The name of the property that changes when the look of the pieces of
+  /// the text changes.
+  ///
+  /// The property holds no value of its own: it tells the program that the
+  /// look of the text changed, so a program that shows the state of the styles
+  /// may show it again.
+  static const stylesProperty = 'styles';
 
   /// The property that holds the text of the control.
   final DuiProperty<dynamic, String> _textProperty;
@@ -146,8 +159,49 @@ abstract class TextEditor extends TemplatedControl {
   /// The property that holds the width of the outline of the control.
   final DuiProperty<dynamic, double> _borderWidthProperty;
 
+  /// The document of the text of the control.
+  ///
+  /// The document holds the text, the choice and the look of the pieces of the
+  /// text, so a program may make a piece of the text bold, slanted, underlined
+  /// or struck through.
+  final Document _document;
+
   /// The text and the selection of the control.
-  final TextBuffer buffer;
+  TextBuffer get buffer => _document.buffer;
+
+  /// The document of the text of the control.
+  ///
+  /// The document holds the look of the pieces of the text, so a program may
+  /// ask about it and change it: the tags of the toolkit stand for the bold,
+  /// the slant, the underline and the line through the text.
+  Document get document => _document;
+
+  /// Makes the chosen text bold, or takes the bold away.
+  ///
+  /// The command works on the chosen text, and a caret takes the bold for the
+  /// text that comes after it.
+  void toggleBold() => _document.toggleTag(Document.strongTag);
+
+  /// Makes the chosen text slanted, or takes the slant away.
+  void toggleItalic() => _document.toggleTag(Document.emphasisTag);
+
+  /// Draws a line under the chosen text, or takes the line away.
+  void toggleUnderline() => _document.toggleTag(Document.underlineTag);
+
+  /// Draws a line through the chosen text, or takes the line away.
+  void toggleStrikethrough() => _document.toggleTag(Document.strikeTag);
+
+  /// Whether the chosen text is bold.
+  bool get isBoldActive => _document.isTagActive(Document.strongTag);
+
+  /// Whether the chosen text is slanted.
+  bool get isItalicActive => _document.isTagActive(Document.emphasisTag);
+
+  /// Whether the chosen text is underlined.
+  bool get isUnderlineActive => _document.isTagActive(Document.underlineTag);
+
+  /// Whether the chosen text is struck through.
+  bool get isStrikethroughActive => _document.isTagActive(Document.strikeTag);
 
   late final TemplatePart _textPart;
   WindowHost? _mountedHost;
@@ -457,7 +511,49 @@ abstract class TextEditor extends TemplatedControl {
         maxWidth: layoutWidthFor(availableSize),
         scale: window?.displayScale ?? 1,
         direction: flowDirection,
+        spans: _spansFor(value),
       );
+
+  /// The spans of the layout: the pieces of the text that have a look of
+  /// their own.
+  ///
+  /// The spans come from the ranges of the document. The text that the input
+  /// method composes is not a part of the document, so the ranges that stand
+  /// behind it move with it.
+  List<TextLayoutSpan> _spansFor(String value) {
+    final ranges = _rangesForLayout();
+    if (ranges.isEmpty) return const [];
+    return layoutSpansOf(ranges, 0, value.length, styleOf: _styleOfRange);
+  }
+
+  /// The ranges of the document in the places of the text of the layout.
+  List<TextStyleRange> _rangesForLayout() {
+    final ranges = _document.ranges;
+    if (ranges.isEmpty || !hasComposition) return ranges;
+    final choice = selection;
+    final shift = compositionText.length - (choice.end - choice.start);
+    if (shift == 0) return ranges;
+    return ranges
+        .map(
+          (range) => TextStyleRange(
+            start: range.start > choice.end ? range.start + shift : range.start,
+            end: range.end > choice.end ? range.end + shift : range.end,
+            tag: range.tag,
+            style: range.style,
+          ),
+        )
+        .toList();
+  }
+
+  /// The look of a range of the document.
+  ///
+  /// A range that names a tag takes the look of the tag, and a range that
+  /// carries a look of its own keeps it.
+  TextStyle _styleOfRange(TextStyleRange range) {
+    final name = range.tag;
+    if (name == null) return range.style;
+    return _document.tagTable.lookup(name)?.style ?? range.style;
+  }
 
   void insertText(String value) {
     _clearComposition();
@@ -525,6 +621,18 @@ abstract class TextEditor extends TemplatedControl {
 
   /// Called when the text or the selection of the control changes.
   void onBufferChanged() {}
+
+  /// The look of the pieces of the text changed, so the field draws the text
+  /// again.
+  void _documentChanged(PropertyChangedEvent event) {
+    if (event.property != Document.rangesProperty &&
+        event.property != Document.tagsProperty) {
+      return;
+    }
+    invalidateMeasure();
+    invalidatePaint();
+    notifyPropertyChanged(stylesProperty, null, null);
+  }
 
   void _pointerDown(Object sender, PointerEventArgs args) {
     if (!isEnabled || args.button != PointerButton.primary) return;
@@ -645,6 +753,14 @@ abstract class TextEditor extends TemplatedControl {
         buffer.deleteForward();
       case 'a' when shortcut:
         selectAll();
+      case 'b' when shortcut:
+        toggleBold();
+      case 'i' when shortcut:
+        toggleItalic();
+      case 'u' when shortcut:
+        toggleUnderline();
+      case 'x' when shortcut && args.shiftPressed:
+        toggleStrikethrough();
       case 'c' when shortcut:
         copySelection();
       case 'x' when shortcut:

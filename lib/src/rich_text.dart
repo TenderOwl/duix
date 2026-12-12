@@ -220,6 +220,7 @@ final class RichText extends TemplatedControl with TextRendering {
           bold: part.bold,
           italic: part.italic,
           underline: part.underline,
+          strikethrough: part.strikethrough,
           color: part.color,
         ),
       )

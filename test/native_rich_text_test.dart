@@ -211,7 +211,105 @@ void main() {
       host.dispose();
     }
   });
+  test('the native text draws the line through the text', () async {
+    final host = await SdlSkiaHost.initialize();
+    final plain = RichText(
+      span: const TextSpan(text: 'MMMM', color: Color(_part)),
+      fontSize: 40,
+    );
+    final struck = RichText(
+      span: const TextSpan(
+        text: 'MMMM',
+        strikethrough: true,
+        color: Color(_part),
+      ),
+      fontSize: 40,
+    );
+    final window = Window(
+      width: 400,
+      height: 180,
+      content: Box(
+        spacing: 24,
+        margins: const EdgeInsets.all(12),
+        children: [plain, struck],
+      ),
+    );
+    window.theme = blueprintLightTheme;
+
+    try {
+      await host.showWindow(window);
+      window.updateLayout();
+      window.addFullDamage();
+      host.presentWindow(window);
+
+      final bindings = NativeBindings.open();
+      final handle = host.nativeHandle(window);
+      final plainRegion = _region(bindings, handle, plain.bounds);
+      final struckRegion = _region(bindings, handle, struck.bounds);
+
+      // The line through the text is a line of pixels of its own, so the
+      // struck text has more pixels of the color than the plain text.
+      expect(
+        _redPixels(struckRegion),
+        greaterThan(_redPixels(plainRegion) + 50),
+      );
+    } finally {
+      host.dispose();
+    }
+  });
+
+  test('the native field of text draws the bold part of the text', () async {
+    final host = await SdlSkiaHost.initialize();
+    final plain = TextArea(fontSize: 40, color: Color(_part));
+    plain.text = 'MMMM';
+    final bold = TextArea(fontSize: 40, color: Color(_part));
+    bold.text = 'MMMM';
+    bold.buffer.moveCaret(0);
+    bold.buffer.moveCaret(4, extendSelection: true);
+    bold.toggleBold();
+    final window = Window(
+      width: 400,
+      height: 180,
+      content: Box(
+        spacing: 24,
+        margins: const EdgeInsets.all(12),
+        children: [plain, bold],
+      ),
+    );
+    window.theme = blueprintLightTheme;
+
+    try {
+      await host.showWindow(window);
+      window.updateLayout();
+      window.addFullDamage();
+      host.presentWindow(window);
+
+      final bindings = NativeBindings.open();
+      final handle = host.nativeHandle(window);
+      final plainRegion = _region(bindings, handle, plain.bounds);
+      final boldRegion = _region(bindings, handle, bold.bounds);
+
+      // The bold letters are wider than the plain ones, so the pixels of the
+      // two texts differ.
+      var different = 0;
+      final count = plainRegion.pixels.length < boldRegion.pixels.length
+          ? plainRegion.pixels.length
+          : boldRegion.pixels.length;
+      for (var index = 0; index < count; index++) {
+        if (plainRegion.pixels[index] != boldRegion.pixels[index]) {
+          different++;
+        }
+      }
+      expect(different, greaterThan(20));
+    } finally {
+      host.dispose();
+    }
+  });
 }
+
+/// The number of the pixels of the color of the parts of the text.
+int _redPixels(_Region region) =>
+    region.pixels.where((pixel) => pixel == _part).length;
 
 /// The pixels of the window inside the area.
 ///

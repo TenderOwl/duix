@@ -16,6 +16,7 @@ final class TextSpan {
     this.bold,
     this.italic,
     this.underline,
+    this.strikethrough,
     this.color,
     this.href,
   });
@@ -40,6 +41,11 @@ final class TextSpan {
   ///
   /// A span without an answer takes the answer of the span that holds it.
   final bool? underline;
+
+  /// Whether the text of the span is struck through.
+  ///
+  /// A span without an answer takes the answer of the span that holds it.
+  final bool? strikethrough;
 
   /// The color of the text of the span.
   ///
@@ -93,6 +99,7 @@ final class TextSpan {
           bold: resolved.bold,
           italic: resolved.italic,
           underline: resolved.underline,
+          strikethrough: resolved.strikethrough,
           color: resolved.color,
           href: resolved.href,
         ),
@@ -118,6 +125,7 @@ final class TextSpanPart {
     required this.bold,
     required this.italic,
     required this.underline,
+    required this.strikethrough,
     required this.href,
     this.color,
   });
@@ -140,6 +148,9 @@ final class TextSpanPart {
   /// Whether the text of the part is underlined.
   final bool underline;
 
+  /// Whether the text of the part is struck through.
+  final bool strikethrough;
+
   /// The color of the text of the part.
   ///
   /// A part without a color takes the color of the text around it.
@@ -157,6 +168,7 @@ final class _SpanLook {
     this.bold = false,
     this.italic = false,
     this.underline = false,
+    this.strikethrough = false,
     this.color,
     this.href,
   });
@@ -164,6 +176,7 @@ final class _SpanLook {
   final bool bold;
   final bool italic;
   final bool underline;
+  final bool strikethrough;
   final Color? color;
   final String? href;
 
@@ -175,6 +188,7 @@ final class _SpanLook {
     bold: span.bold ?? bold,
     italic: span.italic ?? italic,
     underline: span.underline ?? underline,
+    strikethrough: span.strikethrough ?? strikethrough,
     color: span.color ?? color,
     href: span.href ?? href,
   );

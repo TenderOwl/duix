@@ -27,6 +27,7 @@ final class TextLayoutSpan {
     this.bold = false,
     this.italic = false,
     this.underline = false,
+    this.strikethrough = false,
     this.color,
   });
 
@@ -45,6 +46,9 @@ final class TextLayoutSpan {
   /// Whether the text of the span is underlined.
   final bool underline;
 
+  /// Whether the text of the span is struck through.
+  final bool strikethrough;
+
   /// The color of the text of the span.
   ///
   /// A span without a color takes the color of the text it belongs to.
@@ -58,10 +62,12 @@ final class TextLayoutSpan {
       other.bold == bold &&
       other.italic == italic &&
       other.underline == underline &&
+      other.strikethrough == strikethrough &&
       other.color == color;
 
   @override
-  int get hashCode => Object.hash(start, end, bold, italic, underline, color);
+  int get hashCode =>
+      Object.hash(start, end, bold, italic, underline, strikethrough, color);
 }
 
 /// A place in a text that holds an object instead of letters.

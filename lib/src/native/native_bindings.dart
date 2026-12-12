@@ -20,12 +20,16 @@ const int textSpanUnderline = 1 << 2;
 /// The flag of a span that has a color of its own.
 const int textSpanHasColor = 1 << 3;
 
+/// The flag of a span whose text is struck through.
+const int textSpanStrikethrough = 1 << 4;
+
 /// The flags of the look of a span, as the native ABI expects them.
 int spanFlags(TextLayoutSpan span) {
   var flags = 0;
   if (span.bold) flags |= textSpanBold;
   if (span.italic) flags |= textSpanItalic;
   if (span.underline) flags |= textSpanUnderline;
+  if (span.strikethrough) flags |= textSpanStrikethrough;
   if (span.color != null) flags |= textSpanHasColor;
   return flags;
 }
@@ -1304,7 +1308,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 19;
+  static const int expectedAbiVersion = 20;
 
   final _AbiVersionDart abiVersion;
 

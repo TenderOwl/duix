@@ -789,8 +789,18 @@ skia::textlayout::TextStyle span_style(
   } else if (italic) {
     style.setFontStyle(SkFontStyle::Italic());
   }
+  // The decorations are a mask, so the underline and the line through the
+  // text may stand together.
+  int decoration = skia::textlayout::TextDecoration::kNoDecoration;
   if (span.flags & DUI_TEXT_SPAN_UNDERLINE) {
-    style.setDecoration(skia::textlayout::TextDecoration::kUnderline);
+    decoration |= skia::textlayout::TextDecoration::kUnderline;
+  }
+  if (span.flags & DUI_TEXT_SPAN_STRIKETHROUGH) {
+    decoration |= skia::textlayout::TextDecoration::kLineThrough;
+  }
+  if (decoration != skia::textlayout::TextDecoration::kNoDecoration) {
+    style.setDecoration(
+        static_cast<skia::textlayout::TextDecoration>(decoration));
   }
   return style;
 }
@@ -1490,7 +1500,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 19; }
+uint32_t dui_abi_version(void) { return 20; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 

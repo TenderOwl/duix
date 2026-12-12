@@ -18,6 +18,7 @@ import 'templated_control.dart';
 import 'text_buffer.dart';
 import 'text_embed.dart';
 import 'text_layout.dart';
+import 'text_spans.dart';
 import 'text_style.dart';
 import 'text_style_range.dart';
 import 'ui_element.dart';
@@ -912,37 +913,16 @@ final class TextView extends TemplatedControl {
     final ranges = _rangesFor(block);
     final syntax = _syntaxFor(block, start, end);
     if (ranges.isEmpty && syntax.isEmpty) return const [];
-    final borders = <int>{start, end};
-    for (final range in ranges) {
-      borders
-        ..add(range.start.clamp(start, end))
-        ..add(range.end.clamp(start, end));
-    }
-    for (final range in syntax) {
-      borders
-        ..add(range.start.clamp(start, end))
-        ..add(range.end.clamp(start, end));
-    }
-    final points = borders.toList()..sort();
-    final spans = <TextLayoutSpan>[];
-    for (var index = 0; index + 1 < points.length; index++) {
-      final from = points[index];
-      final to = points[index + 1];
-      if (to <= from) continue;
-      final style = _styleAt(ranges, syntax, from);
-      if (style.isEmpty) continue;
-      spans.add(
-        TextLayoutSpan(
-          start: from - start,
-          end: to - start,
-          bold: style.bold == true,
-          italic: style.italic == true,
-          underline: style.underline == true,
-          color: style.color,
-        ),
-      );
-    }
-    return spans;
+    // The highlight of the syntax is the base, the look of the tags comes on
+    // top of it, and the look that the ranges carry by themselves comes on top
+    // of that, so the look of a piece of text does not depend on the order in
+    // which the ranges were made.
+    final effective = <TextStyleRange>[
+      ...syntax,
+      ...ranges.where((range) => range.tag != null),
+      ...ranges.where((range) => range.tag == null),
+    ];
+    return layoutSpansOf(effective, start, end, styleOf: _styleOfRange);
   }
 
   /// The ranges of the document that fall inside the block.
@@ -976,33 +956,14 @@ final class TextView extends TemplatedControl {
     return ranges;
   }
 
-  /// The look of the text at the place of the document.
+  /// The look of a range of the document.
   ///
-  /// The highlight of the syntax is the base, the look of the tags comes on
-  /// top of it, and the look that the ranges carry by themselves comes on top
-  /// of that, so the look of a piece of text does not depend on the order in
-  /// which the ranges were made.
-  TextStyle _styleAt(
-    List<TextStyleRange> ranges,
-    List<TextStyleRange> syntax,
-    int offset,
-  ) {
-    var style = TextStyle();
-    for (final range in syntax) {
-      if (!range.covers(offset)) continue;
-      style = style.merge(range.style);
-    }
-    for (final range in ranges) {
-      final name = range.tag;
-      if (name == null || !range.covers(offset)) continue;
-      final tag = _document.tagTable.lookup(name);
-      if (tag != null) style = style.merge(tag.style);
-    }
-    for (final range in ranges) {
-      if (range.tag != null || !range.covers(offset)) continue;
-      style = style.merge(range.style);
-    }
-    return style;
+  /// A range that names a tag takes the look of the tag, and a range that
+  /// carries a look of its own keeps it.
+  TextStyle _styleOfRange(TextStyleRange range) {
+    final name = range.tag;
+    if (name == null) return range.style;
+    return _document.tagTable.lookup(name)?.style ?? range.style;
   }
 
   /// The size of the font of the block.

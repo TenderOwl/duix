@@ -47,22 +47,23 @@ const double _maxZoom = 3;
 /// The answer of the question about the changes of the document.
 enum _Answer { save, discard, cancel }
 
-/// The fill of the tab of a document that the program does not work with.
+/// The fill of a control that rests on the window.
 ///
-/// The tab keeps the color of the window, so only the pointer over it tells
-/// that it is a button.
-const StateValue<Color> _quietTabBackground = StateValue<Color>(
+/// The control keeps the color of the window, so only the pointer over it
+/// tells that it is a button.
+const StateValue<Color> _quietFill = StateValue<Color>(
   normal: Color(0x00000000),
   hovered: Color(0x14000000),
   pressed: Color(0x1F000000),
   disabled: Color(0x00000000),
 );
 
-/// The fill of the tab of the document that the program works with.
+/// The fill of a control that stands out of the window.
 ///
-/// The fill tells the user which document the program shows, so the tab of the
-/// document in front stands out of the strip of the tabs.
-const StateValue<Color> _activeTabBackground = StateValue<Color>(
+/// The fill tells the user which document the program shows and which styles
+/// stand at the chosen text, so the tab of the document in front and the
+/// button of the style that is on stand out of the rest.
+const StateValue<Color> _activeFill = StateValue<Color>(
   normal: Color(0x1F3584E4),
   hovered: Color(0x293584E4),
   pressed: Color(0x333584E4),
@@ -161,6 +162,22 @@ final class _Notepad {
       name: 'select-all',
       onExecute: () => _active.editor.selectAll(),
     );
+    _boldCommand = CallbackCommand(
+      name: 'bold',
+      onExecute: () => _active.editor.toggleBold(),
+    );
+    _italicCommand = CallbackCommand(
+      name: 'italic',
+      onExecute: () => _active.editor.toggleItalic(),
+    );
+    _underlineCommand = CallbackCommand(
+      name: 'underline',
+      onExecute: () => _active.editor.toggleUnderline(),
+    );
+    _strikethroughCommand = CallbackCommand(
+      name: 'strikethrough',
+      onExecute: () => _active.editor.toggleStrikethrough(),
+    );
     _timeCommand = CallbackCommand(name: 'time', onExecute: _insertTime);
     _zoomInCommand = CallbackCommand(
       name: 'zoom-in',
@@ -185,6 +202,20 @@ final class _Notepad {
     );
 
     _tabs = StackPanel(orientation: Orientation.horizontal, spacing: 4);
+    _boldButton = _formatButton('B', _boldCommand);
+    _italicButton = _formatButton('I', _italicCommand);
+    _underlineButton = _formatButton('U', _underlineCommand);
+    _strikethroughButton = _formatButton('S', _strikethroughCommand);
+    _formatBar = StackPanel(
+      orientation: Orientation.horizontal,
+      spacing: 4,
+      children: [
+        _boldButton,
+        _italicButton,
+        _underlineButton,
+        _strikethroughButton,
+      ],
+    );
     _editorHost = StackPanel();
     _countLabel = Label(text: '0 characters', fontSize: 12);
     _typeLabel = Label(text: 'Plain text', fontSize: 12);
@@ -213,6 +244,7 @@ final class _Notepad {
         children: [
           _tabs,
           _menu,
+          _formatBar,
           _editorHost..expandsVertically = true,
           _status,
         ],
@@ -230,6 +262,11 @@ final class _Notepad {
   late final Window _window;
   late final MenuBar _menu;
   late final StackPanel _tabs;
+  late final StackPanel _formatBar;
+  late final Button _boldButton;
+  late final Button _italicButton;
+  late final Button _underlineButton;
+  late final Button _strikethroughButton;
   late final StackPanel _editorHost;
   late final StatusBar _status;
   late final StackPanel _statusRight;
@@ -252,6 +289,10 @@ final class _Notepad {
   late final Command _pasteCommand;
   late final Command _deleteCommand;
   late final Command _selectAllCommand;
+  late final Command _boldCommand;
+  late final Command _italicCommand;
+  late final Command _underlineCommand;
+  late final Command _strikethroughCommand;
   late final Command _timeCommand;
   late final Command _zoomInCommand;
   late final Command _zoomOutCommand;
@@ -318,6 +359,10 @@ final class _Notepad {
     hotkeys.bind(Hotkey.parse('Ctrl+V'), _pasteCommand);
     hotkeys.bind(Hotkey.parse('Delete'), _deleteCommand);
     hotkeys.bind(Hotkey.parse('Ctrl+A'), _selectAllCommand);
+    hotkeys.bind(Hotkey.parse('Ctrl+B'), _boldCommand);
+    hotkeys.bind(Hotkey.parse('Ctrl+I'), _italicCommand);
+    hotkeys.bind(Hotkey.parse('Ctrl+U'), _underlineCommand);
+    hotkeys.bind(Hotkey.parse('Ctrl+Shift+X'), _strikethroughCommand);
     hotkeys.bind(Hotkey.parse('F5'), _timeCommand);
     hotkeys.bind(Hotkey.parse('Ctrl+='), _zoomInCommand);
     hotkeys.bind(Hotkey.parse('Ctrl+-'), _zoomOutCommand);
@@ -364,6 +409,11 @@ final class _Notepad {
       hotkey: Hotkey.parse('Alt+O'),
       menu: Menu(
         items: [
+          MenuItem(text: 'Bold', command: _boldCommand),
+          MenuItem(text: 'Italic', command: _italicCommand),
+          MenuItem(text: 'Underline', command: _underlineCommand),
+          MenuItem(text: 'Strikethrough', command: _strikethroughCommand),
+          MenuItem(isSeparator: true),
           MenuItem(text: 'Zoom in', command: _zoomInCommand),
           MenuItem(text: 'Zoom out', command: _zoomOutCommand),
           MenuItem(text: 'Restore default zoom', command: _zoomResetCommand),
@@ -420,6 +470,9 @@ final class _Notepad {
     document.editor.buffer.addPropertyListener(
       (event) => _documentChanged(document, event),
     );
+    document.editor.addPropertyListener((event) {
+      if (event.property == TextEditor.stylesProperty) _updateFormatBar();
+    });
     _documents.add(document);
     _showDocument(_documents.length - 1);
   }
@@ -447,6 +500,18 @@ final class _Notepad {
     _showDocument((_activeIndex + 1) % _documents.length);
   }
 
+  /// Makes a button of the panel of the styles.
+  ///
+  /// The button runs the command of the style, and the program shows the state
+  /// of the style in the fill of the button.
+  Button _formatButton(String text, Command command) {
+    final button = Button(
+      content: Label(text: text, fontSize: 12),
+      command: command,
+    )..background = _quietFill;
+    return button;
+  }
+
   /// Builds the strip of the tabs of the open documents.
   ///
   /// Every tab shows the name of its document, and the tab of the document
@@ -459,20 +524,20 @@ final class _Notepad {
       final tab = Button(
         content: Label(text: document.tabTitle, fontSize: 12),
         onClick: () => _showDocument(index),
-      )..background = isActive ? _activeTabBackground : _quietTabBackground;
+      )..background = isActive ? _activeFill : _quietFill;
       _tabs.children.add(tab);
       if (isActive) {
         final cross = Button(
           content: Label(text: '×', fontSize: 12),
           onClick: _closeDocument,
-        )..background = _quietTabBackground;
+        )..background = _quietFill;
         _tabs.children.add(cross);
       }
     }
     final plus = Button(
       content: Label(text: '+', fontSize: 12),
       onClick: _newDocument,
-    )..background = _quietTabBackground;
+    )..background = _quietFill;
     _tabs.children.add(plus);
   }
 
@@ -534,6 +599,25 @@ final class _Notepad {
     ]) {
       command.notifyChanged();
     }
+    _updateFormatBar();
+  }
+
+  /// Shows the styles of the chosen text in the panel of the styles.
+  ///
+  /// The button of a style stands out when the style stands at the chosen
+  /// text, so the program tells the user what the chosen text looks like.
+  void _updateFormatBar() {
+    final editor = _activeDocument?.editor;
+    if (editor == null) return;
+    _setFormatState(_boldButton, editor.isBoldActive);
+    _setFormatState(_italicButton, editor.isItalicActive);
+    _setFormatState(_underlineButton, editor.isUnderlineActive);
+    _setFormatState(_strikethroughButton, editor.isStrikethroughActive);
+  }
+
+  /// Shows the state of one style of the chosen text.
+  void _setFormatState(Button button, bool isActive) {
+    button.background = isActive ? _activeFill : _quietFill;
   }
 
   /// Changes the zoom of the text.
@@ -910,6 +994,29 @@ final class _Notepad {
     }
     _setZoom(1);
 
+    // The styles of the chosen text change the look of the text, and the
+    // program takes them back with the other changes.
+    editor.buffer.moveCaret(0);
+    editor.buffer.moveCaret(4, extendSelection: true);
+    editor.toggleBold();
+    if (!editor.isBoldActive) {
+      throw StateError('The chosen text did not become bold.');
+    }
+    if (editor.document.ranges.isEmpty) {
+      throw StateError('The bold text did not leave a range in the document.');
+    }
+    editor.toggleItalic();
+    if (!editor.isItalicActive) {
+      throw StateError('The chosen text did not become slanted.');
+    }
+    editor.toggleBold();
+    if (editor.isBoldActive) {
+      throw StateError('The chosen text did not lose its bold.');
+    }
+    if (!editor.isItalicActive) {
+      throw StateError('The slant of the chosen text was taken away too.');
+    }
+
     // The text of a long document scrolls in the window.
     editor.text = List.generate(
       400,
@@ -1003,7 +1110,8 @@ final class _Notepad {
       await Future<void>.delayed(const Duration(milliseconds: 16));
     }
     print(
-      'Native Notepad smoke passed: the tabs, the scroll and the file work.',
+      'Native Notepad smoke passed: the tabs, the styles, the scroll and the '
+      'file work.',
     );
   }
 }
