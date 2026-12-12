@@ -36,7 +36,7 @@ final class ValueAnimation {
   });
 
   /// The time the animation takes to come to its target.
-  final Duration duration;
+  Duration duration;
 
   /// The way the animation shapes the time of its run.
   final EasingFunction easing;

@@ -9,6 +9,17 @@ import 'path.dart';
 abstract interface class DrawingContext {
   void pushClipRect(Rect rect);
   void popClip();
+
+  /// Makes the drawing that follows fainter.
+  ///
+  /// The transparency of the context multiplies the transparency of every
+  /// paint that is drawn while it stands, so a whole tree fades at once. The
+  /// transparencies of the contexts that stand above it multiply each other.
+  void pushOpacity(double opacity);
+
+  /// Takes back the transparency of the context.
+  void popOpacity();
+
   void drawRect(Rect rect, Paint paint);
   void drawRoundedRect(Rect rect, double radiusX, double radiusY, Paint paint);
 

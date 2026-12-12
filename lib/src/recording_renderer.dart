@@ -86,8 +86,25 @@ final class PopClipCommand extends DrawCommand {
   const PopClipCommand();
 }
 
+/// The context of the drawing became fainter.
+final class PushOpacityCommand extends DrawCommand {
+  const PushOpacityCommand(this.opacity);
+
+  /// The transparency of the context.
+  final double opacity;
+}
+
+/// The context of the drawing took its transparency back.
+final class PopOpacityCommand extends DrawCommand {
+  const PopOpacityCommand();
+}
+
 final class RecordingDrawingContext implements DrawingContext {
   final commands = <DrawCommand>[];
+  final _alphas = <double>[1];
+
+  /// The transparency that stands right now.
+  double get _alpha => _alphas.last;
 
   @override
   void pushClipRect(Rect rect) {
@@ -100,28 +117,42 @@ final class RecordingDrawingContext implements DrawingContext {
   }
 
   @override
+  void pushOpacity(double opacity) {
+    commands.add(PushOpacityCommand(opacity));
+    _alphas.add(_alphas.last * opacity);
+  }
+
+  @override
+  void popOpacity() {
+    commands.add(const PopOpacityCommand());
+    if (_alphas.length > 1) _alphas.removeLast();
+  }
+
+  @override
   void drawRect(Rect rect, Paint paint) {
-    commands.add(DrawRectCommand(rect, paint));
+    commands.add(DrawRectCommand(rect, fadedPaint(paint, _alpha)));
   }
 
   @override
   void drawRoundedRect(Rect rect, double radiusX, double radiusY, Paint paint) {
-    commands.add(DrawRoundedRectCommand(rect, radiusX, radiusY, paint));
+    commands.add(
+      DrawRoundedRectCommand(rect, radiusX, radiusY, fadedPaint(paint, _alpha)),
+    );
   }
 
   @override
   void drawLine(Point from, Point to, Paint paint) {
-    commands.add(DrawLineCommand(from, to, paint));
+    commands.add(DrawLineCommand(from, to, fadedPaint(paint, _alpha)));
   }
 
   @override
   void drawPath(Path path, Paint paint) {
-    commands.add(DrawPathCommand(path, paint));
+    commands.add(DrawPathCommand(path, fadedPaint(paint, _alpha)));
   }
 
   @override
   void drawImage(DrawableImage image, Rect rect, Paint paint) {
-    commands.add(DrawImageCommand(image, rect, paint));
+    commands.add(DrawImageCommand(image, rect, fadedPaint(paint, _alpha)));
   }
 
   @override
@@ -137,7 +168,7 @@ final class RecordingDrawingContext implements DrawingContext {
         text,
         position,
         fontSize: fontSize,
-        color: color,
+        color: fadedColor(color, _alpha),
         alignment: alignment,
       ),
     );

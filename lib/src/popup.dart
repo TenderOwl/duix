@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'animation.dart';
 import 'drawing.dart';
 import 'events.dart';
 import 'geometry.dart';
@@ -77,6 +78,11 @@ final class PopupLayer extends Control {
   /// The color of the frame of the arrow of the popup.
   static const Color defaultArrowBorderColor = Color(0x33111418);
 
+  /// The time the popup takes to come and to go.
+  ///
+  /// A time of zero means that the popup comes and goes at once.
+  static const Duration defaultAnimationDuration = Duration.zero;
+
   /// The size of the arrow of the popup.
   static const arrowSizeProperty = DuiProperty<PopupLayer, double>(
     name: 'arrowSize',
@@ -98,6 +104,13 @@ final class PopupLayer extends Control {
     affectsPaint: true,
   );
 
+  /// The time the popup takes to come and to go.
+  static const animationDurationProperty = DuiProperty<PopupLayer, Duration>(
+    name: 'animationDuration',
+    defaultValue: defaultAnimationDuration,
+    affectsPaint: true,
+  );
+
   UIElement? _content;
   Rect _ownerArea = Rect.zero;
   Point _pointerPosition = const Point(0, 0);
@@ -105,6 +118,9 @@ final class PopupLayer extends Control {
   bool _isOpen = false;
   Control? _focusBeforeOpen;
   final _closedListeners = <PopupClosedListener>[];
+  ValueAnimation? _animation;
+  double _progress = 1;
+  bool _isClosing = false;
 
   /// The content of the popup, if a popup is open.
   UIElement? get content => _content;
@@ -144,6 +160,20 @@ final class PopupLayer extends Control {
   Color get arrowBorderColor => getValue(arrowBorderColorProperty);
   set arrowBorderColor(Color value) =>
       setValue(arrowBorderColorProperty, value);
+
+  /// The time the popup takes to come and to go.
+  ///
+  /// The popup fades in when it opens and fades out when it closes, the way
+  /// the popover of Blueprint does it. A time of zero means that the popup
+  /// comes and goes at once.
+  Duration get animationDuration => getValue(animationDurationProperty);
+  set animationDuration(Duration value) =>
+      setValue(animationDurationProperty, value);
+
+  /// The share of the animation that is over.
+  ///
+  /// The value is zero while the popup comes and one while it stands.
+  double get animationProgress => _progress;
 
   /// The points of the arrow of the popup.
   ///
@@ -232,6 +262,19 @@ final class PopupLayer extends Control {
     Point? pointerPosition,
     PopupPlacement placement = PopupPlacement.below,
   }) {
+    final wasOpen = _isOpen && identical(_content, content);
+    var resumes = false;
+    if (identical(_content, content)) {
+      // The content stands already in the layer, so it goes out of it first.
+      // The popup may be on its way out, and then it comes back.
+      resumes = _isClosing;
+      _isClosing = false;
+      _animation?.stop();
+      _content = null;
+      content
+        ..attachToParent(null)
+        ..mountTo(null);
+    }
     if (content.logicalParent != null) {
       throw StateError('The popup content already belongs to another parent.');
     }
@@ -241,6 +284,7 @@ final class PopupLayer extends Control {
     _pointerPosition = pointerPosition ?? const Point(0, 0);
     _placement = placement;
     _isOpen = true;
+    _isClosing = false;
     _content = content;
     content
       ..attachToParent(this)
@@ -249,12 +293,37 @@ final class PopupLayer extends Control {
     invalidateMeasure();
     _focusBeforeOpen = window?.focusedElement;
     focus();
+    // The popup comes with an animation, unless it stood already.
+    if (wasOpen) return;
+    _runAnimation(to: 1, from: resumes ? _progress : 0);
   }
 
   /// Closes the popup and detaches its content.
+  ///
+  /// The popup fades out before it goes: the content stays in the layer until
+  /// the run of the animation is over, but the popup is closed at once, so the
+  /// program does not wait for it.
   void close() {
     if (!_isOpen) return;
     _isOpen = false;
+    final previous = _focusBeforeOpen;
+    _focusBeforeOpen = null;
+    if (previous != null && previous.isMounted) previous.focus();
+    for (final listener in List<PopupClosedListener>.of(_closedListeners)) {
+      listener();
+    }
+    _isClosing = true;
+    if (animationDuration <= Duration.zero || _progress <= 0) {
+      _finishClose();
+      return;
+    }
+    _runAnimation(to: 0);
+  }
+
+  /// The popup is gone: the content leaves the layer.
+  void _finishClose() {
+    _isClosing = false;
+    _animation?.stop();
     final content = _content;
     _content = null;
     content
@@ -262,12 +331,47 @@ final class PopupLayer extends Control {
       ..mountTo(null);
     isVisible = false;
     invalidateMeasure();
-    final previous = _focusBeforeOpen;
-    _focusBeforeOpen = null;
-    if (previous != null && previous.isMounted) previous.focus();
-    for (final listener in List<PopupClosedListener>.of(_closedListeners)) {
-      listener();
+  }
+
+  /// Runs the animation of the popup.
+  void _runAnimation({required double to, double? from}) {
+    final duration = animationDuration;
+    if (duration <= Duration.zero) {
+      _setProgress(to);
+      return;
     }
+    final animation = _animation ??= ValueAnimation(
+      duration: duration,
+      easing: easeOutCubic,
+      onChanged: _setProgress,
+    );
+    animation.duration = duration;
+    // The popup takes the share of the run at once, so it does not stand in
+    // full for a frame before the animation moves it.
+    if (from != null) _setProgress(from);
+    animation.animateTo(to, from: from);
+  }
+
+  /// The animation moved the popup.
+  void _setProgress(double value) {
+    if (_progress == value) {
+      if (_isClosing && value <= 0) _finishClose();
+      return;
+    }
+    _progress = value;
+    invalidatePaint();
+    if (_isClosing && value <= 0) _finishClose();
+  }
+
+  @override
+  void onDuiPropertyChanged<T>(
+    DuiProperty<dynamic, T> property,
+    T oldValue,
+    T newValue,
+  ) {
+    super.onDuiPropertyChanged(property, oldValue, newValue);
+    if (!identical(property, animationDurationProperty)) return;
+    if (newValue is Duration) _animation?.duration = newValue;
   }
 
   /// Adds a listener that hears about the closing of the popup.
@@ -378,11 +482,17 @@ final class PopupLayer extends Control {
     if (content == null) return;
     context.pushClipRect(bounds);
     try {
-      // The arrow stands behind the popup, so the surface of the popup hides
-      // the base of it and the frame of the popup goes on into the slants of
-      // the arrow.
-      _drawArrow(context);
-      content.render(context);
+      final progress = _progress;
+      if (progress < 1) context.pushOpacity(progress);
+      try {
+        // The arrow stands behind the popup, so the surface of the popup hides
+        // the base of it and the frame of the popup goes on into the slants of
+        // the arrow.
+        _drawArrow(context);
+        content.render(context);
+      } finally {
+        if (progress < 1) context.popOpacity();
+      }
     } finally {
       context.popClip();
     }
@@ -439,7 +549,7 @@ final class PopupLayer extends Control {
   @override
   UIElement? hitTestCore(Point position) {
     final content = _content;
-    if (content == null) return null;
+    if (content == null || _isClosing) return null;
     if (content.bounds.contains(position)) return content.hitTest(position);
     // The arrow is a part of the popup, so a click on it does not close it.
     if (_isInArrow(position)) return content;

@@ -10,6 +10,13 @@ import 'native_bindings.dart';
 
 abstract interface class NativeTextDrawingContext implements DrawingContext {
   Pointer<DuiWindowOpaque> get window;
+
+  /// The transparency that stands right now.
+  ///
+  /// The text of the native backend is drawn by the text layout of the system
+  /// and not by the context, so the layout asks the context how transparent it
+  /// has to draw the text.
+  double get currentOpacity;
 }
 
 final class NativeTextLayoutFactory implements TextLayoutFactory {
@@ -116,7 +123,7 @@ final class NativeTextLayout implements TextLayout {
       handle,
       position.x,
       position.y,
-      paint.color.value,
+      fadedColor(paint.color, context.currentOpacity * paint.opacity).value,
     );
   }
 

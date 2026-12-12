@@ -395,6 +395,31 @@ double parseCssNumber(String text) {
   return parsed;
 }
 
+/// Parses a time of CSS.
+///
+/// The time is a number of milliseconds with the unit `ms`, or a number of
+/// seconds with the unit `s`. A plain number is a number of milliseconds.
+Duration parseCssDuration(String text) {
+  final value = text.trim().toLowerCase();
+  late final double factor;
+  late final String number;
+  if (value.endsWith('ms')) {
+    factor = 1;
+    number = value.substring(0, value.length - 2).trim();
+  } else if (value.endsWith('s')) {
+    factor = 1000;
+    number = value.substring(0, value.length - 1).trim();
+  } else {
+    factor = 1;
+    number = value;
+  }
+  final parsed = double.tryParse(number);
+  if (parsed == null || parsed < 0) {
+    throw FormatException('Not a time: $text');
+  }
+  return Duration(microseconds: (parsed * factor * 1000).round());
+}
+
 /// Parses a flag of CSS.
 bool parseCssFlag(String text) {
   final value = text.trim().toLowerCase();
@@ -1194,6 +1219,10 @@ final cssTypes = <CssType>[
         'arrow-border-color',
         PopupLayer.arrowBorderColorProperty,
       ),
+      'animation-duration': _cssDuration(
+        'animation-duration',
+        PopupLayer.animationDurationProperty,
+      ),
     },
   ),
   CssType(
@@ -1261,6 +1290,15 @@ CssValueProperty<T, double> _cssNumber<T>(
   name: name,
   property: property,
   parse: parseCssNumber,
+);
+
+CssValueProperty<T, Duration> _cssDuration<T>(
+  String name,
+  DuiProperty<T, Duration> property,
+) => CssValueProperty<T, Duration>(
+  name: name,
+  property: property,
+  parse: parseCssDuration,
 );
 
 CssValueProperty<T, bool> _cssFlag<T>(

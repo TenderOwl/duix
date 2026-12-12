@@ -316,6 +316,33 @@ final class Paint {
   bool get isStroke => strokeWidth > 0;
 }
 
+/// The color with its transparency multiplied by the factor.
+///
+/// A factor of one keeps the color as it is, and a factor of zero makes it
+/// invisible.
+Color fadedColor(Color color, double factor) {
+  if (factor >= 1) return color;
+  final alpha = (color.alpha * factor).round().clamp(0, 255);
+  return Color((alpha << 24) | (color.value & 0x00FFFFFF));
+}
+
+/// The paint with its transparency multiplied by the factor.
+///
+/// The color of the paint keeps its own transparency, because the paint
+/// multiplies it anyway when it is drawn.
+Paint fadedPaint(Paint paint, double factor) {
+  if (factor >= 1) return paint;
+  return Paint(
+    paint.color,
+    strokeWidth: paint.strokeWidth,
+    opacity: paint.opacity * factor,
+    blendMode: paint.blendMode,
+    shadow: paint.shadow,
+    gradient: paint.gradient,
+    glow: paint.glow,
+  );
+}
+
 enum Orientation { horizontal, vertical }
 
 enum TextAlignment { start, center, end }

@@ -372,4 +372,12 @@ void main() {
     expect(parseCssNumber('12px'), 12);
     expect(parseCssNumber(' 1.5 '), 1.5);
   });
+
+  test('the parser takes the times of CSS', () {
+    expect(parseCssDuration('150ms'), const Duration(milliseconds: 150));
+    expect(parseCssDuration('0.2s'), const Duration(milliseconds: 200));
+    expect(parseCssDuration('150'), const Duration(milliseconds: 150));
+    expect(parseCssDuration(' 1.5s '), const Duration(milliseconds: 1500));
+    expect(() => parseCssDuration('soon'), throwsA(isA<FormatException>()));
+  });
 }

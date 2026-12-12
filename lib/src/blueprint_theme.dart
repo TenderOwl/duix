@@ -649,11 +649,13 @@ text-box:focus {
   border-color: #215db0;
 }
 
-/* The layer of the popups: the arrow that points at the owner of the popup. */
+/* The layer of the popups: the arrow that points at the owner of the popup
+   and the time the popup takes to come and to go. */
 popup-layer {
   arrow-size: 8px;
   arrow-color: #ffffff;
   arrow-border-color: rgba(17, 20, 24, 0.2);
+  animation-duration: 150ms;
 }
 
 /* The field of a choice: the value of it and the arrow that opens the
@@ -1410,11 +1412,13 @@ text-box:focus {
   border-color: rgba(140, 187, 255, 0.752);
 }
 
-/* The layer of the popups: the arrow that points at the owner of the popup. */
+/* The layer of the popups: the arrow that points at the owner of the popup
+   and the time the popup takes to come and to go. */
 popup-layer {
   arrow-size: 8px;
   arrow-color: #2f343c;
   arrow-border-color: rgba(255, 255, 255, 0.1);
+  animation-duration: 150ms;
 }
 
 /* The field of a choice: the value of it and the arrow that opens the

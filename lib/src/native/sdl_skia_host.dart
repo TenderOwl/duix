@@ -842,6 +842,14 @@ final class NativeDrawingContext implements NativeTextDrawingContext {
   @override
   final Pointer<DuiWindowOpaque> window;
 
+  final _alphas = <double>[1];
+
+  /// The transparency that stands right now.
+  double get _alpha => _alphas.last;
+
+  @override
+  double get currentOpacity => _alpha;
+
   @override
   void pushClipRect(Rect rect) {
     bindings.pushClipRect(window, rect.left, rect.top, rect.width, rect.height);
@@ -849,6 +857,18 @@ final class NativeDrawingContext implements NativeTextDrawingContext {
 
   @override
   void popClip() => bindings.popClip(window);
+
+  @override
+  void pushOpacity(double opacity) {
+    // The transparencies of the contexts that stand above each other multiply
+    // each other, so the whole tree fades at once.
+    _alphas.add(_alphas.last * opacity);
+  }
+
+  @override
+  void popOpacity() {
+    if (_alphas.length > 1) _alphas.removeLast();
+  }
 
   @override
   void drawRect(Rect rect, Paint paint) {
@@ -935,7 +955,7 @@ final class NativeDrawingContext implements NativeTextDrawingContext {
       ..structSize = sizeOf<DuiPaintStruct>()
       ..rgba = paint.color.value
       ..strokeWidth = paint.strokeWidth
-      ..opacity = paint.opacity
+      ..opacity = paint.opacity * _alpha
       ..blendMode = paint.blendMode.index
       ..shadowRgba = shadow?.color.value ?? 0
       ..shadowBlur = shadow?.blurRadius ?? 0
@@ -1006,7 +1026,7 @@ final class NativeDrawingContext implements NativeTextDrawingContext {
         position.x,
         position.y,
         fontSize,
-        color.value,
+        fadedColor(color, _alpha).value,
         alignment.index,
       );
     } finally {

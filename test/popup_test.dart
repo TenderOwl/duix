@@ -184,6 +184,168 @@ void main() {
     });
   });
 
+  group('the animation of a popup', () {
+    test('the popup fades in when it opens', () async {
+      final window = Window(
+        width: 200,
+        height: 200,
+        content: Label(text: 'Base'),
+      );
+      await window.show();
+      window.overlay.animationDuration = const Duration(milliseconds: 120);
+      window.overlay.open(
+        _FixedControl(const Size(40, 20)),
+        ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+      );
+
+      // The popup stands at once, but it is not seen yet.
+      expect(window.overlay.isOpen, isTrue);
+      expect(window.overlay.animationProgress, 0);
+
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      final middle = window.overlay.animationProgress;
+      expect(middle, greaterThan(0));
+      expect(middle, lessThan(1));
+
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(window.overlay.animationProgress, 1);
+    });
+
+    test('the popup is closed at once and goes away at its end', () async {
+      final window = Window(
+        width: 200,
+        height: 200,
+        content: Label(text: 'Base'),
+      );
+      await window.show();
+      window.overlay.animationDuration = const Duration(milliseconds: 120);
+      window.overlay.open(
+        _FixedControl(const Size(40, 20)),
+        ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+
+      window.overlay.close();
+
+      // The popup is closed at once, but its content stays in the layer while
+      // the animation runs.
+      expect(window.overlay.isOpen, isFalse);
+      expect(window.overlay.content, isNotNull);
+      expect(window.overlay.animationProgress, greaterThan(0));
+
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(window.overlay.content, isNull);
+      expect(window.overlay.animationProgress, 0);
+    });
+
+    test('the popup is drawn with the transparency of the animation', () async {
+      final window = Window(
+        width: 200,
+        height: 200,
+        content: Label(text: 'Base'),
+      );
+      await window.show();
+      window.overlay.animationDuration = const Duration(milliseconds: 120);
+      window.overlay.open(
+        _FixedControl(const Size(40, 20)),
+        ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+
+      // The drawing of the popup stands under the transparency of the
+      // animation.
+      final opacity = renderer.commands
+          .whereType<PushOpacityCommand>()
+          .toList();
+      expect(opacity.length, 1);
+      expect(opacity.first.opacity, greaterThan(0));
+      expect(opacity.first.opacity, lessThan(1));
+      final rectangles = renderer.commands
+          .whereType<DrawRectCommand>()
+          .toList();
+      expect(rectangles.last.paint.opacity, greaterThan(0));
+      expect(rectangles.last.paint.opacity, lessThan(1));
+    });
+
+    test('a popup without an animation stands at once', () async {
+      final window = Window(
+        width: 200,
+        height: 200,
+        content: Label(text: 'Base'),
+      );
+      await window.show();
+      window.overlay.open(
+        _FixedControl(const Size(40, 20)),
+        ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+      );
+
+      expect(window.overlay.animationProgress, 1);
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+      expect(renderer.commands.whereType<PushOpacityCommand>(), isEmpty);
+    });
+
+    test('a popup that goes takes no clicks', () async {
+      var popupClicks = 0;
+      var contentClicks = 0;
+      final window = Window(
+        width: 200,
+        height: 200,
+        content: _FixedControl(
+          const Size(200, 200),
+          onPointerDown: () => contentClicks++,
+        ),
+      );
+      await window.show();
+      window.overlay.animationDuration = const Duration(milliseconds: 120);
+      window.overlay.open(
+        _FixedControl(const Size(40, 20), onPointerDown: () => popupClicks++),
+        ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+
+      window.overlay.close();
+      // The popup stands on the screen while it goes, so it takes the clicks
+      // and the content under it does not react to them.
+      window.dispatchPointerDown(const Point(20, 35));
+
+      expect(popupClicks, 0);
+      expect(contentClicks, 0);
+    });
+
+    test('a popup that comes back while it goes stands at once', () async {
+      final window = Window(
+        width: 200,
+        height: 200,
+        content: Label(text: 'Base'),
+      );
+      await window.show();
+      window.overlay.animationDuration = const Duration(milliseconds: 120);
+      final content = _FixedControl(const Size(40, 20));
+      window.overlay.open(
+        content,
+        ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+
+      window.overlay.close();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      window.overlay.open(
+        content,
+        ownerArea: const Rect.fromLTWH(10, 10, 50, 20),
+      );
+
+      expect(window.overlay.isOpen, isTrue);
+      expect(window.overlay.content, same(content));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(window.overlay.content, same(content));
+      expect(window.overlay.animationProgress, 1);
+    });
+  });
+
   group('the arrow of a popup', () {
     test('the arrow points at the owner of the popup', () async {
       final window = Window(

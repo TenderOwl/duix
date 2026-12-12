@@ -218,6 +218,12 @@ void main() {
     expect(label.color.normal, const Color(0xFFF6F7F9));
   });
 
+  test('the popups of the window fade in and out', () {
+    final window = _blueprintWindow(Label(text: 'Text'));
+
+    expect(window.overlay.animationDuration, const Duration(milliseconds: 150));
+  });
+
   test('the dark theme holds the light accent of the primary intent', () {
     expect(
       blueprintDarkTheme.token(blueprintAccentToken),
