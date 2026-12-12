@@ -10,6 +10,7 @@ import 'package:ffi/ffi.dart';
 
 import '../file_dialog.dart';
 import '../text_layout.dart';
+import '../transform.dart';
 
 /// The flags of the look of a span of a text, as the native ABI expects them.
 const int textSpanBold = 1 << 0;
@@ -642,6 +643,16 @@ typedef _WindowCursorNative = Int32 Function(Pointer<DuiWindowOpaque>, Int32);
 typedef _FrameNative = Int32 Function(Pointer<DuiWindowOpaque>);
 typedef _WindowPushClipNative =
     Int32 Function(Pointer<DuiWindowOpaque>, Double, Double, Double, Double);
+typedef _WindowPushTransformNative =
+    Int32 Function(
+      Pointer<DuiWindowOpaque>,
+      Double,
+      Double,
+      Double,
+      Double,
+      Double,
+      Double,
+    );
 typedef _DrawRectNative =
     Void Function(
       Pointer<DuiWindowOpaque>,
@@ -885,6 +896,16 @@ typedef _WindowSetCacheEnabledDart =
 typedef _FrameDart = int Function(Pointer<DuiWindowOpaque>);
 typedef _WindowPushClipDart =
     int Function(Pointer<DuiWindowOpaque>, double, double, double, double);
+typedef _WindowPushTransformDart =
+    int Function(
+      Pointer<DuiWindowOpaque>,
+      double,
+      double,
+      double,
+      double,
+      double,
+      double,
+    );
 typedef _DrawRectDart =
     void Function(
       Pointer<DuiWindowOpaque>,
@@ -1170,6 +1191,13 @@ final class NativeBindings {
       _windowPopClip = library.lookupFunction<_FrameNative, _FrameDart>(
         'dui_window_pop_clip',
       ),
+      _windowPushTransform = library
+          .lookupFunction<_WindowPushTransformNative, _WindowPushTransformDart>(
+            'dui_window_push_transform',
+          ),
+      _windowPopTransform = library.lookupFunction<_FrameNative, _FrameDart>(
+        'dui_window_pop_transform',
+      ),
       drawRect = library.lookupFunction<_DrawRectNative, _DrawRectDart>(
         'dui_draw_rect',
       ),
@@ -1276,7 +1304,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 18;
+  static const int expectedAbiVersion = 19;
 
   final _AbiVersionDart abiVersion;
 
@@ -1327,6 +1355,8 @@ final class NativeBindings {
   final _WindowSetCacheEnabledDart windowSetCacheEnabled;
   final _WindowPushClipDart _windowPushClip;
   final _FrameDart _windowPopClip;
+  final _WindowPushTransformDart _windowPushTransform;
+  final _FrameDart _windowPopTransform;
   final _DrawRectDart drawRect;
   final _DrawRoundedRectDart drawRoundedRect;
   final _DrawLineDart drawLine;
@@ -1476,6 +1506,27 @@ final class NativeBindings {
   void popClip(Pointer<DuiWindowOpaque> window) {
     if (_windowPopClip(window) == 0) {
       throw StateError('Could not restore native clip: $lastError');
+    }
+  }
+
+  void pushTransform(Pointer<DuiWindowOpaque> window, Matrix matrix) {
+    if (_windowPushTransform(
+          window,
+          matrix.a,
+          matrix.b,
+          matrix.c,
+          matrix.d,
+          matrix.e,
+          matrix.f,
+        ) ==
+        0) {
+      throw StateError('Could not push native transform: $lastError');
+    }
+  }
+
+  void popTransform(Pointer<DuiWindowOpaque> window) {
+    if (_windowPopTransform(window) == 0) {
+      throw StateError('Could not restore native transform: $lastError');
     }
   }
 

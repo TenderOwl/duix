@@ -1,6 +1,7 @@
 import 'drawable_image.dart';
 import 'geometry.dart';
 import 'path.dart';
+import 'transform.dart';
 
 /// A surface that a widget draws on.
 ///
@@ -19,6 +20,17 @@ abstract interface class DrawingContext {
 
   /// Takes back the transparency of the context.
   void popOpacity();
+
+  /// Pushes a change of the drawing.
+  ///
+  /// The change stands about [origin] — the point of the plane that stays
+  /// where it is — and holds until the context takes it back with
+  /// [popTransform]. The changes stand on each other, so a change inside
+  /// a change stands closer to the drawing.
+  void pushTransform(Transform transform, {Point origin = Point.zero});
+
+  /// Takes back the change of the drawing.
+  void popTransform();
 
   void drawRect(Rect rect, Paint paint);
   void drawRoundedRect(Rect rect, double radiusX, double radiusY, Paint paint);

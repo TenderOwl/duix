@@ -504,6 +504,20 @@ DUI_API int32_t dui_window_push_clip_rect(
     double width,
     double height);
 DUI_API int32_t dui_window_pop_clip(DuiWindow* window);
+/* The change of the drawing of the window. The numbers stand the way
+ * they stand in Skia: a point goes through the matrix as
+ *   x' = a * x + b * y + c
+ *   y' = d * x + e * y + f
+ * The change holds until dui_window_pop_transform takes it back. */
+DUI_API int32_t dui_window_push_transform(
+    DuiWindow* window,
+    double a,
+    double b,
+    double c,
+    double d,
+    double e,
+    double f);
+DUI_API int32_t dui_window_pop_transform(DuiWindow* window);
 DUI_API void dui_draw_rect(
     DuiWindow* window,
     double x,

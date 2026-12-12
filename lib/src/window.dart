@@ -886,7 +886,9 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
       UIElement.pointerDown,
       PointerEventArgs(
         pointerId: 1,
-        position: position,
+        // The element sees the place in its own space, so the change of
+        // the drawing of its ancestors is taken back.
+        position: target.localPositionOf(position),
         button: button,
         clickCount: count,
         shiftPressed: shiftPressed,
@@ -936,7 +938,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
       UIElement.pointerMove,
       PointerEventArgs(
         pointerId: 1,
-        position: position,
+        position: target.localPositionOf(position),
         shiftPressed: shiftPressed,
         controlPressed: controlPressed,
         metaPressed: metaPressed,
@@ -1027,7 +1029,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
       UIElement.pointerUp,
       PointerEventArgs(
         pointerId: 1,
-        position: position,
+        position: target.localPositionOf(position),
         button: button,
         shiftPressed: shiftPressed,
         controlPressed: controlPressed,

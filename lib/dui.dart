@@ -107,6 +107,7 @@ export 'src/theme.dart';
 export 'src/toast.dart';
 export 'src/toast_priority.dart';
 export 'src/tooltip.dart';
+export 'src/transform.dart';
 export 'src/tree_node.dart';
 export 'src/tree_view.dart';
 export 'src/document.dart';

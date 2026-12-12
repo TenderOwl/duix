@@ -24,6 +24,7 @@
 #include "include/core/SkFontStyle.h"
 #include "include/core/SkImageInfo.h"
 #include "include/core/SkMaskFilter.h"
+#include "include/core/SkMatrix.h"
 #include "include/core/SkPaint.h"
 #include "include/core/SkPathBuilder.h"
 #include "include/core/SkPixmap.h"
@@ -1489,7 +1490,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 18; }
+uint32_t dui_abi_version(void) { return 19; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -2902,6 +2903,50 @@ int32_t dui_window_pop_clip(DuiWindow* window) {
   clear_error();
   if (!window || !window->frame_active || !window->surface) {
     set_error("Cannot restore clip without an active frame.");
+    return 0;
+  }
+  window->surface->getCanvas()->restore();
+  return 1;
+}
+
+int32_t dui_window_push_transform(
+    DuiWindow* window,
+    double a,
+    double b,
+    double c,
+    double d,
+    double e,
+    double f) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->frame_active || !window->surface ||
+      !std::isfinite(a) || !std::isfinite(b) || !std::isfinite(c) ||
+      !std::isfinite(d) || !std::isfinite(e) || !std::isfinite(f)) {
+    set_error("Invalid transform arguments or no active frame.");
+    return 0;
+  }
+  auto* canvas = window->surface->getCanvas();
+  canvas->save();
+  SkMatrix matrix;
+  matrix.setAll(
+      static_cast<SkScalar>(a),
+      static_cast<SkScalar>(b),
+      static_cast<SkScalar>(c),
+      static_cast<SkScalar>(d),
+      static_cast<SkScalar>(e),
+      static_cast<SkScalar>(f),
+      0,
+      0,
+      1);
+  canvas->concat(matrix);
+  return 1;
+}
+
+int32_t dui_window_pop_transform(DuiWindow* window) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->frame_active || !window->surface) {
+    set_error("Cannot restore transform without an active frame.");
     return 0;
   }
   window->surface->getCanvas()->restore();

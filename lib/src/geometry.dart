@@ -1,6 +1,9 @@
 final class Point {
   const Point(this.x, this.y);
 
+  /// The point at the beginning of both axes.
+  static const zero = Point(0, 0);
+
   final double x;
   final double y;
 

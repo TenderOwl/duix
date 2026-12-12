@@ -24,6 +24,7 @@ import 'size_request.dart';
 import 'state_value.dart';
 import 'styles.dart';
 import 'text_layout.dart';
+import 'transform.dart';
 import 'theme.dart';
 import 'tooltip.dart';
 import 'widget_state.dart';
@@ -191,6 +192,21 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
   static const cursorProperty = DuiProperty<UIElement, Cursor>(
     name: 'cursor',
     defaultValue: Cursor.arrow,
+  );
+
+  /// The change of the drawing of the element.
+  static const renderTransformProperty = DuiProperty<UIElement, Transform?>(
+    name: 'renderTransform',
+    defaultValue: null,
+    affectsPaint: true,
+  );
+
+  /// The point of the plane that stays where it is when the drawing
+  /// changes.
+  static const renderTransformOriginProperty = DuiProperty<UIElement, Point?>(
+    name: 'renderTransformOrigin',
+    defaultValue: null,
+    affectsPaint: true,
   );
   static const themeProperty = DuiProperty<UIElement, Theme?>(
     name: 'theme',
@@ -617,6 +633,24 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
     setLocalValue(cursorProperty, value);
   }
 
+  /// The change of the drawing of the element.
+  ///
+  /// The change stands about the center of the element, so the element
+  /// grows or turns around its middle. It changes the drawing of the
+  /// element and of its descendants, but not the place they take in the
+  /// layout: the layout of the element stays the same.
+  Transform? get renderTransform => getValue(renderTransformProperty);
+  set renderTransform(Transform? value) =>
+      setValue(renderTransformProperty, value);
+
+  /// The point of the plane that stays where it is when the drawing
+  /// changes.
+  ///
+  /// The center of the element stands still when the value is empty.
+  Point? get renderTransformOrigin => getValue(renderTransformOriginProperty);
+  set renderTransformOrigin(Point? value) =>
+      setValue(renderTransformOriginProperty, value);
+
   Object? get dataContext => getValue(dataContextProperty);
   set dataContext(Object? value) => setValue(dataContextProperty, value);
 
@@ -797,7 +831,28 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
     if (!_isVisible) return;
     final damage = _window?.frameDamage;
     if (damage != null && !_paintsInside(damage)) return;
-    renderCore(context);
+    final transform = renderTransform;
+    if (transform == null) {
+      renderCore(context);
+      return;
+    }
+    // The change of the drawing holds the whole subtree of the element,
+    // so the descendants are drawn through it as well.
+    context.pushTransform(transform, origin: _transformOrigin);
+    try {
+      renderCore(context);
+    } finally {
+      context.popTransform();
+    }
+  }
+
+  /// The point of the plane that stays where it is when the drawing
+  /// changes.
+  Point get _transformOrigin {
+    final origin = renderTransformOrigin;
+    if (origin != null) return origin;
+    final rect = bounds;
+    return Point(rect.left + rect.width / 2, rect.top + rect.height / 2);
   }
 
   /// Whether the element paints something inside the region of the frame.
@@ -814,8 +869,37 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
   }
 
   UIElement? hitTest(Point position) {
-    if (!_isVisible || !_isEnabled || !_bounds.contains(position)) return null;
+    if (!_isVisible || !_isEnabled) return null;
+    final transform = renderTransform;
+    if (transform != null) {
+      // The element is drawn through the change, so the pointer takes the
+      // change back before it looks for the element.
+      position = transform.unmap(position, origin: _transformOrigin);
+    }
+    if (!_bounds.contains(position)) return null;
     return hitTestCore(position) ?? this;
+  }
+
+  /// The place of a point of the window in the space of this element.
+  ///
+  /// The changes of the drawing of the element and of its ancestors are
+  /// taken back, so the place is the one that the element sees.
+  Point localPositionOf(Point position) {
+    final chain = <UIElement>[];
+    for (
+      UIElement? element = this;
+      element != null;
+      element = element.logicalParent
+    ) {
+      chain.add(element);
+    }
+    var point = position;
+    for (final element in chain.reversed) {
+      final transform = element.renderTransform;
+      if (transform == null) continue;
+      point = transform.unmap(point, origin: element._transformOrigin);
+    }
+    return point;
   }
 
   void addHandler<T extends RoutedEventArgs>(

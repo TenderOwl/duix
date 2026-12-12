@@ -10,6 +10,7 @@ import '../drawing.dart';
 import '../events.dart';
 import '../geometry.dart';
 import '../path.dart';
+import '../transform.dart';
 import '../window.dart';
 import 'accessibility.dart';
 import 'file_reader.dart';
@@ -863,6 +864,16 @@ final class NativeDrawingContext implements NativeTextDrawingContext {
     // The transparencies of the contexts that stand above each other multiply
     // each other, so the whole tree fades at once.
     _alphas.add(_alphas.last * opacity);
+  }
+
+  @override
+  void pushTransform(Transform transform, {Point origin = Point.zero}) {
+    bindings.pushTransform(window, transform.matrixAbout(origin));
+  }
+
+  @override
+  void popTransform() {
+    bindings.popTransform(window);
   }
 
   @override

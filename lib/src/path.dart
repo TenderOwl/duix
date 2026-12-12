@@ -1,4 +1,5 @@
 import 'geometry.dart';
+import 'transform.dart';
 
 /// The kind of a command of a path.
 enum PathCommandType { move, line, quad, cubic, close }
@@ -80,6 +81,41 @@ final class Path {
   /// Closes the current contour with a straight line.
   void close() {
     commands.add(const PathCommand(PathCommandType.close));
+  }
+
+  /// A copy of the path with every point gone through the matrix.
+  ///
+  /// The shape of the path keeps itself, so the copy is the path as the
+  /// matrix shows it.
+  Path transformed(Matrix matrix) {
+    final path = Path();
+    for (final command in commands) {
+      switch (command.type) {
+        case PathCommandType.move:
+          path.moveTo(matrix.map(Point(command.x1, command.y1)));
+          break;
+        case PathCommandType.line:
+          path.lineTo(matrix.map(Point(command.x1, command.y1)));
+          break;
+        case PathCommandType.quad:
+          path.quadTo(
+            matrix.map(Point(command.x1, command.y1)),
+            matrix.map(Point(command.x2, command.y2)),
+          );
+          break;
+        case PathCommandType.cubic:
+          path.cubicTo(
+            matrix.map(Point(command.x1, command.y1)),
+            matrix.map(Point(command.x2, command.y2)),
+            matrix.map(Point(command.x3, command.y3)),
+          );
+          break;
+        case PathCommandType.close:
+          path.close();
+          break;
+      }
+    }
+    return path;
   }
 
   /// Adds a rectangle as a closed contour.

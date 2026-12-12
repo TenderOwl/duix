@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'drawable_image.dart';
 import 'drawing.dart';
 import 'geometry.dart';
 import 'path.dart';
+import 'transform.dart';
 
 sealed class DrawCommand {
   const DrawCommand();
@@ -99,12 +102,37 @@ final class PopOpacityCommand extends DrawCommand {
   const PopOpacityCommand();
 }
 
+/// The drawing changed its place.
+final class PushTransformCommand extends DrawCommand {
+  const PushTransformCommand(this.matrix);
+
+  /// The matrix of the change.
+  final Matrix matrix;
+}
+
+/// The drawing took its change back.
+final class PopTransformCommand extends DrawCommand {
+  const PopTransformCommand();
+}
+
 final class RecordingDrawingContext implements DrawingContext {
   final commands = <DrawCommand>[];
   final _alphas = <double>[1];
+  final _matrices = <Matrix>[Matrix.identity];
 
   /// The transparency that stands right now.
   double get _alpha => _alphas.last;
+
+  /// The matrix that stands right now.
+  Matrix get _matrix => _matrices.last;
+
+  /// The scale that the matrix gives to the drawing.
+  double get _scale {
+    final matrix = _matrix;
+    final determinant = matrix.a * matrix.e - matrix.b * matrix.d;
+    if (determinant <= 0) return 1;
+    return math.sqrt(determinant);
+  }
 
   @override
   void pushClipRect(Rect rect) {
@@ -129,30 +157,59 @@ final class RecordingDrawingContext implements DrawingContext {
   }
 
   @override
+  void pushTransform(Transform transform, {Point origin = Point.zero}) {
+    final matrix = transform.matrixAbout(origin);
+    commands.add(PushTransformCommand(matrix));
+    _matrices.add(_matrix * matrix);
+  }
+
+  @override
+  void popTransform() {
+    commands.add(const PopTransformCommand());
+    if (_matrices.length > 1) _matrices.removeLast();
+  }
+
+  @override
   void drawRect(Rect rect, Paint paint) {
-    commands.add(DrawRectCommand(rect, fadedPaint(paint, _alpha)));
+    commands.add(DrawRectCommand(_mapRect(rect), fadedPaint(paint, _alpha)));
   }
 
   @override
   void drawRoundedRect(Rect rect, double radiusX, double radiusY, Paint paint) {
     commands.add(
-      DrawRoundedRectCommand(rect, radiusX, radiusY, fadedPaint(paint, _alpha)),
+      DrawRoundedRectCommand(
+        _mapRect(rect),
+        radiusX,
+        radiusY,
+        fadedPaint(paint, _alpha),
+      ),
     );
   }
 
   @override
   void drawLine(Point from, Point to, Paint paint) {
-    commands.add(DrawLineCommand(from, to, fadedPaint(paint, _alpha)));
+    commands.add(
+      DrawLineCommand(
+        _matrix.map(from),
+        _matrix.map(to),
+        fadedPaint(paint, _alpha),
+      ),
+    );
   }
 
   @override
   void drawPath(Path path, Paint paint) {
-    commands.add(DrawPathCommand(path, fadedPaint(paint, _alpha)));
+    final matrix = _matrix;
+    // The path keeps itself when nothing changed the drawing.
+    final drawn = matrix == Matrix.identity ? path : path.transformed(matrix);
+    commands.add(DrawPathCommand(drawn, fadedPaint(paint, _alpha)));
   }
 
   @override
   void drawImage(DrawableImage image, Rect rect, Paint paint) {
-    commands.add(DrawImageCommand(image, rect, fadedPaint(paint, _alpha)));
+    commands.add(
+      DrawImageCommand(image, _mapRect(rect), fadedPaint(paint, _alpha)),
+    );
   }
 
   @override
@@ -166,11 +223,34 @@ final class RecordingDrawingContext implements DrawingContext {
     commands.add(
       DrawTextCommand(
         text,
-        position,
-        fontSize: fontSize,
+        _matrix.map(position),
+        fontSize: fontSize * _scale,
         color: fadedColor(color, _alpha),
         alignment: alignment,
       ),
     );
+  }
+
+  /// The rectangle that the matrix shows.
+  Rect _mapRect(Rect rect) {
+    final matrix = _matrix;
+    if (matrix == Matrix.identity) return rect;
+    final corners = [
+      matrix.map(Point(rect.left, rect.top)),
+      matrix.map(Point(rect.right, rect.top)),
+      matrix.map(Point(rect.right, rect.bottom)),
+      matrix.map(Point(rect.left, rect.bottom)),
+    ];
+    var left = corners.first.x;
+    var top = corners.first.y;
+    var right = left;
+    var bottom = top;
+    for (final corner in corners.skip(1)) {
+      if (corner.x < left) left = corner.x;
+      if (corner.x > right) right = corner.x;
+      if (corner.y < top) top = corner.y;
+      if (corner.y > bottom) bottom = corner.y;
+    }
+    return Rect.fromLTWH(left, top, right - left, bottom - top);
   }
 }
