@@ -2,6 +2,16 @@
 
 ## 0.4.0
 
+- The calendar of the field of a date is a calendar now: it shows the days,
+  the months and the years. The name of the month in the head opens the
+  months of the year, the year opens the years of a decade, and the arrows at
+  the sides of the head change the month, the year or the decade. The
+  keyboard walks through the grid of the view — a day and a week in the days,
+  a month and a row in the months, a year and a row in the years — and the
+  Enter key takes the choice: a day ends it, a month opens the days of it, and
+  a year opens the months of it. The panel is as high as the view it shows, so
+  the popup of the field changes its size with it.
+
 - The arrow of a popup is a part of the popup now: it points at the thing that
   opened it — it stands at the middle of the part of the owner that the popup
   covers — and the frame of the popup goes on into the slants of the arrow, the

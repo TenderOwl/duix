@@ -1193,6 +1193,19 @@ rules of the field paint the popup as well: `popup-background`,
 `popup-border-color`, `popup-border-width`, `popup-text-color`,
 `popup-muted-color`, `popup-chosen-color` and `popup-chosen-background`.
 
+The calendar of the date shows the days of the month, the months of the year
+and the years of a decade. The name of the month in the head opens the months
+of the year, the year opens the years of a decade, and the arrows at the sides
+of the head change the month, the year or the decade. The panel is as high as
+the view it shows, so the popup of the field changes its size with it.
+
+The keyboard walks through the calendar: the arrow keys move the choice over
+the grid of the view — a day and a week in the days, a month and a row in the
+months, a year and a row in the years — the Home and the End keys move it to
+the edge of the grid, the Page Up and the Page Down keys move it by a month,
+a year or a decade, and the Enter key takes the choice: a day ends the choice,
+a month opens the days of it, and a year opens the months of it.
+
 ## The field of the suggestions
 
 | Widget | What it is |

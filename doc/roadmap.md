@@ -229,7 +229,10 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   field shows the value and opens a popup under itself, where the value is
   chosen — the calendar of the date, the list of the hours and the minutes, and
   the grid of the colors. The popup stands on a card of its own, and the theme
-  paints the card, the frame of it and the text inside it.
+  paints the card, the frame of it and the text inside it. The calendar of the
+  date shows the days, the months and the years: the name of the month opens
+  the months of the year, the year opens the years of a decade, and the
+  keyboard walks through the grid of the view and takes the choice.
 - `AutoCompleteBox` — the field with the suggestions: the ones that fit the
   text of the field stand in a popup under it, the way the entry with a
   completion of GTK does it. The rule of the fit belongs to the program, the
