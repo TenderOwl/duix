@@ -2,6 +2,17 @@
 
 ## 0.4.0
 
+- The text of a field scrolls inside its panel now. A field that scrolls does
+  not ask for the room of the whole text, so a panel that measures its
+  children without a height does not push the text out of the window: the
+  field takes the room it has and the least room it may have when it has none.
+  The scroll bar of the field comes from the room the field really got, and
+  the scroll viewer keeps the same rule.
+
+- The wheel of the text field and of the text view goes the right way now: the
+  wheel of a device gives a negative delta when it goes down, and the text
+  went up instead of down.
+
 - The example of a text editor is here now: `example/native_notepad.dart` is
   a program like the Notepad of Windows — a menu bar, a field of the text and a
   strip of the state. The commands of the menu work with the hotkeys of the
