@@ -1243,6 +1243,14 @@ then the arrow looks like a part of the popup. The theme sets the size and the
 colors of the arrow of the popups of the window: the type of CSS is
 `popup-layer`.
 
+The popup may fade in and fade out. `animationDuration` is the time the popup
+takes to come and to go, and a time of zero means that the popup comes and goes
+at once. The popup is closed at once when it goes, so the program does not
+wait for the animation, but its content stays in the layer until the animation
+is over, and the popup that fades out takes no clicks. The theme sets the time
+of the animation: the property of CSS is `animation-duration` of the type
+`popup-layer`, and the value is a time — `150ms` or `0.2s`.
+
 ## The window and the services
 
 | Widget | What it is |

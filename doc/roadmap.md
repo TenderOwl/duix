@@ -28,12 +28,15 @@ document is in [editor.md](editor.md).
 - **Graphics.** The drawing context fills and strokes rectangles and rounded
   rectangles, draws lines and paths, draws text with a real shaped paragraph
   of Skia, draws pictures and clips. A paint holds the color, the width of the
-  stroke, the transparency, the mode of blending and the shadow.
+  stroke, the transparency, the mode of blending and the shadow. The context
+  holds a transparency of its own, so a whole tree fades at once.
 - **The popup layer.** `PopupLayer` and `Window.overlay` — a layer above the
   content of the window with its own layout and its own clip. It takes the
   clicks outside of itself, closes on the Escape key and gives the focus back
   to its owner. The popup may have an arrow that points at the thing that
-  opened it, and the arrow takes the colors of the surface of the popup.
+  opened it, and the arrow takes the colors of the surface of the popup. The
+  popup fades in and fades out, the way the popover of Blueprint does it, and
+  the time of the animation belongs to the theme.
 - **Templates.** Every widget that draws its own look has a template
   property, and the template creates one persistent subtree for the control.
   A control may also offer named parts: the text of a text box, the scroll

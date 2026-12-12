@@ -2,6 +2,14 @@
 
 ## 0.4.0
 
+- The popups of a window fade in and fade out now: the popup comes with an
+  animation and goes with one, the way the popover of Blueprint does it. The
+  time of the animation belongs to the theme — `animation-duration` of the type
+  `popup-layer` — and the theme of Blueprint gives it a hundred and fifty
+  milliseconds. The popup is closed at once, so the program does not wait for
+  the animation, and the content of the popup leaves the layer when the
+  animation is over.
+
 - The popups of a window have an arrow now: the arrow stands between the popup
   and the thing that opened it and points at it, the way the popover of
   Blueprint does it. The size of the arrow and its colors belong to the theme —
