@@ -891,10 +891,15 @@ under it, and `clearMessages` empties the stack.
 
 | Widget | What it is |
 |---|---|
+| `Splitter` | A container that divides its room between panes with borders that can be dragged. |
 | `NavigationSplitView` | A window with a sidebar and a content area. |
 | `OverlaySplitView` | A content area with a panel that stands over it. |
 
 ```dart
+final panes = Splitter(
+  children: [sidebar, content],
+);
+
 final split = NavigationSplitView(
   sidebar: sidebar,
   content: content,
@@ -906,6 +911,16 @@ final overlay = OverlaySplitView(
   overlayWidth: 260,
 );
 ```
+
+`Splitter` divides its room between any number of panes: the panes stand
+side by side or one above another (`orientation`), and a border stands
+between every two of them. The border can be dragged, so the pane before
+it grows and the pane after it shrinks. The panes share the room of the
+splitter, so a window that changes its size keeps the proportions of the
+panes: the size of a pane is `paneSize` and the program may set it with
+`setPaneSize`, and a pane never shrinks below `minPaneSize`. The program
+hears about a pane that took another size through
+`addPaneResizedHandler`.
 
 `NavigationSplitView` follows `AdwNavigationSplitView` of libadwaita: the
 sidebar stands at the start of the window and the content takes the rest of it.

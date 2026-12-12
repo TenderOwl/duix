@@ -225,6 +225,10 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 - The save dialog of the system — `Window.showSaveFileDialog` and
   `FileDialog.showSave` ask the system for the name of a file and give the path
   of it back, so the native part grew to 18.
+- `Splitter` — a container that divides its room between any number of panes:
+  the panes stand side by side or one above another, and a border between
+  every two of them can be dragged. The panes share the room, so the window
+  keeps their proportions.
 - `DatePicker`, `TimePicker` and `ColorPicker` — the fields of a choice: the
   field shows the value and opens a popup under itself, where the value is
   chosen — the calendar of the date, the list of the hours and the minutes, and

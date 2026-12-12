@@ -2,6 +2,14 @@
 
 ## 0.4.0
 
+- The splitter is here now: `Splitter` divides its room between any number
+  of panes, and the border between every two of them can be dragged, so
+  the pane before the border grows and the pane after it shrinks. The
+  panes share the room of the splitter, so a window that changes its size
+  keeps their proportions. The program may set the size of a pane
+  (`setPaneSize`) and hears about a pane that took another size
+  (`addPaneResizedHandler`).
+
 - The calendar of the field of a date is a calendar now: it shows the days,
   the months and the years. The name of the month in the head opens the
   months of the year, the year opens the years of a decade, and the arrows at
