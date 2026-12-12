@@ -20,5 +20,7 @@ dependencies:
   ffi: ^2.1.0
 
 dev_dependencies:
+  duix_inspector:
+    path: packages/duix_inspector
   lints: ^5.0.0
   test: ^1.25.0

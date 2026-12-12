@@ -347,7 +347,34 @@ def build_distribution(staging: Path, output: Path, version: str) -> dict:
     # The published package must not keep the "do not publish" marker.
     pubspec = (ROOT / "pubspec.yaml").read_text(encoding="utf-8")
     pubspec = re.sub(r"^publish_to:.*\n", "", pubspec, flags=re.MULTILINE)
+    # The inspector is a package of its own that is not published with the
+    # toolkit, and a path dependency cannot travel with a package, so the
+    # dependency on it goes away from the published pubspec.
+    pubspec = re.sub(
+        r"^  duix_inspector:\n(?:    .*\n)+", "", pubspec, flags=re.MULTILINE
+    )
     (output / "pubspec.yaml").write_text(pubspec, encoding="utf-8")
+
+    # The example of the editor turns the inspector on behind a flag, and a
+    # program that takes the package from pub cannot resolve the inspector: the
+    # import and the block between the marks go away from the published
+    # example, the way they are not there in a release.
+    example = output / "example" / "native_notepad.dart"
+    if example.exists():
+        text = example.read_text(encoding="utf-8")
+        text = re.sub(
+            r"^import 'package:duix_inspector/duix_inspector\.dart';\n",
+            "",
+            text,
+            flags=re.MULTILINE,
+        )
+        text = re.sub(
+            r"^[ \t]*// inspector:begin\n.*?^[ \t]*// inspector:end\n",
+            "",
+            text,
+            flags=re.MULTILINE | re.DOTALL,
+        )
+        example.write_text(text, encoding="utf-8")
 
     # The distribution lives inside the ignored build folder, and pub reads the
     # ignore rules of the package root. Without this file the whole package

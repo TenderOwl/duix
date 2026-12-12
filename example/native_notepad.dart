@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:duix/dui.dart';
 import 'package:duix/native.dart';
+import 'package:duix_inspector/duix_inspector.dart';
 
 /// A text editor like the Notepad of Windows.
 ///
@@ -17,6 +18,10 @@ import 'package:duix/native.dart';
 /// saves it. A document that changed since the last save is marked with an
 /// asterisk in its tab, and the program asks the user before it throws the
 /// changes away.
+///
+/// The flag `--inspector` turns the inspector of the window on: the hotkey
+/// Control+Shift+I opens its window over the tree of the editor and closes it
+/// again. The program runs without the inspector unless the flag is there.
 Future<void> main(List<String> args) async {
   final host = await SdlSkiaHost.initialize(
     diagnosticsEnabled: args.contains('--diagnostics'),
@@ -25,6 +30,17 @@ Future<void> main(List<String> args) async {
     final notepad = _Notepad(host);
     final application = Application(host: host);
     notepad.bindHotkeys(application.hotkeys);
+    // inspector:begin
+    // The inspector is a tool of the development, so a release runs without
+    // it: the flag turns it on, and Control+Shift+I opens its window over the
+    // tree of the editor and closes it again. The inspector is a package of
+    // its own that does not travel with the toolkit, so the tools of the
+    // package take the block between the marks away when they assemble the
+    // folder that is published.
+    if (args.contains('--inspector')) {
+      Inspector(target: notepad.window, application: application);
+    }
+    // inspector:end
     if (args.contains('--smoke')) {
       await notepad.runSmoke(host);
     } else {
