@@ -774,11 +774,21 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   /// the window itself.
   bool Function(Window window)? onCloseRequested;
 
+  /// The handler that closes the window of the system.
+  ///
+  /// The host of the window sets the handler, and the window calls it when
+  /// the program closes the window: the window of the system goes away with
+  /// the window of the program, so the loop of the program ends instead of
+  /// spinning on a window that is not there any more.
+  void Function(Window window)? closeHandler;
+
   /// Closes the window.
   ///
   /// The method returns whether the window closed: a window that the program
-  /// does not let close stays open, and the method returns false.
+  /// does not let close stays open, and the method returns false. A window
+  /// that is closed already stays closed, and the method returns true.
   bool close() {
+    if (!_isOpen) return true;
     final requested = onCloseRequested;
     if (requested != null && !requested(this)) return false;
     _isVisible = false;
@@ -788,6 +798,8 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     overlay.mountTo(null);
     tooltipLayer.mountTo(null);
     dialogLayer.mountTo(null);
+    // The window of the system goes away with the window of the program.
+    closeHandler?.call(this);
     return true;
   }
 

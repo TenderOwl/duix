@@ -62,4 +62,33 @@ void main() {
       expect(window.isOpen, isTrue);
     },
   );
+
+  test('the host closes the window of the system with it', () async {
+    final window = Window(title: 'Host', width: 200, height: 100);
+    await window.show();
+    var closed = 0;
+    window.closeHandler = (target) => closed++;
+
+    expect(window.close(), isTrue);
+
+    // The window of the system goes away with the window of the program, so
+    // the loop of the program ends instead of spinning on it.
+    expect(closed, 1);
+  });
+
+  test('the window that is closed already is not asked again', () async {
+    final window = Window(title: 'Twice', width: 200, height: 100);
+    await window.show();
+    var asked = 0;
+    window.onCloseRequested = (target) {
+      asked++;
+      return true;
+    };
+
+    window.close();
+    window.close();
+
+    expect(asked, 1);
+    expect(window.isOpen, isFalse);
+  });
 }

@@ -263,6 +263,7 @@ final class SdlSkiaHost
       window.clipboardHandler = this;
       window.fileDialogHandler = this;
       window.cursorHandler = (cursor) => _setCursor(window, cursor);
+      window.closeHandler = (target) => _closeSessionOf(target);
       window.setFrameRequestHandler(_wakeUp);
       await window.show();
       presentWindow(window);
@@ -711,6 +712,26 @@ final class SdlSkiaHost
     window.clipboardHandler = null;
     window.fileDialogHandler = null;
     window.cursorHandler = null;
+    window.setFrameRequestHandler(null);
+  }
+
+  /// Closes the session of the window that the program closed.
+  ///
+  /// The program has answered the question of the close already, so the
+  /// session of the window goes away without asking again. The window of the
+  /// system goes away with it, so the loop of the program ends instead of
+  /// spinning on a window that is not there any more.
+  void _closeSessionOf(Window window) {
+    _destroySession(window);
+    // The children of the window go away with it.
+    for (final child in _sessions.keys.toList()) {
+      if (identical(child.parent, window)) _closeSession(child);
+    }
+    window.textInputHandler = null;
+    window.clipboardHandler = null;
+    window.fileDialogHandler = null;
+    window.cursorHandler = null;
+    window.closeHandler = null;
     window.setFrameRequestHandler(null);
   }
 
