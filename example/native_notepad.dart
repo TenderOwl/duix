@@ -7,14 +7,16 @@ import 'package:duix/native.dart';
 
 /// A text editor like the Notepad of Windows.
 ///
-/// The editor holds a menu bar, a field of the text and a strip of the state.
-/// The menu holds the commands of the program, and the hotkeys of the commands
-/// work in the window of the editor.
+/// The editor holds a menu bar, a strip of the open documents, a field of the
+/// text and a strip of the state. The menu holds the commands of the program,
+/// and the hotkeys of the commands work in the window of the editor.
 ///
-/// The document lives in the memory of the program, and the program writes it
-/// to the disk when the user saves it. A document that changed since the last
-/// save is marked with an asterisk in the title of the window, and the program
-/// asks the user before it throws the changes away.
+/// Every document lives in its own tab: the strip of the tabs opens a new
+/// document and closes the one that is not needed. The document lives in the
+/// memory of the program, and the program writes it to the disk when the user
+/// saves it. A document that changed since the last save is marked with an
+/// asterisk in its tab, and the program asks the user before it throws the
+/// changes away.
 Future<void> main(List<String> args) async {
   final host = await SdlSkiaHost.initialize(
     diagnosticsEnabled: args.contains('--diagnostics'),
@@ -42,6 +44,31 @@ const double _minZoom = 0.5;
 /// The biggest zoom of the program.
 const double _maxZoom = 3;
 
+/// The answer of the question about the changes of the document.
+enum _Answer { save, discard, cancel }
+
+/// The fill of the tab of a document that the program does not work with.
+///
+/// The tab keeps the color of the window, so only the pointer over it tells
+/// that it is a button.
+const StateValue<Color> _quietTabBackground = StateValue<Color>(
+  normal: Color(0x00000000),
+  hovered: Color(0x14000000),
+  pressed: Color(0x1F000000),
+  disabled: Color(0x00000000),
+);
+
+/// The fill of the tab of the document that the program works with.
+///
+/// The fill tells the user which document the program shows, so the tab of the
+/// document in front stands out of the strip of the tabs.
+const StateValue<Color> _activeTabBackground = StateValue<Color>(
+  normal: Color(0x1F3584E4),
+  hovered: Color(0x293584E4),
+  pressed: Color(0x333584E4),
+  disabled: Color(0x1F3584E4),
+);
+
 /// The family of the font of the text.
 ///
 /// The Notepad of Windows writes the text in a monospaced font, and every
@@ -53,53 +80,86 @@ String get _editorFontFamily {
   return 'DejaVu Sans Mono';
 }
 
-/// The answer of the question about the changes of the document.
-enum _Answer { save, discard, cancel }
+/// One open document of the editor.
+///
+/// The document keeps the field of its text, so every document has its own
+/// caret, its own choice and its own history of the changes.
+final class _Document {
+  _Document({this.path, this.encoding = 'utf-8', this.lineEnding = '\n'});
+
+  /// The field of the text of the document.
+  final TextArea editor = TextArea(
+    fontSize: _baseFontSize,
+    fontFamily: _editorFontFamily,
+  );
+
+  /// The file of the document, if the document has one.
+  String? path;
+
+  /// The encoding of the file of the document.
+  String encoding;
+
+  /// The ending of the lines of the file of the document.
+  String lineEnding;
+
+  /// Whether the document changed since the last save.
+  bool isDirty = false;
+
+  /// Whether the program changes the text of the document itself.
+  bool isLoading = false;
+
+  /// The name of the document as the tab and the title of the window show it.
+  String get name {
+    final path = this.path;
+    if (path == null) return 'Untitled';
+    return path.split(RegExp(r'[/\\]')).last;
+  }
+
+  /// The name of the document with the mark of the changes that are not saved.
+  String get tabTitle => isDirty ? '*$name' : name;
+}
 
 /// The editor of the text.
 final class _Notepad {
   _Notepad(this._host) {
-    _editor = TextArea(fontSize: _baseFontSize, fontFamily: _editorFontFamily);
-    _zoomLabel = Label(text: '100%', fontSize: 12);
-    _status = StatusBar(text: 'Ln 1, Col 1', fontSize: 12)
-      ..trailing = _zoomLabel;
     _newCommand = CallbackCommand(name: 'new', onExecute: _newDocument);
     _openCommand = CallbackCommand(name: 'open', onExecute: _openDocument);
     _saveCommand = CallbackCommand(name: 'save', onExecute: _saveDocument);
     _saveAsCommand = CallbackCommand(name: 'save-as', onExecute: _saveAs);
+    _closeCommand = CallbackCommand(name: 'close', onExecute: _closeDocument);
     _exitCommand = CallbackCommand(name: 'exit', onExecute: _exit);
     _undoCommand = CallbackCommand(
       name: 'undo',
-      canExecute: () => _editor.canUndo,
-      onExecute: () => _editor.undo(),
+      canExecute: () => _canUndo,
+      onExecute: () => _active.editor.undo(),
     );
     _redoCommand = CallbackCommand(
       name: 'redo',
-      canExecute: () => _editor.canRedo,
-      onExecute: () => _editor.redo(),
+      canExecute: () => _canRedo,
+      onExecute: () => _active.editor.redo(),
     );
     _cutCommand = CallbackCommand(
       name: 'cut',
-      canExecute: () => !_editor.selection.isCollapsed,
-      onExecute: () => _editor.cutSelection(),
+      canExecute: () => _hasSelection,
+      onExecute: () => _active.editor.cutSelection(),
     );
     _copyCommand = CallbackCommand(
       name: 'copy',
-      canExecute: () => !_editor.selection.isCollapsed,
-      onExecute: () => _editor.copySelection(),
+      canExecute: () => _hasSelection,
+      onExecute: () => _active.editor.copySelection(),
     );
     _pasteCommand = CallbackCommand(
       name: 'paste',
-      onExecute: () => _editor.paste(),
+      onExecute: () => _active.editor.paste(),
     );
     _deleteCommand = CallbackCommand(
       name: 'delete',
-      canExecute: () => !_editor.selection.isCollapsed,
+      canExecute: () => _hasSelection,
       onExecute: _deleteSelection,
     );
     _selectAllCommand = CallbackCommand(
       name: 'select-all',
-      onExecute: () => _editor.selectAll(),
+      onExecute: () => _active.editor.selectAll(),
     );
     _timeCommand = CallbackCommand(name: 'time', onExecute: _insertTime);
     _zoomInCommand = CallbackCommand(
@@ -119,37 +179,71 @@ final class _Notepad {
       onExecute: _toggleStatus,
     );
     _aboutCommand = CallbackCommand(name: 'about', onExecute: _showAbout);
+    _nextDocumentCommand = CallbackCommand(
+      name: 'next-document',
+      onExecute: _nextDocument,
+    );
 
+    _tabs = StackPanel(orientation: Orientation.horizontal, spacing: 4);
+    _editorHost = StackPanel();
+    _countLabel = Label(text: '0 characters', fontSize: 12);
+    _typeLabel = Label(text: 'Plain text', fontSize: 12);
+    _zoomLabel = Label(text: '100%', fontSize: 12);
+    _lineEndingLabel = Label(text: 'LF', fontSize: 12);
+    _encodingLabel = Label(text: 'UTF-8', fontSize: 12);
+    _statusRight = StackPanel(
+      orientation: Orientation.horizontal,
+      spacing: 16,
+      children: [
+        _countLabel,
+        _typeLabel,
+        _zoomLabel,
+        _lineEndingLabel,
+        _encodingLabel,
+      ],
+    );
+    _status = StatusBar(text: 'Ln 1, Col 1', fontSize: 12)
+      ..trailing = _statusRight;
     _menu = _buildMenu();
     _window = Window(
-      title: _documentTitle,
+      title: 'Untitled — Notepad',
       width: 900,
       height: 640,
       content: StackPanel(
-        children: [_menu, _editor..expandsVertically = true, _status],
+        children: [
+          _tabs,
+          _menu,
+          _editorHost..expandsVertically = true,
+          _status,
+        ],
       ),
     );
 
-    // The buffer of the text tells the program that the text or the caret
-    // moved, so the state of the program follows the document.
-    _editor.buffer.addPropertyListener(_bufferChanged);
-    // The program asks the user about the changes of the document before the
+    // The program asks the user about the changes of the documents before the
     // window goes away.
     _window.onCloseRequested = _closeRequested;
+    _addDocument();
   }
 
   final SdlSkiaHost _host;
 
   late final Window _window;
   late final MenuBar _menu;
-  late final TextArea _editor;
+  late final StackPanel _tabs;
+  late final StackPanel _editorHost;
   late final StatusBar _status;
+  late final StackPanel _statusRight;
+  late final Label _countLabel;
+  late final Label _typeLabel;
   late final Label _zoomLabel;
+  late final Label _lineEndingLabel;
+  late final Label _encodingLabel;
 
   late final Command _newCommand;
   late final Command _openCommand;
   late final Command _saveCommand;
   late final Command _saveAsCommand;
+  late final Command _closeCommand;
   late final Command _exitCommand;
   late final Command _undoCommand;
   late final Command _redoCommand;
@@ -164,18 +258,13 @@ final class _Notepad {
   late final Command _zoomResetCommand;
   late final Command _statusCommand;
   late final Command _aboutCommand;
+  late final Command _nextDocumentCommand;
 
-  /// The file of the document, if the document has one.
-  String? _path;
+  /// The open documents of the editor.
+  final List<_Document> _documents = [];
 
-  /// The encoding of the file of the document.
-  String _encoding = 'utf-8';
-
-  /// Whether the document changed since the last save.
-  bool _isDirty = false;
-
-  /// Whether the program changes the text of the document itself.
-  bool _isLoading = false;
+  /// The place of the document that the program works with.
+  int _activeIndex = 0;
 
   /// The zoom of the text.
   double _zoom = 1;
@@ -183,15 +272,32 @@ final class _Notepad {
   /// The window of the editor.
   Window get window => _window;
 
-  /// The title of the window.
-  ///
-  /// The name of the file stands in the title, and the asterisk in front of it
-  /// says that the document changed since the last save.
-  String get _documentTitle {
-    final path = _path;
-    final name = path == null ? 'Untitled' : path.split(RegExp(r'[/\\]')).last;
-    return '${_isDirty ? '*' : ''}$name — Notepad';
+  /// The names of the open documents as the strip of the tabs shows them.
+  List<String> get documentNames =>
+      _documents.map((document) => document.tabTitle).toList();
+
+  /// The document that the program works with.
+  _Document? get _activeDocument =>
+      _documents.isEmpty ? null : _documents[_activeIndex];
+
+  /// The document that the program works with.
+  _Document get _active {
+    final document = _activeDocument;
+    if (document == null) {
+      throw StateError('The editor has no document.');
+    }
+    return document;
   }
+
+  /// Whether the last change of the text can be taken back.
+  bool get _canUndo => _activeDocument?.editor.canUndo ?? false;
+
+  /// Whether the last change that was taken back can be returned.
+  bool get _canRedo => _activeDocument?.editor.canRedo ?? false;
+
+  /// Whether the text of the document has a choice.
+  bool get _hasSelection =>
+      _activeDocument?.editor.selection.isCollapsed == false;
 
   /// Binds the hotkeys of the commands of the program.
   ///
@@ -202,7 +308,9 @@ final class _Notepad {
     hotkeys.bind(Hotkey.parse('Ctrl+O'), _openCommand);
     hotkeys.bind(Hotkey.parse('Ctrl+S'), _saveCommand);
     hotkeys.bind(Hotkey.parse('Ctrl+Shift+S'), _saveAsCommand);
+    hotkeys.bind(Hotkey.parse('Ctrl+W'), _closeCommand);
     hotkeys.bind(Hotkey.parse('Ctrl+Q'), _exitCommand);
+    hotkeys.bind(Hotkey.parse('Ctrl+Tab'), _nextDocumentCommand);
     hotkeys.bind(Hotkey.parse('Ctrl+Z'), _undoCommand);
     hotkeys.bind(Hotkey.parse('Ctrl+Y'), _redoCommand);
     hotkeys.bind(Hotkey.parse('Ctrl+X'), _cutCommand);
@@ -228,6 +336,7 @@ final class _Notepad {
           MenuItem(text: 'Save', command: _saveCommand),
           MenuItem(text: 'Save as...', command: _saveAsCommand),
           MenuItem(isSeparator: true),
+          MenuItem(text: 'Close tab', command: _closeCommand),
           MenuItem(text: 'Exit', command: _exitCommand),
         ],
       ),
@@ -272,6 +381,7 @@ final class _Notepad {
             isCheckable: true,
             isChecked: true,
           ),
+          MenuItem(text: 'Next document', command: _nextDocumentCommand),
         ],
       ),
     );
@@ -285,39 +395,145 @@ final class _Notepad {
     return MenuBar(items: [file, edit, format, view, help]);
   }
 
-  /// The text of the document changed or the caret moved.
-  void _bufferChanged(PropertyChangedEvent event) {
-    if (event.property == TextBuffer.textProperty && !_isLoading) {
-      _setDirty(true);
+  /// Adds a document to the editor and shows it.
+  ///
+  /// The document keeps the field of its text, so the caret, the choice and
+  /// the history of the changes stay with it.
+  void _addDocument({
+    String? path,
+    String encoding = 'utf-8',
+    String lineEnding = '\n',
+    String text = '',
+  }) {
+    final document = _Document(
+      path: path,
+      encoding: encoding,
+      lineEnding: lineEnding,
+    );
+    document.isLoading = true;
+    try {
+      document.editor.text = text;
+      document.editor.moveCaret(0);
+    } finally {
+      document.isLoading = false;
     }
-    _updatePosition();
-    // The state of the commands of the text follows the document.
+    document.editor.buffer.addPropertyListener(
+      (event) => _documentChanged(document, event),
+    );
+    _documents.add(document);
+    _showDocument(_documents.length - 1);
+  }
+
+  /// Shows the document at the given place.
+  void _showDocument(int index) {
+    if (index < 0 || index >= _documents.length) return;
+    _activeIndex = index;
+    final document = _active;
+    document.editor.fontSize = _baseFontSize * _zoom;
+    document.editor.expandsVertically = true;
+    _editorHost.children
+      ..clear()
+      ..add(document.editor);
+    _rebuildTabs();
+    _updateTitle();
+    _updateStatus();
+    _updateCommands();
+    document.editor.focus();
+  }
+
+  /// Shows the next document of the editor.
+  void _nextDocument() {
+    if (_documents.length < 2) return;
+    _showDocument((_activeIndex + 1) % _documents.length);
+  }
+
+  /// Builds the strip of the tabs of the open documents.
+  ///
+  /// Every tab shows the name of its document, and the tab of the document
+  /// that the program works with shows also the cross that closes it.
+  void _rebuildTabs() {
+    _tabs.children.clear();
+    for (var index = 0; index < _documents.length; index++) {
+      final document = _documents[index];
+      final isActive = index == _activeIndex;
+      final tab = Button(
+        content: Label(text: document.tabTitle, fontSize: 12),
+        onClick: () => _showDocument(index),
+      )..background = isActive ? _activeTabBackground : _quietTabBackground;
+      _tabs.children.add(tab);
+      if (isActive) {
+        final cross = Button(
+          content: Label(text: '×', fontSize: 12),
+          onClick: _closeDocument,
+        )..background = _quietTabBackground;
+        _tabs.children.add(cross);
+      }
+    }
+    final plus = Button(
+      content: Label(text: '+', fontSize: 12),
+      onClick: _newDocument,
+    )..background = _quietTabBackground;
+    _tabs.children.add(plus);
+  }
+
+  /// The text of the document changed or the caret moved.
+  void _documentChanged(_Document document, PropertyChangedEvent event) {
+    if (event.property == TextBuffer.textProperty && !document.isDirty) {
+      _setDirty(document, true);
+    }
+    if (identical(document, _activeDocument)) {
+      _updateStatus();
+    }
+    _updateCommands();
+  }
+
+  /// Marks the document as changed or as saved.
+  void _setDirty(_Document document, bool value) {
+    if (document.isDirty == value) return;
+    document.isDirty = value;
+    _rebuildTabs();
+    if (identical(document, _activeDocument)) {
+      _updateTitle();
+    }
+  }
+
+  /// Puts the name of the document into the title of the window.
+  void _updateTitle() {
+    final document = _activeDocument;
+    if (document == null) return;
+    _window.title = '${document.tabTitle} — Notepad';
+  }
+
+  /// Puts the state of the document into the strip of the state.
+  void _updateStatus() {
+    final document = _activeDocument;
+    if (document == null) return;
+    final editor = document.editor;
+    final text = editor.text;
+    final offset = editor.caretOffset.clamp(0, text.length);
+    final before = text.substring(0, offset);
+    final line = '\n'.allMatches(before).length + 1;
+    final column = offset - before.lastIndexOf('\n');
+    _status.text = 'Ln $line, Col $column';
+    _countLabel.text = '${text.length} characters';
+    _zoomLabel.text = '${(_zoom * 100).round()}%';
+    _lineEndingLabel.text = document.lineEnding == '\r\n' ? 'CRLF' : 'LF';
+    _encodingLabel.text = _encodingName(document.encoding);
+  }
+
+  /// Tells the commands of the text that the state of the document changed.
+  void _updateCommands() {
     for (final command in [
       _undoCommand,
       _redoCommand,
       _cutCommand,
       _copyCommand,
       _deleteCommand,
+      _saveCommand,
+      _closeCommand,
     ]) {
       command.notifyChanged();
     }
-  }
-
-  /// Marks the document as changed or as saved.
-  void _setDirty(bool value) {
-    if (_isDirty == value) return;
-    _isDirty = value;
-    _window.title = _documentTitle;
-  }
-
-  /// Puts the place of the caret into the strip of the state.
-  void _updatePosition() {
-    final text = _editor.text;
-    final offset = _editor.caretOffset.clamp(0, text.length);
-    final before = text.substring(0, offset);
-    final line = '\\n'.allMatches(before).length + 1;
-    final column = offset - before.lastIndexOf('\\n');
-    _status.text = 'Ln $line, Col $column';
   }
 
   /// Changes the zoom of the text.
@@ -325,8 +541,10 @@ final class _Notepad {
     final zoom = value.clamp(_minZoom, _maxZoom).toDouble();
     if (zoom == _zoom) return;
     _zoom = zoom;
-    _editor.fontSize = _baseFontSize * zoom;
-    _zoomLabel.text = '${(zoom * 100).round()}%';
+    for (final document in _documents) {
+      document.editor.fontSize = _baseFontSize * zoom;
+    }
+    _updateStatus();
   }
 
   /// Shows the strip of the state or takes it away.
@@ -336,16 +554,16 @@ final class _Notepad {
 
   /// Takes the selected text away.
   void _deleteSelection() {
-    final selection = _editor.selection;
-    if (selection.isCollapsed) return;
-    _editor.insertText('');
+    final editor = _active.editor;
+    if (editor.selection.isCollapsed) return;
+    editor.insertText('');
   }
 
   /// Puts the time and the date into the text.
   void _insertTime() {
     final now = DateTime.now();
     String two(int value) => value.toString().padLeft(2, '0');
-    _editor.insertText(
+    _active.editor.insertText(
       '${two(now.hour)}:${two(now.minute)} ${two(now.day)}/'
       '${two(now.month)}/${now.year}',
     );
@@ -356,10 +574,10 @@ final class _Notepad {
   /// The question stands only when the document changed since the last save.
   /// The answer says whether the program saves the changes, throws them away or
   /// leaves the document as it is.
-  Future<_Answer> _askAboutChanges() async {
+  Future<_Answer> _askAboutChanges(_Document document) async {
     final box = MessageBox(
       title: 'Notepad',
-      message: 'Do you want to save the changes to $_documentName?',
+      message: 'Do you want to save the changes to ${document.name}?',
       buttons: const [DialogResult.yes, DialogResult.no, DialogResult.cancel],
     );
     final result = await box.show(window: _window);
@@ -370,59 +588,49 @@ final class _Notepad {
     };
   }
 
-  /// The name of the document as the question of it tells it.
-  String get _documentName {
-    final path = _path;
-    if (path == null) return 'Untitled';
-    return path.split(RegExp(r'[/\\]')).last;
-  }
-
   /// The window asks the program before it closes.
   ///
   /// The window stays open while the program asks the user about the changes
-  /// of the document, and it closes when the program lets it.
+  /// of the documents, and it closes when the program lets it.
   bool _closeRequested(Window window) {
-    if (!_isDirty) return true;
-    _confirmChanges(close: true);
+    if (!_documents.any((document) => document.isDirty)) return true;
+    _confirmAllChanges(close: true);
     return false;
+  }
+
+  /// Asks the user about the changes of every document and acts on the answer.
+  Future<void> _confirmAllChanges({bool close = false}) async {
+    for (final document in List<_Document>.from(_documents)) {
+      if (!await _confirmChanges(document)) return;
+    }
+    if (close) _window.close();
   }
 
   /// Asks the user about the changes of the document and acts on the answer.
   ///
   /// The method returns whether the program may go on: the changes that were
   /// not saved stop the program when the user keeps them.
-  Future<bool> _confirmChanges({bool close = false}) async {
-    if (!_isDirty) return true;
-    final answer = await _askAboutChanges();
+  Future<bool> _confirmChanges(_Document document) async {
+    if (!document.isDirty) return true;
+    final answer = await _askAboutChanges(document);
     if (answer == _Answer.cancel) return false;
     if (answer == _Answer.save) {
-      final saved = await _saveDocument();
+      final saved = await _saveDocumentOf(document);
       if (!saved) return false;
     }
-    _setDirty(false);
-    if (close) _window.close();
+    document.isDirty = false;
+    _rebuildTabs();
+    _updateTitle();
     return true;
   }
 
   /// Puts a new document into the editor.
   Future<void> _newDocument() async {
-    if (!await _confirmChanges()) return;
-    _isLoading = true;
-    try {
-      _editor.text = '';
-      _editor.moveCaret(0);
-    } finally {
-      _isLoading = false;
-    }
-    _path = null;
-    _encoding = 'utf-8';
-    _setDirty(false);
-    _editor.focus();
+    _addDocument();
   }
 
-  /// Opens a file of the system in the editor.
+  /// Opens a file of the system in a new tab of the editor.
   Future<void> _openDocument() async {
-    if (!await _confirmChanges()) return;
     final dialog = FileDialog(_host)
       ..title = 'Open'
       ..filters = const [
@@ -434,99 +642,137 @@ final class _Notepad {
     await _openFile(path);
   }
 
-  /// Reads the file and puts its text into the editor.
+  /// Reads the file and puts its text into a new tab.
   Future<void> _openFile(String path) async {
     try {
       final bytes = await File(path).readAsBytes();
       final content = _decode(bytes);
-      _isLoading = true;
-      try {
-        _editor.text = content.text;
-        _editor.moveCaret(0);
-      } finally {
-        _isLoading = false;
+      // A file that is open already comes to the front.
+      final opened = _documents.indexWhere((document) => document.path == path);
+      if (opened >= 0) {
+        _showDocument(opened);
+        return;
       }
-      _path = path;
-      _encoding = content.encoding;
-      _setDirty(false);
-      _updatePosition();
-      _editor.focus();
+      _addDocument(
+        path: path,
+        encoding: content.encoding,
+        lineEnding: content.lineEnding,
+        text: content.text,
+      );
     } on FileSystemException catch (error) {
       await _showError('Cannot open the file.', error.message);
     }
   }
 
-  /// Writes the document into the file of it.
+  /// Writes the document that the program works with into its file.
   Future<bool> _saveDocument() async {
-    final path = _path;
+    final document = _activeDocument;
+    if (document == null) return false;
+    return _saveDocumentOf(document);
+  }
+
+  /// Writes the document into the file of it.
+  Future<bool> _saveDocumentOf(_Document document) async {
+    final path = document.path;
     if (path == null) {
-      await _saveAs();
-      return _path != null;
+      final chosen = await _askForFile(document);
+      if (chosen == null) return false;
+      document.path = chosen;
     }
-    return _saveTo(path);
+    return _writeTo(document, document.path!);
   }
 
-  /// Asks the system for the name of the file and writes the document into it.
-  Future<void> _saveAs() async {
-    final dialog = FileDialog(_host)
-      ..title = 'Save as'
-      ..defaultName = _documentName
-      ..filters = const [
-        FileDialogFilter(name: 'Text documents (*.txt)', extensions: ['txt']),
-        FileDialogFilter(name: 'All files (*.*)', extensions: ['*']),
-      ];
-    final path = await dialog.showSave(_window);
-    if (path == null) return;
-    await _saveTo(path);
-  }
-
-  /// Writes the document into the file and remembers the file.
-  Future<bool> _saveTo(String path) async {
+  /// Writes the document into the given file.
+  ///
+  /// The method writes the document into the file without asking for the name
+  /// of it, so a program that knows the name of the file writes it at once.
+  Future<bool> _writeTo(_Document document, String path) async {
     try {
-      await File(path).writeAsBytes(_encode(_editor.text));
+      final text = document.editor.text.replaceAll('\n', document.lineEnding);
+      await File(path).writeAsBytes(_encode(text, document.encoding));
     } on FileSystemException catch (error) {
       await _showError('Cannot save the file.', error.message);
       return false;
     }
-    _path = path;
-    _setDirty(false);
-    _window.title = _documentTitle;
+    document.isDirty = false;
+    _rebuildTabs();
+    _updateTitle();
     return true;
   }
 
-  /// The text of the bytes of a file and the encoding of them.
+  /// Asks the system for the name of the file and writes the document into it.
+  Future<void> _saveAs() async {
+    final document = _activeDocument;
+    if (document == null) return;
+    final chosen = await _askForFile(document);
+    if (chosen == null) return;
+    document.path = chosen;
+    await _saveDocumentOf(document);
+  }
+
+  /// Asks the system for the name of the file of the document.
+  Future<String?> _askForFile(_Document document) async {
+    final dialog = FileDialog(_host)
+      ..title = 'Save as'
+      ..defaultName = document.name
+      ..filters = const [
+        FileDialogFilter(name: 'Text documents (*.txt)', extensions: ['txt']),
+        FileDialogFilter(name: 'All files (*.*)', extensions: ['*']),
+      ];
+    return dialog.showSave(_window);
+  }
+
+  /// Closes the document that the program works with.
+  Future<void> _closeDocument() async {
+    final document = _activeDocument;
+    if (document == null) return;
+    if (!await _confirmChanges(document)) return;
+    _documents.remove(document);
+    if (_documents.isEmpty) {
+      _window.close();
+      return;
+    }
+    _showDocument(
+      _activeIndex >= _documents.length ? _documents.length - 1 : _activeIndex,
+    );
+  }
+
+  /// The text of the bytes of a file, the encoding of them and the ending of
+  /// their lines.
   ///
   /// A file of Windows may be written in UTF-8 with a mark at the start or in
   /// UTF-16, and the editor keeps the encoding of the file, so a file that is
   /// saved again looks the same.
-  ({String text, String encoding}) _decode(List<int> bytes) {
+  ({String text, String encoding, String lineEnding}) _decode(List<int> bytes) {
+    late final String text;
+    late final String encoding;
     if (bytes.length >= 3 &&
         bytes[0] == 0xEF &&
         bytes[1] == 0xBB &&
         bytes[2] == 0xBF) {
-      return (
-        text: utf8.decode(bytes.sublist(3), allowMalformed: true),
-        encoding: 'utf-8-sig',
-      );
+      text = utf8.decode(bytes.sublist(3), allowMalformed: true);
+      encoding = 'utf-8-sig';
+    } else if (bytes.length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE) {
+      text = _decodeUtf16(bytes, 2, littleEndian: true);
+      encoding = 'utf-16le';
+    } else if (bytes.length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF) {
+      text = _decodeUtf16(bytes, 2, littleEndian: false);
+      encoding = 'utf-16be';
+    } else {
+      text = utf8.decode(bytes, allowMalformed: true);
+      encoding = 'utf-8';
     }
-    if (bytes.length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE) {
-      return (
-        text: _decodeUtf16(bytes, 2, littleEndian: true),
-        encoding: 'utf-16le',
-      );
-    }
-    if (bytes.length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF) {
-      return (
-        text: _decodeUtf16(bytes, 2, littleEndian: false),
-        encoding: 'utf-16be',
-      );
-    }
-    return (text: utf8.decode(bytes, allowMalformed: true), encoding: 'utf-8');
+    final lineEnding = text.contains('\r\n') ? '\r\n' : '\n';
+    return (
+      text: text.replaceAll('\r\n', '\n'),
+      encoding: encoding,
+      lineEnding: lineEnding,
+    );
   }
 
   /// The bytes of the text in the encoding of the file.
-  List<int> _encode(String text) {
-    switch (_encoding) {
+  List<int> _encode(String text, String encoding) {
+    switch (encoding) {
       case 'utf-8-sig':
         return [0xEF, 0xBB, 0xBF, ...utf8.encode(text)];
       case 'utf-16le':
@@ -537,6 +783,14 @@ final class _Notepad {
         return utf8.encode(text);
     }
   }
+
+  /// The name of the encoding as the strip of the state shows it.
+  String _encodingName(String encoding) => switch (encoding) {
+    'utf-8-sig' => 'UTF-8 BOM',
+    'utf-16le' => 'UTF-16 LE',
+    'utf-16be' => 'UTF-16 BE',
+    _ => 'UTF-8',
+  };
 
   /// The text of the bytes of a file in UTF-16.
   String _decodeUtf16(
@@ -597,13 +851,20 @@ final class _Notepad {
   ///
   /// The check writes a file, reads it back, and looks at the state of the
   /// program: the asterisk of the title, the place of the caret in the strip of
-  /// the state and the zoom of the text.
+  /// the state, the zoom of the text, the tabs of the documents and the scroll
+  /// of the text.
   Future<void> runSmoke(SdlSkiaHost host) async {
     await host.showWindow(_window);
     _window.updateLayout();
 
+    // The editor opens with one document.
+    if (_documents.length != 1) {
+      throw StateError('The editor did not open a document.');
+    }
+
     // The text of the document changes, so the title carries the asterisk.
-    _editor.text = 'The text of the document.';
+    final editor = _active.editor;
+    editor.text = 'The text of the document.';
     _window.updateLayout();
     if (!_window.title.startsWith('*')) {
       throw StateError('The title of the window did not mark the change.');
@@ -613,48 +874,127 @@ final class _Notepad {
     }
 
     // The change can be taken back.
-    _editor.undo();
-    if (_editor.text.isNotEmpty) {
+    editor.undo();
+    if (editor.text.isNotEmpty) {
       throw StateError('The change of the text was not taken back.');
     }
-    _editor.redo();
-    if (_editor.text != 'The text of the document.') {
+    editor.redo();
+    if (editor.text != 'The text of the document.') {
       throw StateError('The change of the text was not returned.');
+    }
+
+    // A new document opens in its own tab, and the editor comes back to the
+    // first one.
+    _addDocument();
+    if (_documents.length != 2) {
+      throw StateError('The editor did not open a second document.');
+    }
+    if (identical(_active.editor, editor)) {
+      throw StateError('The editor did not switch to the new document.');
+    }
+    if (documentNames.length != 2) {
+      throw StateError('The strip of the tabs did not show the documents.');
+    }
+    if (!documentNames.any((name) => name.startsWith('*'))) {
+      throw StateError('The strip of the tabs did not mark the change.');
+    }
+    _showDocument(0);
+    if (!identical(_active.editor, editor)) {
+      throw StateError('The editor did not switch back to the document.');
     }
 
     // The zoom changes the size of the font of the text.
     _setZoom(1.5);
-    if (_editor.fontSize != _baseFontSize * 1.5) {
+    if (editor.fontSize != _baseFontSize * 1.5) {
       throw StateError('The zoom did not change the size of the font.');
     }
     _setZoom(1);
+
+    // The text of a long document scrolls in the window.
+    editor.text = List.generate(
+      400,
+      (index) => 'Line $index of the document.',
+    ).join('\n');
+    editor.moveCaret(0);
+    _window.updateLayout();
+    if (!editor.isScrollBarVisible) {
+      throw StateError('The text of the document does not scroll.');
+    }
+    final offset = editor.verticalOffset;
+    _window.dispatchMouseWheel(
+      Point(editor.bounds.left + 20, editor.bounds.top + 20),
+      deltaY: -1,
+    );
+    if (editor.verticalOffset <= offset) {
+      throw StateError('The wheel did not scroll the text.');
+    }
 
     // The document is written into a file and read back.
     final file = File(
       '${Directory.systemTemp.path}${Platform.pathSeparator}dui_notepad.txt',
     );
-    await _saveTo(file.path);
+    await _writeTo(_active, file.path);
     if (!file.existsSync()) {
       throw StateError('The document was not written into the file.');
     }
     if (_window.title.startsWith('*')) {
       throw StateError('The title of the window did not mark the save.');
     }
-    _editor.text = '';
+    editor.text = '';
     await _openFile(file.path);
-    if (_editor.text != 'The text of the document.') {
+    if (_documents.length != 3) {
+      throw StateError('The file did not open in its own tab.');
+    }
+    if (!_active.editor.text.contains('Line 399 of the document.')) {
       throw StateError('The file did not give its text back.');
     }
+    // Every tab keeps its own text, and the file comes back to the front.
+    _showDocument(0);
+    if (_active.editor.text.isNotEmpty) {
+      throw StateError('The first document did not keep its own text.');
+    }
+    _showDocument(2);
+    if (!_active.editor.text.contains('Line 399 of the document.')) {
+      throw StateError('The file did not give its text back to its tab.');
+    }
 
-    // The window stays open while the document has changes that are not
-    // saved, and it closes when the document is saved.
-    _editor.text = 'A change that is not saved.';
+    // The window asks the user about the changes that are not saved, and it
+    // stays open while the question stands. Every document that changed gets
+    // its own question, so the smoke answers them one after another.
+    _active.editor.text = 'A change that is not saved.';
+    final changed = _documents.where((document) => document.isDirty).length;
+    if (changed == 0) {
+      throw StateError('The smoke did not leave a document changed.');
+    }
     if (_window.close()) {
       throw StateError('The window closed with changes that are not saved.');
     }
-    _setDirty(false);
-    if (!_window.close()) {
-      throw StateError('The window did not close with a saved document.');
+    var questions = 0;
+    while (_window.isOpen && questions <= changed) {
+      await Future<void>.delayed(const Duration(milliseconds: 16));
+      _window.updateLayout();
+      if (!_window.isOpen) break;
+      final dialog = _window.dialogLayer.content;
+      if (dialog is! MessageBox) {
+        throw StateError('The window did not ask about the changes.');
+      }
+      final no = dialog.buttons.firstWhere(
+        (button) =>
+            button.content is Label && (button.content! as Label).text == 'No',
+      );
+      final point = Point(
+        no.bounds.left + no.bounds.width / 2,
+        no.bounds.top + no.bounds.height / 2,
+      );
+      _window.dispatchPointerDown(point);
+      _window.dispatchPointerUp(point);
+      questions++;
+    }
+    if (questions != changed) {
+      throw StateError('The window asked about the changes $questions times.');
+    }
+    if (_window.isOpen) {
+      throw StateError('The window did not close after the answer.');
     }
 
     for (var frame = 0; frame < 3 && host.isOpen(_window); frame++) {
@@ -662,6 +1002,8 @@ final class _Notepad {
       host.presentWindow(_window);
       await Future<void>.delayed(const Duration(milliseconds: 16));
     }
-    print('Native Notepad smoke passed: the document is written and read.');
+    print(
+      'Native Notepad smoke passed: the tabs, the scroll and the file work.',
+    );
   }
 }
