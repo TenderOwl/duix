@@ -2,6 +2,15 @@
 
 ## 0.4.0
 
+- The drawing of an element can be changed now: `Transform` holds a shift, a
+  scale and a turn, and the property `renderTransform` of an element changes
+  the drawing of the element and of its descendants — the layout of the
+  element stays the same, the way the transform of a visual of WPF does it.
+  The change stands around the middle of the element, and the pointer takes
+  it back, so a button under a scale stays a button. The native part learned
+  the change too: the C ABI grew to 19 and the libraries of every platform
+  are built again.
+
 - The region that opens is here now: `Expander` shows its content under a
   header and hides it again. The header is a button — a click on it opens the
   region or closes it, and the arrow of the header says which of the two it

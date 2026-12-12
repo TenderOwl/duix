@@ -912,6 +912,27 @@ instead of appearing at once. The theme paints the expander: the type of
 CSS is `expander`, and it gives the color of the title, the color of the
 arrow, the height of the header and the size of the font of the title.
 
+## The change of the drawing
+
+| Widget | What it is |
+|---|---|
+| `Transform` | A shift, a scale and a turn of the drawing. |
+| `Matrix` | The matrix of a change: it tells where a point goes and takes it back. |
+
+```dart
+label.renderTransform = const Transform(scaleX: 1.5, rotation: 0.2);
+```
+
+The property `renderTransform` of an element changes the drawing of the
+element and of its descendants, but not the place they take in the layout:
+the layout of the element stays the same, the way the transform of a visual
+of WPF does it. The scale and the turn happen around the middle of the
+element, and `renderTransformOrigin` names another point of the plane.
+
+The pointer takes the change back: the hit of an element is looked for in
+its own coordinates, and the place of a pointer event is the place that the
+element sees. So a button under a scale stays a button.
+
 ## The split views
 
 | Widget | What it is |

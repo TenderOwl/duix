@@ -225,6 +225,9 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 - The save dialog of the system — `Window.showSaveFileDialog` and
   `FileDialog.showSave` ask the system for the name of a file and give the path
   of it back, so the native part grew to 18.
+- `RenderTransform` — the drawing of an element can be scaled, turned and
+  moved: the property `renderTransform` changes the drawing of the element
+  and of its descendants, but not the place they take in the layout.
 - `Expander` — a region that opens and closes under a header: the header is a
   button, the arrow of it says whether the region is open, and the region
   grows and shrinks with an animation.
