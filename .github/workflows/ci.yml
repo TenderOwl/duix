@@ -55,6 +55,25 @@ jobs:
       - name: Test
         run: dart test --exclude-tags clipboard,native
 
+      # The inspector lives in a package of its own, which depends on the
+      # toolkit through a path, so it resolves, formats, analyzes and tests
+      # apart from the root.
+      - name: Resolve the dependencies of the inspector
+        run: dart pub get
+        working-directory: packages/duix_inspector
+
+      - name: Check the formatting of the inspector
+        run: dart format --output=none --set-exit-if-changed lib test example
+        working-directory: packages/duix_inspector
+
+      - name: Analyze the inspector
+        run: dart analyze
+        working-directory: packages/duix_inspector
+
+      - name: Test the inspector
+        run: dart test
+        working-directory: packages/duix_inspector
+
   native:
     name: Native (${{ matrix.os }})
     # The native job is best effort: the Skia build needs far more disk and

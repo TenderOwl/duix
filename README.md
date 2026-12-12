@@ -198,6 +198,24 @@ closed. The models tell about their items one by one too: `ListModel` tells the
 items that come into it and the items that leave it, and `FilterModel` tells the
 items that became visible and the ones that are hidden.
 
+## Inspector
+
+`packages/duix_inspector` is an inspector of a window, the way the inspector of
+GTK works: a window of its own shows the tree of the elements of a program, the
+pick mode chooses an element with the pointer and marks it in the window of the
+program, and the hotkey Control+Shift+I opens the inspector and closes it again.
+It is a tool of the development, so a program turns it on behind a flag:
+
+```dart
+if (args.contains('--inspector')) {
+  Inspector(target: window, application: application);
+}
+```
+
+The package is not a part of `package:duix`: it depends on the toolkit through
+a path and is not published with it. See
+[its README](packages/duix_inspector/README.md).
+
 ## Documentation
 
 - [Using the library](doc/usage.md) — the tree of the controls, the
