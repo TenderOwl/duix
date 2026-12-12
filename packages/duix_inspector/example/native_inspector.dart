@@ -97,7 +97,28 @@ Future<void> _runSmoke(
     throw StateError('The tree of the inspector is empty.');
   }
 
+  // The panel shows the properties of the chosen element, and a value that is
+  // written in it reaches the element at once. The element under the pointer
+  // may be a part of the button, so the smoke chooses the button itself.
+  inspector.select(button);
+  final panel = inspector.properties!;
+  final border = panel.rowOf('border-width');
+  if (border == null || border.textBox == null) {
+    throw StateError('The panel does not show the properties of the element.');
+  }
+  border.textBox!.text = '4';
+  if (button.getValue(Button.borderWidthProperty) != 4) {
+    throw StateError('The panel did not write the value into the element.');
+  }
+  border.reset.activate();
+  if (button.getValue(Button.borderWidthProperty) == 4) {
+    throw StateError('The reset of the panel did not take the value away.');
+  }
+
   await inspector.close();
   window.close();
-  print('Inspector smoke passed: the tree, the pick mode and the hotkey work.');
+  print(
+    'Inspector smoke passed: the tree, the pick mode, the hotkey and the '
+    'properties work.',
+  );
 }

@@ -4,6 +4,7 @@ import 'package:duix/dui.dart';
 
 import 'element_highlight.dart';
 import 'element_tree.dart';
+import 'property_panel.dart';
 
 /// The inspector of the tree of a window.
 ///
@@ -12,6 +13,11 @@ import 'element_tree.dart';
 /// opens the inspector and closes it again, and the button of the pick mode
 /// lets a person choose an element with the pointer: the element under the
 /// pointer is marked while the pointer moves, and a click chooses it.
+///
+/// The window of the inspector holds the panel of the properties beside the
+/// tree: the panel shows the properties of the chosen element, names the layer
+/// every value comes from and writes a new value into the element at once, so
+/// the window of the program shows the change while it is typed.
 ///
 /// ```dart
 /// final inspector = Inspector(target: window, application: application);
@@ -57,7 +63,9 @@ final class Inspector {
   TreeView<UIElement>? _tree;
   Label? _status;
   Button? _pickButton;
+  PropertyPanel? _panel;
   ElementHighlight? _highlight;
+  Rect? _highlightedBounds;
   UIElement? _selected;
   bool _isPicking = false;
   bool _isAttached = false;
@@ -91,6 +99,10 @@ final class Inspector {
   /// The tree of the elements the inspector shows, when it stands open.
   TreeView<UIElement>? get tree => _tree;
 
+  /// The panel of the properties of the chosen element, when the inspector
+  /// stands open.
+  PropertyPanel? get properties => _panel;
+
   /// Binds the hotkey of the inspector to the target window.
   void attach() {
     if (_isAttached) return;
@@ -117,6 +129,7 @@ final class Inspector {
     if (isOpen) return;
     final window = _window ??= _buildWindow();
     refresh();
+    _panel?.show(_selected);
     final host = application;
     if (host != null) {
       await host.show(window, parent: target);
@@ -140,6 +153,8 @@ final class Inspector {
     _tree = null;
     _status = null;
     _pickButton = null;
+    _panel?.show(null);
+    _panel = null;
     if (window != null && window.isOpen) window.close();
   }
 
@@ -192,6 +207,7 @@ final class Inspector {
     _selected = element;
     highlight(element);
     if (reveal) _revealInTree();
+    _panel?.show(element);
     _updateStatus();
   }
 
@@ -209,6 +225,7 @@ final class Inspector {
       ownerArea: element.bounds,
       placement: PopupPlacement.atOwner,
     );
+    _highlightedBounds = element.bounds;
     target.requestFrame();
   }
 
@@ -218,6 +235,7 @@ final class Inspector {
     if (highlight == null) return;
     if (identical(target.tooltipLayer.content, highlight)) {
       target.tooltipLayer.hide();
+      _highlightedBounds = null;
       target.requestFrame();
     }
   }
@@ -243,6 +261,7 @@ final class Inspector {
       _isSyncingTree = false;
     }
     _lastSignature = _signatureOf(target);
+    _panel?.refresh();
     _updateStatus();
   }
 
@@ -254,6 +273,8 @@ final class Inspector {
     _tree = null;
     _status = null;
     _pickButton = null;
+    _panel?.show(null);
+    _panel = null;
     _highlight?.dispose();
     _highlight = null;
     if (window != null && window.isOpen) window.close();
@@ -291,9 +312,10 @@ final class Inspector {
     _pickButton = pick;
     _status = status;
     _tree = tree;
+    final panel = _panel = PropertyPanel(onChanged: _propertyChanged);
     final window = Window(
       title: 'DUI Inspector — ${target.title}',
-      width: 460,
+      width: 920,
       height: 640,
       content: StackPanel(
         spacing: 8,
@@ -305,7 +327,18 @@ final class Inspector {
             children: [pick, refreshButton],
           ),
           status,
-          ScrollViewer(content: tree)..expandsVertically = true,
+          StackPanel(
+            orientation: Orientation.horizontal,
+            spacing: 12,
+            children: [
+              ScrollViewer(content: tree)
+                ..expandsHorizontally = true
+                ..expandsVertically = true,
+              panel.view
+                ..expandsHorizontally = true
+                ..expandsVertically = true,
+            ],
+          )..expandsVertically = true,
         ],
       ),
     )..theme = blueprintTheme(isDark: false);
@@ -322,8 +355,30 @@ final class Inspector {
   void _refreshIfChanged() {
     final tree = _tree;
     if (tree == null) return;
-    if (_signatureOf(target) == _lastSignature) return;
-    refresh();
+    if (_signatureOf(target) != _lastSignature) {
+      refresh();
+    } else {
+      _panel?.refresh();
+    }
+    _syncHighlight();
+  }
+
+  /// Moves the mark of the chosen element when its place changed.
+  ///
+  /// A property that the panel wrote may change the size of the element or the
+  /// place it takes, so the mark follows the element on the next look at it.
+  void _syncHighlight() {
+    final element = _selected;
+    if (element == null || element.isDisposed || _isPicking) return;
+    if (!identical(target.tooltipLayer.content, _highlight)) return;
+    if (_highlightedBounds == element.bounds) return;
+    highlight(element);
+  }
+
+  /// A value of the panel of the properties was written into the element.
+  void _propertyChanged() {
+    target.requestFrame();
+    _updateStatus();
   }
 
   String _lastSignature = '';

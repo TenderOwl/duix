@@ -159,6 +159,23 @@ void main() {
       expect(tree.selectedNode?.value, same(counter.label));
     });
 
+    test('the panel of the properties shows the chosen element', () async {
+      final counter = _Counter();
+      await counter.show();
+      final inspector = Inspector(target: counter.window);
+      await inspector.open();
+
+      inspector.select(counter.button);
+      final panel = inspector.properties!;
+
+      expect(panel.element, same(counter.button));
+      expect(panel.rowOf('isVisible'), isNotNull);
+
+      panel.rowOf('isVisible')!.checkBox!.isChecked = false;
+
+      expect(counter.button.isVisible, isFalse);
+    });
+
     test(
       'the tree of the inspector holds the elements of the window',
       () async {
