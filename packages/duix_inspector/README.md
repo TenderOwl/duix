@@ -79,10 +79,52 @@ tree at once: the nodes that hold it open and its node is chosen.
 The label above the tree tells the type of the chosen element, its name, its
 style, its classes and the place it takes in the window.
 
+## The properties of the chosen element
+
+The panel beside the tree shows the properties of the chosen element and edits
+them while the program runs:
+
+- **The look** comes from the registry of CSS of the toolkit, so every property
+  that a rule of CSS can set is there: the colors, the sizes, the insets, the
+  frames, the fonts, the look of the body. The text of a value is the text of
+  CSS — `#3584E4`, `18px`, `4 8`, `end` — and a property that holds a value for
+  every state of the control keeps the values of the other states when its
+  resting value is edited.
+- **The content** comes from the controls themselves: the text of a label, of a
+  field and of a check box, the flag of a check box, of a switch and of a radio
+  button, the value, the least and the greatest value and the step of a slider,
+  of a bar of progress and of a field of a number.
+- **The state** of the element — `isVisible` and `isEnabled` — stands at the
+  top.
+
+Every row holds the name of the property, the editor of its value, the name of
+the layer the value comes from and the button that takes the local value away:
+
+| Layer | Where the value comes from |
+|---|---|
+| `local` | The inspector wrote it. The button of the row takes it away. |
+| `binding` | The program binds the property to its state. |
+| `style`, `theme` | A style of the element or a style of the theme. |
+| `inherited` | The parent of the element. |
+| `default` | The default value of the property. |
+| `animation` | An animation of the element. |
+
+A flag is edited with a check box, a value of an enumeration with a list, and a
+number, a color or a text with a field; a color stands beside its field as a
+square. A value is written into the element at once, so the window of the
+program shows it while it is typed, and a text that is not a value of the
+property leaves the element alone and marks the row `invalid`.
+
+A value that the inspector writes is a local value: it stands above the value
+of a binding, of a style and of a theme, and the button `↺` of the row takes it
+away, so the value that stood there comes back. The values of the element are
+read again twice a second, and a field that holds the focus keeps the text that
+is typed in it.
+
 ## What the package holds
 
-- `Inspector` — the inspector itself: the hotkey, the window, the pick mode and
-  the mark of the chosen element.
+- `Inspector` — the inspector itself: the hotkey, the window, the pick mode, the
+  mark of the chosen element and the panel of the properties.
 - `buildElementTree(Window)` — the tree of the elements of a window as
   `TreeNode<UIElement>`, and `buildElementNode(UIElement)` for one element.
 - `describeElement(UIElement)` — the text of a node: the type of the element,
@@ -92,12 +134,24 @@ style, its classes and the place it takes in the window.
   the path from the root to it.
 - `ElementHighlight` — the control that marks an element: a translucent fill
   with a line around it. It never takes the pointer.
+- `propertiesOf(UIElement)` and `ElementProperty` — the properties of an
+  element: the plain fields, the content of the control and the properties of
+  the registry of CSS. `readProperty`, `parseProperty`, `writeProperty` and
+  `resetProperty` read, parse, write and reset a value, `sourceOf` names the
+  layer it comes from and `formatPropertyValue` writes it as a text.
+- `PropertyPanel` and `PropertyRow` — the panel of the properties and its rows,
+  with `ColorSwatch`, the square that shows a color.
 
 ## What it does not do yet
 
-The first version shows the tree and picks an element. It does not edit the
-properties of an element, it does not show the boxes of the layout and it has no
-editor of styles.
+The inspector shows the tree, picks an element and edits its properties. It
+does not show the boxes of the layout, it has no editor of styles and it cannot
+edit a property whose value is not a text, a number, a flag, a color, a set of
+insets or a value of an enumeration — a command, a template or a model is shown
+and left alone. The list of the properties of the content covers the controls
+of the toolkit that hold a text, a flag or a number; a control of a program
+that holds a property of its own shows the properties of the registry of CSS
+alone.
 
 ## The example
 
@@ -109,8 +163,9 @@ dart run example/native_inspector.dart --inspector
 ```
 
 The flag `--smoke` runs the program without a person: it opens the inspector
-through its hotkey, picks an element with the pointer and checks that the tree
-stands. The flag `--diagnostics` turns the diagnostics of the native host on.
+through its hotkey, picks an element with the pointer, checks that the tree
+stands and writes a value of a property into the element through the panel.
+The flag `--diagnostics` turns the diagnostics of the native host on.
 
 ## Tests
 

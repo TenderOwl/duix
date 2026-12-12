@@ -326,11 +326,15 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   The pick mode marks the element under the pointer and chooses it with a click,
   and the chosen element is marked in the window of the program. The tree follows
   the window: it is built again when the elements change, and the open nodes and
-  the choice stay. The first version shows the tree and picks an element; it does
-  not edit the properties, does not show the boxes of the layout and has no
-  editor of styles. The inspector is built on the public means of the toolkit —
-  the registry of the hotkeys, the controllers of the events and the layer of the
-  hints — so the toolkit did not change for it.
+  the choice stay. The panel beside the tree shows the properties of the chosen
+  element — the state of the element, the content of the control and every
+  property of the look that the registry of CSS knows — names the layer every
+  value comes from and writes a new value into the element at once, so the window
+  of the program shows the change while it is typed; the button of a row takes
+  the local value away. The inspector does not show the boxes of the layout and
+  has no editor of styles. It is built on the public means of the toolkit — the
+  registry of the hotkeys, the controllers of the events, the layer of the hints
+  and the registry of CSS — so the toolkit did not change for it.
 
 ## What is next
 
