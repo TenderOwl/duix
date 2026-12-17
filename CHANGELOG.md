@@ -2,6 +2,18 @@
 
 ## 0.4.0
 
+- The veil of a dialog and the animations with shadows are drawn at once now.
+  The raster fill of Skia is slow for a colour that is not opaque, so a
+  translucent rectangle that covers the whole window is blended on the pixels
+  of the window, and a picture of the cache that is drawn through a scale is
+  put back with the nearest pixel. The picture of a shape is drawn at full
+  strength and the transparency of the paint is taken when the picture is put
+  back, so a popup that fades keeps one picture for the whole run of its
+  animation. A window with an open dialog, popup or hint paints the region of
+  the layer instead of the whole window. A frame with a dialog took 150 ms
+  before and takes 18 ms now, and an animated shadow took 43 ms and takes
+  16 ms.
+
 - The scroll bars of the text view and of the text area take the pointer now.
   A bar is a part of its control that no template places, and the control
   looked for the element under the pointer among its own content only, so a
