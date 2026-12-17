@@ -151,6 +151,124 @@ void main() {
       expect(painted, contains('Right'));
       expect(painted, isNot(contains('Left')));
     });
+
+    test('an open dialog keeps the region of the frame small', () async {
+      final window = Window(
+        width: 400,
+        height: 300,
+        content: Label(text: 'Aqua'),
+      );
+
+      await window.show();
+      window.updateLayout();
+
+      final dialog = MessageBox(
+        title: 'Save the file?',
+        message: 'The file is not saved yet.',
+        buttons: const [DialogResult.yes, DialogResult.no],
+      );
+      final answer = window.showDialog(dialog);
+      window.updateLayout();
+      window.takePaintDamage();
+
+      dialog.buttons.first.invalidatePaint();
+      final damage = window.takePaintDamage();
+
+      expect(damage, isNotNull);
+      expect(damage!.left, lessThanOrEqualTo(dialog.bounds.left));
+      expect(damage.top, lessThanOrEqualTo(dialog.bounds.top));
+      expect(damage.right, greaterThanOrEqualTo(dialog.bounds.right));
+      expect(damage.bottom, greaterThanOrEqualTo(dialog.bounds.bottom));
+      expect(damage.height, lessThan(window.logicalSize.height));
+
+      dialog.close(DialogResult.cancel);
+      await answer;
+    });
+
+    test(
+      'a change under an open dialog joins the region of the dialog',
+      () async {
+        final button = Button(content: Label(text: 'Ask'));
+        final window = Window(
+          width: 400,
+          height: 300,
+          content: StackPanel(children: [button]),
+        );
+
+        await window.show();
+        window.updateLayout();
+
+        final dialog = MessageBox(
+          title: 'Save the file?',
+          message: 'The file is not saved yet.',
+        );
+        final answer = window.showDialog(dialog);
+        window.updateLayout();
+        window.takePaintDamage();
+
+        button.invalidatePaint();
+        final damage = window.takePaintDamage()!;
+
+        expect(damage.left, lessThanOrEqualTo(button.bounds.left));
+        expect(damage.right, greaterThanOrEqualTo(dialog.bounds.right));
+
+        dialog.close(DialogResult.cancel);
+        await answer;
+      },
+    );
+
+    test(
+      'a change of the layout damages the whole window under a dialog',
+      () async {
+        final label = Label(text: 'Aqua');
+        final window = Window(width: 400, height: 300, content: label);
+
+        await window.show();
+        window.updateLayout();
+
+        final dialog = MessageBox(title: 'Save the file?');
+        final answer = window.showDialog(dialog);
+        window.updateLayout();
+        window.takePaintDamage();
+
+        label.invalidateMeasure();
+
+        expect(window.takePaintDamage(), isNull);
+
+        dialog.close(DialogResult.cancel);
+        await answer;
+      },
+    );
+
+    test('an open popup joins its region to the region of the frame', () async {
+      final window = Window(
+        width: 400,
+        height: 300,
+        content: Label(text: 'Aqua'),
+      );
+
+      await window.show();
+      window.updateLayout();
+
+      final popup = Label(text: 'The popup');
+      window.overlay.open(
+        popup,
+        ownerArea: const Rect.fromLTWH(20, 20, 60, 24),
+        placement: PopupPlacement.below,
+      );
+      window.updateLayout();
+      window.takePaintDamage();
+
+      popup.invalidatePaint();
+      final damage = window.takePaintDamage();
+
+      expect(damage, isNotNull);
+      expect(damage!.left, lessThanOrEqualTo(popup.bounds.left));
+      expect(damage.right, greaterThanOrEqualTo(popup.bounds.right));
+      expect(damage.height, lessThan(window.logicalSize.height));
+
+      window.overlay.close();
+    });
   });
 }
 

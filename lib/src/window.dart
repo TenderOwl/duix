@@ -430,20 +430,63 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   /// is taken, so a change that happens while the frame is painted belongs to
   /// the next frame.
   Rect? takePaintDamage() {
-    // A popup stands above the content of the window and covers a part of it,
-    // so the window is painted whole while a popup is open. The same goes for
-    // a hint that stands on the screen and for a dialog.
-    if (overlay.isVisible || tooltipLayer.isVisible || dialogLayer.isVisible) {
-      _damageFull = false;
-      _damage = null;
+    final full = _damageFull;
+    final damage = _damage;
+    _damageFull = false;
+    _damage = null;
+    if (full) {
       _frameDamage = null;
       return null;
     }
-    final damage = _damageFull ? null : _damage;
-    _damageFull = false;
-    _damage = null;
-    _frameDamage = damage;
-    return damage;
+    final region = _damageWithLayers(damage);
+    _frameDamage = region;
+    return region;
+  }
+
+  /// Joins the regions of the layers that stand above the content to the
+  /// region of the frame.
+  ///
+  /// A popup, a hint or a dialog stands above the content of the window and
+  /// covers a part of it. The content under such a layer has to be painted
+  /// again where the layer stands over it, so the region of every layer that
+  /// is open joins the region of the frame. The layers themselves stay where
+  /// they are, so the rest of the window keeps the pixels of the last frame
+  /// and a button of a dialog does not repaint the whole window.
+  Rect? _damageWithLayers(Rect? damage) {
+    var region = damage;
+    void join(Rect rect, double margin) {
+      final grown = Rect.fromLTWH(
+        rect.left - margin,
+        rect.top - margin,
+        rect.width + margin * 2,
+        rect.height + margin * 2,
+      );
+      final current = region;
+      if (current == null) {
+        region = grown;
+        return;
+      }
+      final left = current.left < grown.left ? current.left : grown.left;
+      final top = current.top < grown.top ? current.top : grown.top;
+      final right = current.right > grown.right ? current.right : grown.right;
+      final bottom = current.bottom > grown.bottom
+          ? current.bottom
+          : grown.bottom;
+      region = Rect.fromLTWH(left, top, right - left, bottom - top);
+    }
+
+    if (overlay.isVisible) {
+      // The arrow of a popup stands between the popup and the thing that
+      // opened it, so the region of the popup grows by the size of the arrow.
+      join(overlay.popupRect, damageMargin + overlay.arrowSize);
+    }
+    if (tooltipLayer.isVisible) {
+      join(tooltipLayer.contentRect, damageMargin);
+    }
+    if (dialogLayer.isVisible) {
+      join(dialogLayer.dialogRect, damageMargin);
+    }
+    return region;
   }
 
   void setFrameRequestHandler(void Function()? handler) {

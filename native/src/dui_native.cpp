@@ -3707,6 +3707,215 @@ sk_sp<SkImage> render_shape_image(
   return surface->makeImageSnapshot();
 }
 
+// Fills a rectangle of the window with a translucent solid colour.
+//
+// The raster fill of Skia is slow for a colour that is not opaque: a rectangle
+// that covers the whole window of a display with a scale of two takes more
+// than a hundred milliseconds there, while an opaque rectangle takes a
+// fraction of a millisecond. The veil of a dialog is such a rectangle, and it
+// is drawn in every frame. The pixels of the window are at hand, so a
+// translucent rectangle that falls on whole pixels is blended here.
+//
+// The method answers with false when the rectangle has to go through Skia: a
+// paint with a gradient, a shadow, a glow, a stroke or a blend mode, a canvas
+// with a turn or a skew, a clip that is not a rectangle, a rectangle whose
+// edges do not fall on the pixels of the window, and a canvas that is not the
+// canvas of the window.
+bool fill_translucent_rect(
+    SkCanvas* canvas,
+    DuiWindow* window,
+    const DuiPaint* paint,
+    const SkRect& rect) {
+  if (paint == nullptr || window == nullptr || window->surface == nullptr) {
+    return false;
+  }
+  if (canvas != window->surface->getCanvas()) return false;
+  if (paint->blend_mode != 0) return false;
+  if (has_gradient(paint) || has_shadow(paint) || has_glow(paint)) return false;
+  if (std::isfinite(paint->stroke_width) && paint->stroke_width > 0) {
+    return false;
+  }
+  uint32_t alpha = SkColorGetA(paint->rgba);
+  const double opacity = paint_opacity(paint);
+  if (opacity < 1.0) {
+    alpha = static_cast<uint32_t>(std::lround(alpha * opacity));
+  }
+  // An opaque rectangle is a copy of the colour, and Skia does it at once.
+  if (alpha >= 255) return false;
+  // A fully transparent rectangle paints nothing.
+  if (alpha == 0) return true;
+
+  const auto matrix = canvas->getLocalToDeviceAs3x3();
+  if (!matrix.isScaleTranslate()) return false;
+  SkRect device;
+  if (!matrix.mapRect(&device, rect)) return false;
+  const auto left = std::floor(device.left());
+  const auto top = std::floor(device.top());
+  const auto right = std::floor(device.right());
+  const auto bottom = std::floor(device.bottom());
+  if (device.left() != left || device.top() != top ||
+      device.right() != right || device.bottom() != bottom) {
+    return false;
+  }
+  if (!canvas->isClipRect()) return false;
+  SkIRect bounds = SkIRect::MakeLTRB(
+      static_cast<int32_t>(left),
+      static_cast<int32_t>(top),
+      static_cast<int32_t>(right),
+      static_cast<int32_t>(bottom));
+  bounds.intersect(canvas->getDeviceClipBounds());
+  if (bounds.isEmpty()) return true;
+
+  SkPixmap pixmap;
+  if (!window->surface->peekPixels(&pixmap)) return false;
+  if (pixmap.colorType() != kBGRA_8888_SkColorType ||
+      pixmap.alphaType() != kPremul_SkAlphaType) {
+    return false;
+  }
+  auto* pixels = static_cast<uint8_t*>(pixmap.writable_addr());
+  if (pixels == nullptr) return false;
+  const auto row_bytes = pixmap.rowBytes();
+  // The colour is multiplied by the alpha, so the pixels of the window stay
+  // premultiplied: the source stands over the target.
+  const uint32_t source_blue = (SkColorGetB(paint->rgba) * alpha + 127) / 255;
+  const uint32_t source_green = (SkColorGetG(paint->rgba) * alpha + 127) / 255;
+  const uint32_t source_red = (SkColorGetR(paint->rgba) * alpha + 127) / 255;
+  const uint32_t keep = 255 - alpha;
+  for (int32_t y = bounds.top(); y < bounds.bottom(); y++) {
+    auto* row = reinterpret_cast<uint32_t*>(
+        pixels + static_cast<size_t>(y) * row_bytes);
+    for (int32_t x = bounds.left(); x < bounds.right(); x++) {
+      const uint32_t target = row[x];
+      const uint32_t blue = (target & 0xFFu) * keep;
+      const uint32_t green = ((target >> 8) & 0xFFu) * keep;
+      const uint32_t red = ((target >> 16) & 0xFFu) * keep;
+      const uint32_t opaque = ((target >> 24) & 0xFFu) * keep;
+      row[x] = ((alpha + (opaque + 127) / 255) << 24) |
+          ((source_red + (red + 127) / 255) << 16) |
+          ((source_green + (green + 127) / 255) << 8) |
+          (source_blue + (blue + 127) / 255);
+    }
+  }
+  return true;
+}
+
+// Puts a cached image back at its place on the pixels of the window.
+//
+// A shape that grows and shrinks, like the content of a popup while it comes,
+// is drawn through a canvas that scales it. The scaled blit of Skia is slow:
+// an image that takes a twentieth of a millisecond at its own size takes
+// fifteen milliseconds at eighty-five percent of it. The pixels of the window
+// are at hand, so a scaled image is put back here with the nearest pixel.
+//
+// The method answers with false when the image has to go through Skia: a
+// canvas with a turn or a skew, a clip that is not a rectangle, a canvas that
+// is not the canvas of the window, and an image whose pixels are not the
+// pixels of the window.
+bool blit_image_scaled(
+    SkCanvas* canvas,
+    DuiWindow* window,
+    const SkImage* image,
+    const SkRect& dst,
+    double opacity) {
+  if (image == nullptr || window == nullptr || window->surface == nullptr) {
+    return false;
+  }
+  if (canvas != window->surface->getCanvas()) return false;
+  const auto matrix = canvas->getLocalToDeviceAs3x3();
+  if (!matrix.isScaleTranslate()) return false;
+  SkRect device;
+  if (!matrix.mapRect(&device, dst)) return false;
+  if (device.width() <= 0 || device.height() <= 0) return true;
+  if (!canvas->isClipRect()) return false;
+
+  SkPixmap target;
+  if (!window->surface->peekPixels(&target)) return false;
+  if (target.colorType() != kBGRA_8888_SkColorType ||
+      target.alphaType() != kPremul_SkAlphaType) {
+    return false;
+  }
+  SkPixmap source;
+  if (!image->peekPixels(&source)) return false;
+  if (source.colorType() != kBGRA_8888_SkColorType ||
+      source.alphaType() != kPremul_SkAlphaType) {
+    return false;
+  }
+
+  SkIRect bounds = device.roundOut();
+  bounds.intersect(canvas->getDeviceClipBounds());
+  if (bounds.isEmpty()) return true;
+
+  // The image keeps its own size when it is not scaled, and Skia puts it back
+  // at once then.
+  if (bounds.width() == source.width() && bounds.height() == source.height()) {
+    return false;
+  }
+
+  const auto source_width = source.width();
+  const auto source_height = source.height();
+  const auto scale_x = static_cast<double>(source_width) / device.width();
+  const auto scale_y = static_cast<double>(source_height) / device.height();
+
+  // The column of the image that every pixel of the window takes.
+  std::vector<int32_t> columns(static_cast<size_t>(bounds.width()));
+  for (int32_t x = bounds.left(); x < bounds.right(); x++) {
+    const auto place = (x + 0.5 - device.left()) * scale_x;
+    const auto column = static_cast<int32_t>(std::floor(place));
+    columns[static_cast<size_t>(x - bounds.left())] =
+        column < 0 ? 0 : (column >= source_width ? source_width - 1 : column);
+  }
+
+  auto* pixels = static_cast<uint8_t*>(target.writable_addr());
+  const auto* origin = static_cast<const uint8_t*>(source.addr());
+  if (pixels == nullptr || origin == nullptr) return false;
+  const auto target_row_bytes = target.rowBytes();
+  const auto source_row_bytes = source.rowBytes();
+
+  for (int32_t y = bounds.top(); y < bounds.bottom(); y++) {
+    const auto place = (y + 0.5 - device.top()) * scale_y;
+    auto row_of_image = static_cast<int32_t>(std::floor(place));
+    if (row_of_image < 0) row_of_image = 0;
+    if (row_of_image >= source_height) row_of_image = source_height - 1;
+    const auto* source_row = reinterpret_cast<const uint32_t*>(
+        origin + static_cast<size_t>(row_of_image) * source_row_bytes);
+    auto* target_row = reinterpret_cast<uint32_t*>(
+        pixels + static_cast<size_t>(y) * target_row_bytes);
+    for (int32_t x = bounds.left(); x < bounds.right(); x++) {
+      uint32_t value = source_row[columns[static_cast<size_t>(
+          x - bounds.left())]];
+      if (opacity < 1.0) {
+        // The picture is drawn at full strength, and the transparency of the
+        // paint is taken here: a picture that fades keeps the same pixels.
+        const auto factor = static_cast<uint32_t>(opacity * 255 + 0.5);
+        const uint32_t faded_alpha = ((value >> 24) * factor + 127) / 255;
+        const uint32_t faded_red = (((value >> 16) & 0xFFu) * factor + 127) / 255;
+        const uint32_t faded_green =
+            (((value >> 8) & 0xFFu) * factor + 127) / 255;
+        const uint32_t faded_blue = ((value & 0xFFu) * factor + 127) / 255;
+        value = (faded_alpha << 24) | (faded_red << 16) | (faded_green << 8) |
+            faded_blue;
+      }
+      const uint32_t alpha = value >> 24;
+      if (alpha == 0) continue;
+      if (alpha == 255) {
+        target_row[x] = value;
+        continue;
+      }
+      const uint32_t current = target_row[x];
+      const uint32_t keep = 255 - alpha;
+      const uint32_t blue = (current & 0xFFu) * keep;
+      const uint32_t green = ((current >> 8) & 0xFFu) * keep;
+      const uint32_t red = ((current >> 16) & 0xFFu) * keep;
+      const uint32_t opaque = ((current >> 24) & 0xFFu) * keep;
+      target_row[x] = ((alpha + (opaque + 127) / 255) << 24) |
+          ((((value >> 16) & 0xFFu) + (red + 127) / 255) << 16) |
+          ((((value >> 8) & 0xFFu) + (green + 127) / 255) << 8) |
+          ((value & 0xFFu) + (blue + 127) / 255);
+    }
+  }
+  return true;
+}
+
 // Draws a rectangle or a rounded rectangle with its shadow and its glow.
 //
 // The drawing of a shape with a gradient, a shadow or a glow is expensive, and
@@ -3721,6 +3930,12 @@ void draw_rect_with_effects(
     double radius_x,
     double radius_y,
     bool rounded) {
+  // A rectangle without corners that carries a translucent colour is blended
+  // on the pixels of the window.
+  if ((!rounded || (radius_x <= 0 && radius_y <= 0)) &&
+      fill_translucent_rect(canvas, window, paint, rect)) {
+    return;
+  }
   const auto draw_shape = [rect, radius_x, radius_y, rounded](
                                SkCanvas* target, const SkPaint& value) {
     if (rounded) {
@@ -3747,10 +3962,16 @@ void draw_rect_with_effects(
   // picture of the shape keeps the place of the gradient beside the shape and
   // the cache can hold the picture of the shape that moves.
   const auto moved = paint_at_origin(paint, rect.left(), rect.top());
+  // The picture of the shape is drawn at full strength, and the transparency
+  // of the paint is taken when the picture is put back. A shape that fades,
+  // like the content of a popup while it comes, keeps one picture for the
+  // whole run of the animation instead of a new picture in every frame.
+  auto opaque = moved;
+  opaque.opacity = 1;
   const auto scale = window->content_scale;
   const auto margin = shape_margin(paint);
   const auto key = make_shape_key(
-    &moved, rect, radius_x, radius_y, rounded, scale);
+    &opaque, rect, radius_x, radius_y, rounded, scale);
   // The budget of the cache grows with the window, because the drawing of a
   // shape that covers the whole window is as big as the window itself.
   auto& cache = window->shape_cache;
@@ -3778,7 +3999,7 @@ void draw_rect_with_effects(
     const auto image = render_shape_image(
       window,
       window->surface->imageInfo(),
-      &moved,
+      &opaque,
       rect,
       radius_x,
       radius_y,
@@ -3820,6 +4041,21 @@ void draw_rect_with_effects(
       origin_y + found->second.top / scale,
       found->second.image->width() / scale,
       found->second.image->height() / scale);
+  const auto opacity = paint_opacity(paint);
+  if (blit_image_scaled(
+          canvas, window, found->second.image.get(), dst, opacity)) {
+    return;
+  }
+  if (opacity < 1.0) {
+    SkPaint fade;
+    fade.setAlphaf(static_cast<SkScalar>(opacity));
+    canvas->drawImageRect(
+        found->second.image,
+        dst,
+        SkSamplingOptions(SkFilterMode::kNearest, SkMipmapMode::kNone),
+        &fade);
+    return;
+  }
   canvas->drawImageRect(
       found->second.image,
       dst,

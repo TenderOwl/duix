@@ -540,7 +540,17 @@ final class PopupLayer extends Control {
     }
     _progress = value;
     _applyTransform();
-    invalidatePaint();
+    // The frame paints the region of the content of the popup, and the window
+    // adds the region of the layer to every frame while the layer is open. The
+    // layer itself stands over the whole window, so a damage of the layer
+    // would ask for a frame of the whole window in every step of the
+    // animation.
+    final content = _content;
+    if (content != null) {
+      content.invalidatePaint();
+    } else {
+      invalidatePaint();
+    }
     if (_isClosing && value <= 0) _finishClose();
   }
 
