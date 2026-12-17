@@ -2,6 +2,17 @@
 
 ## 0.4.0
 
+- A text of one colour is drawn through the mask of its glyphs now, and the
+  rectangles of a choice fall on the pixels of the screen. The raster of the
+  antialiased glyphs on the pixels of a window is slow, and a translucent
+  rectangle whose edges stand between the pixels is blended by the same slow
+  raster, so a page of text with a chosen block took tens of milliseconds in
+  every frame. A layout keeps the coverage of its glyphs and blends it over the
+  pixels of the window, and the text view puts the edges of its choice on the
+  pixels. Scrolling a file of 100 KB with a chosen block took 49–188 ms a frame
+  and takes 15–16 ms now, which is the ceiling of the vertical sync. A text with
+  spans of their own colours is drawn as before.
+
 - The veil of a dialog and the animations with shadows are drawn at once now.
   The raster fill of Skia is slow for a colour that is not opaque, so a
   translucent rectangle that covers the whole window is blended on the pixels
