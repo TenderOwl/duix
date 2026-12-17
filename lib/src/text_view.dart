@@ -841,11 +841,13 @@ final class TextView extends TemplatedControl {
           if (to > from) {
             for (final rect in layout.selectionRects(from, to)) {
               context.drawRect(
-                Rect.fromLTWH(
-                  origin.x + rect.left,
-                  origin.y + rect.top,
-                  rect.width,
-                  rect.height,
+                _wholePixels(
+                  Rect.fromLTWH(
+                    origin.x + rect.left,
+                    origin.y + rect.top,
+                    rect.width,
+                    rect.height,
+                  ),
                 ),
                 selectionPaint,
               );
@@ -893,6 +895,25 @@ final class TextView extends TemplatedControl {
     } finally {
       context.popClip();
     }
+  }
+
+  /// Puts the edges of a rectangle on the pixels of the screen.
+  ///
+  /// A translucent rectangle whose edges stand between the pixels of the
+  /// screen is blended by the raster of Skia, and that takes tens of times
+  /// longer than the blend of a rectangle that covers whole pixels. The
+  /// rectangles of the choice of the text come from the places of the glyphs,
+  /// so their edges rarely fall on the pixels of the screen.
+  Rect _wholePixels(Rect rect) {
+    final scale = window?.displayScale ?? 1;
+    if (scale <= 0) return rect;
+    double snap(double value) => (value * scale).roundToDouble() / scale;
+    final left = snap(rect.left);
+    final top = snap(rect.top);
+    final right = snap(rect.right);
+    final bottom = snap(rect.bottom);
+    if (right <= left || bottom <= top) return rect;
+    return Rect.fromLTWH(left, top, right - left, bottom - top);
   }
 
   /// Draws the objects of the line.

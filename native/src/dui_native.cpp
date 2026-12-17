@@ -131,6 +131,14 @@ struct DuiTextLayout {
   // Whether a span of the text has a color of its own. Such a text needs a
   // new paragraph when the color of the text changes.
   bool has_span_color = false;
+  // The mask of the glyphs of the text: the coverage of the text at the size
+  // of the pixels of the screen. The mask is drawn once and blended again and
+  // again, so a text that is drawn in every frame costs a blend and not the
+  // raster of the glyphs. The mask goes away with the paragraph it was made
+  // from.
+  sk_sp<SkImage> mask;
+  int32_t mask_width = 0;
+  int32_t mask_height = 0;
 };
 
 // Cached paragraph for the legacy text drawing path. The path is used for
@@ -1271,6 +1279,7 @@ bool rebuild_paragraph(DuiTextLayout* layout, uint32_t rgba) {
   }
   layout->paragraph = std::move(paragraph);
   layout->color = rgba;
+  layout->mask.reset();
   return true;
 }
 
@@ -3749,6 +3758,7 @@ bool fill_translucent_rect(
   if (!matrix.isScaleTranslate()) return false;
   SkRect device;
   if (!matrix.mapRect(&device, rect)) return false;
+  if (!device.isFinite()) return false;
   const auto left = std::floor(device.left());
   const auto top = std::floor(device.top());
   const auto right = std::floor(device.right());
@@ -3758,13 +3768,6 @@ bool fill_translucent_rect(
     return false;
   }
   if (!canvas->isClipRect()) return false;
-  SkIRect bounds = SkIRect::MakeLTRB(
-      static_cast<int32_t>(left),
-      static_cast<int32_t>(top),
-      static_cast<int32_t>(right),
-      static_cast<int32_t>(bottom));
-  bounds.intersect(canvas->getDeviceClipBounds());
-  if (bounds.isEmpty()) return true;
 
   SkPixmap pixmap;
   if (!window->surface->peekPixels(&pixmap)) return false;
@@ -3772,6 +3775,21 @@ bool fill_translucent_rect(
       pixmap.alphaType() != kPremul_SkAlphaType) {
     return false;
   }
+  SkIRect bounds = SkIRect::MakeLTRB(
+      static_cast<int32_t>(left),
+      static_cast<int32_t>(top),
+      static_cast<int32_t>(right),
+      static_cast<int32_t>(bottom));
+  // The intersect leaves a rectangle that has nothing in common with the
+  // other one as it was, so the answer of the intersect tells whether there
+  // is anything to draw. The clip of a canvas may reach past the edge of the
+  // surface by a pixel that a rounded edge took, so the pixels that the
+  // method writes are the pixels of the surface whatever the clip tells.
+  if (!bounds.intersect(canvas->getDeviceClipBounds())) return true;
+  if (!bounds.intersect(SkIRect::MakeWH(pixmap.width(), pixmap.height()))) {
+    return true;
+  }
+  if (bounds.isEmpty()) return true;
   auto* pixels = static_cast<uint8_t*>(pixmap.writable_addr());
   if (pixels == nullptr) return false;
   const auto row_bytes = pixmap.rowBytes();
@@ -3842,7 +3860,13 @@ bool blit_image_scaled(
   }
 
   SkIRect bounds = device.roundOut();
-  bounds.intersect(canvas->getDeviceClipBounds());
+  // The intersect leaves a rectangle that has nothing in common with the
+  // other one as it was, so the answer of the intersect tells whether there
+  // is anything to draw.
+  if (!bounds.intersect(canvas->getDeviceClipBounds())) return true;
+  if (!bounds.intersect(SkIRect::MakeWH(target.width(), target.height()))) {
+    return true;
+  }
   if (bounds.isEmpty()) return true;
 
   // The image keeps its own size when it is not scaled, and Skia puts it back
@@ -4585,6 +4609,151 @@ int32_t dui_text_layout_measure(
   }
 }
 
+// The room that stands around the glyphs of the mask of a text.
+constexpr int32_t kTextMaskPadding = 2;
+
+// The largest side of the mask of a text. A text that is larger than that is
+// drawn by Skia.
+constexpr SkScalar kTextMaskLimit = 16384.0f;
+
+// Draws the text of a layout through the mask of its glyphs.
+//
+// The raster of the antialiased glyphs on the pixels of a window is slow: a
+// line of the text takes more than a millisecond there, so a screen full of
+// lines takes tens of milliseconds in every frame. The same glyphs drawn into
+// a mask that holds only their coverage take a fraction of that, and the mask
+// stays with the layout, so a text that is drawn again costs a blend of the
+// mask and nothing more.
+//
+// The method answers with false when the text has to go through Skia: a text
+// without letters, a text whose spans have colors of their own, a canvas with
+// a turn, a skew or another scale than the layout was made for, a clip that is
+// not a rectangle, a text that is too large for a mask, and a window whose
+// pixels are not the pixels of the surface.
+bool draw_text_mask(
+    DuiWindow* window,
+    DuiTextLayout* layout,
+    double x,
+    double y,
+    uint32_t rgba) {
+  if (window == nullptr || window->surface == nullptr) return false;
+  if (layout == nullptr || layout->paragraph == nullptr) return false;
+  if (layout->text.empty()) return false;
+  if (layout->has_span_color) return false;
+  auto* canvas = window->surface->getCanvas();
+  if (canvas == nullptr) return false;
+  const auto matrix = canvas->getLocalToDeviceAs3x3();
+  if (!matrix.isScaleTranslate()) return false;
+  if (std::abs(matrix.getScaleX() - layout->scale) > 0.001) return false;
+  if (std::abs(matrix.getScaleY() - layout->scale) > 0.001) return false;
+  if (!canvas->isClipRect()) return false;
+
+  auto* paragraph = layout->paragraph.get();
+  if (layout->mask == nullptr) {
+    SkScalar content_width = paragraph->getLongestLine();
+    // A text that is not aligned to the start stands somewhere inside the
+    // room of the layout, so the mask takes the whole room.
+    if (layout->alignment != 0 && std::isfinite(layout->max_width)) {
+      content_width = std::max(content_width, layout->max_width);
+    }
+    const SkScalar content_height = paragraph->getHeight();
+    if (!std::isfinite(content_width) || !std::isfinite(content_height)) {
+      return false;
+    }
+    if (content_width > kTextMaskLimit || content_height > kTextMaskLimit) {
+      return false;
+    }
+    const int32_t width =
+        static_cast<int32_t>(std::ceil(content_width)) + 2 * kTextMaskPadding;
+    const int32_t height =
+        static_cast<int32_t>(std::ceil(content_height)) + 2 * kTextMaskPadding;
+    auto surface = SkSurfaces::Raster(SkImageInfo::MakeA8(width, height));
+    if (!surface) return false;
+    auto* mask_canvas = surface->getCanvas();
+    mask_canvas->clear(0);
+    SkPaint paint;
+    paint.setColor(SkColorSetARGB(255, 0, 0, 0));
+    paint.setAntiAlias(true);
+    paragraph->updateForegroundPaint(0, layout->utf16_length, paint);
+    paragraph->paint(
+        mask_canvas,
+        static_cast<SkScalar>(kTextMaskPadding),
+        static_cast<SkScalar>(kTextMaskPadding));
+    layout->mask = surface->makeImageSnapshot();
+    layout->mask_width = width;
+    layout->mask_height = height;
+  }
+
+  SkPixmap target;
+  if (!window->surface->peekPixels(&target)) return false;
+  if (target.colorType() != kBGRA_8888_SkColorType ||
+      target.alphaType() != kPremul_SkAlphaType) {
+    return false;
+  }
+  SkPixmap source;
+  if (!layout->mask->peekPixels(&source)) return false;
+  if (source.colorType() != kAlpha_8_SkColorType) return false;
+
+  const auto device_x = x * matrix.getScaleX() + matrix.getTranslateX();
+  const auto device_y = y * matrix.getScaleY() + matrix.getTranslateY();
+  const int32_t left =
+      static_cast<int32_t>(std::lround(device_x)) - kTextMaskPadding;
+  const int32_t top =
+      static_cast<int32_t>(std::lround(device_y)) - kTextMaskPadding;
+  SkIRect bounds =
+      SkIRect::MakeXYWH(left, top, layout->mask_width, layout->mask_height);
+  // The intersect leaves a rectangle that has nothing in common with the
+  // other one as it was, so the answer of the intersect tells whether there
+  // is anything to draw.
+  if (!bounds.intersect(canvas->getDeviceClipBounds())) return true;
+  if (!bounds.intersect(SkIRect::MakeWH(target.width(), target.height()))) {
+    return true;
+  }
+  if (bounds.isEmpty()) return true;
+
+  auto* pixels = static_cast<uint8_t*>(target.writable_addr());
+  const auto* mask_pixels = static_cast<const uint8_t*>(source.addr());
+  if (pixels == nullptr || mask_pixels == nullptr) return false;
+  const auto target_row_bytes = target.rowBytes();
+  const auto source_row_bytes = source.rowBytes();
+  const uint32_t color_alpha = SkColorGetA(rgba);
+  if (color_alpha == 0) return true;
+  const uint32_t color_red = SkColorGetR(rgba);
+  const uint32_t color_green = SkColorGetG(rgba);
+  const uint32_t color_blue = SkColorGetB(rgba);
+  for (int32_t row = bounds.top(); row < bounds.bottom(); row++) {
+    const auto* mask_row =
+        mask_pixels + static_cast<size_t>(row - top) * source_row_bytes;
+    auto* target_row = reinterpret_cast<uint32_t*>(
+        pixels + static_cast<size_t>(row) * target_row_bytes);
+    for (int32_t column = bounds.left(); column < bounds.right(); column++) {
+      const uint32_t coverage = mask_row[column - left];
+      if (coverage == 0) continue;
+      const uint32_t alpha = (coverage * color_alpha + 127) / 255;
+      if (alpha == 0) continue;
+      const uint32_t source_red = (color_red * alpha + 127) / 255;
+      const uint32_t source_green = (color_green * alpha + 127) / 255;
+      const uint32_t source_blue = (color_blue * alpha + 127) / 255;
+      if (alpha == 255) {
+        target_row[column] = (255u << 24) | (source_red << 16) |
+            (source_green << 8) | source_blue;
+        continue;
+      }
+      const uint32_t current = target_row[column];
+      const uint32_t keep = 255 - alpha;
+      const uint32_t blue = (current & 0xFFu) * keep;
+      const uint32_t green = ((current >> 8) & 0xFFu) * keep;
+      const uint32_t red = ((current >> 16) & 0xFFu) * keep;
+      const uint32_t opaque = ((current >> 24) & 0xFFu) * keep;
+      target_row[column] = ((alpha + (opaque + 127) / 255) << 24) |
+          ((source_red + (red + 127) / 255) << 16) |
+          ((source_green + (green + 127) / 255) << 8) |
+          (source_blue + (blue + 127) / 255);
+    }
+  }
+  return true;
+}
+
 int32_t dui_text_layout_draw(
     DuiWindow* window,
     DuiTextLayout* layout,
@@ -4600,6 +4769,10 @@ int32_t dui_text_layout_draw(
     return 0;
   }
   try {
+    if (draw_text_mask(window, layout, x, y, rgba)) {
+      layout->painted = true;
+      return 1;
+    }
     if (layout->color != rgba) {
       if (layout->painted || layout->has_span_color) {
         // The blob of the paragraph keeps the color it was built with, so the
@@ -4615,7 +4788,7 @@ int32_t dui_text_layout_draw(
         SkPaint paint;
         paint.setColor(static_cast<SkColor>(rgba));
         paint.setAntiAlias(true);
-        layout->paragraph->updateForegroundPaint(0, layout->text.size(), paint);
+        layout->paragraph->updateForegroundPaint(0, layout->utf16_length, paint);
       }
       layout->color = rgba;
     }
