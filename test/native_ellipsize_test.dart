@@ -171,7 +171,7 @@ void main() {
             ellipsize: mode,
             arena: arena,
           );
-          bindings.textLayoutDraw(handle, layout, 10, 10, 0xff000000);
+          bindings.textLayoutDraw(handle, layout, 10, 10, 0xff000000, 1);
           bindings.textLayoutDestroy(layout);
         });
         expect(bindings.windowPresent(handle), 1, reason: bindings.lastError);

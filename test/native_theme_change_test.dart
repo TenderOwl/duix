@@ -190,7 +190,7 @@ void main() {
             1,
             reason: bindings.lastError,
           );
-          bindings.textLayoutDraw(handle, layout, 10, 10, 0xffff0000);
+          bindings.textLayoutDraw(handle, layout, 10, 10, 0xffff0000, 1);
           expect(bindings.windowPresent(handle), 1, reason: bindings.lastError);
 
           final painted = using(
@@ -207,7 +207,7 @@ void main() {
             1,
             reason: bindings.lastError,
           );
-          bindings.textLayoutDraw(handle, layout, 10, 10, 0xff00ff00);
+          bindings.textLayoutDraw(handle, layout, 10, 10, 0xff00ff00, 1);
           expect(bindings.windowPresent(handle), 1, reason: bindings.lastError);
 
           final after = using(

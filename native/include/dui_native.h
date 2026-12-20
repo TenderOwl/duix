@@ -592,12 +592,15 @@ DUI_API void dui_text_layout_destroy(DuiTextLayout* layout);
 DUI_API int32_t dui_text_layout_measure(
     DuiTextLayout* layout,
     DuiTextMetrics* out_metrics);
+/* The color of the text itself comes in rgba, and the transparency of the
+ * layer comes in opacity: the colors of the spans of the text fade with it. */
 DUI_API int32_t dui_text_layout_draw(
     DuiWindow* window,
     DuiTextLayout* layout,
     double x,
     double y,
-    uint32_t rgba);
+    uint32_t rgba,
+    double opacity);
 DUI_API int32_t dui_text_layout_hit_test(
     DuiTextLayout* layout,
     double x,

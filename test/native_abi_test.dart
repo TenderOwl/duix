@@ -385,7 +385,7 @@ void main() {
           calloc.free(stroke);
           calloc.free(line);
         }
-        bindings.textLayoutDraw(window, layout, 4, 4, 0xFF000000);
+        bindings.textLayoutDraw(window, layout, 4, 4, 0xFF000000, 1);
         bindings.popClip(window);
         expect(bindings.windowPresent(window), 1, reason: bindings.lastError);
       });

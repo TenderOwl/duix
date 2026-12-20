@@ -118,12 +118,15 @@ final class NativeTextLayout implements TextLayout {
         'Native text layout requires NativeTextDrawingContext.',
       );
     }
+    // The color of the text itself and the transparency of the layer go
+    // apart, so the colors of the spans of the text fade with the layer too.
     bindings.textLayoutDraw(
       context.window,
       handle,
       position.x,
       position.y,
-      fadedColor(paint.color, context.currentOpacity * paint.opacity).value,
+      paint.color.value,
+      context.currentOpacity * paint.opacity,
     );
   }
 

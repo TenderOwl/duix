@@ -749,6 +749,7 @@ typedef _TextLayoutDrawNative =
       Double,
       Double,
       Uint32,
+      Double,
     );
 typedef _TextLayoutHitTestNative =
     Int32 Function(
@@ -1001,6 +1002,7 @@ typedef _TextLayoutDrawDart =
       double,
       double,
       int,
+      double,
     );
 typedef _TextLayoutHitTestDart =
     int Function(
@@ -1308,7 +1310,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 20;
+  static const int expectedAbiVersion = 21;
 
   final _AbiVersionDart abiVersion;
 
@@ -1854,8 +1856,9 @@ final class NativeBindings {
     double x,
     double y,
     int rgba,
+    double opacity,
   ) {
-    if (_textLayoutDraw(window, layout, x, y, rgba) == 0) {
+    if (_textLayoutDraw(window, layout, x, y, rgba, opacity) == 0) {
       throw StateError('Could not draw native text layout: $lastError');
     }
   }
