@@ -1,5 +1,6 @@
 #include "dui_native.h"
 
+#include "dui_gpu.h"
 #include "uia_windows.h"
 
 #include <SDL3/SDL.h>
@@ -351,6 +352,9 @@ struct DuiWindow {
   // surface grows with the shadow that needs it and is used again and again,
   // so a frame does not make a surface for every shadow.
   sk_sp<SkSurface> shadow_surface;
+  // The state of the window on the GPU. The window draws with the GPU while
+  // this stands, and with the raster path when it is empty.
+  std::unique_ptr<dui_gpu::Window> gpu;
   // The size of the window of the last live resize.
   //
   // A resize comes as two events of the system, and the second one tells the
@@ -1391,6 +1395,38 @@ bool SDLCALL live_resize_event_watch(void* user_data, SDL_Event* event) {
   return true;
 }
 
+bool ensure_surface(DuiWindow* window);
+
+// Takes the window back to the raster path.
+//
+// The window goes back when the GPU cannot draw it any more: the device was
+// lost, or the swapchain of the window cannot be made. The drawings that live
+// on the GPU go away with the state of the GPU, so a frame draws them again.
+bool fallback_to_raster(DuiWindow* window) {
+  window->surface.reset();
+  window->shape_cache.clear();
+  window->shape_cache_order.clear();
+  window->shape_cache_pixels = 0;
+  window->shadow_surface.reset();
+  window->gpu.reset();
+  if (window->renderer == nullptr) {
+    window->renderer = SDL_CreateRenderer(window->window, nullptr);
+    if (!window->renderer) {
+      set_sdl_error();
+      return false;
+    }
+    if (!SDL_SetRenderVSync(window->renderer, 1)) {
+      set_sdl_error();
+      return false;
+    }
+  }
+  // The size of the surface is unknown again, so the raster surface is made
+  // for the size the window has now.
+  window->pixel_width = 0;
+  window->pixel_height = 0;
+  return ensure_surface(window);
+}
+
 bool ensure_surface(DuiWindow* window) {
   int width = 0;
   int height = 0;
@@ -1401,6 +1437,28 @@ bool ensure_surface(DuiWindow* window) {
   if (width <= 0 || height <= 0) {
     set_error("The window has an empty pixel surface.");
     return false;
+  }
+  if (window->gpu) {
+    if (window->gpu->lost()) return fallback_to_raster(window);
+    if (window->surface && window->pixel_width == width &&
+        window->pixel_height == height) {
+      return true;
+    }
+    window->frame_active = false;
+    window->surface.reset();
+    std::string reason;
+    if (!window->gpu->resize(width, height, &reason) ||
+        !window->gpu->surface()) {
+      // The GPU cannot draw this window any more, so the window goes back to
+      // the raster path.
+      return fallback_to_raster(window);
+    }
+    window->surface = window->gpu->surface();
+    window->pixel_width = width;
+    window->pixel_height = height;
+    // The surface is new, so the window holds no pixels of an earlier frame.
+    window->damage_full = true;
+    return true;
   }
   if (window->surface && window->pixel_width == width &&
       window->pixel_height == height) {
@@ -1503,6 +1561,13 @@ DuiUiaSnapshot accessibility_snapshot(DuiWindow* window) {
 
 void destroy_window_resources(DuiWindow* window) {
   window->surface.reset();
+  // The cached drawings and the surface of the shadows may live on the GPU, so
+  // they go away before the state of the GPU does.
+  window->shape_cache.clear();
+  window->shape_cache_order.clear();
+  window->shape_cache_pixels = 0;
+  window->shadow_surface.reset();
+  window->gpu.reset();
   for (auto& cursor : window->cursors) {
     if (cursor) SDL_DestroyCursor(cursor);
     cursor = nullptr;
@@ -1970,31 +2035,54 @@ DuiWindow* create_window(
   auto window = std::make_unique<DuiWindow>(host);
   // The window starts hidden and is shown with its first frame, so the
   // user never sees the empty window of the system.
-  window->window = SDL_CreateWindow(
-      title_utf8 ? title_utf8 : "DUI",
-      width,
-      height,
-      SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
-  if (!window->window) {
-    set_sdl_error();
-    return nullptr;
+  //
+  // A window that draws with the GPU has to be made with the flag of Vulkan,
+  // so the flag is set when the GPU path is allowed. When the GPU cannot draw
+  // the window, the window of the system is made again without the flag and
+  // draws with the raster path.
+  const bool want_gpu = dui_gpu::allowed();
+  auto make_window = [&](bool vulkan) -> bool {
+    Uint32 flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY |
+                   SDL_WINDOW_HIDDEN;
+    if (vulkan) flags |= SDL_WINDOW_VULKAN;
+    window->window = SDL_CreateWindow(
+        title_utf8 ? title_utf8 : "DUI", width, height, flags);
+    if (!window->window) {
+      set_sdl_error();
+      return false;
+    }
+    SDL_SetWindowSize(
+        window->window,
+        static_cast<int>(std::lround(
+            content_to_window_units(window->window, width))),
+        static_cast<int>(std::lround(
+            content_to_window_units(window->window, height))));
+    return true;
+  };
+  if (!make_window(want_gpu)) return nullptr;
+  if (want_gpu) {
+    std::string reason;
+    window->gpu = dui_gpu::Window::create(window->window, &reason);
+    if (!window->gpu) {
+      // The window of the system was made for Vulkan, so it is made again for
+      // the raster path.
+      SDL_DestroyWindow(window->window);
+      window->window = nullptr;
+      if (!make_window(false)) return nullptr;
+    }
   }
-  SDL_SetWindowSize(
-      window->window,
-      static_cast<int>(std::lround(
-          content_to_window_units(window->window, width))),
-      static_cast<int>(std::lround(
-          content_to_window_units(window->window, height))));
-  window->renderer = SDL_CreateRenderer(window->window, nullptr);
-  if (!window->renderer) {
-    destroy_window_resources(window.get());
-    set_sdl_error();
-    return nullptr;
-  }
-  if (!SDL_SetRenderVSync(window->renderer, 1)) {
-    destroy_window_resources(window.get());
-    set_sdl_error();
-    return nullptr;
+  if (!window->gpu) {
+    window->renderer = SDL_CreateRenderer(window->window, nullptr);
+    if (!window->renderer) {
+      destroy_window_resources(window.get());
+      set_sdl_error();
+      return nullptr;
+    }
+    if (!SDL_SetRenderVSync(window->renderer, 1)) {
+      destroy_window_resources(window.get());
+      set_sdl_error();
+      return nullptr;
+    }
   }
   if (parent && parent->window) {
     // The child belongs to the parent, so it stands above it and goes away
@@ -2893,19 +2981,38 @@ int32_t dui_window_read_pixels(
     set_error("The window has no pixels in the region.");
     return 0;
   }
-  SkPixmap pixmap;
-  if (!window->surface->peekPixels(&pixmap)) {
-    set_error("Skia could not expose raster pixels.");
-    return 0;
-  }
+  // The pixels of a window that draws with the GPU are not at hand, so Skia
+  // copies them from the GPU into a buffer of this call.
   PixelLayout layout;
-  if (!pixel_layout(pixmap.colorType(), &layout)) {
-    set_error("The window does not hold the expected pixels.");
-    return 0;
+  const unsigned char* source = nullptr;
+  size_t source_pitch = 0;
+  std::vector<uint8_t> buffer;
+  if (window->gpu) {
+    const auto info = SkImageInfo::Make(
+        width, height, kRGBA_8888_SkColorType, kPremul_SkAlphaType);
+    source_pitch = static_cast<size_t>(width) * 4;
+    buffer.resize(source_pitch * static_cast<size_t>(height));
+    if (!window->surface->readPixels(
+            info, buffer.data(), source_pitch, left, top)) {
+      set_error("Skia could not read the pixels of the GPU.");
+      return 0;
+    }
+    layout = PixelLayout{0, 8, 16, 24};
+    source = buffer.data();
+  } else {
+    SkPixmap pixmap;
+    if (!window->surface->peekPixels(&pixmap)) {
+      set_error("Skia could not expose raster pixels.");
+      return 0;
+    }
+    if (!pixel_layout(pixmap.colorType(), &layout)) {
+      set_error("The window does not hold the expected pixels.");
+      return 0;
+    }
+    source_pitch = pixmap.rowBytes();
+    source = static_cast<const unsigned char*>(pixmap.addr()) +
+      static_cast<size_t>(top) * source_pitch + static_cast<size_t>(left) * 4;
   }
-  const auto source_pitch = pixmap.rowBytes();
-  const auto* source = static_cast<const unsigned char*>(pixmap.addr()) +
-    static_cast<size_t>(top) * source_pitch + static_cast<size_t>(left) * 4;
   for (int row = 0; row < height; ++row) {
     const auto* line = source + static_cast<size_t>(row) * source_pitch;
     for (int column = 0; column < width; ++column) {
@@ -3353,6 +3460,9 @@ bool draw_shadow_smaller(
   if (window == nullptr || paint == nullptr || window->surface == nullptr) {
     return false;
   }
+  // The blur of a shadow costs a fraction of a millisecond on the GPU, so the
+  // shadow is drawn at its own size there.
+  if (window->gpu) return false;
   // The shadow is mixed with the pixels under it when the paint has a blend
   // mode, and a shadow that is drawn on an empty surface keeps no mix.
   if (paint->blend_mode != 0) return false;
@@ -3726,7 +3836,8 @@ sk_sp<SkImage> render_shape_image(
       height,
       base_info.colorType(),
       base_info.alphaType());
-  auto surface = SkSurfaces::Raster(info);
+  auto surface = window->gpu ? window->gpu->make_target(info)
+                            : SkSurfaces::Raster(info);
   if (!surface) return nullptr;
   auto canvas = surface->getCanvas();
   canvas->clear(0x00000000);
@@ -3784,6 +3895,8 @@ bool fill_translucent_rect(
   if (paint == nullptr || window == nullptr || window->surface == nullptr) {
     return false;
   }
+  // The pixels of a window that draws with the GPU are not at hand.
+  if (window->gpu) return false;
   if (canvas != window->surface->getCanvas()) return false;
   if (paint->blend_mode != 0) return false;
   if (has_gradient(paint) || has_shadow(paint) || has_glow(paint)) return false;
@@ -3885,6 +3998,8 @@ bool blit_image_scaled(
   if (image == nullptr || window == nullptr || window->surface == nullptr) {
     return false;
   }
+  // The pixels of a window that draws with the GPU are not at hand.
+  if (window->gpu) return false;
   if (canvas != window->surface->getCanvas()) return false;
   const auto matrix = canvas->getLocalToDeviceAs3x3();
   if (!matrix.isScaleTranslate()) return false;
@@ -4864,6 +4979,10 @@ bool draw_text_mask(
     uint32_t rgba,
     double opacity) {
   if (window == nullptr || window->surface == nullptr) return false;
+  // The pixels of a window that draws with the GPU are not at hand, so the
+  // paragraph is painted by Skia, which draws the glyphs from its own cache of
+  // the GPU.
+  if (window->gpu) return false;
   if (layout == nullptr || layout->paragraph == nullptr) return false;
   if (layout->text.empty()) return false;
   if (layout->masks_refused) return false;
@@ -5258,6 +5377,31 @@ int32_t dui_window_present(DuiWindow* window) {SdlScope lock;
   }
 
   window->surface->getCanvas()->restore();
+  if (window->gpu) {
+    std::string reason;
+    if (!window->gpu->present(&reason)) {
+      if (!window->gpu->lost()) {
+        set_error(reason.c_str());
+        return 0;
+      }
+      // The device of the GPU is gone, so the pixels of this frame are gone
+      // with it. The next frame draws the window on the raster path.
+      std::fprintf(
+          stderr,
+          "duix gpu: %s The window goes back to the raster path.\n",
+          reason.c_str());
+    }
+    // The next frame paints the whole window, unless the Dart layer names the
+    // region that changed before the frame begins.
+    window->damage_full = true;
+    window->frame_active = false;
+    // The window appears together with its first frame. Before that the
+    // window of the system would show its own background and its own size.
+    if (SDL_GetWindowFlags(window->window) & SDL_WINDOW_HIDDEN) {
+      SDL_ShowWindow(window->window);
+    }
+    return 1;
+  }
   void* pixels = nullptr;
   int pitch = 0;
   SDL_Rect region;

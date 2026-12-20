@@ -13,6 +13,7 @@ set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 find_package(SDL3 CONFIG REQUIRED)
 set(SKIA_EXTRA_LIBRARIES "" CACHE STRING "Additional libraries required by static Skia")
 option(DUI_SDL_STATIC "Link SDL3 statically" ON)
+option(DUI_GPU "Draw the frames with Ganesh on Vulkan" ON)
 
 if(NOT SKIA_ROOT)
   message(FATAL_ERROR "Set SKIA_ROOT to a Skia source/build checkout.")
@@ -24,6 +25,57 @@ endif()
 add_library(dui_native SHARED
   src/dui_native.cpp
   src/uia_windows.cpp
+)
+
+# The GPU path needs a Skia that was built with Ganesh on Vulkan. A Skia that
+# has no Vulkan is linked with the stub of the GPU path, and every window then
+# draws with the raster path.
+set(DUI_GPU_SOURCE src/dui_gpu_stub.cpp)
+if(DUI_GPU)
+  include(CheckCXXSourceCompiles)
+  # The test project writes the libraries into a file of its own, where a path
+  # with backslashes is read as an escape sequence, so the paths are made
+  # portable before they are handed over.
+  set(DUI_CHECK_INCLUDES "")
+  foreach(directory ${SKIA_ROOT} "${SKIA_ROOT}/include")
+    file(TO_CMAKE_PATH "${directory}" directory)
+    list(APPEND DUI_CHECK_INCLUDES "${directory}")
+  endforeach()
+  set(DUI_CHECK_LIBRARIES "")
+  foreach(library ${SKIA_LIBRARY} ${SKIA_EXTRA_LIBRARIES})
+    file(TO_CMAKE_PATH "${library}" library)
+    list(APPEND DUI_CHECK_LIBRARIES "${library}")
+  endforeach()
+  set(CMAKE_REQUIRED_INCLUDES ${DUI_CHECK_INCLUDES})
+  set(CMAKE_REQUIRED_LIBRARIES ${DUI_CHECK_LIBRARIES})
+  set(CMAKE_REQUIRED_DEFINITIONS -DVK_NO_PROTOTYPES -DSK_USE_INTERNAL_VULKAN_HEADERS)
+  # The libraries of Skia are built with the release runtime, so the test has
+  # to be built with it too.
+  set(CMAKE_TRY_COMPILE_CONFIGURATION Release)
+  check_cxx_source_compiles("
+#include \"include/gpu/ganesh/GrContextOptions.h\"
+#include \"include/gpu/ganesh/GrDirectContext.h\"
+#include \"include/gpu/ganesh/vk/GrVkDirectContext.h\"
+#include \"include/gpu/vk/VulkanBackendContext.h\"
+int main() {
+  skgpu::VulkanBackendContext backend;
+  GrContextOptions options;
+  sk_sp<GrDirectContext> context = GrDirectContexts::MakeVulkan(backend, options);
+  return context ? 0 : 1;
+}
+" DUI_SKIA_HAS_VULKAN)
+  unset(CMAKE_REQUIRED_INCLUDES)
+  unset(CMAKE_REQUIRED_LIBRARIES)
+  unset(CMAKE_REQUIRED_DEFINITIONS)
+  if(DUI_SKIA_HAS_VULKAN)
+    set(DUI_GPU_SOURCE src/dui_gpu_vulkan.cpp)
+  else()
+    message(STATUS "Skia was built without Vulkan: duix is built without the GPU path.")
+  endif()
+endif()
+target_sources(dui_native PRIVATE ${DUI_GPU_SOURCE})
+set_source_files_properties(${DUI_GPU_SOURCE} PROPERTIES
+  COMPILE_DEFINITIONS "VK_NO_PROTOTYPES;SK_USE_INTERNAL_VULKAN_HEADERS"
 )
 
 target_include_directories(dui_native
