@@ -2,6 +2,13 @@
 
 ## 0.4.0
 
+- A page of a tab control can be closed, and the strip of the headers can ask
+  for a new page. A page that may be closed has a cross at the end of its
+  header, a click on the cross closes the page and does not choose it, and the
+  program is asked first, so a page that holds changes may stay. The control
+  shows a button of a new page behind its headers when it is asked to, and the
+  program hears about the press.
+
 - A text with spans of their own colours fades with its layer now. The paint of
   a range of a paragraph does nothing in this build of Skia, and the colour of
   the text of a paragraph keeps no transparency, so such a text stayed opaque
