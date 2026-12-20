@@ -186,7 +186,7 @@ dependencies to install. The import table is checked by the packaging script.
 
 - A process holds one native host: SDL has a single global event queue, and
   the host owns every window of the application.
-- The native ABI is version 19. A change of the ABI means a new build of the
+- The native ABI is version 21. A change of the ABI means a new build of the
   library for every platform, so the version of the ABI grows only when the
   boundary between the Dart part and the native part really changes. Since ABI
   14 the pointer events carry the state of the modifier keys, so a program can
@@ -195,7 +195,10 @@ dependencies to install. The import table is checked by the packaging script.
   colored in another and a link in a third. Since ABI 16 the layout of a text
   knows the place of an object, since ABI 17 a window can be a child of another
   one, since ABI 18 the system dialog of a file is one call with a flag, and
-  since ABI 19 the drawing of an element can be scaled and turned.
+  since ABI 19 the drawing of an element can be scaled and turned, since ABI 20
+  a span of a text may be struck through, and since ABI 21 the drawing of a
+  text carries the transparency of the layer, so the colours of the spans of a
+  text fade with it.
 - There is no GPU backend yet: the rendering goes through the CPU of Skia.
 - The bridges of accessibility are done for Windows only. The bridges of
   macOS and Linux need machines of their own.

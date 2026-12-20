@@ -2,6 +2,16 @@
 
 ## 0.4.0
 
+- A text with spans of their own colours fades with its layer now. The paint of
+  a range of a paragraph does nothing in this build of Skia, and the colour of
+  the text of a paragraph keeps no transparency, so such a text stayed opaque
+  while the rest of a fading popup faded. A layout keeps a mask of the glyphs
+  for every colour of its text and blends every mask with the colour of its
+  span and the transparency of the layer, so a text of many colours fades the
+  way a text of one colour does. The drawing of a text takes the transparency
+  of the layer apart from its colour now, which is ABI 21: the native library
+  of every platform has to be built again.
+
 - A text of one colour is drawn through the mask of its glyphs now, and the
   rectangles of a choice fall on the pixels of the screen. The raster of the
   antialiased glyphs on the pixels of a window is slow, and a translucent
@@ -11,7 +21,7 @@
   pixels of the window, and the text view puts the edges of its choice on the
   pixels. Scrolling a file of 100 KB with a chosen block took 49–188 ms a frame
   and takes 15–16 ms now, which is the ceiling of the vertical sync. A text with
-  spans of their own colours is drawn as before.
+  spans of their own colours keeps a mask for every colour.
 
 - The veil of a dialog and the animations with shadows are drawn at once now.
   The raster fill of Skia is slow for a colour that is not opaque, so a
