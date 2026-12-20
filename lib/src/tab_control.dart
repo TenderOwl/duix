@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 import 'dart:math' as math;
 
@@ -37,9 +38,15 @@ typedef TabChangedListener =
 /// The page knows nothing about the control that holds it: the control tells
 /// the page which of them is the chosen one.
 final class Tab extends ContentControl {
-  Tab({String title = '', String icon = '', super.content}) {
+  Tab({
+    String title = '',
+    String icon = '',
+    bool isClosable = defaultIsClosable,
+    super.content,
+  }) {
     setValue(titleProperty, title);
     setValue(iconProperty, icon);
+    setValue(isClosableProperty, isClosable);
   }
 
   /// The title of a page that has none.
@@ -79,6 +86,20 @@ final class Tab extends ContentControl {
     affectsPaint: true,
   );
 
+  /// Whether a page that may not be closed is closable.
+  static const defaultIsClosable = false;
+
+  /// Whether the header of the page may close the page.
+  ///
+  /// A page that may be closed has a cross at the end of its header, and a
+  /// click on the cross closes the page instead of choosing it.
+  static const isClosableProperty = DuiProperty<Tab, bool>(
+    name: 'isClosable',
+    defaultValue: defaultIsClosable,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
   /// The title of the header of the page.
   String get title => getValue(titleProperty);
   set title(String value) => setValue(titleProperty, value);
@@ -90,6 +111,10 @@ final class Tab extends ContentControl {
   /// Whether the page is the chosen one.
   bool get isSelected => getValue(isSelectedProperty);
   set isSelected(bool value) => setValue(isSelectedProperty, value);
+
+  /// Whether the header of the page may close the page.
+  bool get isClosable => getValue(isClosableProperty);
+  set isClosable(bool value) => setValue(isClosableProperty, value);
 
   @override
   SemanticsRole get semanticsRole => SemanticsRole.button;
@@ -123,10 +148,12 @@ final class TabControl extends TemplatedControl with TextRendering {
     TabPosition tabPosition = TabPosition.top,
     double fontSize = defaultFontSize,
     double iconSize = defaultIconSize,
+    bool showNewTabButton = false,
   }) {
     setValue(tabPositionProperty, tabPosition);
     setValue(fontSizeProperty, fontSize);
     setValue(iconSizeProperty, iconSize);
+    setValue(showNewTabButtonProperty, showNewTabButton);
     for (final tab in tabs) {
       this.tabs.add(tab);
     }
@@ -157,6 +184,15 @@ final class TabControl extends TemplatedControl with TextRendering {
 
   /// The color of the line under the whole strip of the headers.
   static const defaultDividerColor = Color(0xFFC8C8CC);
+
+  /// The size of the cross of a page that may be closed.
+  static const double defaultCloseSize = 12;
+
+  /// The color of the cross of a page that may be closed.
+  static const defaultCloseColor = StateValue.constant(Color(0xFF5C7080));
+
+  /// The color of the plus of the button of a new page.
+  static const defaultNewTabColor = StateValue.constant(Color(0xFF5C7080));
 
   /// The room around the title of a header.
   static const EdgeInsets headerPadding = EdgeInsets.symmetric(
@@ -226,6 +262,36 @@ final class TabControl extends TemplatedControl with TextRendering {
     affectsPaint: true,
   );
 
+  /// The size of the cross of a page that may be closed.
+  static const closeSizeProperty = DuiProperty<TabControl, double>(
+    name: 'closeSize',
+    defaultValue: defaultCloseSize,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The color of the cross of a page that may be closed.
+  static const closeColorProperty = DuiProperty<TabControl, StateValue<Color>>(
+    name: 'closeColor',
+    defaultValue: defaultCloseColor,
+    affectsPaint: true,
+  );
+
+  /// The color of the plus of the button of a new page.
+  static const newTabColorProperty = DuiProperty<TabControl, StateValue<Color>>(
+    name: 'newTabColor',
+    defaultValue: defaultNewTabColor,
+    affectsPaint: true,
+  );
+
+  /// Whether the strip of the headers shows the button of a new page.
+  static const showNewTabButtonProperty = DuiProperty<TabControl, bool>(
+    name: 'showNewTabButton',
+    defaultValue: false,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
   final _changedListeners = <TabChangedListener>[];
   final _icons = <Tab, _HeaderIcon>{};
   Tab? _selectedPage;
@@ -235,6 +301,12 @@ final class TabControl extends TemplatedControl with TextRendering {
   Size _stripSize = Size.zero;
   int _hoveredIndex = -1;
   int _pressedIndex = -1;
+  int _hoveredCloseIndex = -1;
+  int _pressedCloseIndex = -1;
+  bool _hoveredNewTab = false;
+  bool _pressedNewTab = false;
+  double _newTabSize = 0;
+  Rect _newTabRect = Rect.zero;
 
   /// The pages of the control.
   late final TabList tabs = TabList._(this);
@@ -298,6 +370,24 @@ final class TabControl extends TemplatedControl with TextRendering {
   Color get dividerColor => getValue(dividerColorProperty);
   set dividerColor(Color value) => setValue(dividerColorProperty, value);
 
+  /// The size of the cross of a page that may be closed.
+  double get closeSize => getValue(closeSizeProperty);
+  set closeSize(double value) => setValue(closeSizeProperty, value);
+
+  /// The color of the cross of a page that may be closed.
+  StateValue<Color> get closeColor => getValue(closeColorProperty);
+  set closeColor(StateValue<Color> value) =>
+      setValue(closeColorProperty, value);
+
+  /// The color of the plus of the button of a new page.
+  StateValue<Color> get newTabColor => getValue(newTabColorProperty);
+  set newTabColor(StateValue<Color> value) =>
+      setValue(newTabColorProperty, value);
+
+  /// Whether the strip of the headers shows the button of a new page.
+  bool get showNewTabButton => getValue(showNewTabButtonProperty);
+  set showNewTabButton(bool value) => setValue(showNewTabButtonProperty, value);
+
   /// Adds a listener that hears about the change of the chosen page.
   void addChangedListener(TabChangedListener listener) =>
       _changedListeners.add(listener);
@@ -305,6 +395,32 @@ final class TabControl extends TemplatedControl with TextRendering {
   /// Takes a listener away.
   void removeChangedListener(TabChangedListener listener) =>
       _changedListeners.remove(listener);
+
+  /// The program is asked before a page is closed.
+  ///
+  /// The callback answers whether the page may close. A page that holds
+  /// changes may not be closed, so the program asks the user about them first
+  /// — the callback waits for the answer. A control without the callback
+  /// closes every page.
+  FutureOr<bool> Function(Tab tab)? onCloseTab;
+
+  /// The program is told that the button of a new page was pressed.
+  void Function()? onNewTab;
+
+  /// Closes the page.
+  ///
+  /// The program is asked first: a page that holds changes may not be closed,
+  /// so the callback of [onCloseTab] answers whether the page may go away. The
+  /// method returns whether the page was closed.
+  Future<bool> closeTab(Tab tab) async {
+    if (!tabs.contains(tab)) return false;
+    final asked = onCloseTab;
+    if (asked != null && !await asked(tab)) return false;
+    final index = tabs.indexOf(tab);
+    if (index < 0) return false;
+    tabs.removeAt(index);
+    return true;
+  }
 
   /// The place of the strip of the headers.
   ///
@@ -323,6 +439,24 @@ final class TabControl extends TemplatedControl with TextRendering {
     if (visible < 0 || visible >= _headerRects.length) return Rect.zero;
     return _headerRects[visible];
   }
+
+  /// The place of the cross of the header of the page with the given index.
+  ///
+  /// The place is empty when the page may not be closed or is not visible.
+  Rect closeRect(int index) {
+    if (index < 0 || index >= tabs.length) return Rect.zero;
+    if (!tabs[index].isClosable) return Rect.zero;
+    final visible = _visiblePages.indexWhere(
+      (page) => identical(page, tabs[index]),
+    );
+    if (visible < 0 || visible >= _headerRects.length) return Rect.zero;
+    return _closeRectOf(_headerRects[visible]);
+  }
+
+  /// The place of the button of a new page.
+  ///
+  /// The place is empty while the button is not shown.
+  Rect get newTabButtonRect => _newTabRect;
 
   @override
   Iterable<UIElement> get logicalChildren => tabs;
@@ -408,9 +542,12 @@ final class TabControl extends TemplatedControl with TextRendering {
     final hasIcon = tab.icon.isNotEmpty;
     final iconWidth = hasIcon ? iconSize + headerGap : 0.0;
     final iconHeight = hasIcon ? iconSize : 0.0;
+    final closeWidth = tab.isClosable ? closeSize + headerGap : 0.0;
+    final closeHeight = tab.isClosable ? closeSize : 0.0;
     return Size(
-      layout.width + iconWidth + headerPadding.horizontal,
-      math.max(layout.height, iconHeight) + headerPadding.vertical,
+      layout.width + iconWidth + closeWidth + headerPadding.horizontal,
+      math.max(math.max(layout.height, iconHeight), closeHeight) +
+          headerPadding.vertical,
     );
   }
 
@@ -433,6 +570,10 @@ final class TabControl extends TemplatedControl with TextRendering {
         cross = math.max(cross, size.height);
       }
     }
+    // The button of a new page stands behind the headers and is as large as
+    // the strip is thick.
+    _newTabSize = showNewTabButton ? cross : 0.0;
+    main += _newTabSize;
     _visiblePages = pages;
     _headerSizes = sizes;
     _stripSize = _isVerticalStrip ? Size(cross, main) : Size(main, cross);
@@ -553,6 +694,22 @@ final class TabControl extends TemplatedControl with TextRendering {
       rects.add(rect);
     }
     _headerRects = rects;
+    if (_newTabSize <= 0) {
+      _newTabRect = Rect.zero;
+      return;
+    }
+    if (_isVerticalStrip) {
+      _newTabRect = Rect.fromLTWH(strip.left, offset, strip.width, _newTabSize);
+    } else if (reversed) {
+      _newTabRect = Rect.fromLTWH(
+        offset - _newTabSize,
+        strip.top,
+        _newTabSize,
+        strip.height,
+      );
+    } else {
+      _newTabRect = Rect.fromLTWH(offset, strip.top, _newTabSize, strip.height);
+    }
   }
 
   @override
@@ -561,6 +718,7 @@ final class TabControl extends TemplatedControl with TextRendering {
     for (var index = 0; index < _visiblePages.length; index++) {
       _renderHeader(context, index);
     }
+    _renderNewTabButton(context);
     _renderUnderline(context);
     _selectedPage?.render(context);
   }
@@ -662,11 +820,82 @@ final class TabControl extends TemplatedControl with TextRendering {
       }
       left += iconSize + headerGap;
     }
-    if (tab.title.isEmpty) return;
-    layout.draw(
-      context,
-      Point(left, rect.top + (rect.height - layout.height) / 2),
-      paint: Paint(color),
+    if (tab.title.isNotEmpty) {
+      layout.draw(
+        context,
+        Point(left, rect.top + (rect.height - layout.height) / 2),
+        paint: Paint(color),
+      );
+    }
+    if (tab.isClosable) {
+      _renderClose(context, _closeRectOf(rect), index);
+    }
+  }
+
+  /// The place of the cross in a header.
+  Rect _closeRectOf(Rect header) => Rect.fromLTWH(
+    header.right - headerPadding.right - closeSize,
+    header.top + (header.height - closeSize) / 2,
+    closeSize,
+    closeSize,
+  );
+
+  /// The cross of a page that may be closed.
+  void _renderClose(DrawingContext context, Rect rect, int index) {
+    final state = WidgetState(
+      enabled: isEnabled,
+      hovered: index == _hoveredCloseIndex,
+      pressed: index == _pressedCloseIndex,
+    );
+    final color =
+        closeColor.resolve(state) ??
+        defaultCloseColor.resolve(state) ??
+        const Color(0xFF5C7080);
+    if (_alphaOf(color) == 0) return;
+    final half = rect.width / 2;
+    final center = Point(rect.left + half, rect.top + rect.height / 2);
+    final paint = Paint(color, strokeWidth: 1.5);
+    context.drawLine(
+      Point(center.x - half, center.y - half),
+      Point(center.x + half, center.y + half),
+      paint,
+    );
+    context.drawLine(
+      Point(center.x + half, center.y - half),
+      Point(center.x - half, center.y + half),
+      paint,
+    );
+  }
+
+  /// The button of a new page.
+  void _renderNewTabButton(DrawingContext context) {
+    final rect = _newTabRect;
+    if (rect == Rect.zero) return;
+    final state = WidgetState(
+      enabled: isEnabled,
+      hovered: _hoveredNewTab,
+      pressed: _pressedNewTab,
+    );
+    final color =
+        newTabColor.resolve(state) ??
+        defaultNewTabColor.resolve(state) ??
+        const Color(0xFF5C7080);
+    if (_alphaOf(color) == 0) return;
+    final half = closeSize / 2;
+    final center = Point(
+      rect.left + rect.width / 2,
+      rect.top + rect.height / 2,
+    );
+    final paint = Paint(color, strokeWidth: 1.5);
+    context.drawLine(
+      Point(center.x - half, center.y),
+      Point(center.x + half, center.y),
+      paint,
+    );
+    context.drawLine(
+      Point(center.x, center.y - half),
+      Point(center.x, center.y + half),
+      paint,
     );
   }
 
@@ -717,23 +946,67 @@ final class TabControl extends TemplatedControl with TextRendering {
     return -1;
   }
 
+  /// The index of the cross under the position, if there is one.
+  int _closeAt(Point position) {
+    for (var index = 0; index < _headerRects.length; index++) {
+      if (index >= _visiblePages.length) break;
+      if (!_visiblePages[index].isClosable) continue;
+      if (_closeRectOf(_headerRects[index]).contains(position)) return index;
+    }
+    return -1;
+  }
+
+  /// Whether the position stands on the button of a new page.
+  bool _newTabAt(Point position) =>
+      _newTabRect != Rect.zero && _newTabRect.contains(position);
+
   void _pointerMove(Object sender, PointerEventArgs args) {
     final index = _headerAt(args.position);
-    if (index == _hoveredIndex) return;
+    final closeIndex = _closeAt(args.position);
+    final overNewTab = _newTabAt(args.position);
+    if (index == _hoveredIndex &&
+        closeIndex == _hoveredCloseIndex &&
+        overNewTab == _hoveredNewTab) {
+      return;
+    }
     _hoveredIndex = index;
+    _hoveredCloseIndex = closeIndex;
+    _hoveredNewTab = overNewTab;
     invalidatePaint();
   }
 
   void _pointerLeave(Object sender, PointerEventArgs args) {
-    if (_hoveredIndex < 0 && _pressedIndex < 0) return;
+    if (_hoveredIndex < 0 &&
+        _pressedIndex < 0 &&
+        _hoveredCloseIndex < 0 &&
+        _pressedCloseIndex < 0 &&
+        !_hoveredNewTab &&
+        !_pressedNewTab) {
+      return;
+    }
     _hoveredIndex = -1;
     _pressedIndex = -1;
+    _hoveredCloseIndex = -1;
+    _pressedCloseIndex = -1;
+    _hoveredNewTab = false;
+    _pressedNewTab = false;
     invalidatePaint();
   }
 
   void _pointerDown(Object sender, PointerEventArgs args) {
     if (!isEnabled) return;
     if (args.button != PointerButton.primary) return;
+    final closeIndex = _closeAt(args.position);
+    if (closeIndex >= 0) {
+      _pressedCloseIndex = closeIndex;
+      invalidatePaint();
+      return;
+    }
+    if (_newTabAt(args.position)) {
+      _pressedNewTab = true;
+      invalidatePaint();
+      return;
+    }
     final index = _headerAt(args.position);
     if (index < 0) return;
     _pressedIndex = index;
@@ -742,8 +1015,25 @@ final class TabControl extends TemplatedControl with TextRendering {
 
   void _pointerUp(Object sender, PointerEventArgs args) {
     final pressed = _pressedIndex;
+    final pressedClose = _pressedCloseIndex;
+    final pressedNewTab = _pressedNewTab;
     _pressedIndex = -1;
+    _pressedCloseIndex = -1;
+    _pressedNewTab = false;
     invalidatePaint();
+    if (pressedClose >= 0) {
+      // The cross was pressed, so the click closes the page and does not
+      // choose it.
+      if (_closeAt(args.position) == pressedClose &&
+          pressedClose < _visiblePages.length) {
+        unawaited(closeTab(_visiblePages[pressedClose]));
+      }
+      return;
+    }
+    if (pressedNewTab) {
+      if (_newTabAt(args.position)) onNewTab?.call();
+      return;
+    }
     if (pressed < 0) return;
     // The page is chosen when the pointer is released on the same header that
     // was pressed, the way a click of the pointer chooses a tab.

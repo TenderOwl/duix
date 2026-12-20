@@ -216,6 +216,140 @@ void main() {
       expect(ring.width, closeTo(header.width, 0.01));
     });
 
+    test(
+      'a page that may be closed has a cross at the end of its header',
+      () async {
+        final first = Tab(
+          title: 'One',
+          content: Label(text: 'First page'),
+        );
+        final second = Tab(
+          title: 'Two',
+          isClosable: true,
+          content: Label(text: 'Second page'),
+        );
+        final control = TabControl(tabs: [first, second]);
+        final window = Window(width: 400, height: 200, content: control);
+        await window.show();
+        window.updateLayout();
+
+        expect(control.closeRect(0), Rect.zero);
+        final cross = control.closeRect(1);
+        final header = control.headerRect(1);
+        expect(cross, isNot(Rect.zero));
+        expect(header.contains(Point(cross.left + 1, cross.top + 1)), isTrue);
+        expect(
+          cross.right,
+          closeTo(header.right - TabControl.headerPadding.right, 0.01),
+        );
+
+        final renderer = RecordingDrawingContext();
+        window.renderFrame(renderer);
+        final lines = renderer.commands.whereType<DrawLineCommand>().toList();
+        expect(
+          lines.where((command) => command.paint.strokeWidth == 1.5),
+          hasLength(2),
+        );
+      },
+    );
+
+    test(
+      'a click on the cross closes the page and does not choose it',
+      () async {
+        final first = Tab(
+          title: 'One',
+          content: Label(text: 'First page'),
+        );
+        final second = Tab(
+          title: 'Two',
+          isClosable: true,
+          content: Label(text: 'Second page'),
+        );
+        final control = TabControl(tabs: [first, second]);
+        final window = Window(width: 400, height: 200, content: control);
+        await window.show();
+        window.updateLayout();
+
+        final cross = control.closeRect(1);
+        final position = Point(cross.left + 2, cross.top + 2);
+        window.dispatchPointerDown(position);
+        window.dispatchPointerUp(position);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(control.tabs, hasLength(1));
+        expect(control.tabs.first, same(first));
+        expect(control.selectedTab, same(first));
+      },
+    );
+
+    test('the program is asked before a page closes', () async {
+      final first = Tab(
+        title: 'One',
+        content: Label(text: 'First page'),
+      );
+      final second = Tab(
+        title: 'Two',
+        isClosable: true,
+        content: Label(text: 'Second page'),
+      );
+      final control = TabControl(tabs: [first, second]);
+      final window = Window(width: 400, height: 200, content: control);
+      await window.show();
+      window.updateLayout();
+
+      final asked = <Tab>[];
+      control.onCloseTab = (tab) {
+        asked.add(tab);
+        return false;
+      };
+
+      final cross = control.closeRect(1);
+      final position = Point(cross.left + 2, cross.top + 2);
+      window.dispatchPointerDown(position);
+      window.dispatchPointerUp(position);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(asked, hasLength(1));
+      expect(asked.first, same(second));
+      expect(control.tabs, hasLength(2));
+
+      control.onCloseTab = (tab) => true;
+      await control.closeTab(second);
+
+      expect(control.tabs, hasLength(1));
+      expect(await control.closeTab(second), isFalse);
+    });
+
+    test('the button of a new page asks the program for a page', () async {
+      final first = Tab(
+        title: 'One',
+        content: Label(text: 'First page'),
+      );
+      final control = TabControl(tabs: [first]);
+      final window = Window(width: 400, height: 200, content: control);
+      await window.show();
+      window.updateLayout();
+
+      expect(control.newTabButtonRect, Rect.zero);
+
+      control.showNewTabButton = true;
+      window.updateLayout();
+
+      final rect = control.newTabButtonRect;
+      expect(rect, isNot(Rect.zero));
+      expect(rect.left, closeTo(control.headerRect(0).right, 0.01));
+
+      var asked = 0;
+      control.onNewTab = () => asked++;
+      final position = Point(rect.left + rect.width / 2, rect.top + 2);
+      window.dispatchPointerDown(position);
+      window.dispatchPointerUp(position);
+
+      expect(asked, 1);
+      expect(control.selectedTab, same(first));
+      expect(control.tabs, hasLength(1));
+    });
+
     test('the pages are buttons of the tree of the semantics', () async {
       final pages = _control();
       final window = Window(width: 400, height: 200, content: pages.control);
