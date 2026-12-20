@@ -2,6 +2,12 @@
 
 ## 0.4.0
 
+- A document view composes a text with an input method. The text that the
+  input method composes shows in the place of the choice and does not touch the
+  document until it is committed; the keys belong to the input method while it
+  composes, so a key that commits the text does not reach the document. The
+  window of the candidates stands at the caret.
+
 - A page of a tab control can be closed, and the strip of the headers can ask
   for a new page. A page that may be closed has a cross at the end of its
   header, a click on the cross closes the page and does not choose it, and the
