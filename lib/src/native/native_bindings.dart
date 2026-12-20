@@ -646,6 +646,8 @@ typedef _ShapeCacheStatsNative =
 typedef _WindowBackgroundNative =
     Void Function(Pointer<DuiWindowOpaque>, Uint32);
 typedef _WindowCursorNative = Int32 Function(Pointer<DuiWindowOpaque>, Int32);
+typedef _WindowFullscreenNative =
+    Int32 Function(Pointer<DuiWindowOpaque>, Int32);
 typedef _FrameNative = Int32 Function(Pointer<DuiWindowOpaque>);
 typedef _WindowPushClipNative =
     Int32 Function(Pointer<DuiWindowOpaque>, Double, Double, Double, Double);
@@ -863,6 +865,7 @@ typedef _ShapeCacheStatsDart =
     int Function(Pointer<DuiWindowOpaque>, Pointer<DuiShapeCacheStatsStruct>);
 typedef _WindowBackgroundDart = void Function(Pointer<DuiWindowOpaque>, int);
 typedef _WindowCursorDart = int Function(Pointer<DuiWindowOpaque>, int);
+typedef _WindowFullscreenDart = int Function(Pointer<DuiWindowOpaque>, int);
 typedef _WindowTextInputAreaNative =
     Int32 Function(
       Pointer<DuiWindowOpaque>,
@@ -1171,6 +1174,13 @@ final class NativeBindings {
       windowIsVisible = library.lookupFunction<_FrameNative, _FrameDart>(
         'dui_window_is_visible',
       ),
+      windowSetFullscreen = library
+          .lookupFunction<_WindowFullscreenNative, _WindowFullscreenDart>(
+            'dui_window_set_fullscreen',
+          ),
+      windowIsFullscreen = library.lookupFunction<_FrameNative, _FrameDart>(
+        'dui_window_is_fullscreen',
+      ),
       windowStartTextInput = library.lookupFunction<_FrameNative, _FrameDart>(
         'dui_window_start_text_input',
       ),
@@ -1320,7 +1330,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 22;
+  static const int expectedAbiVersion = 23;
 
   final _AbiVersionDart abiVersion;
 
@@ -1363,6 +1373,8 @@ final class NativeBindings {
   final _WindowBackgroundDart windowSetBackground;
   final _WindowCursorDart windowSetCursor;
   final _FrameDart windowIsVisible;
+  final _WindowFullscreenDart windowSetFullscreen;
+  final _FrameDart windowIsFullscreen;
   final _FrameDart windowStartTextInput;
   final _FrameDart windowStopTextInput;
   final _FrameDart windowTextInputActive;

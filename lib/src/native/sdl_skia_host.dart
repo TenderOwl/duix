@@ -200,6 +200,29 @@ final class SdlSkiaHost
     return bindings.windowIsGpu(session.pointer) == 1;
   }
 
+  /// Makes the window cover the display it stands on, or brings it back to
+  /// the window with the size it had before.
+  ///
+  /// The size of the pixels of the window changes with the mode, so the next
+  /// frame paints the whole window again. A window that is not open keeps its
+  /// mode.
+  void setFullscreen(Window window, {required bool enabled}) {
+    final session = _sessions[window];
+    if (session == null || !session.open) return;
+    if (bindings.windowSetFullscreen(session.pointer, enabled ? 1 : 0) == 0) {
+      throw StateError(
+        'Could not change the fullscreen mode: ${bindings.lastError}',
+      );
+    }
+  }
+
+  /// Whether the window covers the display it stands on.
+  bool isFullscreen(Window window) {
+    final session = _sessions[window];
+    if (session == null || !session.open) return false;
+    return bindings.windowIsFullscreen(session.pointer) == 1;
+  }
+
   /// Whether the window of the host is on the screen.
   ///
   /// A native window is created hidden and is shown together with its first

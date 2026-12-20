@@ -1658,7 +1658,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 22; }
+uint32_t dui_abi_version(void) { return 23; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -2715,6 +2715,36 @@ int32_t dui_window_is_visible(const DuiWindow* window) {
     return 0;
   }
   return (SDL_GetWindowFlags(window->window) & SDL_WINDOW_HIDDEN) ? 0 : 1;
+}
+
+int32_t dui_window_set_fullscreen(DuiWindow* window, int32_t enabled) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->window) {
+    set_error("Invalid window fullscreen arguments.");
+    return 0;
+  }
+  if (!SDL_SetWindowFullscreen(window->window, enabled != 0)) {
+    set_sdl_error();
+    return 0;
+  }
+  // The size of the pixels of the window changes with the mode, so the surface
+  // of the window is made again when the next frame begins, and the frame
+  // paints the whole window.
+  window->pixel_width = 0;
+  window->pixel_height = 0;
+  window->damage_full = true;
+  return 1;
+}
+
+int32_t dui_window_is_fullscreen(const DuiWindow* window) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->window) {
+    set_error("Invalid window fullscreen query.");
+    return 0;
+  }
+  return (SDL_GetWindowFlags(window->window) & SDL_WINDOW_FULLSCREEN) ? 1 : 0;
 }
 
 void dui_window_set_background(DuiWindow* window, uint32_t rgba) {

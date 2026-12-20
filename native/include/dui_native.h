@@ -446,6 +446,13 @@ DUI_API int32_t dui_window_set_cursor(DuiWindow* window, int32_t shape);
 /* Whether the window is on the screen. A window is created hidden and is
  * shown with its first frame, so a window is never visible without content. */
 DUI_API int32_t dui_window_is_visible(const DuiWindow* window);
+/* Makes the window cover the display it stands on, or brings it back to the
+ * window with the size it had before. The size of the pixels of the window
+ * changes with the mode, so the surface of the window is made again on the
+ * next frame. */
+DUI_API int32_t dui_window_set_fullscreen(DuiWindow* window, int32_t enabled);
+/* Whether the window covers the display it stands on. */
+DUI_API int32_t dui_window_is_fullscreen(const DuiWindow* window);
 DUI_API int32_t dui_window_start_text_input(DuiWindow* window);
 DUI_API int32_t dui_window_stop_text_input(DuiWindow* window);
 DUI_API int32_t dui_window_text_input_active(const DuiWindow* window);
