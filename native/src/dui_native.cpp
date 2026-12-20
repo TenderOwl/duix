@@ -2059,7 +2059,11 @@ DuiWindow* create_window(
             content_to_window_units(window->window, height))));
     return true;
   };
-  if (!make_window(want_gpu)) return nullptr;
+  if (!make_window(want_gpu)) {
+    // A machine without Vulkan may refuse a window that asks for it, so the
+    // window is made again for the raster path.
+    if (!want_gpu || !make_window(false)) return nullptr;
+  }
   if (want_gpu) {
     std::string reason;
     window->gpu = dui_gpu::Window::create(window->window, &reason);

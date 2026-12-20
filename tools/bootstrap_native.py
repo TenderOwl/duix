@@ -92,6 +92,9 @@ def build_sdl() -> Path:
         "-DSDL_SHARED=OFF",
         "-DSDL_STATIC=ON",
         "-DSDL_TEST_LIBRARY=OFF",
+        # The windows of duix draw with Ganesh on Vulkan, so SDL has to know
+        # how to make a surface of Vulkan for a window.
+        "-DSDL_VULKAN=ON",
     ]
     if platform.system() == "Windows":
         command += [
@@ -201,8 +204,15 @@ def build_skia(repair: bool = False) -> list[Path]:
     arguments = [
         "is_official_build=false",
         "is_debug=false",
-        "skia_enable_ganesh=false",
+        # The windows of duix draw with Ganesh on Vulkan. The other backends
+        # of Ganesh are not used and are left out, so the build needs no
+        # headers of GL, Metal or Direct3D.
+        "skia_enable_ganesh=true",
         "skia_enable_graphite=false",
+        "skia_use_vulkan=true",
+        "skia_use_gl=false",
+        "skia_use_metal=false",
+        "skia_use_direct3d=false",
         "skia_enable_tools=false",
         "skia_enable_skparagraph=true",
         "skia_enable_skshaper=true",
@@ -227,13 +237,26 @@ def build_skia(repair: bool = False) -> list[Path]:
         "harfbuzz",
         "icu",
     ]
+    suffix = ".lib" if platform.system() == "Windows" else ".a"
     libraries = [
-        output / (f"{name}.lib" if platform.system() == "Windows" else f"lib{name}.a")
+        output / (f"{name}{suffix}" if platform.system() == "Windows" else f"lib{name}.a")
         for name in names
     ]
     missing = [library for library in libraries if not library.exists()]
     if missing:
         raise RuntimeError(f"Skia build completed without producing: {missing}")
+    # Ganesh pulls the codecs and the colour management into the link, so the
+    # libraries that come with them are handed over as well. They are optional
+    # here: a build that does not produce them links without them.
+    optional = ["expat", "libjpeg", "libpng", "libwebp", "zlib", "wuffs", "skcms"]
+    for name in optional:
+        library = output / (
+            f"{name}.lib" if platform.system() == "Windows" else f"lib{name}.a"
+        )
+        if library.exists():
+            libraries.append(library)
+        else:
+            print(f"Skia did not produce {library.name}; it is not linked.")
     return libraries
 
 

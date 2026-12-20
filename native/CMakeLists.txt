@@ -52,6 +52,10 @@ if(DUI_GPU)
   # The libraries of Skia are built with the release runtime, so the test has
   # to be built with it too.
   set(CMAKE_TRY_COMPILE_CONFIGURATION Release)
+  # The answer of the test is dropped before every run: the libraries of Skia
+  # are rebuilt in place, and a cached answer of an earlier build would keep
+  # the GPU path out of a library that now has it.
+  unset(DUI_SKIA_HAS_VULKAN CACHE)
   check_cxx_source_compiles("
 #include \"include/gpu/ganesh/GrContextOptions.h\"
 #include \"include/gpu/ganesh/GrDirectContext.h\"
