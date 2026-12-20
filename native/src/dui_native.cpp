@@ -2892,6 +2892,14 @@ SdlScope lock;
     canvas->clipRect(damage, SkClipOp::kIntersect, false);
     canvas->clear(background);
     canvas->restore();
+    // The raster path copies only the damaged region into the texture of the
+    // window, so the drawings that leave the region are never seen. The GPU
+    // path presents the whole surface of the window, so the frame itself has
+    // to stay inside the region: a translucent shape that is drawn again over
+    // the pixels of an earlier frame would only get lighter there.
+    if (window->gpu) {
+      canvas->clipRect(damage, SkClipOp::kIntersect, false);
+    }
   }
   const auto scale = static_cast<SkScalar>(
       dui_window_get_content_scale(window));
