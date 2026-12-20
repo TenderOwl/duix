@@ -597,6 +597,8 @@ typedef _HostSetLiveResizeCallbackDart =
       Pointer<NativeFunction<LiveResizeCallbackNative>>,
       Pointer<Void>,
     );
+typedef _HostSetGpuEnabledNative =
+    Int32 Function(Pointer<DuiHostOpaque>, Int32);
 typedef _WindowCreateNative =
     Pointer<DuiWindowOpaque> Function(
       Pointer<DuiHostOpaque>,
@@ -898,6 +900,7 @@ typedef _WindowSetCacheEnabledNative =
     Int32 Function(Pointer<DuiWindowOpaque>, Int32);
 typedef _WindowSetCacheEnabledDart =
     int Function(Pointer<DuiWindowOpaque>, int);
+typedef _HostSetGpuEnabledDart = int Function(Pointer<DuiHostOpaque>, int);
 typedef _FrameDart = int Function(Pointer<DuiWindowOpaque>);
 typedef _WindowPushClipDart =
     int Function(Pointer<DuiWindowOpaque>, double, double, double, double);
@@ -1105,6 +1108,10 @@ final class NativeBindings {
             _HostSetLiveResizeCallbackNative,
             _HostSetLiveResizeCallbackDart
           >('dui_host_set_live_resize_callback'),
+      hostSetGpuEnabled = library
+          .lookupFunction<_HostSetGpuEnabledNative, _HostSetGpuEnabledDart>(
+            'dui_host_set_gpu_enabled',
+          ),
       windowCreate = library
           .lookupFunction<_WindowCreateNative, _WindowCreateDart>(
             'dui_window_create',
@@ -1142,6 +1149,9 @@ final class NativeBindings {
           .lookupFunction<_WindowContentScaleNative, _WindowContentScaleDart>(
             'dui_window_get_content_scale',
           ),
+      windowIsGpu = library.lookupFunction<_FrameNative, _FrameDart>(
+        'dui_window_is_gpu',
+      ),
       _windowGetMetrics = library
           .lookupFunction<_WindowMetricsNative, _WindowMetricsDart>(
             'dui_window_get_metrics',
@@ -1310,7 +1320,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 21;
+  static const int expectedAbiVersion = 22;
 
   final _AbiVersionDart abiVersion;
 
@@ -1337,6 +1347,7 @@ final class NativeBindings {
   final _HostWaitEventDart hostWaitEvent;
   final _HostWakeUpDart hostWakeUp;
   final _HostSetLiveResizeCallbackDart hostSetLiveResizeCallback;
+  final _HostSetGpuEnabledDart hostSetGpuEnabled;
   final _WindowCreateDart windowCreate;
   final _WindowCreateChildDart windowCreateChild;
   final _WindowDestroyDart windowDestroy;
@@ -1346,6 +1357,7 @@ final class NativeBindings {
   final _WindowSaveFileDialogDart _windowSaveFileDialog;
   final _FileDialogFreePathDart _fileDialogFreePath;
   final _WindowContentScaleDart windowGetContentScale;
+  final _FrameDart windowIsGpu;
   final _WindowMetricsDart _windowGetMetrics;
   final _ShapeCacheStatsDart _windowShapeCacheStats;
   final _WindowBackgroundDart windowSetBackground;

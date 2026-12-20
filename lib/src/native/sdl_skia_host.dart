@@ -54,6 +54,7 @@ final class _NativeWindowSession {
 
 final class NativeWindowDiagnostics {
   const NativeWindowDiagnostics({
+    required this.gpu,
     required this.displayScale,
     required this.pixelDensity,
     required this.logicalWidth,
@@ -67,6 +68,11 @@ final class NativeWindowDiagnostics {
     required this.framesPerSecond,
   });
 
+  /// Whether the window draws its frames with the GPU.
+  ///
+  /// The window draws on the raster path when this is false: the GPU path was
+  /// turned off for the host, or the window could not draw with the GPU.
+  final bool gpu;
   final double displayScale;
   final double pixelDensity;
   final double logicalWidth;
@@ -83,7 +89,8 @@ final class NativeWindowDiagnostics {
 
   @override
   String toString() {
-    return 'Native diagnostics: displayScale=$displayScale, '
+    return 'Native diagnostics: path=${gpu ? 'gpu' : 'raster'}, '
+        'displayScale=$displayScale, '
         'pixelDensity=$pixelDensity, '
         'logical=${logicalWidth}x$logicalHeight, '
         'physical=${physicalWidth}x$physicalHeight, '
@@ -168,6 +175,31 @@ final class SdlSkiaHost
 
   bool isOpen(Window window) => _sessions[window]?.open ?? false;
 
+  /// Whether the windows that are made from now on may draw with the GPU.
+  ///
+  /// The environment answers this question when the host is made: `DUIX_GPU=0`
+  /// asks for the raster path. A caller may replace the answer, which lets an
+  /// application or a test choose the path of a window. The windows that are
+  /// already open keep the path they were made with, so the answer has to be
+  /// set before the first window is shown.
+  void setGpuEnabled({required bool enabled}) {
+    _checkNotDisposed();
+    if (bindings.hostSetGpuEnabled(_host, enabled ? 1 : 0) == 0) {
+      throw StateError('Could not set the GPU path: ${bindings.lastError}');
+    }
+  }
+
+  /// Whether the window draws its frames with the GPU.
+  ///
+  /// The answer is false for a window that draws on the raster path. A window
+  /// whose GPU device is lost goes back to the raster path on its next frame,
+  /// so the answer changes with that frame.
+  bool isGpuWindow(Window window) {
+    final session = _sessions[window];
+    if (session == null || !session.open) return false;
+    return bindings.windowIsGpu(session.pointer) == 1;
+  }
+
   /// Whether the window of the host is on the screen.
   ///
   /// A native window is created hidden and is shown together with its first
@@ -197,6 +229,7 @@ final class SdlSkiaHost
     return using((arena) {
       final metrics = bindings.windowMetrics(session.pointer, arena);
       return NativeWindowDiagnostics(
+        gpu: bindings.windowIsGpu(session.pointer) == 1,
         displayScale: metrics.displayScale,
         pixelDensity: metrics.pixelDensity,
         logicalWidth: window.logicalSize.width,

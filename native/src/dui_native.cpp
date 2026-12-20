@@ -373,6 +373,10 @@ struct DuiHost {
   DuiLiveResizeCallback live_resize_callback = nullptr;
   void* live_resize_user_data = nullptr;
   bool live_resize_active = false;
+  // Whether the windows that are made from now on may draw with the GPU. The
+  // environment answers this question when the host is made, and the caller
+  // may replace the answer.
+  bool gpu_enabled = true;
 };
 
 #if defined(__APPLE__)
@@ -1590,7 +1594,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 21; }
+uint32_t dui_abi_version(void) { return 22; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -1833,6 +1837,7 @@ DuiHost* dui_host_create(void) {
     }
     auto host = std::make_unique<DuiHost>();
     host->thread_id = SDL_GetCurrentThreadID();
+    host->gpu_enabled = dui_gpu::allowed();
     if (!SDL_AddEventWatch(live_resize_event_watch, host.get())) {
       set_sdl_error();
       return nullptr;
@@ -1870,6 +1875,20 @@ int32_t dui_host_set_live_resize_callback(
   }
   host->live_resize_callback = callback;
   host->live_resize_user_data = callback ? user_data : nullptr;
+  return 1;
+}
+
+int32_t dui_host_set_gpu_enabled(DuiHost* host, int32_t enabled) {
+  SdlScope lock;
+  clear_error();
+  if (!host) {
+    set_error("Invalid host.");
+    return 0;
+  }
+  // The windows that are already open keep the path they were made with: the
+  // window of the system was made for one path, and it cannot be made again
+  // under the window that the caller holds.
+  host->gpu_enabled = enabled != 0;
   return 1;
 }
 
@@ -2040,7 +2059,7 @@ DuiWindow* create_window(
   // so the flag is set when the GPU path is allowed. When the GPU cannot draw
   // the window, the window of the system is made again without the flag and
   // draws with the raster path.
-  const bool want_gpu = dui_gpu::allowed();
+  const bool want_gpu = host->gpu_enabled;
   auto make_window = [&](bool vulkan) -> bool {
     Uint32 flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY |
                    SDL_WINDOW_HIDDEN;
@@ -2562,6 +2581,16 @@ void dui_file_dialog_free_path(char* path) { SDL_free(path); }
 double dui_window_get_content_scale(const DuiWindow* window) {
   SdlScope lock;
   return window ? window_display_scale(window->window) : 1.0;
+}
+
+int32_t dui_window_is_gpu(const DuiWindow* window) {
+  SdlScope lock;
+  clear_error();
+  if (!window) {
+    set_error("Invalid window path query.");
+    return 0;
+  }
+  return window->gpu ? 1 : 0;
 }
 
 int32_t dui_window_get_metrics(

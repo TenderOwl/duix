@@ -31,6 +31,7 @@ void main() {
 
   test('diagnostics snapshot contains sizes, scales and frame counters', () {
     const diagnostics = NativeWindowDiagnostics(
+      gpu: true,
       displayScale: 1.5,
       pixelDensity: 2,
       logicalWidth: 800,
@@ -46,7 +47,7 @@ void main() {
 
     expect(
       diagnostics.toString(),
-      'Native diagnostics: displayScale=1.5, pixelDensity=2.0, '
+      'Native diagnostics: path=gpu, displayScale=1.5, pixelDensity=2.0, '
       'logical=800.0x600.0, physical=1600x1200, '
       'scheduled=4, layout=4, painted=4, presented=4, fps=59.9',
     );

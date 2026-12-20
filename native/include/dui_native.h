@@ -369,6 +369,11 @@ DUI_API int32_t dui_host_set_live_resize_callback(
     DuiHost* host,
     DuiLiveResizeCallback callback,
     void* user_data);
+/* Whether the windows that are made from now on may draw with the GPU. The
+ * environment answers this question when the host is made (DUIX_GPU=0 asks
+ * for the raster path), and a caller may replace the answer. The windows that
+ * are already open keep the path they were made with. */
+DUI_API int32_t dui_host_set_gpu_enabled(DuiHost* host, int32_t enabled);
 
 DUI_API DuiWindow* dui_window_create(
     DuiHost* host,
@@ -419,6 +424,11 @@ DUI_API char* dui_window_save_file_dialog(
     const char* default_name_utf8);
 DUI_API void dui_file_dialog_free_path(char* path);
 DUI_API double dui_window_get_content_scale(const DuiWindow* window);
+/* Whether the window draws its frames with the GPU. The answer is 0 for a
+ * window that draws on the raster path, and for a window that cannot draw
+ * with the GPU at all. A window whose GPU device is lost goes back to the
+ * raster path on its next frame, so the answer changes with that frame. */
+DUI_API int32_t dui_window_is_gpu(const DuiWindow* window);
 DUI_API int32_t dui_window_get_metrics(
     const DuiWindow* window,
     DuiWindowMetrics* out_metrics);
