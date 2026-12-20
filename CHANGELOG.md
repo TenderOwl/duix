@@ -10,6 +10,14 @@
   swapchain of the window cannot be made. The native library of every platform
   has to be built again; the GPU path is verified on Windows only.
 
+- A program can pick the path of the windows itself, and a window tells which
+  path it draws with. `SdlSkiaHost.setGpuEnabled` answers for the windows that
+  are made from now on, `SdlSkiaHost.isGpuWindow` tells whether a window draws
+  with the GPU, and the diagnostics of a window carry the path. A frame with a
+  damaged region stays inside the region on the GPU path, and a test of the
+  native library checks it. This is ABI 22: the native library of every platform
+  has to be built again.
+
 - A document view composes a text with an input method. The text that the
   input method composes shows in the place of the choice and does not touch the
   document until it is committed; the keys belong to the input method while it

@@ -93,6 +93,13 @@ The GPU path is verified on Windows. macOS needs MoltenVK and Linux needs a
 Vulkan driver of the distribution; where they are missing, the windows draw
 with the CPU path.
 
+A program can pick the path itself instead of the environment:
+`SdlSkiaHost.setGpuEnabled` answers for the windows that are made from now on,
+and `SdlSkiaHost.isGpuWindow` tells whether a window draws with the GPU. The
+windows that are already open keep the path they were made with. The
+diagnostics of a window carry the path too, so a frame counter that is printed
+with them says which path it counted.
+
 ## The release bundle
 
 The packaging script installs the library with the CMake install rules,
@@ -208,7 +215,7 @@ dependencies to install. The import table is checked by the packaging script.
 
 - A process holds one native host: SDL has a single global event queue, and
   the host owns every window of the application.
-- The native ABI is version 21. A change of the ABI means a new build of the
+- The native ABI is version 22. A change of the ABI means a new build of the
   library for every platform, so the version of the ABI grows only when the
   boundary between the Dart part and the native part really changes. Since ABI
   14 the pointer events carry the state of the modifier keys, so a program can
@@ -218,9 +225,12 @@ dependencies to install. The import table is checked by the packaging script.
   knows the place of an object, since ABI 17 a window can be a child of another
   one, since ABI 18 the system dialog of a file is one call with a flag, and
   since ABI 19 the drawing of an element can be scaled and turned, since ABI 20
-  a span of a text may be struck through, and since ABI 21 the drawing of a
+  a span of a text may be struck through, since ABI 21 the drawing of a
   text carries the transparency of the layer, so the colours of the spans of a
-  text fade with it.
-- There is no GPU backend yet: the rendering goes through the CPU of Skia.
+  text fade with it, and since ABI 22 the host can pick the path of the windows
+  that follow and a window can tell whether it draws with the GPU.
+- The GPU path is verified on Windows. macOS needs MoltenVK and Linux needs a
+  Vulkan driver of the distribution; where they are missing, the windows draw
+  with the CPU path.
 - The bridges of accessibility are done for Windows only. The bridges of
   macOS and Linux need machines of their own.
