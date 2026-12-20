@@ -28,6 +28,13 @@
   windows do. Two windows of one host draw on one device, every window with
   its own surface and its own swapchain.
 
+- A window can cover the display it stands on. `dui_window_set_fullscreen` and
+  `dui_window_is_fullscreen` are ABI 23, and `SdlSkiaHost.setFullscreen` and
+  `SdlSkiaHost.isFullscreen` speak for them in Dart. The size of the pixels of
+  the window changes with the mode, so the next frame paints the whole window
+  again, and the window keeps the path it was made with. The native library of
+  every platform has to be built again.
+
 - A document view composes a text with an input method. The text that the
   input method composes shows in the place of the choice and does not touch the
   document until it is committed; the keys belong to the input method while it
