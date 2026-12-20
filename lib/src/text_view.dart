@@ -60,6 +60,8 @@ final class TextView extends TemplatedControl {
     Color? background,
     Color? selectionColor,
     Color? caretColor,
+    Color? compositionColor,
+    Color? compositionUnderlineColor,
     bool readOnly = false,
   }) : _document = document ?? Document(),
        _readOnly = readOnly {
@@ -86,11 +88,21 @@ final class TextView extends TemplatedControl {
     if (caretColor != null) {
       setValue(caretColorProperty, StateValue.constant(caretColor));
     }
+    if (compositionColor != null) {
+      setValue(compositionColorProperty, StateValue.constant(compositionColor));
+    }
+    if (compositionUnderlineColor != null) {
+      setValue(
+        compositionUnderlineColorProperty,
+        StateValue.constant(compositionUnderlineColor),
+      );
+    }
     _document.addPropertyListener(_documentChanged);
     addHandler(UIElement.pointerDown, _pointerDown);
     addHandler(UIElement.pointerMove, _pointerMove);
     addHandler(UIElement.pointerUp, _pointerUp);
     addHandler(UIElement.textInput, _textInput);
+    addHandler(UIElement.textEditing, _textEditing);
     addHandler(UIElement.keyDown, _keyDown);
     addHandler(UIElement.mouseWheel, _mouseWheel);
   }
@@ -153,6 +165,22 @@ final class TextView extends TemplatedControl {
     affectsPaint: true,
   );
 
+  /// The color of the text that the input method composes.
+  static const compositionColorProperty =
+      DuiProperty<TextView, StateValue<Color>>(
+        name: 'compositionColor',
+        defaultValue: StateValue.constant(Color(0x5599CCFF)),
+        affectsPaint: true,
+      );
+
+  /// The color of the underline under the composed text.
+  static const compositionUnderlineColorProperty =
+      DuiProperty<TextView, StateValue<Color>>(
+        name: 'compositionUnderlineColor',
+        defaultValue: StateValue.constant(Color(0xFF336699)),
+        affectsPaint: true,
+      );
+
   /// The thickness of the vertical scroll bar of the control.
   static const double scrollBarThickness = ScrollBar.defaultThickness;
 
@@ -201,6 +229,8 @@ final class TextView extends TemplatedControl {
   bool _isScrollBarVisible = false;
   bool _isSyncingScrollBar = false;
   bool _isSelecting = false;
+  String _compositionText = '';
+  TextSelection? _compositionSelection;
 
   /// The document that the control shows.
   Document get document => _document;
@@ -242,6 +272,17 @@ final class TextView extends TemplatedControl {
   set caretColor(StateValue<Color> value) =>
       setValue(caretColorProperty, value);
 
+  /// The color of the text that the input method composes.
+  StateValue<Color> get compositionColor => getValue(compositionColorProperty);
+  set compositionColor(StateValue<Color> value) =>
+      setValue(compositionColorProperty, value);
+
+  /// The color of the underline under the composed text.
+  StateValue<Color> get compositionUnderlineColor =>
+      getValue(compositionUnderlineColorProperty);
+  set compositionUnderlineColor(StateValue<Color> value) =>
+      setValue(compositionUnderlineColorProperty, value);
+
   /// Whether the document may be changed.
   bool get readOnly => _readOnly;
   set readOnly(bool value) {
@@ -258,6 +299,15 @@ final class TextView extends TemplatedControl {
 
   /// The place of the caret in the text.
   int get caretOffset => _document.caretOffset;
+
+  /// The text that the input method composes right now.
+  String get compositionText => _compositionText;
+
+  /// The range that the input method composes right now.
+  TextSelection? get compositionSelection => _compositionSelection;
+
+  /// Whether the input method composes a text right now.
+  bool get hasComposition => _compositionText.isNotEmpty;
 
   /// The height of the document inside the control.
   double get contentHeight => _contentHeight;
@@ -615,6 +665,7 @@ final class TextView extends TemplatedControl {
   @override
   void onUnmounted() {
     _cancelPointerSelection();
+    _clearComposition();
     if (isFocused) window?.stopTextInput(this);
     _releaseLayouts();
   }
@@ -623,12 +674,17 @@ final class TextView extends TemplatedControl {
   void onFocusChanged(bool value) {
     if (value) {
       window?.startTextInput(this);
+      _syncTextInputArea();
     } else {
       _cancelPointerSelection();
+      _clearComposition();
       window?.stopTextInput(this);
     }
     invalidatePaint();
   }
+
+  @override
+  void onTextInputActivated() => _syncTextInputArea();
 
   @override
   void onDisposed() {
@@ -643,6 +699,16 @@ final class TextView extends TemplatedControl {
 
   void _documentChanged(PropertyChangedEvent event) {
     final property = event.property;
+    if (hasComposition &&
+        (property == Document.textProperty ||
+            property == Document.blocksProperty ||
+            property == Document.rangesProperty ||
+            property == Document.embedsProperty ||
+            property == Document.selectionProperty)) {
+      // The document changed under the composed text, so the places that the
+      // composition was made for are gone with it.
+      _clearComposition();
+    }
     if (property == Document.textProperty ||
         property == Document.blocksProperty ||
         property == Document.rangesProperty ||
@@ -764,6 +830,7 @@ final class TextView extends TemplatedControl {
     _verticalOffset = _verticalOffset.clamp(0.0, _maximumOffset);
     if (_followsCaret) _scrollCaretIntoView();
     _syncScrollBar();
+    _syncTextInputArea();
   }
 
   /// Scrolls the document so the caret stands inside the viewport.
@@ -774,7 +841,7 @@ final class TextView extends TemplatedControl {
   void _scrollCaretIntoView() {
     final viewport = _viewportHeight;
     if (viewport <= 0 || _lines.lineCount == 0) return;
-    final offset = _document.caretOffset;
+    final offset = _displayCaret;
     final line = _lines.lineAtOffset(offset);
     if (line < 0) return;
     final layout = _lines.layoutOf(line);
@@ -821,6 +888,12 @@ final class TextView extends TemplatedControl {
       final selectionPaint = Paint(
         selectionColor.resolve(state) ?? const Color(0x5580CFFF),
       );
+      final compositionPaint = Paint(
+        compositionColor.resolve(state) ?? const Color(0x5599CCFF),
+      );
+      final compositionUnderlinePaint = Paint(
+        compositionUnderlineColor.resolve(state) ?? const Color(0xFF336699),
+      );
       final textPaint = Paint(color.resolve(state) ?? const Color(0xFF000000));
       // Only the lines that the viewport shows are drawn: the lines that
       // stand outside of it were never laid out.
@@ -835,7 +908,7 @@ final class TextView extends TemplatedControl {
           area.left + _indentFor(block),
           area.top + _lines.topOf(line) - _verticalOffset,
         );
-        if (!selection.isCollapsed) {
+        if (!hasComposition && !selection.isCollapsed) {
           final from = math.max(selection.start, start) - start;
           final to = math.min(selection.end, end) - start;
           if (to > from) {
@@ -867,11 +940,50 @@ final class TextView extends TemplatedControl {
             );
           }
         }
+        if (hasComposition) {
+          final base = _compositionStart;
+          final active =
+              _compositionSelection ??
+              TextSelection(
+                baseOffset: 0,
+                extentOffset: _compositionText.length,
+              );
+          final activeFrom = math.max(base + active.start, start) - start;
+          final activeTo = math.min(base + active.end, end) - start;
+          if (activeTo > activeFrom) {
+            for (final rect in layout.selectionRects(activeFrom, activeTo)) {
+              context.drawRect(
+                Rect.fromLTWH(
+                  origin.x + rect.left,
+                  origin.y + rect.top,
+                  rect.width,
+                  rect.height,
+                ),
+                compositionPaint,
+              );
+            }
+          }
+          final wholeFrom = math.max(base, start) - start;
+          final wholeTo = math.min(base + _compositionText.length, end) - start;
+          if (wholeTo > wholeFrom) {
+            for (final rect in layout.selectionRects(wholeFrom, wholeTo)) {
+              context.drawRect(
+                Rect.fromLTWH(
+                  origin.x + rect.left,
+                  origin.y + rect.bottom - 1,
+                  rect.width,
+                  2,
+                ),
+                compositionUnderlinePaint,
+              );
+            }
+          }
+        }
         layout.draw(context, origin, paint: textPaint);
         _renderEmbeds(context, line, origin);
       }
 
-      if (isFocused && selection.isCollapsed) {
+      if (isFocused && !hasComposition && selection.isCollapsed) {
         final offset = caretOffset;
         final line = _lines.lineAtOffset(offset);
         if (line >= 0) {
@@ -1023,6 +1135,168 @@ final class TextView extends TemplatedControl {
     ..._embedWidgets.values,
   ];
 
+  /// The text that the control shows, with the composed text in it.
+  ///
+  /// The text that the input method composes is not a part of the document:
+  /// the control shows it in the place of the choice, and the document keeps
+  /// its text until the composition is committed.
+  String get _displayText => hasComposition
+      ? _document.text.replaceRange(
+          _compositionStart,
+          _compositionEnd,
+          _compositionText,
+        )
+      : _document.text;
+
+  /// The place where the composed text begins.
+  int get _compositionStart => _document.selection.start;
+
+  /// The place where the choice of the document ends.
+  int get _compositionEnd => _document.selection.end;
+
+  /// How much longer the text of the control is than the text of the document.
+  int get _compositionShift =>
+      _compositionText.length - (_compositionEnd - _compositionStart);
+
+  /// The place of the caret in the text that the control shows.
+  int get _displayCaret {
+    if (!hasComposition) return _document.caretOffset;
+    final active = _compositionSelection;
+    return _compositionStart +
+        (active == null ? _compositionText.length : active.end);
+  }
+
+  /// The place of the text of the document in the text that the control shows.
+  int _toDisplay(int offset) {
+    if (!hasComposition) return offset;
+    if (offset <= _compositionStart) return offset;
+    if (offset >= _compositionEnd) return offset + _compositionShift;
+    return _compositionStart + _compositionText.length;
+  }
+
+  /// The place of the text of the control in the text of the document.
+  int _toDocument(int offset) {
+    if (!hasComposition) return offset;
+    final end = _compositionStart + _compositionText.length;
+    if (offset <= _compositionStart) return offset;
+    if (offset >= end) return offset - _compositionShift;
+    return _compositionStart;
+  }
+
+  /// The block that holds the place where the composed text stands.
+  DocumentBlock? get _compositionBlock {
+    for (final block in _document.blocks) {
+      if (_compositionStart >= block.start && _compositionStart <= block.end) {
+        return block;
+      }
+    }
+    return null;
+  }
+
+  /// The blocks of the text that the control shows.
+  ///
+  /// The composed text belongs to the block that holds the place where it
+  /// stands, a block that the choice covers goes away with the text of the
+  /// choice, and a block that stands behind the choice moves with it.
+  List<DocumentBlock> get _displayBlocks {
+    final blocks = _document.blocks;
+    if (!hasComposition) return blocks;
+    final owner = _compositionBlock;
+    final result = <DocumentBlock>[];
+    for (final block in blocks) {
+      if (identical(block, owner)) {
+        final end = block.end >= _compositionEnd
+            ? block.end + _compositionShift
+            : _compositionStart + _compositionText.length;
+        result.add(_blockAt(block, block.start, end));
+        continue;
+      }
+      if (block.start >= _compositionStart && block.end <= _compositionEnd) {
+        // The choice took the whole text of the block.
+        continue;
+      }
+      final start = _toDisplay(block.start);
+      final end = math.max(start, _toDisplay(block.end));
+      if (start == block.start && end == block.end) {
+        result.add(block);
+        continue;
+      }
+      result.add(_blockAt(block, start, end));
+    }
+    return result;
+  }
+
+  /// A block of the document in another place of the text.
+  DocumentBlock _blockAt(DocumentBlock block, int start, int end) =>
+      DocumentBlock(
+        type: block.type,
+        start: start,
+        end: end,
+        attributes: block.attributes,
+        children: block.children,
+      );
+
+  /// The ranges of the document in the places of the text that the control
+  /// shows.
+  ///
+  /// The composed text is not a part of the document, so the ranges that stand
+  /// behind it move with it, and a range that covers the choice covers the
+  /// composed text too.
+  List<TextStyleRange> get _displayRanges {
+    final ranges = _document.ranges;
+    if (!hasComposition) return ranges;
+    final result = <TextStyleRange>[];
+    for (final range in ranges) {
+      final start = _toDisplay(range.start);
+      final end = _toDisplay(range.end);
+      if (end <= start) continue;
+      result.add(
+        TextStyleRange(
+          start: start,
+          end: end,
+          tag: range.tag,
+          style: range.style,
+        ),
+      );
+    }
+    return result;
+  }
+
+  /// The objects of the document in the places of the text that the control
+  /// shows.
+  ///
+  /// An object that the choice covers is not shown while a text is composed in
+  /// its place.
+  List<TextEmbed> get _displayEmbeds {
+    final embeds = _document.embeds;
+    if (!hasComposition) return embeds;
+    final result = <TextEmbed>[];
+    for (final embed in embeds) {
+      if (embed.start >= _compositionStart &&
+          embed.end <= _compositionEnd &&
+          embed.end > embed.start) {
+        continue;
+      }
+      final start = _toDisplay(embed.start);
+      final end = _toDisplay(embed.end);
+      if (end <= start) continue;
+      if (start == embed.start && end == embed.end) {
+        result.add(embed);
+        continue;
+      }
+      result.add(
+        TextEmbed(
+          id: embed.id,
+          type: embed.type,
+          start: start,
+          end: end,
+          attributes: embed.attributes,
+        ),
+      );
+    }
+    return result;
+  }
+
   /// Lays the lines of the document out.
   ///
   /// The lines that the viewport shows are laid out, and the lines that it
@@ -1031,7 +1305,7 @@ final class TextView extends TemplatedControl {
   /// work of the whole text.
   void _updateLines(double width, double viewportHeight) {
     if (_areLinesStale) {
-      _lines.rebuild(_document.text, _document.blocks);
+      _lines.rebuild(_displayText, _displayBlocks);
       _areLinesStale = false;
     }
     final signature =
@@ -1065,7 +1339,7 @@ final class TextView extends TemplatedControl {
 
   /// The options of the layout of the line.
   TextLayoutOptions _optionsFor(DocumentBlock block, int start, int end) {
-    final text = _document.text;
+    final text = _displayText;
     final from = start.clamp(0, text.length);
     final to = end.clamp(from, text.length);
     final line = text.substring(from, to);
@@ -1096,7 +1370,7 @@ final class TextView extends TemplatedControl {
   List<TextEmbed> _embedsFor(int start, int end) {
     if (_document.embeds.isEmpty) return const [];
     final embeds = <TextEmbed>[];
-    for (final embed in _document.embeds) {
+    for (final embed in _displayEmbeds) {
       if (embed.end <= start || embed.start >= end) continue;
       embeds.add(embed);
     }
@@ -1152,7 +1426,7 @@ final class TextView extends TemplatedControl {
   List<TextStyleRange> _rangesFor(int start, int end) {
     if (_document.ranges.isEmpty) return const [];
     final ranges = <TextStyleRange>[];
-    for (final range in _document.ranges) {
+    for (final range in _displayRanges) {
       if (range.end <= start || range.start >= end) continue;
       ranges.add(range);
     }
@@ -1169,7 +1443,7 @@ final class TextView extends TemplatedControl {
     if (language is! String) return const [];
     final highlighter = _syntaxRegistry.lookup(language);
     if (highlighter == null) return const [];
-    final text = _document.text.substring(start, end);
+    final text = _displayText.substring(start, end);
     final ranges = <TextStyleRange>[];
     for (final range in highlighter.highlight(text)) {
       final from = start + range.start;
@@ -1234,7 +1508,7 @@ final class TextView extends TemplatedControl {
     final hit = layout.hitTest(local);
     final start = _lines.startOf(line);
     final end = _lines.endOf(line);
-    return (start + hit.offset).clamp(start, end);
+    return _toDocument((start + hit.offset).clamp(start, end));
   }
 
   void _pointerDown(Object sender, PointerEventArgs args) {
@@ -1242,6 +1516,7 @@ final class TextView extends TemplatedControl {
     // The press on the scroll bar belongs to the bar: the bar drags its thumb
     // and takes the pointer, so the text keeps its caret and its selection.
     if (_comesFromScrollBar(args.originalSource)) return;
+    _clearComposition();
     focus();
     _document.buffer.moveCaret(_offsetAt(args.position));
     _isSelecting = true;
@@ -1280,8 +1555,74 @@ final class TextView extends TemplatedControl {
 
   void _textInput(Object sender, TextInputEventArgs args) {
     if (_readOnly) return;
+    _clearComposition();
     _document.buffer.insertText(args.text);
     args.handled = true;
+  }
+
+  void _textEditing(Object sender, TextEditingEventArgs args) {
+    if (_readOnly) {
+      _clearComposition();
+      return;
+    }
+    TextSelection? selection;
+    if (args.compositionStart >= 0 && args.compositionLength >= 0) {
+      final start = args.compositionStart.clamp(0, args.text.length);
+      final end = (args.compositionStart + args.compositionLength).clamp(
+        start,
+        args.text.length,
+      );
+      selection = TextSelection(baseOffset: start, extentOffset: end);
+    }
+    _setComposition(args.text, selection);
+    args.handled = true;
+  }
+
+  /// Drops the composed text without putting it into the document.
+  void _clearComposition() {
+    if (_compositionText.isEmpty && _compositionSelection == null) return;
+    _setComposition('', null);
+  }
+
+  void _setComposition(String text, TextSelection? selection) {
+    final wasComposing = _compositionText.isNotEmpty;
+    final textChanged = text != _compositionText;
+    _compositionText = text;
+    _compositionSelection = selection;
+    if (textChanged && (wasComposing || text.isNotEmpty)) {
+      // The text that the control shows changed, so its lines are built again.
+      _areLinesStale = true;
+      _followsCaret = true;
+      invalidateMeasure();
+      invalidateArrange();
+    }
+    invalidatePaint();
+  }
+
+  /// Tells the window where the caret stands, so the input method puts its
+  /// window of candidates next to it.
+  void _syncTextInputArea() {
+    final host = window;
+    if (host == null || !isFocused) return;
+    final area = _contentPart.bounds;
+    final offset = _displayCaret;
+    final line = _lines.lineAtOffset(offset);
+    if (line < 0) return;
+    final layout = _lines.layoutOf(line);
+    final start = _lines.startOf(line);
+    final end = _lines.endOf(line);
+    final caret = layout.caretRect((offset - start).clamp(0, end - start));
+    final height = caret.height > 0 ? caret.height : _lines.heightOf(line);
+    host.updateTextInputArea(
+      this,
+      Rect.fromLTWH(
+        area.left,
+        area.top + _lines.topOf(line) - _verticalOffset + caret.top,
+        area.width.clamp(1.0, double.infinity),
+        height.clamp(1.0, double.infinity),
+      ),
+      _indentFor(_lines.blockOf(line)) + caret.left,
+    );
   }
 
   void _mouseWheel(Object sender, MouseWheelEventArgs args) {
@@ -1292,6 +1633,12 @@ final class TextView extends TemplatedControl {
   }
 
   void _keyDown(Object sender, KeyEventArgs args) {
+    if (hasComposition) {
+      // The input method owns the keys while it composes: a key that commits
+      // or changes the composed text must not reach the document.
+      args.handled = true;
+      return;
+    }
     final shortcut = args.primaryShortcutPressed;
     switch (args.key) {
       case 'left':
