@@ -1,12 +1,16 @@
 // The GPU path of the windows of duix: Ganesh on Vulkan.
 //
-// The device and the context are shared by all the windows of the process and
-// live as long as the process does. They are not destroyed on purpose: the
-// allocator of the memory of Skia has to go away after the context and before
-// the device, and the objects of Skia that the windows keep (the paragraphs,
-// the caches of the glyphs) go away whenever the process ends. A process that
-// destroys the device while those objects are alive dies on the way out, and
-// the video subsystem of SDL stays up for the same reason.
+// The device and the context are shared by all the windows of the process. A
+// device that works lives as long as the process does: the allocator of the
+// memory of Skia has to go away after the context and before the device, and
+// the objects of Skia that the windows keep (the paragraphs, the caches of the
+// glyphs) go away whenever the process ends. A process that destroys the
+// device while those objects are alive dies on the way out, and the video
+// subsystem of SDL stays up for the same reason.
+//
+// A device that was lost is another matter: nothing of the process can draw
+// with it any more, so every window drops what it holds on it, the device is
+// thrown away, and the next window that binds to the device makes a new one.
 //
 // Every call comes from the native layer under its own lock, so the state is
 // touched by one thread at a time.
@@ -22,6 +26,7 @@
 #include <SDL3/SDL_vulkan.h>
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -70,6 +75,25 @@ void say(const char* message) {
 }
 
 void say(const std::string& message) { say(message.c_str()); }
+
+// The number of the frames after which the device reports that it was lost.
+// The variable DUIX_GPU_FAKE_LOSS=<frames> turns the loss on, so a test can
+// see what the windows do when the device of the GPU goes away. The loss
+// happens once in the life of the process.
+int fake_loss_after() {
+  static const int value = [] {
+    const char* text = SDL_GetEnvironmentVariable(SDL_GetEnvironment(),
+                                                  "DUIX_GPU_FAKE_LOSS");
+    if (text == nullptr || text[0] == '\0') return 0;
+    const int frames = std::atoi(text);
+    if (frames > 0) say("the device is lost on purpose after a few frames");
+    return frames;
+  }();
+  return value;
+}
+
+// Whether the loss on purpose already happened.
+bool g_fake_loss_done = false;
 
 // The entry points of Vulkan. The library of Vulkan is loaded by SDL, so the
 // code has no link against it and works on every platform duix runs on.
@@ -259,23 +283,33 @@ struct Device {
   sk_sp<GrDirectContext> context;
   std::string name;
   bool lost = false;
+  // The number of the frames that the device presents before it reports that
+  // it was lost on purpose.
+  int frames_until_loss = 0;
 };
 
 // The device of the process. The first window that asks for it makes it, and
-// the surface of that window tells which devices can present at all.
+// the surface of that window tells which devices can present at all. The
+// device is thrown away when it is lost, so a window that binds to the device
+// after that makes a new one.
+Device* g_device = nullptr;
+
 Device* shared_device(VkInstance instance, VkSurfaceKHR surface,
                       std::string* error) {
-  static Device* device = nullptr;
-  if (device != nullptr) {
+  if (g_device != nullptr) {
+    if (g_device->lost) {
+      *error = "The device of the GPU is lost.";
+      return nullptr;
+    }
     VkBool32 supported = VK_FALSE;
     vk.GetPhysicalDeviceSurfaceSupportKHR(
-        device->physical_device, device->queue_family, surface, &supported);
+        g_device->physical_device, g_device->queue_family, surface, &supported);
     if (supported == VK_FALSE) {
       *error = "The device of the GPU of another window cannot present this "
                "window.";
       return nullptr;
     }
-    return device;
+    return g_device;
   }
 
   uint32_t device_count = 0;
@@ -379,8 +413,9 @@ Device* shared_device(VkInstance instance, VkSurfaceKHR surface,
   }
   say("device " + created->name +
       (chosen_discrete ? " (discrete)" : " (integrated)"));
-  device = created.release();
-  return device;
+  if (!g_fake_loss_done) created->frames_until_loss = fake_loss_after();
+  g_device = created.release();
+  return g_device;
 }
 
 SkColorType color_type_of(VkFormat format) {
@@ -401,27 +436,74 @@ constexpr int kSlots = 2;
 
 class VulkanWindow final : public Window {
  public:
-  VulkanWindow(SDL_Window* window, Device* device, VkSurfaceKHR surface)
-      : sdl_window_(window), device_(device), surface_(surface) {}
+  VulkanWindow(
+      SDL_Window* window, VkInstance instance, Device* device,
+      VkSurfaceKHR surface)
+      : sdl_window_(window),
+        instance_(instance),
+        device_(device),
+        surface_(surface) {}
 
   ~VulkanWindow() override {
-    vk.DeviceWaitIdle(device_->device);
+    if (device_ != nullptr && !device_->lost) {
+      vk.DeviceWaitIdle(device_->device);
+    }
     release_swapchain();
     surface_image_.reset();
+    destroy_sync();
+    if (surface_ != VK_NULL_HANDLE) {
+      SDL_Vulkan_DestroySurface(instance_, surface_, nullptr);
+    }
+  }
+
+  // Drops the objects of the queue. The device has to be alive: a device that
+  // was thrown away takes its objects with it.
+  void destroy_sync() {
+    if (device_ == nullptr) return;
     for (int slot = 0; slot < kSlots; ++slot) {
       if (semaphores_[slot] != VK_NULL_HANDLE) {
         vk.DestroySemaphore(device_->device, semaphores_[slot], nullptr);
+        semaphores_[slot] = VK_NULL_HANDLE;
       }
       if (fences_[slot] != VK_NULL_HANDLE) {
         vk.DestroyFence(device_->device, fences_[slot], nullptr);
+        fences_[slot] = VK_NULL_HANDLE;
       }
     }
     if (acquire_fence_ != VK_NULL_HANDLE) {
       vk.DestroyFence(device_->device, acquire_fence_, nullptr);
+      acquire_fence_ = VK_NULL_HANDLE;
     }
-    if (surface_ != VK_NULL_HANDLE) {
-      SDL_Vulkan_DestroySurface(device_->instance, surface_, nullptr);
+  }
+
+  void release_lost() override {
+    // The surfaces of Skia go first: they hold the images of the swapchain and
+    // the surface of the window, and they cannot outlive the context.
+    target_surfaces_.clear();
+    targets_.clear();
+    images_.clear();
+    image_fences_.clear();
+    surface_image_.reset();
+    if (swapchain_ != VK_NULL_HANDLE && device_ != nullptr) {
+      vk.DestroySwapchainKHR(device_->device, swapchain_, nullptr);
+      swapchain_ = VK_NULL_HANDLE;
     }
+    destroy_sync();
+    width_ = 0;
+    height_ = 0;
+    swapchain_width_ = 0;
+    swapchain_height_ = 0;
+    slot_ = 0;
+    // The device is thrown away after the call, so the window keeps no pointer
+    // to it.
+    device_ = nullptr;
+  }
+
+  bool revive(int width, int height, std::string* error) override {
+    device_ = shared_device(instance_, surface_, error);
+    if (device_ == nullptr) return false;
+    if (!make_sync(error)) return false;
+    return resize(width, height, error);
   }
 
   bool make_sync(std::string* error) {
@@ -450,7 +532,7 @@ class VulkanWindow final : public Window {
   }
 
   bool resize(int width, int height, std::string* error) override {
-    if (device_->lost) {
+    if (device_ == nullptr || device_->lost) {
       *error = "The device of the GPU is lost.";
       return false;
     }
@@ -486,10 +568,12 @@ class VulkanWindow final : public Window {
 
   sk_sp<SkSurface> surface() const override { return surface_image_; }
 
-  GrDirectContext* context() const override { return device_->context.get(); }
+  GrDirectContext* context() const override {
+    return device_ == nullptr ? nullptr : device_->context.get();
+  }
 
   sk_sp<SkSurface> make_target(const SkImageInfo& info) const override {
-    if (device_->lost) return nullptr;
+    if (device_ == nullptr || device_->lost) return nullptr;
     return SkSurfaces::RenderTarget(
         device_->context.get(),
         skgpu::Budgeted::kNo,
@@ -500,7 +584,7 @@ class VulkanWindow final : public Window {
   }
 
   bool present(std::string* error) override {
-    if (device_->lost) {
+    if (device_ == nullptr || device_->lost) {
       *error = "The device of the GPU is lost.";
       return false;
     }
@@ -529,7 +613,7 @@ class VulkanWindow final : public Window {
     return false;
   }
 
-  bool lost() const override { return device_->lost; }
+  bool lost() const override { return device_ == nullptr || device_->lost; }
 
  private:
   void release_swapchain() {
@@ -537,7 +621,7 @@ class VulkanWindow final : public Window {
     targets_.clear();
     images_.clear();
     image_fences_.clear();
-    if (swapchain_ != VK_NULL_HANDLE) {
+    if (swapchain_ != VK_NULL_HANDLE && device_ != nullptr) {
       vk.DestroySwapchainKHR(device_->device, swapchain_, nullptr);
       swapchain_ = VK_NULL_HANDLE;
     }
@@ -700,6 +784,15 @@ class VulkanWindow final : public Window {
   }
 
   bool present_once(std::string* error, bool* out_of_date) {
+    // The loss on purpose stands where a real loss shows up: the frame that
+    // was sent does not reach the screen.
+    if (device_->frames_until_loss > 0 && --device_->frames_until_loss == 0) {
+      device_->lost = true;
+      g_fake_loss_done = true;
+      *error = "The device of the GPU was lost.";
+      say("the device was lost on purpose (DUIX_GPU_FAKE_LOSS)");
+      return false;
+    }
     const int slot = slot_;
     if (vk.WaitForFences(device_->device, 1, &fences_[slot], VK_TRUE,
                          UINT64_MAX) != VK_SUCCESS) {
@@ -791,6 +884,7 @@ class VulkanWindow final : public Window {
   }
 
   SDL_Window* sdl_window_ = nullptr;
+  VkInstance instance_ = VK_NULL_HANDLE;
   Device* device_ = nullptr;
   VkSurfaceKHR surface_ = VK_NULL_HANDLE;
 
@@ -852,9 +946,38 @@ std::unique_ptr<Window> Window::create(SDL_Window* window, std::string* error) {
     SDL_Vulkan_DestroySurface(instance, surface, nullptr);
     return nullptr;
   }
-  auto created = std::make_unique<VulkanWindow>(window, device, surface);
+  auto created =
+      std::make_unique<VulkanWindow>(window, instance, device, surface);
   if (!created->make_sync(reason)) return nullptr;
   return created;
+}
+
+bool device_lost() { return g_device != nullptr && g_device->lost; }
+
+bool drop_lost_device(std::string* error) {
+  Device* device = g_device;
+  if (device == nullptr) {
+    *error = "The process has no device of the GPU to throw away.";
+    return false;
+  }
+  if (!device->lost) {
+    *error = "The device of the GPU is not lost.";
+    return false;
+  }
+  // The context gives up everything it holds without asking the lost device
+  // for work, and the allocator of the memory goes away after the context and
+  // before the device.
+  if (device->context) device->context->abandonContext();
+  device->context.reset();
+  device->backend.fMemoryAllocator.reset();
+  if (device->device != VK_NULL_HANDLE) {
+    vk.DestroyDevice(device->device, nullptr);
+    device->device = VK_NULL_HANDLE;
+  }
+  delete device;
+  g_device = nullptr;
+  say("the lost device was thrown away");
+  return true;
 }
 
 }  // namespace dui_gpu

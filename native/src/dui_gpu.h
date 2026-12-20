@@ -29,6 +29,20 @@ bool compiled_in();
 // DUIX_GPU=0 keeps every window on the raster path.
 bool allowed();
 
+// Whether the device of the process was lost and no window brought it back
+// yet. A window that is made while this stands cannot draw with the GPU, so
+// the caller has to bring the device back first.
+bool device_lost();
+
+// Throws the device of the process away after it was lost, so the next window
+// that binds to the device makes a new one.
+//
+// Every window has to drop what it holds on the lost device before the call:
+// the objects of Skia of one window cannot outlive the context they were made
+// with. The answer is false when there is nothing to throw away or when the
+// device is not lost, and the reason stands in the error.
+bool drop_lost_device(std::string* error);
+
 // The state of one window that draws with the GPU.
 class Window {
  public:
@@ -65,6 +79,16 @@ class Window {
   // Whether the device of the GPU is gone. The window has to go back to the
   // raster path.
   virtual bool lost() const = 0;
+
+  // Drops everything that belongs to the device that was lost: the surfaces of
+  // Skia first, then the swapchain and the objects of the queue. The window
+  // keeps the surface of the instance, so it can bind to a new device.
+  virtual void release_lost() = 0;
+
+  // Binds the window to the device of the process, which is made anew when it
+  // was thrown away, and makes the swapchain and the surface of the window for
+  // the size of its pixels. The pixels that the window held are gone.
+  virtual bool revive(int width, int height, std::string* error) = 0;
 
  protected:
   Window() = default;

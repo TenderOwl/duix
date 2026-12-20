@@ -12,6 +12,13 @@ bool compiled_in() { return false; }
 
 bool allowed() { return false; }
 
+bool device_lost() { return false; }
+
+bool drop_lost_device(std::string* error) {
+  if (error != nullptr) *error = "This build of duix has no GPU path.";
+  return false;
+}
+
 namespace {
 
 class NoGpuWindow final : public Window {
@@ -36,6 +43,13 @@ class NoGpuWindow final : public Window {
   }
 
   bool lost() const override { return false; }
+
+  void release_lost() override {}
+
+  bool revive(int, int, std::string* error) override {
+    if (error != nullptr) *error = "This build of duix has no GPU path.";
+    return false;
+  }
 };
 
 }  // namespace

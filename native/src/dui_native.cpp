@@ -1431,6 +1431,64 @@ bool fallback_to_raster(DuiWindow* window) {
   return ensure_surface(window);
 }
 
+// Drops the drawings of a window that may live on the GPU.
+//
+// The surface of the window, the cached drawings of the shapes and the surface
+// of the shadows go away before the state of the GPU does, because they cannot
+// outlive the context they were made with.
+void drop_gpu_drawings(DuiWindow* window) {
+  window->surface.reset();
+  window->shape_cache.clear();
+  window->shape_cache_order.clear();
+  window->shape_cache_pixels = 0;
+  window->shadow_surface.reset();
+  window->frame_active = false;
+  window->pixel_width = 0;
+  window->pixel_height = 0;
+  window->damage_full = true;
+}
+
+// Brings the windows of the host back to the GPU after the device was lost.
+//
+// The device is shared by every window of the process, so the windows lose it
+// together: every window drops what it holds on the lost device, the device is
+// thrown away, and every window binds to the new one. A window that cannot
+// bind goes back to the raster path. The pixels of every window are gone, so
+// the next frame paints the whole window.
+bool recover_gpu(DuiHost* host) {
+  for (auto& window : host->windows) {
+    if (!window->gpu) continue;
+    drop_gpu_drawings(window.get());
+    window->gpu->release_lost();
+  }
+  std::string reason;
+  if (!dui_gpu::drop_lost_device(&reason)) {
+    std::fprintf(stderr, "duix gpu: %s\n", reason.c_str());
+  }
+  bool recovered = true;
+  for (auto& window : host->windows) {
+    if (!window->gpu) continue;
+    int width = 0;
+    int height = 0;
+    if (SDL_GetWindowSizeInPixels(window->window, &width, &height) &&
+        width > 0 && height > 0 &&
+        window->gpu->revive(width, height, &reason)) {
+      continue;
+    }
+    std::fprintf(
+        stderr,
+        "duix gpu: %s The window goes back to the raster path.\n",
+        reason.c_str());
+    fallback_to_raster(window.get());
+    recovered = false;
+  }
+  if (recovered) {
+    std::fprintf(
+        stderr, "duix gpu: the windows came back to the GPU.\n");
+  }
+  return recovered;
+}
+
 bool ensure_surface(DuiWindow* window) {
   int width = 0;
   int height = 0;
@@ -1443,7 +1501,13 @@ bool ensure_surface(DuiWindow* window) {
     return false;
   }
   if (window->gpu) {
-    if (window->gpu->lost()) return fallback_to_raster(window);
+    if (window->gpu->lost()) {
+      // The device of the GPU is gone, and it is shared by the windows of the
+      // host, so the windows come back to the GPU together. A window that
+      // cannot come back draws with the raster path from now on.
+      recover_gpu(window->host);
+      return ensure_surface(window);
+    }
     if (window->surface && window->pixel_width == width &&
         window->pixel_height == height) {
       return true;
@@ -2084,6 +2148,10 @@ DuiWindow* create_window(
     if (!want_gpu || !make_window(false)) return nullptr;
   }
   if (want_gpu) {
+    // The device of the process may have been lost while no window of a host
+    // was drawing, so no window brought it back. The windows of this host
+    // come back first, and the device is made anew when no window is left.
+    if (dui_gpu::device_lost()) recover_gpu(host);
     std::string reason;
     window->gpu = dui_gpu::Window::create(window->window, &reason);
     if (!window->gpu) {
@@ -5426,10 +5494,12 @@ int32_t dui_window_present(DuiWindow* window) {SdlScope lock;
         return 0;
       }
       // The device of the GPU is gone, so the pixels of this frame are gone
-      // with it. The next frame draws the window on the raster path.
+      // with it. The windows of the host come back to the GPU when the next
+      // frame begins, and a window that cannot come back draws with the raster
+      // path.
       std::fprintf(
           stderr,
-          "duix gpu: %s The window goes back to the raster path.\n",
+          "duix gpu: %s The windows come back to the GPU on the next frame.\n",
           reason.c_str());
     }
     // The next frame paints the whole window, unless the Dart layer names the

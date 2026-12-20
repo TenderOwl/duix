@@ -10,6 +10,10 @@ import 'package:test/test.dart';
 /// The color of the background of the window of the tests.
 const _background = 0xFFFFFFFF;
 
+/// The colors of the two windows of the test of several windows.
+const _parentColor = 0xFF3584E4;
+const _childColor = 0xFFE4A035;
+
 /// The size of the window of the tests, in the units of the window.
 const _windowWidth = 400;
 const _windowHeight = 300;
@@ -248,6 +252,92 @@ void main() {
       calloc.free(shape);
       calloc.free(veil);
       bindings.windowDestroy(host, window);
+      bindings.hostDestroy(host);
+    }
+  });
+
+  test('two windows of one host draw on one device', () {
+    final host = bindings.hostCreate();
+    expect(host, isNot(nullptr), reason: bindings.lastError);
+    var parent = nullptr.cast<DuiWindowOpaque>();
+    var child = nullptr.cast<DuiWindowOpaque>();
+    final paint = calloc<DuiPaintStruct>();
+    try {
+      expect(
+        bindings.hostSetGpuEnabled(host, 1),
+        1,
+        reason: bindings.lastError,
+      );
+      parent = bindings.windowCreate(
+        host,
+        'Parent'.toNativeUtf8(),
+        _windowWidth,
+        _windowHeight,
+      );
+      expect(parent, isNot(nullptr), reason: bindings.lastError);
+      child = bindings.windowCreateChild(
+        host,
+        parent,
+        'Child'.toNativeUtf8(),
+        200,
+        150,
+        0,
+      );
+      expect(child, isNot(nullptr), reason: bindings.lastError);
+      if (bindings.windowIsGpu(parent) != 1) {
+        // The machine has no GPU path for the windows, so there is nothing to
+        // check here.
+        print('The windows draw on the raster path: the GPU frame is skipped.');
+        return;
+      }
+      // The child window shares the device of the parent, and it draws with
+      // the GPU as well.
+      expect(bindings.windowIsGpu(child), 1, reason: bindings.lastError);
+
+      _fillPaint(paint, _parentColor);
+      expect(bindings.windowBeginFrame(parent), 1, reason: bindings.lastError);
+      bindings.drawRect(
+        parent,
+        0,
+        0,
+        _windowWidth.toDouble(),
+        _windowHeight.toDouble(),
+        paint,
+      );
+      expect(bindings.windowPresent(parent), 1, reason: bindings.lastError);
+
+      _fillPaint(paint, _childColor);
+      expect(bindings.windowBeginFrame(child), 1, reason: bindings.lastError);
+      bindings.drawRect(child, 0, 0, 200, 150, paint);
+      expect(bindings.windowPresent(child), 1, reason: bindings.lastError);
+
+      final parentMetrics = using(
+        (arena) => bindings.windowMetrics(parent, arena),
+      );
+      final childMetrics = using(
+        (arena) => bindings.windowMetrics(child, arena),
+      );
+      final parentPixels = _readPixels(
+        bindings,
+        parent,
+        parentMetrics.physicalWidth,
+        parentMetrics.physicalHeight,
+      );
+      final childPixels = _readPixels(
+        bindings,
+        child,
+        childMetrics.physicalWidth,
+        childMetrics.physicalHeight,
+      );
+
+      // Every window shows its own color: the windows keep their own surface
+      // and their own swapchain on the device they share.
+      expect(parentPixels[0], _parentColor);
+      expect(childPixels[0], _childColor);
+    } finally {
+      calloc.free(paint);
+      bindings.windowDestroy(host, child);
+      bindings.windowDestroy(host, parent);
       bindings.hostDestroy(host);
     }
   });
