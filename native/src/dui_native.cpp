@@ -1414,9 +1414,12 @@ bool ensure_surface(DuiWindow* window) {
     window->texture = nullptr;
   }
 
+  // The pixels of the window are red, green, blue and alpha. Skia rasterizes
+  // into RGBA about twice as fast as into BGRA, and SDL_PIXELFORMAT_RGBA32 is
+  // the format of an array of RGBA bytes on every platform.
   window->texture = SDL_CreateTexture(
       window->renderer,
-      SDL_PIXELFORMAT_ARGB8888,
+      SDL_PIXELFORMAT_RGBA32,
       SDL_TEXTUREACCESS_STREAMING,
       width,
       height);
@@ -1428,7 +1431,7 @@ bool ensure_surface(DuiWindow* window) {
   const auto info = SkImageInfo::Make(
       width,
       height,
-      kBGRA_8888_SkColorType,
+      kRGBA_8888_SkColorType,
       kPremul_SkAlphaType);
   window->surface = SkSurfaces::Raster(
       info,
@@ -2841,6 +2844,34 @@ int32_t dui_window_set_damage(
   return 1;
 }
 
+// The place of the channels inside the 32 bits of a pixel of the window.
+//
+// The pixels of the window are four bytes, and the paths that blend on them
+// read a pixel as one 32-bit value. The place of a channel depends on the color
+// type of the surface, so every such path asks for the layout first. The
+// platforms duix runs on keep the first byte of a pixel in the low bits.
+struct PixelLayout {
+  uint32_t red = 0;
+  uint32_t green = 8;
+  uint32_t blue = 16;
+  uint32_t alpha = 24;
+};
+
+// Answers with false when the pixels are not four bytes that this code knows.
+bool pixel_layout(SkColorType color_type, PixelLayout* layout) {
+  if (layout == nullptr) return false;
+  switch (color_type) {
+    case kRGBA_8888_SkColorType:
+      *layout = PixelLayout{0, 8, 16, 24};
+      return true;
+    case kBGRA_8888_SkColorType:
+      *layout = PixelLayout{16, 8, 0, 24};
+      return true;
+    default:
+      return false;
+  }
+}
+
 int32_t dui_window_read_pixels(
     DuiWindow* window,
     int32_t left,
@@ -2867,7 +2898,8 @@ int32_t dui_window_read_pixels(
     set_error("Skia could not expose raster pixels.");
     return 0;
   }
-  if (pixmap.colorType() != kBGRA_8888_SkColorType) {
+  PixelLayout layout;
+  if (!pixel_layout(pixmap.colorType(), &layout)) {
     set_error("The window does not hold the expected pixels.");
     return 0;
   }
@@ -2877,12 +2909,13 @@ int32_t dui_window_read_pixels(
   for (int row = 0; row < height; ++row) {
     const auto* line = source + static_cast<size_t>(row) * source_pitch;
     for (int column = 0; column < width; ++column) {
-      // The pixels of the surface are blue, green, red and alpha, and the
-      // alpha is multiplied into the colors.
-      const auto blue = line[static_cast<size_t>(column) * 4];
-      const auto green = line[static_cast<size_t>(column) * 4 + 1];
-      const auto red = line[static_cast<size_t>(column) * 4 + 2];
-      const auto alpha = line[static_cast<size_t>(column) * 4 + 3];
+      // The pixels of the surface are four bytes in the order of its color
+      // type, and the alpha is multiplied into the colors.
+      const auto* pixel = line + static_cast<size_t>(column) * 4;
+      const auto red = pixel[layout.red / 8];
+      const auto green = pixel[layout.green / 8];
+      const auto blue = pixel[layout.blue / 8];
+      const auto alpha = pixel[layout.alpha / 8];
       out_pixels[static_cast<size_t>(row) * width + column] =
         (static_cast<uint32_t>(alpha) << 24) |
         (static_cast<uint32_t>(red) << 16) |
@@ -3784,7 +3817,8 @@ bool fill_translucent_rect(
 
   SkPixmap pixmap;
   if (!window->surface->peekPixels(&pixmap)) return false;
-  if (pixmap.colorType() != kBGRA_8888_SkColorType ||
+  PixelLayout layout;
+  if (!pixel_layout(pixmap.colorType(), &layout) ||
       pixmap.alphaType() != kPremul_SkAlphaType) {
     return false;
   }
@@ -3817,14 +3851,14 @@ bool fill_translucent_rect(
         pixels + static_cast<size_t>(y) * row_bytes);
     for (int32_t x = bounds.left(); x < bounds.right(); x++) {
       const uint32_t target = row[x];
-      const uint32_t blue = (target & 0xFFu) * keep;
-      const uint32_t green = ((target >> 8) & 0xFFu) * keep;
-      const uint32_t red = ((target >> 16) & 0xFFu) * keep;
-      const uint32_t opaque = ((target >> 24) & 0xFFu) * keep;
-      row[x] = ((alpha + (opaque + 127) / 255) << 24) |
-          ((source_red + (red + 127) / 255) << 16) |
-          ((source_green + (green + 127) / 255) << 8) |
-          (source_blue + (blue + 127) / 255);
+      const uint32_t blue = ((target >> layout.blue) & 0xFFu) * keep;
+      const uint32_t green = ((target >> layout.green) & 0xFFu) * keep;
+      const uint32_t red = ((target >> layout.red) & 0xFFu) * keep;
+      const uint32_t opaque = ((target >> layout.alpha) & 0xFFu) * keep;
+      row[x] = ((alpha + (opaque + 127) / 255) << layout.alpha) |
+          ((source_red + (red + 127) / 255) << layout.red) |
+          ((source_green + (green + 127) / 255) << layout.green) |
+          ((source_blue + (blue + 127) / 255) << layout.blue);
     }
   }
   return true;
@@ -3861,13 +3895,14 @@ bool blit_image_scaled(
 
   SkPixmap target;
   if (!window->surface->peekPixels(&target)) return false;
-  if (target.colorType() != kBGRA_8888_SkColorType ||
+  PixelLayout layout;
+  if (!pixel_layout(target.colorType(), &layout) ||
       target.alphaType() != kPremul_SkAlphaType) {
     return false;
   }
   SkPixmap source;
   if (!image->peekPixels(&source)) return false;
-  if (source.colorType() != kBGRA_8888_SkColorType ||
+  if (source.colorType() != target.colorType() ||
       source.alphaType() != kPremul_SkAlphaType) {
     return false;
   }
@@ -3924,15 +3959,17 @@ bool blit_image_scaled(
         // The picture is drawn at full strength, and the transparency of the
         // paint is taken here: a picture that fades keeps the same pixels.
         const auto factor = static_cast<uint32_t>(opacity * 255 + 0.5);
-        const uint32_t faded_alpha = ((value >> 24) * factor + 127) / 255;
-        const uint32_t faded_red = (((value >> 16) & 0xFFu) * factor + 127) / 255;
+        const uint32_t faded_alpha = ((value >> layout.alpha) * factor + 127) / 255;
+        const uint32_t faded_red =
+            (((value >> layout.red) & 0xFFu) * factor + 127) / 255;
         const uint32_t faded_green =
-            (((value >> 8) & 0xFFu) * factor + 127) / 255;
-        const uint32_t faded_blue = ((value & 0xFFu) * factor + 127) / 255;
-        value = (faded_alpha << 24) | (faded_red << 16) | (faded_green << 8) |
-            faded_blue;
+            (((value >> layout.green) & 0xFFu) * factor + 127) / 255;
+        const uint32_t faded_blue =
+            (((value >> layout.blue) & 0xFFu) * factor + 127) / 255;
+        value = (faded_alpha << layout.alpha) | (faded_red << layout.red) |
+            (faded_green << layout.green) | (faded_blue << layout.blue);
       }
-      const uint32_t alpha = value >> 24;
+      const uint32_t alpha = value >> layout.alpha;
       if (alpha == 0) continue;
       if (alpha == 255) {
         target_row[x] = value;
@@ -3940,14 +3977,14 @@ bool blit_image_scaled(
       }
       const uint32_t current = target_row[x];
       const uint32_t keep = 255 - alpha;
-      const uint32_t blue = (current & 0xFFu) * keep;
-      const uint32_t green = ((current >> 8) & 0xFFu) * keep;
-      const uint32_t red = ((current >> 16) & 0xFFu) * keep;
-      const uint32_t opaque = ((current >> 24) & 0xFFu) * keep;
-      target_row[x] = ((alpha + (opaque + 127) / 255) << 24) |
-          ((((value >> 16) & 0xFFu) + (red + 127) / 255) << 16) |
-          ((((value >> 8) & 0xFFu) + (green + 127) / 255) << 8) |
-          ((value & 0xFFu) + (blue + 127) / 255);
+      const uint32_t blue = ((current >> layout.blue) & 0xFFu) * keep;
+      const uint32_t green = ((current >> layout.green) & 0xFFu) * keep;
+      const uint32_t red = ((current >> layout.red) & 0xFFu) * keep;
+      const uint32_t opaque = ((current >> layout.alpha) & 0xFFu) * keep;
+      target_row[x] = ((alpha + (opaque + 127) / 255) << layout.alpha) |
+          ((((value >> layout.red) & 0xFFu) + (red + 127) / 255) << layout.red) |
+          ((((value >> layout.green) & 0xFFu) + (green + 127) / 255) << layout.green) |
+          ((((value >> layout.blue) & 0xFFu) + (blue + 127) / 255) << layout.blue);
     }
   }
   return true;
@@ -3987,7 +4024,16 @@ void draw_rect_with_effects(
   };
   // A blend mode that is not the ordinary one mixes the shape with the pixels
   // under it, so the shape cannot be drawn onto an empty surface and put back.
+  //
+  // The picture of the cache holds the shape at full strength, and the
+  // transparency of the shape is taken when the picture is put back. A shape
+  // that lets the pixels under it through cannot be drawn that way: its body
+  // would hide the shadow and the glow under it, and the shadow and the glow
+  // around it would fade with the shape. Such a shape is drawn at once.
+  const auto translucent_with_effects = paint != nullptr &&
+    paint_opacity(paint) < 1.0 && (has_shadow(paint) || has_glow(paint));
   const auto cacheable = paint != nullptr && paint->blend_mode == 0 &&
+    !translucent_with_effects &&
     (has_gradient(paint) || has_shadow(paint) || has_glow(paint));
   if (!cacheable || window == nullptr || !window->cache_enabled ||
       window->surface == nullptr) {
@@ -4749,6 +4795,7 @@ bool build_text_masks(DuiTextLayout* layout) {
 void blend_text_mask(
     SkPixmap* target,
     const SkPixmap* source,
+    const PixelLayout& layout,
     const SkIRect& bounds,
     int32_t left,
     int32_t top,
@@ -4777,20 +4824,20 @@ void blend_text_mask(
       const uint32_t source_green = (color_green * alpha + 127) / 255;
       const uint32_t source_blue = (color_blue * alpha + 127) / 255;
       if (alpha == 255) {
-        target_row[column] = (255u << 24) | (source_red << 16) |
-            (source_green << 8) | source_blue;
+        target_row[column] = (255u << layout.alpha) | (source_red << layout.red) |
+            (source_green << layout.green) | (source_blue << layout.blue);
         continue;
       }
       const uint32_t current = target_row[column];
       const uint32_t keep = 255 - alpha;
-      const uint32_t blue = (current & 0xFFu) * keep;
-      const uint32_t green = ((current >> 8) & 0xFFu) * keep;
-      const uint32_t red = ((current >> 16) & 0xFFu) * keep;
-      const uint32_t opaque = ((current >> 24) & 0xFFu) * keep;
-      target_row[column] = ((alpha + (opaque + 127) / 255) << 24) |
-          ((source_red + (red + 127) / 255) << 16) |
-          ((source_green + (green + 127) / 255) << 8) |
-          ((source_blue + (blue + 127) / 255));
+      const uint32_t blue = ((current >> layout.blue) & 0xFFu) * keep;
+      const uint32_t green = ((current >> layout.green) & 0xFFu) * keep;
+      const uint32_t red = ((current >> layout.red) & 0xFFu) * keep;
+      const uint32_t opaque = ((current >> layout.alpha) & 0xFFu) * keep;
+      target_row[column] = ((alpha + (opaque + 127) / 255) << layout.alpha) |
+          ((source_red + (red + 127) / 255) << layout.red) |
+          ((source_green + (green + 127) / 255) << layout.green) |
+          ((source_blue + (blue + 127) / 255) << layout.blue);
     }
   }
 }
@@ -4835,7 +4882,8 @@ bool draw_text_mask(
 
   SkPixmap target;
   if (!window->surface->peekPixels(&target)) return false;
-  if (target.colorType() != kBGRA_8888_SkColorType ||
+  PixelLayout channels;
+  if (!pixel_layout(target.colorType(), &channels) ||
       target.alphaType() != kPremul_SkAlphaType) {
     return false;
   }
@@ -4868,6 +4916,7 @@ bool draw_text_mask(
     blend_text_mask(
         &target,
         &source,
+        channels,
         bounds,
         left,
         top,
