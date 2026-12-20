@@ -58,7 +58,10 @@ python tools/bootstrap_native.py
 
 The script fetches the pinned versions of the dependencies, builds them and
 builds the library into `native/build/bin`. It needs Visual Studio with the
-C++ workload (Windows), clang and GTK 4.10+ (Linux), or Xcode (macOS).
+C++ workload (Windows), clang and GTK 4.10+ (Linux), or Xcode (macOS). SDL is
+built with Vulkan support and Skia with Ganesh on Vulkan, which is what the
+windows draw with; no Vulkan SDK is needed, because the library asks SDL for
+the Vulkan library of the system at run time.
 
 The other modes of the script are handy while working on the toolkit:
 
@@ -70,6 +73,25 @@ python tools/bootstrap_native.py --repair    # rebuild the library without the d
 ```
 
 If Dart is not in `PATH`, the path to it is given with `--dart`.
+
+## The GPU path
+
+The windows draw their frames with Ganesh on Vulkan when the machine has a
+Vulkan driver, and with CPU Skia otherwise. CMake checks that the Skia it links
+was built with Vulkan: a Skia without it produces a library that has no GPU path
+at all.
+
+A window goes back to the CPU path when the machine has no Vulkan device, when
+the swapchain of the window cannot be made, and when the device is lost.
+
+| Variable | What it does |
+|---|---|
+| `DUIX_GPU=0` | Keeps every window on the CPU path. |
+| `DUIX_GPU_VERBOSE=1` | Prints the device of the GPU and the reason a window went back to the CPU path. |
+
+The GPU path is verified on Windows. macOS needs MoltenVK and Linux needs a
+Vulkan driver of the distribution; where they are missing, the windows draw
+with the CPU path.
 
 ## The release bundle
 

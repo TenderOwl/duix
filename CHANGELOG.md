@@ -2,6 +2,14 @@
 
 ## 0.4.0
 
+- The windows draw their frames with Ganesh on Vulkan when the machine has a
+  Vulkan driver, and with CPU Skia otherwise. A frame of a window of 1600×1200
+  pixels takes 16.6 ms on the GPU instead of 61 ms on the CPU, which is the
+  ceiling of the vertical sync. `DUIX_GPU=0` keeps every window on the CPU
+  path, and a window goes back to it when the device is lost or when the
+  swapchain of the window cannot be made. The native library of every platform
+  has to be built again; the GPU path is verified on Windows only.
+
 - A document view composes a text with an input method. The text that the
   input method composes shows in the place of the choice and does not touch the
   document until it is committed; the keys belong to the input method while it

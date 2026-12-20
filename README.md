@@ -328,7 +328,11 @@ dart pub publish --directory ../duix-publish
 - Windows, macOS and Linux are supported, but the library is built for
   Windows x64, macOS arm64 and Linux x64 only — the other combinations have to
   be built.
-- There is no GPU backend yet: rendering goes through CPU Skia.
+- The frames are drawn with Ganesh on Vulkan when the machine has a Vulkan
+  driver, and with CPU Skia otherwise: `DUIX_GPU=0` keeps every window on the
+  CPU path, and a window goes back to it when the device is lost.
+- The GPU path is verified on Windows only; macOS (through MoltenVK) and Linux
+  are expected to work but have not been run yet.
 
 ## License
 
