@@ -81,13 +81,18 @@ Vulkan driver, and with CPU Skia otherwise. CMake checks that the Skia it links
 was built with Vulkan: a Skia without it produces a library that has no GPU path
 at all.
 
-A window goes back to the CPU path when the machine has no Vulkan device, when
-the swapchain of the window cannot be made, and when the device is lost.
+A window goes back to the CPU path when the machine has no Vulkan device and
+when the swapchain of the window cannot be made. A lost device is another
+matter: the device is shared by every window of the process, so the windows
+lose it together, drop what they hold on it, and come back to the GPU on the
+next frame with a device that was made anew. A window that cannot bind to the
+new device draws with the CPU path from then on.
 
 | Variable | What it does |
 |---|---|
 | `DUIX_GPU=0` | Keeps every window on the CPU path. |
 | `DUIX_GPU_VERBOSE=1` | Prints the device of the GPU and the reason a window went back to the CPU path. |
+| `DUIX_GPU_FAKE_LOSS=<frames>` | Loses the device on purpose after a number of frames, once in the life of the process. A test uses it to see what the windows do when the device goes away. |
 
 The GPU path is verified on Windows. macOS needs MoltenVK and Linux needs a
 Vulkan driver of the distribution; where they are missing, the windows draw

@@ -18,6 +18,16 @@
   native library checks it. This is ABI 22: the native library of every platform
   has to be built again.
 
+- The windows come back to the GPU after the device of the GPU is lost. The
+  device is shared by every window of the process, so the windows lose it
+  together: every window drops what it holds on it, the device is thrown away
+  and made anew, and every window binds to the new one. A window that cannot
+  bind draws with the CPU path from then on, and a window that is made while
+  the device is lost brings it back first. `DUIX_GPU_FAKE_LOSS=<frames>` loses
+  the device on purpose after a number of frames, so a test can see what the
+  windows do. Two windows of one host draw on one device, every window with
+  its own surface and its own swapchain.
+
 - A document view composes a text with an input method. The text that the
   input method composes shows in the place of the choice and does not touch the
   document until it is committed; the keys belong to the input method while it
