@@ -42,8 +42,9 @@
   `positionOf`, `displayOf`, `displayCount` and `displayBounds` speak for them
   in Dart. The event `DUI_EVENT_DISPLAY_CHANGED` tells that a window came to
   another display or that a display of the system changed: the next frame
-  makes the surface of the window again, even when the size of its pixels
-  stays the same, and paints the whole window for the scale of that display.
+  makes the surface of the window again and paints the whole window. The window
+  keeps the size of its content: the size of its pixels follows the scale of
+  the new display, so the window looks the same size on both displays.
   A surface of Vulkan that the system lost is made again as well, and a window
   that cannot make it draws with the CPU path. The native library of every
   platform has to be built again.

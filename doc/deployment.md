@@ -235,7 +235,8 @@ dependencies to install. The import table is checked by the packaging script.
   text fade with it, since ABI 22 the host can pick the path of the windows
   that follow and a window can tell whether it draws with the GPU, and since
   ABI 23 a window can cover the display it stands on, and since ABI 24 a
-  window can move to another display and follows the display it stands on.
+  window can move to another display, follows the display it stands on and
+  keeps the size of its content when the scale of that display differs.
 - The GPU path is verified on Windows. macOS needs MoltenVK and Linux needs a
   Vulkan driver of the distribution; where they are missing, the windows draw
   with the CPU path.
