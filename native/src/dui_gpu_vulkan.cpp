@@ -500,6 +500,9 @@ class VulkanWindow final : public Window {
   }
 
   bool revive(int width, int height, std::string* error) override {
+    // The surface of the window may have been lost together with the device,
+    // so it is made again before the window binds to the new device.
+    if (surface_lost_ && !make_surface(error)) return false;
     device_ = shared_device(instance_, surface_, error);
     if (device_ == nullptr) return false;
     if (!make_sync(error)) return false;
@@ -595,7 +598,7 @@ class VulkanWindow final : public Window {
     for (int attempt = 0; attempt < 2; ++attempt) {
       bool out_of_date = false;
       if (present_once(error, &out_of_date)) return true;
-      if (!out_of_date || device_->lost) return false;
+      if (!out_of_date || device_->lost || surface_lost_) return false;
       // The swapchain does not fit the window any more, which happens while
       // the window changes its size. It is made again for the size the window
       // has now, and the frame is sent once more.
@@ -615,7 +618,48 @@ class VulkanWindow final : public Window {
 
   bool lost() const override { return device_ == nullptr || device_->lost; }
 
+  bool surface_lost() const override { return surface_lost_; }
+
+  bool rebuild_surface(int width, int height, std::string* error) override {
+    if (device_ == nullptr || device_->lost) {
+      *error = "The device of the GPU is lost.";
+      return false;
+    }
+    vk.DeviceWaitIdle(device_->device);
+    surface_image_.reset();
+    release_swapchain();
+    if (!make_surface(error)) return false;
+    return resize(width, height, error);
+  }
+
  private:
+  // Makes the surface of the window again. The surface of Vulkan goes away
+  // when the system loses it, and SDL tells the new one from the window.
+  bool make_surface(std::string* error) {
+    if (surface_ != VK_NULL_HANDLE) {
+      SDL_Vulkan_DestroySurface(instance_, surface_, nullptr);
+      surface_ = VK_NULL_HANDLE;
+    }
+    VkSurfaceKHR surface = VK_NULL_HANDLE;
+    if (!SDL_Vulkan_CreateSurface(sdl_window_, instance_, nullptr, &surface)) {
+      *error = std::string("SDL could not create the surface of the window: ") +
+               SDL_GetError();
+      return false;
+    }
+    surface_ = surface;
+    surface_lost_ = false;
+    if (device_ == nullptr) return true;
+    VkBool32 supported = VK_FALSE;
+    vk.GetPhysicalDeviceSurfaceSupportKHR(
+        device_->physical_device, device_->queue_family, surface_, &supported);
+    if (supported == VK_FALSE) {
+      *error = "The device of the GPU cannot present the window on this "
+               "display.";
+      return false;
+    }
+    return true;
+  }
+
   void release_swapchain() {
     target_surfaces_.clear();
     targets_.clear();
@@ -814,6 +858,11 @@ class VulkanWindow final : public Window {
       *error = "The device of the GPU was lost.";
       return false;
     }
+    if (result == VK_ERROR_SURFACE_LOST_KHR) {
+      surface_lost_ = true;
+      *error = "The surface of the window was lost.";
+      return false;
+    }
     if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) {
       *error = "An image of the swapchain was not acquired.";
       return false;
@@ -876,6 +925,11 @@ class VulkanWindow final : public Window {
       *error = "The device of the GPU was lost.";
       return false;
     }
+    if (result == VK_ERROR_SURFACE_LOST_KHR) {
+      surface_lost_ = true;
+      *error = "The surface of the window was lost.";
+      return false;
+    }
     if (result != VK_SUCCESS) {
       *error = "The frame was not presented.";
       return false;
@@ -906,6 +960,8 @@ class VulkanWindow final : public Window {
   VkFence fences_[kSlots] = {VK_NULL_HANDLE, VK_NULL_HANDLE};
   VkFence acquire_fence_ = VK_NULL_HANDLE;
   int slot_ = 0;
+  // Whether the system lost the surface of the window since it was made.
+  bool surface_lost_ = false;
 };
 
 }  // namespace

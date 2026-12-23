@@ -648,6 +648,13 @@ typedef _WindowBackgroundNative =
 typedef _WindowCursorNative = Int32 Function(Pointer<DuiWindowOpaque>, Int32);
 typedef _WindowFullscreenNative =
     Int32 Function(Pointer<DuiWindowOpaque>, Int32);
+typedef _HostDisplayCountNative = Int32 Function(Pointer<DuiHostOpaque>);
+typedef _HostDisplayBoundsNative =
+    Int32 Function(Pointer<DuiHostOpaque>, Int32, Pointer<DuiRectStruct>);
+typedef _WindowPositionNative =
+    Int32 Function(Pointer<DuiWindowOpaque>, Int32, Int32);
+typedef _WindowGetPositionNative =
+    Int32 Function(Pointer<DuiWindowOpaque>, Pointer<Int32>, Pointer<Int32>);
 typedef _FrameNative = Int32 Function(Pointer<DuiWindowOpaque>);
 typedef _WindowPushClipNative =
     Int32 Function(Pointer<DuiWindowOpaque>, Double, Double, Double, Double);
@@ -866,6 +873,12 @@ typedef _ShapeCacheStatsDart =
 typedef _WindowBackgroundDart = void Function(Pointer<DuiWindowOpaque>, int);
 typedef _WindowCursorDart = int Function(Pointer<DuiWindowOpaque>, int);
 typedef _WindowFullscreenDart = int Function(Pointer<DuiWindowOpaque>, int);
+typedef _HostDisplayCountDart = int Function(Pointer<DuiHostOpaque>);
+typedef _HostDisplayBoundsDart =
+    int Function(Pointer<DuiHostOpaque>, int, Pointer<DuiRectStruct>);
+typedef _WindowPositionDart = int Function(Pointer<DuiWindowOpaque>, int, int);
+typedef _WindowGetPositionDart =
+    int Function(Pointer<DuiWindowOpaque>, Pointer<Int32>, Pointer<Int32>);
 typedef _WindowTextInputAreaNative =
     Int32 Function(
       Pointer<DuiWindowOpaque>,
@@ -1181,6 +1194,25 @@ final class NativeBindings {
       windowIsFullscreen = library.lookupFunction<_FrameNative, _FrameDart>(
         'dui_window_is_fullscreen',
       ),
+      hostDisplayCount = library
+          .lookupFunction<_HostDisplayCountNative, _HostDisplayCountDart>(
+            'dui_host_display_count',
+          ),
+      _hostDisplayBounds = library
+          .lookupFunction<_HostDisplayBoundsNative, _HostDisplayBoundsDart>(
+            'dui_host_display_bounds',
+          ),
+      _windowSetPosition = library
+          .lookupFunction<_WindowPositionNative, _WindowPositionDart>(
+            'dui_window_set_position',
+          ),
+      _windowGetPosition = library
+          .lookupFunction<_WindowGetPositionNative, _WindowGetPositionDart>(
+            'dui_window_get_position',
+          ),
+      windowGetDisplay = library.lookupFunction<_FrameNative, _FrameDart>(
+        'dui_window_get_display',
+      ),
       windowStartTextInput = library.lookupFunction<_FrameNative, _FrameDart>(
         'dui_window_start_text_input',
       ),
@@ -1330,7 +1362,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 23;
+  static const int expectedAbiVersion = 24;
 
   final _AbiVersionDart abiVersion;
 
@@ -1375,6 +1407,11 @@ final class NativeBindings {
   final _FrameDart windowIsVisible;
   final _WindowFullscreenDart windowSetFullscreen;
   final _FrameDart windowIsFullscreen;
+  final _HostDisplayCountDart hostDisplayCount;
+  final _HostDisplayBoundsDart _hostDisplayBounds;
+  final _WindowPositionDart _windowSetPosition;
+  final _WindowGetPositionDart _windowGetPosition;
+  final _FrameDart windowGetDisplay;
   final _FrameDart windowStartTextInput;
   final _FrameDart windowStopTextInput;
   final _FrameDart windowTextInputActive;
@@ -1699,6 +1736,52 @@ final class NativeBindings {
       entries: value.entries,
       pixels: value.pixels,
     );
+  }
+
+  /// The number of the displays of the system.
+  int displayCount(Pointer<DuiHostOpaque> host) => hostDisplayCount(host);
+
+  /// The bounds of a display in the coordinates of the desktop.
+  NativeRect displayBounds(
+    Pointer<DuiHostOpaque> host,
+    int index,
+    Arena arena,
+  ) {
+    final rect = arena<DuiRectStruct>();
+    if (_hostDisplayBounds(host, index, rect) == 0) {
+      throw StateError('Could not read the bounds of the display: $lastError');
+    }
+    return _nativeRect(rect.ref);
+  }
+
+  /// Moves the window to a place of the desktop.
+  void moveWindow(Pointer<DuiWindowOpaque> window, int x, int y) {
+    if (_windowSetPosition(window, x, y) == 0) {
+      throw StateError('Could not move the native window: $lastError');
+    }
+  }
+
+  /// The place of the window in the coordinates of the desktop.
+  (int, int) windowPosition(Pointer<DuiWindowOpaque> window, Arena arena) {
+    final x = arena<Int32>();
+    final y = arena<Int32>();
+    if (_windowGetPosition(window, x, y) == 0) {
+      throw StateError(
+        'Could not read the position of the native window: $lastError',
+      );
+    }
+    return (x.value, y.value);
+  }
+
+  /// The index of the display the window stands on.
+  int windowDisplayIndex(Pointer<DuiWindowOpaque> window) {
+    final index = windowGetDisplay(window);
+    if (index < 0) {
+      throw StateError(
+        'Could not read the display of the native window: $lastError',
+      );
+    }
+    return index;
   }
 
   NativeEvent? nextEvent(Pointer<DuiHostOpaque> host, Arena arena) {

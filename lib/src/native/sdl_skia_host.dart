@@ -223,6 +223,53 @@ final class SdlSkiaHost
     return bindings.windowIsFullscreen(session.pointer) == 1;
   }
 
+  /// Moves the window to a place of the desktop.
+  ///
+  /// The place stands in the coordinates of the desktop, as [displayBounds]
+  /// tells them. The system answers with an event when the window comes to
+  /// another display, and the next frame paints the window for the scale of
+  /// that display. A window that is not open keeps its place.
+  void setPosition(Window window, {required int x, required int y}) {
+    final session = _sessions[window];
+    if (session == null || !session.open) return;
+    bindings.moveWindow(session.pointer, x, y);
+  }
+
+  /// The place of the window in the coordinates of the desktop.
+  (int, int) positionOf(Window window) {
+    final session = _sessions[window];
+    if (session == null || !session.open) return (0, 0);
+    return using((arena) => bindings.windowPosition(session.pointer, arena));
+  }
+
+  /// The index of the display the window stands on, or -1 when the window is
+  /// not open.
+  int displayOf(Window window) {
+    final session = _sessions[window];
+    if (session == null || !session.open) return -1;
+    return bindings.windowDisplayIndex(session.pointer);
+  }
+
+  /// The number of the displays of the system.
+  int get displayCount {
+    _checkNotDisposed();
+    return bindings.displayCount(_host);
+  }
+
+  /// The bounds of a display in the coordinates of the desktop.
+  Rect displayBounds(int index) {
+    _checkNotDisposed();
+    return using((arena) {
+      final bounds = bindings.displayBounds(_host, index, arena);
+      return Rect.fromLTWH(
+        bounds.left,
+        bounds.top,
+        bounds.width,
+        bounds.height,
+      );
+    });
+  }
+
   /// Whether the window of the host is on the screen.
   ///
   /// A native window is created hidden and is shown together with its first
@@ -691,6 +738,18 @@ final class SdlSkiaHost
       return;
     }
 
+    if (event.type == 11 && event.windowId == 0) {
+      // A display of the system changed, so every window takes its size again
+      // and paints itself whole.
+      for (final window in _sessions.keys.toList()) {
+        final session = _sessions[window];
+        if (session == null || !session.open) continue;
+        _syncContentSize(window, session);
+        window.requestFrame();
+      }
+      return;
+    }
+
     final window = _windowsById[event.windowId];
     if (window == null || !isOpen(window)) return;
     switch (event.type) {
@@ -752,7 +811,30 @@ final class SdlSkiaHost
           deltaX: event.width,
           deltaY: event.height,
         );
+      case 11:
+        // The window stands on another display, so its content may have
+        // another size, and the next frame paints the window for the scale of
+        // that display.
+        if (event.width > 0 && event.height > 0) {
+          window.resize(event.width, event.height);
+        } else {
+          _syncContentSize(window, _sessions[window]!);
+        }
+        window.requestFrame();
     }
+  }
+
+  /// Takes the size of the content of the window from the window of the
+  /// system, so the toolkit lays the window out for the display it stands on.
+  void _syncContentSize(Window window, _NativeWindowSession session) {
+    using((arena) {
+      final metrics = bindings.windowMetrics(session.pointer, arena);
+      final scale = metrics.displayScale > 0 ? metrics.displayScale : 1.0;
+      window.resize(
+        metrics.physicalWidth / scale,
+        metrics.physicalHeight / scale,
+      );
+    });
   }
 
   void _closeSession(Window window) {

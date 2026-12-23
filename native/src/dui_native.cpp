@@ -355,6 +355,10 @@ struct DuiWindow {
   // The state of the window on the GPU. The window draws with the GPU while
   // this stands, and with the raster path when it is empty.
   std::unique_ptr<dui_gpu::Window> gpu;
+  // Whether the surface of the window has to be made again even when the
+  // size of its pixels stays the same: the system took the pixels of the
+  // window away, or the window stands on another display.
+  bool surface_stale = false;
   // The size of the window of the last live resize.
   //
   // A resize comes as two events of the system, and the second one tells the
@@ -1500,6 +1504,11 @@ bool ensure_surface(DuiWindow* window) {
     set_error("The window has an empty pixel surface.");
     return false;
   }
+  // The system may have taken the pixels of the window away, or the window may
+  // stand on another display, so the surface of the window is made again even
+  // when the size of its pixels stays the same.
+  const bool stale = window->surface_stale;
+  window->surface_stale = false;
   if (window->gpu) {
     if (window->gpu->lost()) {
       // The device of the GPU is gone, and it is shared by the windows of the
@@ -1508,7 +1517,28 @@ bool ensure_surface(DuiWindow* window) {
       recover_gpu(window->host);
       return ensure_surface(window);
     }
-    if (window->surface && window->pixel_width == width &&
+    if (window->gpu->surface_lost()) {
+      // The system lost the surface of the window, which may happen while the
+      // window moves to another display. The drawings that live on the GPU go
+      // away with the old surface, and the window makes the surface again for
+      // the display it stands on now.
+      drop_gpu_drawings(window);
+      std::string reason;
+      if (!window->gpu->rebuild_surface(width, height, &reason) ||
+          !window->gpu->surface()) {
+        std::fprintf(
+            stderr,
+            "duix gpu: %s The window goes back to the raster path.\n",
+            reason.c_str());
+        return fallback_to_raster(window);
+      }
+      window->surface = window->gpu->surface();
+      window->pixel_width = width;
+      window->pixel_height = height;
+      window->damage_full = true;
+      return true;
+    }
+    if (!stale && window->surface && window->pixel_width == width &&
         window->pixel_height == height) {
       return true;
     }
@@ -1530,6 +1560,9 @@ bool ensure_surface(DuiWindow* window) {
   }
   if (window->surface && window->pixel_width == width &&
       window->pixel_height == height) {
+    // The pixels of the window are still in the surface, but the system may
+    // have taken what it showed away, so the next frame paints it whole.
+    if (stale) window->damage_full = true;
     return true;
   }
 
@@ -1658,7 +1691,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 23; }
+uint32_t dui_abi_version(void) { return 24; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -1956,6 +1989,29 @@ int32_t dui_host_set_gpu_enabled(DuiHost* host, int32_t enabled) {
   return 1;
 }
 
+// Names the window that has to make its surface again and paint itself
+// whole on the next frame.
+void mark_surface_stale(DuiHost* host, SDL_WindowID window_id) {
+  auto* sdl_window = SDL_GetWindowFromID(window_id);
+  if (sdl_window == nullptr) return;
+  auto* window = find_window(host, sdl_window);
+  if (window != nullptr) window->surface_stale = true;
+}
+
+// Puts the size of the content of a window into an event, so the layer above
+// knows the size of the window after it came to another display.
+void fill_content_size(DuiEvent* out_event, SDL_WindowID window_id) {
+  auto* sdl_window = SDL_GetWindowFromID(window_id);
+  int width = 0;
+  int height = 0;
+  if (sdl_window == nullptr ||
+      !SDL_GetWindowSize(sdl_window, &width, &height)) {
+    return;
+  }
+  out_event->width = window_units_to_content(sdl_window, width);
+  out_event->height = window_units_to_content(sdl_window, height);
+}
+
 static int32_t translate_event(
     DuiHost* host, DuiEvent* out_event, const SDL_Event& source) {
 
@@ -2037,6 +2093,38 @@ static int32_t translate_event(
         out_event->composition_length = -1;
       }
       break;
+    case SDL_EVENT_WINDOW_EXPOSED: {
+      // The system took the pixels of the window away, so the next frame
+      // paints the whole window. The event asks for no frame of its own: the
+      // callback of the live resize paints a live expose, and a resize already
+      // brings a frame.
+      mark_surface_stale(host, source.window.windowID);
+      out_event->type = DUI_EVENT_NONE;
+      break;
+    }
+    case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
+    case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED: {
+      mark_surface_stale(host, source.window.windowID);
+      out_event->type = DUI_EVENT_DISPLAY_CHANGED;
+      out_event->window_id = source.window.windowID;
+      fill_content_size(out_event, source.window.windowID);
+      break;
+    }
+    case SDL_EVENT_DISPLAY_ORIENTATION:
+    case SDL_EVENT_DISPLAY_ADDED:
+    case SDL_EVENT_DISPLAY_REMOVED:
+    case SDL_EVENT_DISPLAY_MOVED:
+    case SDL_EVENT_DISPLAY_DESKTOP_MODE_CHANGED:
+    case SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED:
+    case SDL_EVENT_DISPLAY_CONTENT_SCALE_CHANGED:
+    case SDL_EVENT_DISPLAY_USABLE_BOUNDS_CHANGED: {
+      // A display of the system changed, so every window may stand on pixels
+      // or a scale that are not there any more. The layer above paints every
+      // window again.
+      for (auto& window : host->windows) window->surface_stale = true;
+      out_event->type = DUI_EVENT_DISPLAY_CHANGED;
+      break;
+    }
     case SDL_EVENT_KEY_DOWN:
       out_event->type = DUI_EVENT_KEY_DOWN;
       out_event->window_id = source.key.windowID;
@@ -2745,6 +2833,128 @@ int32_t dui_window_is_fullscreen(const DuiWindow* window) {
     return 0;
   }
   return (SDL_GetWindowFlags(window->window) & SDL_WINDOW_FULLSCREEN) ? 1 : 0;
+}
+
+namespace {
+
+// The displays of the system in the order SDL keeps them. The caller frees the
+// array with SDL_free.
+SDL_DisplayID* system_displays(int* out_count) {
+  int count = 0;
+  SDL_DisplayID* displays = SDL_GetDisplays(&count);
+  if (displays == nullptr) count = 0;
+  *out_count = count;
+  return displays;
+}
+
+}  // namespace
+
+int32_t dui_host_display_count(DuiHost* host) {
+  SdlScope lock;
+  clear_error();
+  if (!host) {
+    set_error("Invalid host.");
+    return 0;
+  }
+  int count = 0;
+  SDL_DisplayID* displays = system_displays(&count);
+  if (displays != nullptr) SDL_free(displays);
+  return count;
+}
+
+int32_t dui_host_display_bounds(
+    DuiHost* host,
+    int32_t index,
+    DuiRect* out_bounds) {
+  SdlScope lock;
+  clear_error();
+  if (!host || !out_bounds || index < 0) {
+    set_error("Invalid display bounds arguments.");
+    return 0;
+  }
+  int count = 0;
+  SDL_DisplayID* displays = system_displays(&count);
+  if (displays == nullptr || index >= count) {
+    if (displays != nullptr) SDL_free(displays);
+    set_error("The system has no display with this index.");
+    return 0;
+  }
+  SDL_Rect bounds{};
+  const bool read = SDL_GetDisplayBounds(displays[index], &bounds);
+  SDL_free(displays);
+  if (!read) {
+    set_sdl_error();
+    return 0;
+  }
+  std::memset(out_bounds, 0, sizeof(*out_bounds));
+  out_bounds->struct_size = sizeof(*out_bounds);
+  out_bounds->left = bounds.x;
+  out_bounds->top = bounds.y;
+  out_bounds->width = bounds.w;
+  out_bounds->height = bounds.h;
+  return 1;
+}
+
+int32_t dui_window_set_position(DuiWindow* window, int32_t x, int32_t y) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->window) {
+    set_error("Invalid window position arguments.");
+    return 0;
+  }
+  if (!SDL_SetWindowPosition(window->window, x, y)) {
+    set_sdl_error();
+    return 0;
+  }
+  return 1;
+}
+
+int32_t dui_window_get_position(
+    const DuiWindow* window,
+    int32_t* out_x,
+    int32_t* out_y) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->window || !out_x || !out_y) {
+    set_error("Invalid window position arguments.");
+    return 0;
+  }
+  int x = 0;
+  int y = 0;
+  if (!SDL_GetWindowPosition(window->window, &x, &y)) {
+    set_sdl_error();
+    return 0;
+  }
+  *out_x = x;
+  *out_y = y;
+  return 1;
+}
+
+int32_t dui_window_get_display(const DuiWindow* window) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->window) {
+    set_error("Invalid window display query.");
+    return -1;
+  }
+  const SDL_DisplayID display = SDL_GetDisplayForWindow(window->window);
+  if (display == 0) {
+    set_sdl_error();
+    return -1;
+  }
+  int count = 0;
+  SDL_DisplayID* displays = system_displays(&count);
+  int index = -1;
+  if (displays != nullptr) {
+    for (int item = 0; item < count; ++item) {
+      if (displays[item] == display) {
+        index = item;
+        break;
+      }
+    }
+    SDL_free(displays);
+  }
+  return index;
 }
 
 void dui_window_set_background(DuiWindow* window, uint32_t rgba) {
@@ -5519,18 +5729,29 @@ int32_t dui_window_present(DuiWindow* window) {SdlScope lock;
   if (window->gpu) {
     std::string reason;
     if (!window->gpu->present(&reason)) {
-      if (!window->gpu->lost()) {
+      if (window->gpu->surface_lost()) {
+        // The system lost the surface of the window, so the pixels of this
+        // frame are gone with it. The window makes its surface again when the
+        // next frame begins.
+        std::fprintf(
+            stderr,
+            "duix gpu: %s The window makes its surface again on the next "
+            "frame.\n",
+            reason.c_str());
+      } else if (!window->gpu->lost()) {
         set_error(reason.c_str());
         return 0;
+      } else {
+        // The device of the GPU is gone, so the pixels of this frame are gone
+        // with it. The windows of the host come back to the GPU when the next
+        // frame begins, and a window that cannot come back draws with the
+        // raster path.
+        std::fprintf(
+            stderr,
+            "duix gpu: %s The windows come back to the GPU on the next "
+            "frame.\n",
+            reason.c_str());
       }
-      // The device of the GPU is gone, so the pixels of this frame are gone
-      // with it. The windows of the host come back to the GPU when the next
-      // frame begins, and a window that cannot come back draws with the raster
-      // path.
-      std::fprintf(
-          stderr,
-          "duix gpu: %s The windows come back to the GPU on the next frame.\n",
-          reason.c_str());
     }
     // The next frame paints the whole window, unless the Dart layer names the
     // region that changed before the frame begins.

@@ -44,6 +44,13 @@ class NoGpuWindow final : public Window {
 
   bool lost() const override { return false; }
 
+  bool surface_lost() const override { return false; }
+
+  bool rebuild_surface(int, int, std::string* error) override {
+    if (error != nullptr) *error = "This build of duix has no GPU path.";
+    return false;
+  }
+
   void release_lost() override {}
 
   bool revive(int, int, std::string* error) override {

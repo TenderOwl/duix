@@ -44,7 +44,11 @@ enum DuiEventType {
   DUI_EVENT_TEXT_INPUT = 7,
   DUI_EVENT_KEY_DOWN = 8,
   DUI_EVENT_TEXT_EDITING = 9,
-  DUI_EVENT_MOUSE_WHEEL = 10
+  DUI_EVENT_MOUSE_WHEEL = 10,
+  /* The window stands on another display, or the display it stands on
+     changed. The event carries the size of the content of the window, and a
+     window_id of zero means every window of the host. */
+  DUI_EVENT_DISPLAY_CHANGED = 11
 };
 
 /* The shape of the pointer of the mouse. The values match the Dart Cursor, so
@@ -374,6 +378,14 @@ DUI_API int32_t dui_host_set_live_resize_callback(
  * for the raster path), and a caller may replace the answer. The windows that
  * are already open keep the path they were made with. */
 DUI_API int32_t dui_host_set_gpu_enabled(DuiHost* host, int32_t enabled);
+/* The number of the displays of the system. */
+DUI_API int32_t dui_host_display_count(DuiHost* host);
+/* The bounds of a display in the coordinates of the desktop. The index stands
+ * between zero and the number of the displays. */
+DUI_API int32_t dui_host_display_bounds(
+    DuiHost* host,
+    int32_t index,
+    DuiRect* out_bounds);
 
 DUI_API DuiWindow* dui_window_create(
     DuiHost* host,
@@ -453,6 +465,20 @@ DUI_API int32_t dui_window_is_visible(const DuiWindow* window);
 DUI_API int32_t dui_window_set_fullscreen(DuiWindow* window, int32_t enabled);
 /* Whether the window covers the display it stands on. */
 DUI_API int32_t dui_window_is_fullscreen(const DuiWindow* window);
+/* Moves the window to a place of the desktop. The place stands in the
+ * coordinates of the desktop, as the bounds of a display do. The system
+ * answers with an event of a changed display when the window comes to another
+ * display, and the next frame paints the window for the scale of that
+ * display. */
+DUI_API int32_t dui_window_set_position(DuiWindow* window, int32_t x, int32_t y);
+/* The place of the window in the coordinates of the desktop. */
+DUI_API int32_t dui_window_get_position(
+    const DuiWindow* window,
+    int32_t* out_x,
+    int32_t* out_y);
+/* The index of the display the window stands on, or -1 when the window is not
+ * on a display of the system. */
+DUI_API int32_t dui_window_get_display(const DuiWindow* window);
 DUI_API int32_t dui_window_start_text_input(DuiWindow* window);
 DUI_API int32_t dui_window_stop_text_input(DuiWindow* window);
 DUI_API int32_t dui_window_text_input_active(const DuiWindow* window);

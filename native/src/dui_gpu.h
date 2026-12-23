@@ -80,6 +80,16 @@ class Window {
   // raster path.
   virtual bool lost() const = 0;
 
+  // Whether the system lost the surface of the window. The surface of a window
+  // may go away while the window moves to another display, and the window has
+  // to make its surface again before it can present a frame.
+  virtual bool surface_lost() const = 0;
+
+  // Makes the surface of the window again for the size of its pixels, and
+  // binds it to the device of the process. The pixels that the window held
+  // are gone.
+  virtual bool rebuild_surface(int width, int height, std::string* error) = 0;
+
   // Drops everything that belongs to the device that was lost: the surfaces of
   // Skia first, then the swapchain and the objects of the queue. The window
   // keeps the surface of the instance, so it can bind to a new device.
