@@ -35,6 +35,19 @@
   again, and the window keeps the path it was made with. The native library of
   every platform has to be built again.
 
+- A window can move to another display, and it follows the display it stands
+  on. `dui_host_display_count`, `dui_host_display_bounds`,
+  `dui_window_set_position`, `dui_window_get_position` and
+  `dui_window_get_display` are ABI 24, and `SdlSkiaHost.setPosition`,
+  `positionOf`, `displayOf`, `displayCount` and `displayBounds` speak for them
+  in Dart. The event `DUI_EVENT_DISPLAY_CHANGED` tells that a window came to
+  another display or that a display of the system changed: the next frame
+  makes the surface of the window again, even when the size of its pixels
+  stays the same, and paints the whole window for the scale of that display.
+  A surface of Vulkan that the system lost is made again as well, and a window
+  that cannot make it draws with the CPU path. The native library of every
+  platform has to be built again.
+
 - A document view composes a text with an input method. The text that the
   input method composes shows in the place of the choice and does not touch the
   document until it is committed; the keys belong to the input method while it
