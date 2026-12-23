@@ -49,6 +49,18 @@
   that cannot make it draws with the CPU path. The native library of every
   platform has to be built again.
 
+- A window that is larger than a display no longer breaks its rendering when it
+  comes to a display with another scale. The scale of a window that stands on two
+  displays used to be a blend of the scales of both, and the window resized itself
+  by that blend again and again, so a window that was dragged from a display with
+  100 % to a display with 200 % grew and shrank, its swapchain was made again on
+  every expose of the system, and the window showed black blocks and repainted all
+  the time. The window now takes the scale of the display it belongs to, it does
+  not chase its own resize, and a size that the system gave it stays. On the GPU
+  path an expose no longer makes the swapchain and the surface of the window
+  again, the swapchain takes the size the surface allows, and a swapchain that is
+  out of date takes the surface of Skia with it.
+
 - A document view composes a text with an input method. The text that the
   input method composes shows in the place of the choice and does not touch the
   document until it is committed; the keys belong to the input method while it
