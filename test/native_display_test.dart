@@ -148,37 +148,59 @@ void main() {
         }
       }
 
-      // Takes the events of the system until one of the kind comes, and tells
-      // whether it came.
-      bool pumpUntilDisplayChanged() {
-        return using((arena) {
-          final deadline = DateTime.now().add(const Duration(seconds: 3));
-          while (DateTime.now().isBefore(deadline)) {
-            final event = bindings.waitEvent(host, arena, timeoutMs: 50);
-            if (event != null && event.type == _displayChanged) return true;
-          }
-          return false;
-        });
-      }
-
-      // Moves the window to the middle of a display and waits for the answer
-      // of the system.
-      void moveTo(int display) {
-        final bounds = using(
-          (arena) => bindings.displayBounds(host, display, arena),
+      // The size of the content of the window, which the window keeps on
+      // every display.
+      (double, double) contentSize() {
+        final metrics = using((arena) => bindings.windowMetrics(window, arena));
+        return (
+          metrics.physicalWidth / metrics.displayScale,
+          metrics.physicalHeight / metrics.displayScale,
         );
-        bindings.moveWindow(
-          window,
-          (bounds.left + bounds.width / 2).round(),
-          (bounds.top + bounds.height / 2).round(),
-        );
-        pumpUntilDisplayChanged();
       }
 
       final home = bindings.windowDisplayIndex(window);
       expect(home, greaterThanOrEqualTo(0), reason: bindings.lastError);
       drawFrame();
       expect(firstPixel(), _color);
+      final (startWidth, startHeight) = contentSize();
+
+      // Moves the window to the middle of a display, waits for the answer of
+      // the system and draws frames until the window keeps the size of its
+      // content there.
+      void moveTo(int display) {
+        final bounds = using(
+          (arena) => bindings.displayBounds(host, display, arena),
+        );
+        final windowId = bindings.windowGetId(window);
+        bindings.moveWindow(
+          window,
+          (bounds.left + bounds.width / 2).round(),
+          (bounds.top + bounds.height / 2).round(),
+        );
+        using((arena) {
+          final deadline = DateTime.now().add(const Duration(seconds: 4));
+          var changed = false;
+          while (DateTime.now().isBefore(deadline)) {
+            final event = bindings.waitEvent(host, arena, timeoutMs: 50);
+            // The queue of the system may still hold the events of a window
+            // that is gone, so the event has to name this window.
+            if (event != null &&
+                event.type == _displayChanged &&
+                event.windowId == windowId) {
+              changed = true;
+            }
+            if (!changed) continue;
+            // The scale of the new display may come a moment after the event,
+            // so frames are drawn until the window keeps its content.
+            drawFrame();
+            final (width, height) = contentSize();
+            if ((width - startWidth).abs() <= 1.5 &&
+                (height - startHeight).abs() <= 1.5) {
+              return;
+            }
+          }
+        });
+      }
 
       // The window comes to the other display, and it draws there with the
       // path it was made with.
@@ -193,6 +215,11 @@ void main() {
       drawFrame();
       expect(firstPixel(), _color);
       expect(bindings.windowIsGpu(window), path, reason: bindings.lastError);
+      // The window keeps the size of its content, so it looks the same size on
+      // a display with another scale.
+      final (otherWidth, otherHeight) = contentSize();
+      expect(otherWidth, closeTo(startWidth, 1.5));
+      expect(otherHeight, closeTo(startHeight, 1.5));
 
       // The window comes back, and it still draws.
       moveTo(home);
@@ -203,6 +230,9 @@ void main() {
       drawFrame();
       expect(firstPixel(), _color);
       expect(bindings.windowIsGpu(window), path, reason: bindings.lastError);
+      final (backWidth, backHeight) = contentSize();
+      expect(backWidth, closeTo(startWidth, 1.5));
+      expect(backHeight, closeTo(startHeight, 1.5));
     } finally {
       calloc.free(paint);
       bindings.windowDestroy(host, window);

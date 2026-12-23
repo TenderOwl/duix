@@ -739,13 +739,12 @@ final class SdlSkiaHost
     }
 
     if (event.type == 11 && event.windowId == 0) {
-      // A display of the system changed, so every window takes its size again
-      // and paints itself whole.
+      // A display of the system changed, so every window paints itself whole
+      // for the scale of the display it stands on. The native part keeps the
+      // size of the content of a window, so a window whose pixels change says
+      // so with an event of a resize.
       for (final window in _sessions.keys.toList()) {
-        final session = _sessions[window];
-        if (session == null || !session.open) continue;
-        _syncContentSize(window, session);
-        window.requestFrame();
+        if (isOpen(window)) window.requestFrame();
       }
       return;
     }
@@ -812,29 +811,14 @@ final class SdlSkiaHost
           deltaY: event.height,
         );
       case 11:
-        // The window stands on another display, so its content may have
-        // another size, and the next frame paints the window for the scale of
-        // that display.
+        // The window stands on another display. The native part brings the
+        // size of its pixels to the scale of that display, so the content
+        // keeps the size it had, and the next frame paints the window whole.
         if (event.width > 0 && event.height > 0) {
           window.resize(event.width, event.height);
-        } else {
-          _syncContentSize(window, _sessions[window]!);
         }
         window.requestFrame();
     }
-  }
-
-  /// Takes the size of the content of the window from the window of the
-  /// system, so the toolkit lays the window out for the display it stands on.
-  void _syncContentSize(Window window, _NativeWindowSession session) {
-    using((arena) {
-      final metrics = bindings.windowMetrics(session.pointer, arena);
-      final scale = metrics.displayScale > 0 ? metrics.displayScale : 1.0;
-      window.resize(
-        metrics.physicalWidth / scale,
-        metrics.physicalHeight / scale,
-      );
-    });
   }
 
   void _closeSession(Window window) {

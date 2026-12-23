@@ -359,6 +359,11 @@ struct DuiWindow {
   // size of its pixels stays the same: the system took the pixels of the
   // window away, or the window stands on another display.
   bool surface_stale = false;
+  // The size of the content of the window in the units of the content. The
+  // window keeps it when the scale of the display under it changes, so the
+  // window looks the same size on a display with another scale.
+  double content_width = 0;
+  double content_height = 0;
   // The size of the window of the last live resize.
   //
   // A resize comes as two events of the system, and the second one tells the
@@ -1493,7 +1498,44 @@ bool recover_gpu(DuiHost* host) {
   return recovered;
 }
 
+// Brings the size of the pixels of the window to the scale of the display
+// it stands on now, so the content of the window keeps the size it had.
+//
+// A window that keeps its pixels on a display with a smaller scale shows
+// twice the content on every side and looks twice as large. The window of the
+// system is resized instead, so the window looks the same on both displays
+// and only the size of its pixels changes. A window that covers its display
+// keeps the size of the display.
+void keep_content_size(DuiWindow* window) {
+  if (window->content_width <= 0 || window->content_height <= 0) return;
+  if (SDL_GetWindowFlags(window->window) & SDL_WINDOW_FULLSCREEN) return;
+  const int wanted_width = static_cast<int>(
+      std::lround(content_to_window_units(window->window, window->content_width)));
+  const int wanted_height = static_cast<int>(
+      std::lround(content_to_window_units(window->window, window->content_height)));
+  int current_width = 0;
+  int current_height = 0;
+  if (!SDL_GetWindowSize(window->window, &current_width, &current_height)) {
+    return;
+  }
+  if (wanted_width == current_width && wanted_height == current_height) return;
+  if (wanted_width <= 0 || wanted_height <= 0) return;
+  SDL_SetWindowSize(window->window, wanted_width, wanted_height);
+}
+
 bool ensure_surface(DuiWindow* window) {
+  if (window->content_width > 0 && window->content_height > 0 &&
+      window_display_scale(window->window) != window->content_scale) {
+    // The scale of the display under the window changed since the last frame,
+    // so the window of the system takes the size that keeps the content of
+    // the window as it was.
+    //
+    // The event of a changed display may come before or after the window
+    // tells the new scale, so the window reads the scale itself instead of
+    // waiting for the event.
+    keep_content_size(window);
+    window->surface_stale = true;
+  }
   int width = 0;
   int height = 0;
   if (!SDL_GetWindowSizeInPixels(window->window, &width, &height)) {
@@ -2107,7 +2149,18 @@ static int32_t translate_event(
       mark_surface_stale(host, source.window.windowID);
       out_event->type = DUI_EVENT_DISPLAY_CHANGED;
       out_event->window_id = source.window.windowID;
-      fill_content_size(out_event, source.window.windowID);
+      auto* sdl_window = SDL_GetWindowFromID(source.window.windowID);
+      auto* owner = sdl_window == nullptr ? nullptr : find_window(host, sdl_window);
+      if (owner != nullptr && owner->content_width > 0 &&
+          owner->content_height > 0) {
+        // The window keeps the size of its content, so the event carries that
+        // size and not the size the window has on the new display before the
+        // next frame brings its pixels to the scale of that display.
+        out_event->width = owner->content_width;
+        out_event->height = owner->content_height;
+      } else {
+        fill_content_size(out_event, source.window.windowID);
+      }
       break;
     }
     case SDL_EVENT_DISPLAY_ORIENTATION:
@@ -2119,8 +2172,8 @@ static int32_t translate_event(
     case SDL_EVENT_DISPLAY_CONTENT_SCALE_CHANGED:
     case SDL_EVENT_DISPLAY_USABLE_BOUNDS_CHANGED: {
       // A display of the system changed, so every window may stand on pixels
-      // or a scale that are not there any more. The layer above paints every
-      // window again.
+      // or a scale that are not there any more. Every window keeps the size
+      // of its content, and the layer above paints every window again.
       for (auto& window : host->windows) window->surface_stale = true;
       out_event->type = DUI_EVENT_DISPLAY_CHANGED;
       break;
@@ -2361,6 +2414,8 @@ int32_t dui_window_set_size(
     set_sdl_error();
     return 0;
   }
+  window->content_width = logical_width;
+  window->content_height = logical_height;
   return 1;
 }
 
@@ -3249,6 +3304,10 @@ SdlScope lock;
     window->shape_cache_pixels = 0;
   }
   canvas->scale(scale, scale);
+  // The size of the content of the window is kept, so a change of the scale
+  // of the display under the window brings a new size of its pixels.
+  window->content_width = window->pixel_width / static_cast<double>(scale);
+  window->content_height = window->pixel_height / static_cast<double>(scale);
   return 1;
 }
 
