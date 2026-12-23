@@ -239,4 +239,130 @@ void main() {
       bindings.hostDestroy(host);
     }
   });
+
+  test('a window larger than a display keeps its content on every display', () {
+    final host = bindings.hostCreate();
+    expect(host, isNot(nullptr), reason: bindings.lastError);
+    var window = nullptr.cast<DuiWindowOpaque>();
+    final paint = calloc<DuiPaintStruct>();
+    try {
+      if (bindings.displayCount(host) < 2) {
+        print('The system has one display: the test is skipped.');
+        return;
+      }
+
+      window = bindings.windowCreate(host, 'Large'.toNativeUtf8(), 320, 240);
+      expect(window, isNot(nullptr), reason: bindings.lastError);
+      _fillPaint(paint, _color);
+      final path = bindings.windowIsGpu(window);
+
+      void drawFrame() {
+        expect(
+          bindings.windowBeginFrame(window),
+          1,
+          reason: bindings.lastError,
+        );
+        bindings.drawRect(window, 0, 0, 8000, 8000, paint);
+        expect(bindings.windowPresent(window), 1, reason: bindings.lastError);
+      }
+
+      // The size of the content of the window, which the window keeps on
+      // every display.
+      (double, double) contentSize() {
+        final metrics = using((arena) => bindings.windowMetrics(window, arena));
+        return (
+          metrics.physicalWidth / metrics.displayScale,
+          metrics.physicalHeight / metrics.displayScale,
+        );
+      }
+
+      // The window is stretched until it is larger than a display, so it
+      // stands on both displays while it moves.
+      const wantedWidth = 2200.0;
+      const wantedHeight = 1300.0;
+      final home = bindings.windowDisplayIndex(window);
+      expect(home, greaterThanOrEqualTo(0), reason: bindings.lastError);
+      bindings.windowSetSize(window, wantedWidth.round(), wantedHeight.round());
+      using((arena) {
+        final deadline = DateTime.now().add(const Duration(seconds: 2));
+        while (DateTime.now().isBefore(deadline)) {
+          bindings.waitEvent(host, arena, timeoutMs: 20);
+          drawFrame();
+          final (width, height) = contentSize();
+          if ((width - wantedWidth).abs() <= 2 &&
+              (height - wantedHeight).abs() <= 2) {
+            break;
+          }
+        }
+      });
+      drawFrame();
+      final (startWidth, startHeight) = contentSize();
+      expect(startWidth, closeTo(wantedWidth, 2));
+      expect(startHeight, closeTo(wantedHeight, 2));
+
+      // Moves the window to the middle of a display and draws frames until
+      // the window keeps the size of its content there. A window that is
+      // larger than a display may stay on the display it came from, so the
+      // size of the content is what tells that the window followed its
+      // display.
+      void moveTo(int display) {
+        final bounds = using(
+          (arena) => bindings.displayBounds(host, display, arena),
+        );
+        bindings.moveWindow(
+          window,
+          (bounds.left + bounds.width / 2).round(),
+          (bounds.top + bounds.height / 2).round(),
+        );
+        using((arena) {
+          final deadline = DateTime.now().add(const Duration(seconds: 3));
+          while (DateTime.now().isBefore(deadline)) {
+            bindings.waitEvent(host, arena, timeoutMs: 50);
+            drawFrame();
+            final (width, height) = contentSize();
+            if ((width - wantedWidth).abs() <= 2 &&
+                (height - wantedHeight).abs() <= 2) {
+              return;
+            }
+          }
+        });
+      }
+
+      // The window comes to the other display and comes back again and again,
+      // and it keeps the size of its content every time: a window that is
+      // larger than a display must not grow by following its own resize.
+      final other = home == 0 ? 1 : 0;
+      for (var round = 0; round < 3; round++) {
+        for (final display in [other, home]) {
+          moveTo(display);
+          drawFrame();
+          final (width, height) = contentSize();
+          expect(width, closeTo(wantedWidth, 2), reason: 'round $round');
+          expect(height, closeTo(wantedHeight, 2), reason: 'round $round');
+          final metrics = using(
+            (arena) => bindings.windowMetrics(window, arena),
+          );
+          expect(
+            metrics.physicalWidth,
+            lessThanOrEqualTo(wantedWidth * metrics.displayScale * 1.02),
+            reason: 'round $round',
+          );
+          expect(
+            metrics.physicalHeight,
+            lessThanOrEqualTo(wantedHeight * metrics.displayScale * 1.02),
+            reason: 'round $round',
+          );
+          expect(
+            bindings.windowIsGpu(window),
+            path,
+            reason: bindings.lastError,
+          );
+        }
+      }
+    } finally {
+      calloc.free(paint);
+      bindings.windowDestroy(host, window);
+      bindings.hostDestroy(host);
+    }
+  });
 }

@@ -373,6 +373,17 @@ struct DuiWindow {
   double live_resize_content_height = 0;
   int live_resize_pixel_width = 0;
   int live_resize_pixel_height = 0;
+  // The place and the size of the window of the system right after the window
+  // kept the size of its content.
+  //
+  // A window that is larger than a display may come to another display by
+  // that resize alone, and the window must not take that for a move of the
+  // user and resize itself again and again.
+  bool kept_valid = false;
+  int kept_x = 0;
+  int kept_y = 0;
+  int kept_width = 0;
+  int kept_height = 0;
 };
 
 struct DuiHost {
@@ -1322,13 +1333,39 @@ void write_rect(DuiRect* output, const SkRect& input, double scale) {
   output->height = input.height() / scale;
 }
 
+// The ratio of the pixels of a window to the units of the system.
+//
+// The density that SDL tells blends the densities of the displays that a
+// window covers, and a window that stands on two displays would get a size
+// that belongs to neither of them. The ratio of the sizes that the window has
+// now is the density that the window really has.
 double window_pixel_density(SDL_Window* window) {
-  const float value = window ? SDL_GetWindowPixelDensity(window) : 1.0f;
+  if (window == nullptr) return 1.0;
+  int width = 0;
+  int height = 0;
+  int pixel_width = 0;
+  int pixel_height = 0;
+  if (SDL_GetWindowSize(window, &width, &height) &&
+      SDL_GetWindowSizeInPixels(window, &pixel_width, &pixel_height) &&
+      width > 0 && height > 0 && pixel_width > 0 && pixel_height > 0) {
+    return static_cast<double>(pixel_width) / width;
+  }
+  const float value = SDL_GetWindowPixelDensity(window);
   return value > 0 ? value : 1.0;
 }
 
+// The scale of the display the window stands on.
+//
+// The scale of the window itself blends the scales of the displays that a
+// window covers while it moves from one display to another, and a window that
+// is larger than a display stands on both of them for good. A blended scale
+// makes the content of a window that follows its display jump, so the window
+// reads the scale of the display it belongs to.
 double window_display_scale(SDL_Window* window) {
-  const float value = window ? SDL_GetWindowDisplayScale(window) : 1.0f;
+  if (window == nullptr) return 1.0;
+  const SDL_DisplayID display = SDL_GetDisplayForWindow(window);
+  float value = display != 0 ? SDL_GetDisplayContentScale(display) : 0.0f;
+  if (!(value > 0)) value = SDL_GetWindowDisplayScale(window);
   return value > 0 ? value : 1.0;
 }
 
@@ -1521,21 +1558,35 @@ void keep_content_size(DuiWindow* window) {
   if (wanted_width == current_width && wanted_height == current_height) return;
   if (wanted_width <= 0 || wanted_height <= 0) return;
   SDL_SetWindowSize(window->window, wanted_width, wanted_height);
+  int x = 0;
+  int y = 0;
+  int width = 0;
+  int height = 0;
+  window->kept_valid = SDL_GetWindowPosition(window->window, &x, &y) &&
+                       SDL_GetWindowSize(window->window, &width, &height);
+  window->kept_x = x;
+  window->kept_y = y;
+  window->kept_width = width;
+  window->kept_height = height;
+}
+
+// Whether the window still stands where it stood right after it kept the size
+// of its content, so a scale that changed since then comes from that resize.
+bool kept_by_us(const DuiWindow* window) {
+  if (!window->kept_valid) return false;
+  int x = 0;
+  int y = 0;
+  int width = 0;
+  int height = 0;
+  if (!SDL_GetWindowPosition(window->window, &x, &y) ||
+      !SDL_GetWindowSize(window->window, &width, &height)) {
+    return false;
+  }
+  return x == window->kept_x && y == window->kept_y &&
+         width == window->kept_width && height == window->kept_height;
 }
 
 bool ensure_surface(DuiWindow* window) {
-  if (window->content_width > 0 && window->content_height > 0 &&
-      window_display_scale(window->window) != window->content_scale) {
-    // The scale of the display under the window changed since the last frame,
-    // so the window of the system takes the size that keeps the content of
-    // the window as it was.
-    //
-    // The event of a changed display may come before or after the window
-    // tells the new scale, so the window reads the scale itself instead of
-    // waiting for the event.
-    keep_content_size(window);
-    window->surface_stale = true;
-  }
   int width = 0;
   int height = 0;
   if (!SDL_GetWindowSizeInPixels(window->window, &width, &height)) {
@@ -1546,9 +1597,43 @@ bool ensure_surface(DuiWindow* window) {
     set_error("The window has an empty pixel surface.");
     return false;
   }
-  // The system may have taken the pixels of the window away, or the window may
-  // stand on another display, so the surface of the window is made again even
-  // when the size of its pixels stays the same.
+
+  if (window->content_width > 0 && window->content_height > 0 &&
+      window_display_scale(window->window) != window->content_scale) {
+    // The scale of the display under the window changed since the last frame,
+    // so the window of the system takes the size that keeps the content of
+    // the window as it was.
+    //
+    // The event of a changed display may come before or after the window
+    // tells the new scale, so the window reads the scale itself instead of
+    // waiting for the event.
+    //
+    // A window whose size changed since the last frame keeps the size it
+    // has: the user stretched the window, or the window itself was resized a
+    // moment ago, and the window must not take that size away. A window that
+    // is larger than a display may also come to another display by its own
+    // resize alone, and two resizes that follow each other would make the
+    // window grow and shrink for as long as the user drags it.
+    const bool resized_by_system =
+        width != window->pixel_width || height != window->pixel_height;
+    if (!resized_by_system && !kept_by_us(window)) {
+      keep_content_size(window);
+      window->surface_stale = true;
+      if (!SDL_GetWindowSizeInPixels(window->window, &width, &height)) {
+        set_sdl_error();
+        return false;
+      }
+      if (width <= 0 || height <= 0) {
+        set_error("The window has an empty pixel surface.");
+        return false;
+      }
+    }
+  }
+  // The system may have taken the pixels of the window away, or the window
+  // may stand on another display, so the next frame paints the whole window.
+  // The pixels themselves are still in the surface of the window, so the
+  // surface is made again only when the size of the pixels changes or when
+  // the system lost the surface of the GPU.
   const bool stale = window->surface_stale;
   window->surface_stale = false;
   if (window->gpu) {
@@ -1580,8 +1665,15 @@ bool ensure_surface(DuiWindow* window) {
       window->damage_full = true;
       return true;
     }
-    if (!stale && window->surface && window->pixel_width == width &&
+    if (window->surface && window->pixel_width == width &&
         window->pixel_height == height) {
+      // The pixels of the window are still in the surface of the GPU, but the
+      // system may have taken what it showed away, so the next frame paints
+      // the window whole and sends it again. The swapchain and the surface of
+      // the GPU stay: they belong to the window and not to the pixels that
+      // the system shows, and a window that is dragged is exposed again and
+      // again.
+      if (stale) window->damage_full = true;
       return true;
     }
     window->frame_active = false;
@@ -1692,7 +1784,7 @@ DuiUiaSnapshot accessibility_snapshot(DuiWindow* window) {
 #endif
     const char* title = SDL_GetWindowTitle(window->window);
     if (title) snapshot.title = title;
-    snapshot.scale = SDL_GetWindowDisplayScale(window->window);
+    snapshot.scale = static_cast<float>(window_display_scale(window->window));
     int width = 0;
     int height = 0;
     SDL_GetWindowSizeInPixels(window->window, &width, &height);

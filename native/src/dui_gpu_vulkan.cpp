@@ -549,7 +549,8 @@ class VulkanWindow final : public Window {
     // The pixels of the window are red, green, blue and alpha, as they are on
     // the raster path, so a frame draws the same pixels on both paths.
     const auto info = SkImageInfo::Make(
-        width, height, kRGBA_8888_SkColorType, kPremul_SkAlphaType);
+        swapchain_width_, swapchain_height_, kRGBA_8888_SkColorType,
+        kPremul_SkAlphaType);
     surface_image_ = SkSurfaces::RenderTarget(
         device_->context.get(),
         skgpu::Budgeted::kNo,
@@ -561,8 +562,17 @@ class VulkanWindow final : public Window {
       *error = "Skia could not allocate a surface of the GPU.";
       return false;
     }
-    width_ = width;
-    height_ = height;
+    width_ = swapchain_width_;
+    height_ = swapchain_height_;
+    return true;
+  }
+
+  // Makes the swapchain and the surface of the window again for the size of
+  // its pixels, and keeps the pixels that the window holds.
+  bool refit(int width, int height, std::string* error) {
+    auto kept = surface_image_ ? surface_image_->makeImageSnapshot() : nullptr;
+    if (!resize(width, height, error)) return false;
+    if (kept) surface_image_->getCanvas()->drawImage(kept, 0, 0);
     return true;
   }
 
@@ -609,8 +619,8 @@ class VulkanWindow final : public Window {
         *error = "The window has an empty pixel surface.";
         return false;
       }
-      vk.DeviceWaitIdle(device_->device);
-      if (!make_swapchain(width, height, error)) return false;
+      say("the swapchain was out of date");
+      if (!refit(width, height, error)) return false;
     }
     *error = "The frame was not presented twice.";
     return false;
@@ -703,11 +713,31 @@ class VulkanWindow final : public Window {
     extent.height = static_cast<uint32_t>(height);
     if (capabilities.currentExtent.width != 0xFFFFFFFF &&
         capabilities.currentExtent.height != 0xFFFFFFFF) {
+      // The surface of the window has a size of its own that the window
+      // cannot change, so the swapchain takes that size.
       extent = capabilities.currentExtent;
+    } else {
+      // The swapchain takes the size the surface allows, which may be smaller
+      // than the size of a window that is larger than the display.
+      const uint32_t least_width = capabilities.minImageExtent.width;
+      const uint32_t most_width = capabilities.maxImageExtent.width;
+      const uint32_t least_height = capabilities.minImageExtent.height;
+      const uint32_t most_height = capabilities.maxImageExtent.height;
+      if (extent.width < least_width) extent.width = least_width;
+      if (extent.width > most_width) extent.width = most_width;
+      if (extent.height < least_height) extent.height = least_height;
+      if (extent.height > most_height) extent.height = most_height;
     }
     if (extent.width == 0 || extent.height == 0) {
       *error = "The surface of the window has an empty size.";
       return false;
+    }
+    if (static_cast<int>(extent.width) != width ||
+        static_cast<int>(extent.height) != height) {
+      say(
+          "the swapchain takes " + std::to_string(extent.width) + "x" +
+          std::to_string(extent.height) + " for the window of " +
+          std::to_string(width) + "x" + std::to_string(height));
     }
 
     uint32_t image_count = capabilities.minImageCount + 1;
@@ -885,6 +915,20 @@ class VulkanWindow final : public Window {
       return false;
     }
     auto* canvas = target_surfaces_[index]->getCanvas();
+    if (target_surfaces_[index]->width() != surface_image_->width() ||
+        target_surfaces_[index]->height() != surface_image_->height()) {
+      // The image of the swapchain is of another size than the surface of the
+      // window, so the part that the surface does not cover would show what
+      // the image held before.
+      say(
+          "the image of the swapchain is " +
+          std::to_string(target_surfaces_[index]->width()) + "x" +
+          std::to_string(target_surfaces_[index]->height()) +
+          " and the surface of the window is " +
+          std::to_string(surface_image_->width()) + "x" +
+          std::to_string(surface_image_->height()));
+      canvas->clear(SK_ColorTRANSPARENT);
+    }
     canvas->drawImage(image, 0, 0);
     skgpu::MutableTextureState present_state =
         skgpu::MutableTextureStates::MakeVulkan(
