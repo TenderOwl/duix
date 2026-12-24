@@ -61,6 +61,17 @@
   again, the swapchain takes the size the surface allows, and a swapchain that is
   out of date takes the surface of Skia with it.
 
+- A window that changes its size no longer leaves holes in its picture. The
+  native part makes the surface of the window again when the size of its pixels
+  changes and paints the whole window when the system took the pixels of the
+  window away, while the layer above left out the elements that stand outside of
+  the region it damaged, so a window that was resized showed a part of its
+  content until the mouse went over it. `dui_window_frame_paints_whole_window` is
+  ABI 25 and tells whether the frame paints the whole window, and the layer above
+  paints every element then. A change of the size of the window and of the scale
+  of its display damages the whole window as well. The native library of every
+  platform has to be built again.
+
 - A document view composes a text with an input method. The text that the
   input method composes shows in the place of the choice and does not touch the
   document until it is committed; the keys belong to the input method while it
