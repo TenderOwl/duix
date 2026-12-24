@@ -461,6 +461,19 @@ void SDLCALL clipboard_cleanup_callback(void*) {
   clipboard_formats.clear();
 }
 
+// The payload of a format that the program put on the clipboard, or null
+// when the clipboard holds no such format.
+//
+// The formats of the program are known even when their payload is empty: the
+// X11 backend of SDL counts a format with an empty payload as a missing one,
+// so the backends cannot tell the two apart on their own.
+const std::vector<uint8_t>* clipboard_format(const char* mime_type) {
+  if (!mime_type) return nullptr;
+  const auto found = clipboard_formats.find(mime_type);
+  if (found == clipboard_formats.end()) return nullptr;
+  return &found->second;
+}
+
 template <typename Write>
 bool retry_clipboard_write(Write&& write) {
 #if defined(_WIN32)
@@ -1886,7 +1899,6 @@ int32_t dui_clipboard_set_data(
 #endif
       mime_type_names.push_back(mime_type);
     }
-    clipboard_formats = std::move(replacement);
     if (!mime_type_names.empty()) {
       if (!retry_clipboard_write([&] {
             return SDL_SetClipboardData(
@@ -1906,6 +1918,12 @@ int32_t dui_clipboard_set_data(
       clipboard_formats.clear();
       return 0;
     }
+#endif
+    // The formats go into the map after SDL has taken the callback: SDL calls
+    // the cleanup of the earlier data when the new data comes, and that
+    // cleanup throws the formats away.
+    clipboard_formats = std::move(replacement);
+#if defined(_WIN32)
     const auto html = clipboard_formats.find("text/html");
     if (html != clipboard_formats.end() && !write_html_clipboard(html->second)) {
       clipboard_formats.clear();
@@ -1933,6 +1951,9 @@ SdlScope lock;
     return format && IsClipboardFormatAvailable(format) ? 1 : 0;
   }
 #endif
+  // A format that the program put on the clipboard is there, even when its
+  // payload is empty.
+  if (clipboard_format(mime_type)) return 1;
   return SDL_HasClipboardData(mime_type) ? 1 : 0;
 }
 
@@ -1966,6 +1987,23 @@ void* dui_clipboard_get_data(const char* mime_type, size_t* out_size) {
     }
   }
 #endif
+  // The payload of a format that the program put on the clipboard comes
+  // from the map of the formats: the backends of SDL cannot tell an empty
+  // payload from a missing format.
+  const auto* own = clipboard_format(mime_type);
+  if (own) {
+    *out_size = own->size();
+    void* result = SDL_malloc(own->empty() ? 1 : own->size());
+    if (!result) {
+      *out_size = 0;
+      set_error("Couldn't allocate clipboard result.");
+      return nullptr;
+    }
+    if (!own->empty()) {
+      std::memcpy(result, own->data(), own->size());
+    }
+    return result;
+  }
   if (!SDL_HasClipboardData(mime_type)) return nullptr;
   SDL_ClearError();
   void* data = SDL_GetClipboardData(mime_type, out_size);
