@@ -88,8 +88,10 @@ final window = Window(
 ```
 
 The size of the window is in logical pixels, and the window knows the scale of
-the display it stands on. `resize` changes the size, `updateLayout` measures
-and places the tree again, `close` closes the window.
+the display it stands on. The logical pixels of the window are the logical
+pixels of the display: a window of 320 logical pixels has twice as many pixels
+on a screen that shows every logical pixel as two. `resize` changes the size,
+`updateLayout` measures and places the tree again, `close` closes the window.
 
 The program may keep the window open: `onCloseRequested` is the question of the
 program before the window goes away, and `close()` returns whether the window

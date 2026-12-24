@@ -653,6 +653,16 @@
   split view with the rules of CSS: `background`, `handle-color`,
   `shadow-color` and `shadow-blur`.
 
+- The windows draw at the scale of the display they stand on. The toolkit took
+  the scale of the output of the screen, and a compositor that scales an
+  output in steps (Wayland at 150 % or 200 %) keeps the scale of the output at
+  one and gives the program a buffer of twice the size instead. The window took
+  that scale and drew its content at half the size, so a window of 320 logical
+  pixels had 320 pixels on a screen that shows every logical pixel as two
+  pixels, and the content of the window looked four times smaller. The window
+  takes the scale of its own pixels now, so the content of a window covers the
+  whole window on every display, and a test of the native library checks it.
+
 ## 0.3.0
 
 - The shadow of a shape is drawn a quarter as big and stretched back now. The blur
