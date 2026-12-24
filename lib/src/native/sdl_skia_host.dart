@@ -606,6 +606,12 @@ final class SdlSkiaHost
     if (bindings.windowBeginFrame(session.pointer) == 0) {
       throw StateError('Could not begin native frame: ${bindings.lastError}');
     }
+    if (bindings.windowFramePaintsWholeWindow(session.pointer) == 1) {
+      // The native part paints the whole window, so the pixels outside of the
+      // damaged region are gone. The frame paints every element then, or the
+      // window would show holes until something damages them.
+      window.paintWholeFrame();
+    }
     try {
       final context = NativeDrawingContext(bindings, session.pointer);
       window.renderFrame(context);

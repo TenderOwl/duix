@@ -365,4 +365,64 @@ void main() {
       bindings.hostDestroy(host);
     }
   });
+
+  test('a frame tells whether it paints the whole window', () {
+    final host = bindings.hostCreate();
+    expect(host, isNot(nullptr), reason: bindings.lastError);
+    var window = nullptr.cast<DuiWindowOpaque>();
+    final paint = calloc<DuiPaintStruct>();
+    try {
+      window = bindings.windowCreate(host, 'Whole'.toNativeUtf8(), 320, 240);
+      expect(window, isNot(nullptr), reason: bindings.lastError);
+      _fillPaint(paint, _color);
+
+      // The first frame paints the whole window: the surface was just made.
+      expect(bindings.windowBeginFrame(window), 1, reason: bindings.lastError);
+      expect(bindings.windowFramePaintsWholeWindow(window), 1);
+      bindings.drawRect(window, 0, 0, 4000, 4000, paint);
+      expect(bindings.windowPresent(window), 1, reason: bindings.lastError);
+
+      // A frame that names a region paints only that region.
+      expect(bindings.windowSetDamage(window, 10, 10, 60, 60), 1);
+      expect(bindings.windowBeginFrame(window), 1, reason: bindings.lastError);
+      expect(bindings.windowFramePaintsWholeWindow(window), 0);
+      bindings.drawRect(window, 0, 0, 4000, 4000, paint);
+      expect(bindings.windowPresent(window), 1, reason: bindings.lastError);
+
+      // A frame that names no region paints the whole window.
+      expect(bindings.windowSetDamage(window, 0, 0, 0, 0), 1);
+      expect(bindings.windowBeginFrame(window), 1, reason: bindings.lastError);
+      expect(bindings.windowFramePaintsWholeWindow(window), 1);
+      expect(bindings.windowPresent(window), 1, reason: bindings.lastError);
+
+      // The window takes another size, so its surface is made again and the
+      // frame paints the whole window whatever region it named.
+      expect(bindings.windowSetDamage(window, 10, 10, 60, 60), 1);
+      final before = using((arena) => bindings.windowMetrics(window, arena));
+      expect(bindings.windowSetSize(window, 400, 300), 1);
+      var changed = false;
+      using((arena) {
+        final deadline = DateTime.now().add(const Duration(seconds: 3));
+        while (DateTime.now().isBefore(deadline) && !changed) {
+          bindings.waitEvent(host, arena, timeoutMs: 20);
+          final metrics = bindings.windowMetrics(window, arena);
+          changed =
+              metrics.physicalWidth != before.physicalWidth ||
+              metrics.physicalHeight != before.physicalHeight;
+        }
+      });
+      if (!changed) {
+        print('The system did not resize the window: the test is skipped.');
+        return;
+      }
+      expect(bindings.windowBeginFrame(window), 1, reason: bindings.lastError);
+      expect(bindings.windowFramePaintsWholeWindow(window), 1);
+      bindings.drawRect(window, 0, 0, 4000, 4000, paint);
+      expect(bindings.windowPresent(window), 1, reason: bindings.lastError);
+    } finally {
+      calloc.free(paint);
+      bindings.windowDestroy(host, window);
+      bindings.hostDestroy(host);
+    }
+  });
 }

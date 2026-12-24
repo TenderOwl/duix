@@ -323,6 +323,11 @@ struct DuiWindow {
   // paints only this region, so an animation of a small control does not
   // repaint the whole window. The region stands in the pixels of the window.
   bool damage_full = true;
+  // Whether the frame that is being painted paints the whole window. The layer
+  // above leaves out the elements that stand outside of the region it damaged,
+  // so it has to know when the pixels of the window are gone: the surface was
+  // made again, or the system took the pixels of the window away.
+  bool frame_whole = false;
   int32_t damage_left = 0;
   int32_t damage_top = 0;
   int32_t damage_right = 0;
@@ -1665,8 +1670,8 @@ bool ensure_surface(DuiWindow* window) {
       window->damage_full = true;
       return true;
     }
-    if (window->surface && window->pixel_width == width &&
-        window->pixel_height == height) {
+    if (window->surface && window->surface == window->gpu->surface() &&
+        window->pixel_width == width && window->pixel_height == height) {
       // The pixels of the window are still in the surface of the GPU, but the
       // system may have taken what it showed away, so the next frame paints
       // the window whole and sends it again. The swapchain and the surface of
@@ -1825,7 +1830,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 24; }
+uint32_t dui_abi_version(void) { return 25; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -3352,6 +3357,7 @@ SdlScope lock;
     return 0;
   }
   if (!ensure_surface(window)) return 0;
+  window->frame_whole = window->damage_full;
   window->frame_active = true;
   auto* canvas = window->surface->getCanvas();
   canvas->resetMatrix();
@@ -3401,6 +3407,16 @@ SdlScope lock;
   window->content_width = window->pixel_width / static_cast<double>(scale);
   window->content_height = window->pixel_height / static_cast<double>(scale);
   return 1;
+}
+
+int32_t dui_window_frame_paints_whole_window(const DuiWindow* window) {
+  SdlScope lock;
+  clear_error();
+  if (!window) {
+    set_error("Invalid window frame arguments.");
+    return 0;
+  }
+  return window->frame_active && window->frame_whole ? 1 : 0;
 }
 
 int32_t dui_window_set_damage(
@@ -5903,6 +5919,13 @@ int32_t dui_window_present(DuiWindow* window) {SdlScope lock;
             "frame.\n",
             reason.c_str());
       }
+    }
+    // The swapchain may have been made again while the frame was sent, so the
+    // surface of the window follows the surface of the GPU and takes its size.
+    if (window->gpu->surface() && window->gpu->surface() != window->surface) {
+      window->surface = window->gpu->surface();
+      window->pixel_width = window->gpu->width();
+      window->pixel_height = window->gpu->height();
     }
     // The next frame paints the whole window, unless the Dart layer names the
     // region that changed before the frame begins.

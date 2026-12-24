@@ -424,6 +424,18 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     _damage = null;
   }
 
+  /// Makes the frame that is being painted paint the whole window.
+  ///
+  /// The elements that stand outside of the region of the frame are not painted
+  /// again, because the pixels of the last frame stay where they are. The
+  /// native part takes those pixels away when it paints the whole window: the
+  /// surface of the window was made again, or the system took the pixels of the
+  /// window away. The frame has to paint every element then, or the window
+  /// would show holes until something damages them.
+  void paintWholeFrame() {
+    _frameDamage = null;
+  }
+
   /// The region of the window that the next frame has to repaint.
   ///
   /// The value is null when the whole window has to be repainted. The region
@@ -615,6 +627,9 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     final oldValue = _devicePixelRatio;
     _devicePixelRatio = value;
     _content?.invalidateMeasure();
+    // The window stands on pixels of another size, so every control moved and
+    // the whole window is painted again.
+    addFullDamage();
     requestFrame();
     notifyPropertyChanged('devicePixelRatio', oldValue, value);
   }
@@ -910,6 +925,9 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
       listener(size);
     }
     _content?.invalidateMeasure();
+    // The size of the window changed, so every control moved and the whole
+    // window is painted again.
+    addFullDamage();
     requestFrame();
   }
 

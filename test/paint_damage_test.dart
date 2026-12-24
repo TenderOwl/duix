@@ -152,6 +152,54 @@ void main() {
       expect(painted, isNot(contains('Left')));
     });
 
+    test(
+      'a change of the size of the window damages the whole window',
+      () async {
+        final label = Label(text: 'Aqua');
+        final window = Window(width: 200, height: 100, content: label);
+
+        await window.show();
+        window.updateLayout();
+        window.takePaintDamage();
+
+        window.resize(300, 150);
+
+        expect(window.takePaintDamage(), isNull);
+      },
+    );
+
+    test('a frame that paints the whole window leaves nothing out', () async {
+      final left = Label(text: 'Left');
+      final right = Label(text: 'Right');
+      final window = Window(
+        width: 400,
+        height: 100,
+        content: StackPanel(
+          orientation: Orientation.horizontal,
+          spacing: 200,
+          children: [left, right],
+        ),
+      );
+
+      await window.show();
+      window.updateLayout();
+
+      var renderer = RecordingDrawingContext();
+      window.takePaintDamage();
+      window.renderFrame(renderer);
+
+      right.invalidatePaint();
+      renderer = RecordingDrawingContext();
+      window.takePaintDamage();
+      // The native part paints the whole window, so the pixels outside of the
+      // damaged region are gone and the frame paints every control.
+      window.paintWholeFrame();
+      window.renderFrame(renderer);
+
+      final painted = _texts(renderer);
+      expect(painted, containsAll(<String>['Left', 'Right']));
+    });
+
     test('an open dialog keeps the region of the frame small', () async {
       final window = Window(
         width: 400,
