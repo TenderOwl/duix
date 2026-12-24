@@ -8,7 +8,8 @@
   ceiling of the vertical sync. `DUIX_GPU=0` keeps every window on the CPU
   path, and a window goes back to it when the device is lost or when the
   swapchain of the window cannot be made. The native library of every platform
-  has to be built again; the GPU path is verified on Windows only.
+  has to be built again; the GPU path is verified on Windows and on a Linux
+  machine with a GPU.
 
 - A program can pick the path of the windows itself, and a window tells which
   path it draws with. `SdlSkiaHost.setGpuEnabled` answers for the windows that
@@ -46,8 +47,10 @@
   keeps the size of its content: the size of its pixels follows the scale of
   the new display, so the window looks the same size on both displays.
   A surface of Vulkan that the system lost is made again as well, and a window
-  that cannot make it draws with the CPU path. The native library of every
-  platform has to be built again.
+  that cannot make it draws with the CPU path. Wayland lets the compositor
+  place a window and not the program, so `SdlSkiaHost.setPosition` fails
+  there and the window keeps the place the compositor gave it. The native
+  library of every platform has to be built again.
 
 - A window that is larger than a display no longer breaks its rendering when it
   comes to a display with another scale. The scale of a window that stands on two
@@ -60,6 +63,14 @@
   path an expose no longer makes the swapchain and the surface of the window
   again, the swapchain takes the size the surface allows, and a swapchain that is
   out of date takes the surface of Skia with it.
+
+- The clipboard of Linux keeps the formats that the program puts on it. The
+  formats were gone when the program wrote to the clipboard a second time:
+  the cleanup of the earlier data ran before the new formats were in place,
+  so the buffer held nothing afterwards. A format with an empty payload was
+  read as a missing format as well. The program holds the formats it wrote
+  itself now, so a second write keeps them and an empty format stays an
+  empty format.
 
 - A document view composes a text with an input method. The text that the
   input method composes shows in the place of the choice and does not touch the
