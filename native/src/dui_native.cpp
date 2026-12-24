@@ -1351,7 +1351,8 @@ void write_rect(DuiRect* output, const SkRect& input, double scale) {
 // The density that SDL tells blends the densities of the displays that a
 // window covers, and a window that stands on two displays would get a size
 // that belongs to neither of them. The ratio of the sizes that the window has
-// now is the density that the window really has.
+// now is the density that the window really has, and the scale of the content
+// of the window follows it.
 double window_pixel_density(SDL_Window* window) {
   if (window == nullptr) return 1.0;
   int width = 0;
@@ -1367,27 +1368,22 @@ double window_pixel_density(SDL_Window* window) {
   return value > 0 ? value : 1.0;
 }
 
-// The scale of the display the window stands on.
+// The scale of the content of a window: how many pixels of the screen one
+// logical pixel of the window occupies.
 //
-// The scale of the window itself blends the scales of the displays that a
-// window covers while it moves from one display to another, and a window that
-// is larger than a display stands on both of them for good. A blended scale
-// makes the content of a window that follows its display jump, so the window
-// reads the scale of the display it belongs to.
-double window_display_scale(SDL_Window* window) {
-  if (window == nullptr) return 1.0;
-  const SDL_DisplayID display = SDL_GetDisplayForWindow(window);
-  float value = display != 0 ? SDL_GetDisplayContentScale(display) : 0.0f;
-  if (!(value > 0)) value = SDL_GetWindowDisplayScale(window);
-  return value > 0 ? value : 1.0;
-}
-
-double window_units_to_content(SDL_Window* window, double value) {
-  return value * window_pixel_density(window) / window_display_scale(window);
-}
-
-double content_to_window_units(SDL_Window* window, double value) {
-  return value * window_display_scale(window) / window_pixel_density(window);
+// The scale of the display of SDL is the scale of the output of the screen,
+// and a compositor that scales an output in steps (Wayland at 150 % or 200 %)
+// keeps the scale of the output at one and gives the program a buffer of
+// twice the size instead. The scale of such a window is the scale of that
+// buffer, so the density that the window has now is the scale that the
+// window really draws with.
+//
+// The logical pixels of the window and the logical pixels of its content are
+// one and the same: the content is drawn with the scale of the window, and
+// the window of the system has the size of its content in the units of the
+// system.
+double window_content_scale(SDL_Window* window) {
+  return window_pixel_density(window);
 }
 
 // The window of the host that holds the window of the system.
@@ -1423,8 +1419,8 @@ bool SDLCALL live_resize_event_watch(void* user_data, SDL_Event* event) {
   }
   if (width <= 0 || height <= 0) return true;
 
-  const double content_width = window_units_to_content(window, width);
-  const double content_height = window_units_to_content(window, height);
+  const double content_width = static_cast<double>(width);
+  const double content_height = static_cast<double>(height);
   int pixel_width = 0;
   int pixel_height = 0;
   SDL_GetWindowSizeInPixels(window, &pixel_width, &pixel_height);
@@ -1559,10 +1555,8 @@ bool recover_gpu(DuiHost* host) {
 void keep_content_size(DuiWindow* window) {
   if (window->content_width <= 0 || window->content_height <= 0) return;
   if (SDL_GetWindowFlags(window->window) & SDL_WINDOW_FULLSCREEN) return;
-  const int wanted_width = static_cast<int>(
-      std::lround(content_to_window_units(window->window, window->content_width)));
-  const int wanted_height = static_cast<int>(
-      std::lround(content_to_window_units(window->window, window->content_height)));
+  const int wanted_width = static_cast<int>(std::lround(window->content_width));
+  const int wanted_height = static_cast<int>(std::lround(window->content_height));
   int current_width = 0;
   int current_height = 0;
   if (!SDL_GetWindowSize(window->window, &current_width, &current_height)) {
@@ -1612,10 +1606,10 @@ bool ensure_surface(DuiWindow* window) {
   }
 
   if (window->content_width > 0 && window->content_height > 0 &&
-      window_display_scale(window->window) != window->content_scale) {
-    // The scale of the display under the window changed since the last frame,
-    // so the window of the system takes the size that keeps the content of
-    // the window as it was.
+      window_content_scale(window->window) != window->content_scale) {
+    // The scale of the window changed since the last frame, so the window of
+    // the system takes the size that keeps the content of the window as it
+    // was.
     //
     // The event of a changed display may come before or after the window
     // tells the new scale, so the window reads the scale itself instead of
@@ -1797,7 +1791,7 @@ DuiUiaSnapshot accessibility_snapshot(DuiWindow* window) {
 #endif
     const char* title = SDL_GetWindowTitle(window->window);
     if (title) snapshot.title = title;
-    snapshot.scale = static_cast<float>(window_display_scale(window->window));
+    snapshot.scale = static_cast<float>(window_content_scale(window->window));
     int width = 0;
     int height = 0;
     SDL_GetWindowSizeInPixels(window->window, &width, &height);
@@ -2180,8 +2174,8 @@ void fill_content_size(DuiEvent* out_event, SDL_WindowID window_id) {
       !SDL_GetWindowSize(sdl_window, &width, &height)) {
     return;
   }
-  out_event->width = window_units_to_content(sdl_window, width);
-  out_event->height = window_units_to_content(sdl_window, height);
+  out_event->width = static_cast<double>(width);
+  out_event->height = static_cast<double>(height);
 }
 
 static int32_t translate_event(
@@ -2199,11 +2193,8 @@ static int32_t translate_event(
     case SDL_EVENT_WINDOW_RESIZED: {
       out_event->type = DUI_EVENT_RESIZE;
       out_event->window_id = source.window.windowID;
-      auto* event_window = SDL_GetWindowFromID(source.window.windowID);
-      out_event->width =
-          window_units_to_content(event_window, source.window.data1);
-      out_event->height =
-          window_units_to_content(event_window, source.window.data2);
+      out_event->width = static_cast<double>(source.window.data1);
+      out_event->height = static_cast<double>(source.window.data2);
       break;
     }
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
@@ -2212,9 +2203,8 @@ static int32_t translate_event(
                             ? DUI_EVENT_POINTER_DOWN
                             : DUI_EVENT_POINTER_UP;
       out_event->window_id = source.button.windowID;
-      auto* event_window = SDL_GetWindowFromID(source.button.windowID);
-      out_event->x = window_units_to_content(event_window, source.button.x);
-      out_event->y = window_units_to_content(event_window, source.button.y);
+      out_event->x = static_cast<double>(source.button.x);
+      out_event->y = static_cast<double>(source.button.y);
       out_event->key_code = source.button.button;
       /* The state of the modifier keys tells the program whether the pointer
          was held with Ctrl or Shift, so a table can tell a click with them
@@ -2225,17 +2215,15 @@ static int32_t translate_event(
     case SDL_EVENT_MOUSE_MOTION: {
       out_event->type = DUI_EVENT_POINTER_MOVE;
       out_event->window_id = source.motion.windowID;
-      auto* event_window = SDL_GetWindowFromID(source.motion.windowID);
-      out_event->x = window_units_to_content(event_window, source.motion.x);
-      out_event->y = window_units_to_content(event_window, source.motion.y);
+      out_event->x = static_cast<double>(source.motion.x);
+      out_event->y = static_cast<double>(source.motion.y);
       break;
     }
     case SDL_EVENT_MOUSE_WHEEL: {
       out_event->type = DUI_EVENT_MOUSE_WHEEL;
       out_event->window_id = source.wheel.windowID;
-      auto* event_window = SDL_GetWindowFromID(source.wheel.windowID);
-      out_event->x = window_units_to_content(event_window, source.wheel.mouse_x);
-      out_event->y = window_units_to_content(event_window, source.wheel.mouse_y);
+      out_event->x = static_cast<double>(source.wheel.mouse_x);
+      out_event->y = static_cast<double>(source.wheel.mouse_y);
       const float direction =
           source.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1.0F : 1.0F;
       out_event->width = source.wheel.x * direction;
@@ -2407,10 +2395,8 @@ DuiWindow* create_window(
     }
     SDL_SetWindowSize(
         window->window,
-        static_cast<int>(std::lround(
-            content_to_window_units(window->window, width))),
-        static_cast<int>(std::lround(
-            content_to_window_units(window->window, height))));
+        static_cast<int>(std::lround(width)),
+        static_cast<int>(std::lround(height)));
     return true;
   };
   if (!make_window(want_gpu)) {
@@ -2537,10 +2523,8 @@ int32_t dui_window_set_size(
   }
   if (!SDL_SetWindowSize(
           window->window,
-          static_cast<int>(std::lround(
-              content_to_window_units(window->window, logical_width))),
-          static_cast<int>(std::lround(
-              content_to_window_units(window->window, logical_height))))) {
+          static_cast<int>(std::lround(logical_width)),
+          static_cast<int>(std::lround(logical_height)))) {
     set_sdl_error();
     return 0;
   }
@@ -2921,7 +2905,7 @@ void dui_file_dialog_free_path(char* path) { SDL_free(path); }
 
 double dui_window_get_content_scale(const DuiWindow* window) {
   SdlScope lock;
-  return window ? window_display_scale(window->window) : 1.0;
+  return window ? window_content_scale(window->window) : 1.0;
 }
 
 int32_t dui_window_is_gpu(const DuiWindow* window) {
@@ -2954,7 +2938,7 @@ int32_t dui_window_get_metrics(
   out_metrics->struct_size = sizeof(*out_metrics);
   out_metrics->physical_width = width;
   out_metrics->physical_height = height;
-  out_metrics->display_scale = window_display_scale(window->window);
+  out_metrics->display_scale = window_content_scale(window->window);
   out_metrics->pixel_density = window_pixel_density(window->window);
   return 1;
 }
@@ -3366,15 +3350,12 @@ int32_t dui_window_set_text_input_area(
     return 0;
   }
   SDL_Rect area{
-      static_cast<int>(std::lround(content_to_window_units(window->window, x))),
-      static_cast<int>(std::lround(content_to_window_units(window->window, y))),
-      static_cast<int>(
-          std::lround(content_to_window_units(window->window, width))),
-      static_cast<int>(
-          std::lround(content_to_window_units(window->window, height))),
+      static_cast<int>(std::lround(x)),
+      static_cast<int>(std::lround(y)),
+      static_cast<int>(std::lround(width)),
+      static_cast<int>(std::lround(height)),
   };
-  const auto cursor = static_cast<int>(
-      std::lround(content_to_window_units(window->window, cursor_x)));
+  const auto cursor = static_cast<int>(std::lround(cursor_x));
   if (!SDL_SetTextInputArea(window->window, &area, cursor)) {
     set_sdl_error();
     return 0;
