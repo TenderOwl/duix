@@ -299,5 +299,113 @@ void main() {
       expect(view.document.styleAt(0).bold, isNull);
       expect(view.document.blocks.first.type, BlockTypes.paragraph);
     });
+
+    test('the scroll of a long text does not lay the window out again', () {
+      final view = TextView(
+        document: _documentOf(List.filled(200, 'a line of the text')),
+        fontSize: 10,
+      );
+      final host = _CountingHost()..children.add(view);
+      final window = Window(width: 200, height: 100, content: host);
+      window.updateLayout();
+      final measures = host.measureCount;
+
+      view.scrollTo(400);
+      window.updateLayout();
+
+      expect(view.verticalOffset, 400);
+      expect(
+        host.measureCount,
+        measures,
+        reason: 'the scroll of the text must not measure the window again',
+      );
+    });
+
+    test('the drag of the scroll bar does not lay the window out again', () {
+      final view = TextView(
+        document: _documentOf(List.filled(200, 'a line of the text')),
+        fontSize: 10,
+      );
+      final host = _CountingHost()..children.add(view);
+      final window = Window(width: 200, height: 100, content: host);
+      window.updateLayout();
+      final measures = host.measureCount;
+      window.takePaintDamage();
+
+      final bar = view.verticalScrollBar;
+      final thumb = bar.thumbRect;
+      final start = Point(thumb.left + thumb.width / 2, thumb.top + 1);
+      window.dispatchPointerDown(start);
+      window.dispatchPointerMove(Point(start.x, start.y + 20));
+
+      expect(view.verticalOffset, greaterThan(0));
+      expect(
+        host.measureCount,
+        measures,
+        reason: 'the drag of the thumb must not measure the window again',
+      );
+      expect(
+        window.takePaintDamage(),
+        isNotNull,
+        reason: 'the drag of the thumb must not paint the whole window again',
+      );
+    });
+
+    test('the scroll of a long text damages only the text', () {
+      final view = TextView(
+        document: _documentOf(List.filled(200, 'a line of the text')),
+        fontSize: 10,
+      );
+      final window = Window(width: 200, height: 100, content: view);
+      window.updateLayout();
+      window.takePaintDamage();
+
+      view.scrollTo(400);
+
+      final damage = window.takePaintDamage();
+      expect(
+        damage,
+        isNotNull,
+        reason: 'the scroll of the text must not paint the whole window again',
+      );
+    });
   });
+}
+
+/// A panel that holds a control and counts the times that it is measured.
+final class _CountingHost extends Panel {
+  int measureCount = 0;
+
+  @override
+  Size measureCore(Size availableSize) {
+    measureCount++;
+    var size = Size.zero;
+    for (final child in children) {
+      size = child.measure(availableSize);
+    }
+    return size;
+  }
+
+  @override
+  void arrangeCore(Rect finalRect) {
+    for (final child in children) {
+      child.arrange(finalRect);
+    }
+  }
+
+  @override
+  void renderCore(DrawingContext context) {
+    for (final child in children) {
+      child.render(context);
+    }
+  }
+
+  @override
+  UIElement? hitTestCore(Point position) {
+    for (final child in children.reversed) {
+      final hit = child.hitTest(position);
+      if (hit != null) return hit;
+    }
+    return null;
+  }
 }
