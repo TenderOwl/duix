@@ -2,6 +2,26 @@
 
 ## 0.4.0
 
+- A window keeps the pixels that stand outside of the region that changed. The
+  system takes the pixels of a window away when the window comes to the screen
+  or when it stands under another window, and the native part took that as a
+  sign that the window had to be painted whole: it cleared the whole surface
+  and the frame painted only the region that changed, so the rest of the window
+  was left with the color of the background. The surface of a window keeps its
+  pixels, so a frame that follows an expose paints only the region that
+  changed and the rest of the window stays as it was. A frame that has to paint
+  the whole window says so now, and the layer above paints the whole window
+  with it. This is ABI 25: the native library of every platform has to be built
+  again.
+
+- The text of a text view scrolls without the whole window being laid out
+  again. A scroll marked the whole window as changed, so every step of a drag of
+  the scroll bar measured the whole window and painted it whole again: the
+  text lagged behind the mouse and the thumb of the bar followed the mouse
+  late. A scroll lays the lines of the viewport out again and paints only the
+  text that the viewport shows, so a scroll of a long document costs the work
+  of the text that it shows.
+
 - The windows draw their frames with Ganesh on Vulkan when the machine has a
   Vulkan driver, and with CPU Skia otherwise. A frame of a window of 1600×1200
   pixels takes 16.6 ms on the GPU instead of 61 ms on the CPU, which is the
