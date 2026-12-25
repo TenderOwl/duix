@@ -13,9 +13,12 @@ is the short version of it for the reader of the package.
 
 Layers 0 and 1 are closed, and layer 2 is closed as well: the set has a list,
 a tree, a menu, a field with a drop-down list, the pages of a notebook with
-their headers and a table with its columns. Layer 3 has begun with the box,
+their headers and a table with its columns. Layer 3 is closed too — the box,
 the two kinds of a split view, the panel that wraps its children, the canvas
-and the grid of equal cells.
+and the grid of equal cells are all there — and layers 4, 5 and 6 grew the
+text of a document, the look of the windows and the editor of a document. The
+windows draw with the GPU of the machine when it has a Vulkan driver, and with
+the CPU of Skia otherwise.
 
 The set of widgets is in [controls.md](controls.md), the mechanics of the
 library are in [usage.md](usage.md), and the project of the editor of a
@@ -281,6 +284,21 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
   it. The program shows such a window with `Application.show` and the name of
   the parent, and the native part creates it with the parent of it, so the C ABI
   grew to 17.
+- The GPU path — the frames of a window are drawn by Ganesh on Vulkan when the
+  machine has a Vulkan driver, and by the CPU of Skia otherwise. A program can
+  pick the path itself (`SdlSkiaHost.setGpuEnabled`), and a window tells which
+  path it draws with (`SdlSkiaHost.isGpuWindow`). A frame with a damaged region
+  stays inside the region on the GPU path.
+- The scale of the display — a window draws at the scale of the display it
+  stands on: a window of 320 logical pixels has 640 pixels on a display that
+  shows every logical pixel as two, and the content of the window covers the
+  whole window.
+- The displays — a window may move to another display and follows the display
+  it stands on, keeping the size of its content when the scale of that display
+  differs. A window may also cover the display it stands on (fullscreen).
+- The scroll of the system — the wheel of the mouse and the touchpad scroll the
+  way the system asks: the natural or the reverse scroll of the desktop is
+  kept, and the text of a text view scrolls as the setting of the system says.
 
 ### Layer 6 — the editor of a document
 
@@ -388,7 +406,9 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 - The bridges of accessibility are done for Windows only, and the Windows
   bridge does not yet give the state of a check box, of a radio button, of a
   switch and of a slider.
-- There is no GPU backend: the rendering goes through the CPU of Skia.
+- The GPU path is verified on Windows: macOS needs MoltenVK and Linux needs a
+  Vulkan driver of the distribution; where they are missing, the windows draw
+  with the CPU path.
 
 ## The rules of the work
 
