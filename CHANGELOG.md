@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.1
+## 0.5.0
 
 - The scroll of a window follows the scroll direction of the system. The
   desktop turns the wheel of the device the way the system asks, and it tells
