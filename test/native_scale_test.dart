@@ -59,17 +59,19 @@ void main() {
     final paint = calloc<DuiPaintStruct>();
     try {
       final metrics = using((arena) => bindings.windowMetrics(window, arena));
-      // The density of the pixels of the window is the scale of the display
-      // that the window stands on: the ratio of the pixels of the window to
-      // the units of the system.
-      final scale = metrics.pixelDensity;
+      // The scale of the content of the window is the larger of the density
+      // of its pixels and the scale of the display it stands on: a system
+      // that scales the buffer of the window itself tells the density, and a
+      // system that leaves the buffer alone tells the scale of the display.
+      final scale = metrics.displayScale;
       expect(scale, greaterThan(0));
+      expect(scale, greaterThanOrEqualTo(metrics.pixelDensity));
 
-      // The window of the system has the size of the content of the window
+      // The window of the system takes the size of the content of the window
       // in the units of the system, so the pixels of the window are the
-      // logical pixels of the window times the scale of the display. A
-      // display that shows every logical pixel as two pixels has twice as
-      // many pixels in the window.
+      // logical pixels of the content times the scale. A display that shows
+      // every logical pixel as two pixels has twice as many pixels in the
+      // window.
       expect(metrics.physicalWidth, (_width * scale).round());
       expect(metrics.physicalHeight, (_height * scale).round());
 
