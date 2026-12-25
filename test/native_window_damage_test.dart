@@ -20,7 +20,10 @@ const _page = 0xfff6f7f9;
 const _rowsOfButton = 40;
 
 /// Reads the pixels of a window.
-List<int> _readPixels(NativeBindings bindings, Pointer<DuiWindowOpaque> window) {
+List<int> _readPixels(
+  NativeBindings bindings,
+  Pointer<DuiWindowOpaque> window,
+) {
   final metrics = using((arena) => bindings.windowMetrics(window, arena));
   final width = metrics.physicalWidth;
   final height = metrics.physicalHeight;
