@@ -1229,10 +1229,6 @@ final class NativeBindings {
       windowBeginFrame = library.lookupFunction<_FrameNative, _FrameDart>(
         'dui_window_begin_frame',
       ),
-      windowFramePaintsWholeWindow = library
-          .lookupFunction<_FrameNative, _FrameDart>(
-            'dui_window_frame_paints_whole_window',
-          ),
       windowSetDamage = library
           .lookupFunction<_WindowSetDamageNative, _WindowSetDamageDart>(
             'dui_window_set_damage',
@@ -1366,7 +1362,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 25;
+  static const int expectedAbiVersion = 26;
 
   final _AbiVersionDart abiVersion;
 
@@ -1421,7 +1417,6 @@ final class NativeBindings {
   final _FrameDart windowTextInputActive;
   final _WindowTextInputAreaDart windowSetTextInputArea;
   final _FrameDart windowBeginFrame;
-  final _FrameDart windowFramePaintsWholeWindow;
   final _WindowSetDamageDart windowSetDamage;
   final _WindowReadPixelsDart windowReadPixels;
   final _WindowSetCacheEnabledDart windowSetCacheEnabled;

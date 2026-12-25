@@ -193,7 +193,7 @@ void main() {
       window.takePaintDamage();
       // The native part paints the whole window, so the pixels outside of the
       // damaged region are gone and the frame paints every control.
-      window.paintWholeFrame();
+      window.paintWholeWindow();
       window.renderFrame(renderer);
 
       final painted = _texts(renderer);

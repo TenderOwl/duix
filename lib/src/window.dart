@@ -424,15 +424,14 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     _damage = null;
   }
 
-  /// Makes the frame that is being painted paint the whole window.
+  /// Marks the frame as a frame that paints the whole window.
   ///
-  /// The elements that stand outside of the region of the frame are not painted
-  /// again, because the pixels of the last frame stay where they are. The
-  /// native part takes those pixels away when it paints the whole window: the
-  /// surface of the window was made again, or the system took the pixels of the
-  /// window away. The frame has to paint every element then, or the window
-  /// would show holes until something damages them.
-  void paintWholeFrame() {
+  /// The backend tells the toolkit when the pixels of the window are gone, so
+  /// the frame has to paint the whole window and not only the region that
+  /// changed. The region of the frame is what the elements use to know if
+  /// they have to paint themselves again, so a frame that paints the whole
+  /// window has no region.
+  void paintWholeWindow() {
     _frameDamage = null;
   }
 

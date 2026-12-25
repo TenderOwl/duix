@@ -641,11 +641,30 @@ final class TextView extends TemplatedControl {
     // The scroll takes the lines that come into the viewport, so they are
     // laid out again.
     _followsCaret = false;
-    invalidateMeasure();
-    invalidateArrange();
+    _layoutLinesOfViewport();
     invalidatePaint();
     _syncScrollBar();
     return true;
+  }
+
+  /// Lays the lines that the viewport shows out for the offset of the scroll.
+  ///
+  /// The scroll moves the text and does not move the control, so the layout
+  /// of the window stays as it is: only the lines that the viewport shows are
+  /// laid out again and only the text of the viewport is painted again. A
+  /// scroll of a long document costs the work of the text that it shows and
+  /// not the work of the whole window.
+  void _layoutLinesOfViewport() {
+    final viewport = _viewportHeight;
+    if (viewport <= 0) return;
+    _updateLines(_layoutWidth, viewport);
+    // The lines that were laid out may have another height than the estimate
+    // told, so the scroll bar of the control may come or go.
+    final visible = _contentHeight > viewport;
+    if (visible == _isScrollBarVisible) return;
+    _isScrollBarVisible = visible;
+    invalidateMeasure();
+    invalidateArrange();
   }
 
   /// Scrolls the document by the given distance.
@@ -1833,11 +1852,9 @@ final class TextView extends TemplatedControl {
     if (_isSyncingScrollBar) return;
     final value = event.newValue as double;
     if (value == _verticalOffset) return;
-    _verticalOffset = value;
-    _followsCaret = false;
-    invalidateMeasure();
-    invalidateArrange();
-    invalidatePaint();
+    // The thumb of the bar moved, so the text scrolls to the place that the
+    // thumb stands at.
+    scrollTo(value);
   }
 
   static bool _isHighSurrogate(int codeUnit) =>

@@ -517,14 +517,6 @@ DUI_API int32_t dui_window_set_text_input_area(
 
 DUI_API int32_t dui_window_begin_frame(DuiWindow* window);
 
-/* Whether the frame that began last paints the whole window. The answer is 1
-   when the frame paints the whole window and 0 when it paints only the region
-   that changed. The layer above leaves out the elements that stand outside of
-   the region it damaged, so it has to paint every element when the native part
-   paints the whole window: the surface of the window was made again, or the
-   system took the pixels of the window away. */
-DUI_API int32_t dui_window_frame_paints_whole_window(const DuiWindow* window);
-
 /* The region of the window that changed since the last frame. The region
    stands in the pixels of the window. An empty region paints the whole
    window. */

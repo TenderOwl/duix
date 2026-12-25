@@ -323,11 +323,6 @@ struct DuiWindow {
   // paints only this region, so an animation of a small control does not
   // repaint the whole window. The region stands in the pixels of the window.
   bool damage_full = true;
-  // Whether the frame that is being painted paints the whole window. The layer
-  // above leaves out the elements that stand outside of the region it damaged,
-  // so it has to know when the pixels of the window are gone: the surface was
-  // made again, or the system took the pixels of the window away.
-  bool frame_whole = false;
   int32_t damage_left = 0;
   int32_t damage_top = 0;
   int32_t damage_right = 0;
@@ -464,6 +459,19 @@ const void* SDLCALL clipboard_data_callback(
 
 void SDLCALL clipboard_cleanup_callback(void*) {
   clipboard_formats.clear();
+}
+
+// The payload of a format that the program put on the clipboard, or null
+// when the clipboard holds no such format.
+//
+// The formats of the program are known even when their payload is empty: the
+// X11 backend of SDL counts a format with an empty payload as a missing one,
+// so the backends cannot tell the two apart on their own.
+const std::vector<uint8_t>* clipboard_format(const char* mime_type) {
+  if (!mime_type) return nullptr;
+  const auto found = clipboard_formats.find(mime_type);
+  if (found == clipboard_formats.end()) return nullptr;
+  return &found->second;
 }
 
 template <typename Write>
@@ -1343,7 +1351,8 @@ void write_rect(DuiRect* output, const SkRect& input, double scale) {
 // The density that SDL tells blends the densities of the displays that a
 // window covers, and a window that stands on two displays would get a size
 // that belongs to neither of them. The ratio of the sizes that the window has
-// now is the density that the window really has.
+// now is the density that the window really has, and the scale of the content
+// of the window follows it.
 double window_pixel_density(SDL_Window* window) {
   if (window == nullptr) return 1.0;
   int width = 0;
@@ -1359,27 +1368,22 @@ double window_pixel_density(SDL_Window* window) {
   return value > 0 ? value : 1.0;
 }
 
-// The scale of the display the window stands on.
+// The scale of the content of a window: how many pixels of the screen one
+// logical pixel of the window occupies.
 //
-// The scale of the window itself blends the scales of the displays that a
-// window covers while it moves from one display to another, and a window that
-// is larger than a display stands on both of them for good. A blended scale
-// makes the content of a window that follows its display jump, so the window
-// reads the scale of the display it belongs to.
-double window_display_scale(SDL_Window* window) {
-  if (window == nullptr) return 1.0;
-  const SDL_DisplayID display = SDL_GetDisplayForWindow(window);
-  float value = display != 0 ? SDL_GetDisplayContentScale(display) : 0.0f;
-  if (!(value > 0)) value = SDL_GetWindowDisplayScale(window);
-  return value > 0 ? value : 1.0;
-}
-
-double window_units_to_content(SDL_Window* window, double value) {
-  return value * window_pixel_density(window) / window_display_scale(window);
-}
-
-double content_to_window_units(SDL_Window* window, double value) {
-  return value * window_display_scale(window) / window_pixel_density(window);
+// The scale of the display of SDL is the scale of the output of the screen,
+// and a compositor that scales an output in steps (Wayland at 150 % or 200 %)
+// keeps the scale of the output at one and gives the program a buffer of
+// twice the size instead. The scale of such a window is the scale of that
+// buffer, so the density that the window has now is the scale that the
+// window really draws with.
+//
+// The logical pixels of the window and the logical pixels of its content are
+// one and the same: the content is drawn with the scale of the window, and
+// the window of the system has the size of its content in the units of the
+// system.
+double window_content_scale(SDL_Window* window) {
+  return window_pixel_density(window);
 }
 
 // The window of the host that holds the window of the system.
@@ -1415,8 +1419,8 @@ bool SDLCALL live_resize_event_watch(void* user_data, SDL_Event* event) {
   }
   if (width <= 0 || height <= 0) return true;
 
-  const double content_width = window_units_to_content(window, width);
-  const double content_height = window_units_to_content(window, height);
+  const double content_width = static_cast<double>(width);
+  const double content_height = static_cast<double>(height);
   int pixel_width = 0;
   int pixel_height = 0;
   SDL_GetWindowSizeInPixels(window, &pixel_width, &pixel_height);
@@ -1551,10 +1555,8 @@ bool recover_gpu(DuiHost* host) {
 void keep_content_size(DuiWindow* window) {
   if (window->content_width <= 0 || window->content_height <= 0) return;
   if (SDL_GetWindowFlags(window->window) & SDL_WINDOW_FULLSCREEN) return;
-  const int wanted_width = static_cast<int>(
-      std::lround(content_to_window_units(window->window, window->content_width)));
-  const int wanted_height = static_cast<int>(
-      std::lround(content_to_window_units(window->window, window->content_height)));
+  const int wanted_width = static_cast<int>(std::lround(window->content_width));
+  const int wanted_height = static_cast<int>(std::lround(window->content_height));
   int current_width = 0;
   int current_height = 0;
   if (!SDL_GetWindowSize(window->window, &current_width, &current_height)) {
@@ -1604,10 +1606,10 @@ bool ensure_surface(DuiWindow* window) {
   }
 
   if (window->content_width > 0 && window->content_height > 0 &&
-      window_display_scale(window->window) != window->content_scale) {
-    // The scale of the display under the window changed since the last frame,
-    // so the window of the system takes the size that keeps the content of
-    // the window as it was.
+      window_content_scale(window->window) != window->content_scale) {
+    // The scale of the window changed since the last frame, so the window of
+    // the system takes the size that keeps the content of the window as it
+    // was.
     //
     // The event of a changed display may come before or after the window
     // tells the new scale, so the window reads the scale itself instead of
@@ -1639,7 +1641,6 @@ bool ensure_surface(DuiWindow* window) {
   // The pixels themselves are still in the surface of the window, so the
   // surface is made again only when the size of the pixels changes or when
   // the system lost the surface of the GPU.
-  const bool stale = window->surface_stale;
   window->surface_stale = false;
   if (window->gpu) {
     if (window->gpu->lost()) {
@@ -1673,12 +1674,11 @@ bool ensure_surface(DuiWindow* window) {
     if (window->surface && window->surface == window->gpu->surface() &&
         window->pixel_width == width && window->pixel_height == height) {
       // The pixels of the window are still in the surface of the GPU, but the
-      // system may have taken what it showed away, so the next frame paints
-      // the window whole and sends it again. The swapchain and the surface of
-      // the GPU stay: they belong to the window and not to the pixels that
-      // the system shows, and a window that is dragged is exposed again and
-      // again.
-      if (stale) window->damage_full = true;
+      // system may have taken what it showed away, so the next frame sends the
+      // surface to the screen again. The surface keeps the pixels of the parts
+      // of the window that the frame did not paint, and the whole surface
+      // goes to the screen in every frame, so the frame paints only the
+      // region that changed.
       return true;
     }
     window->frame_active = false;
@@ -1700,8 +1700,10 @@ bool ensure_surface(DuiWindow* window) {
   if (window->surface && window->pixel_width == width &&
       window->pixel_height == height) {
     // The pixels of the window are still in the surface, but the system may
-    // have taken what it showed away, so the next frame paints it whole.
-    if (stale) window->damage_full = true;
+    // have taken what it showed away, so the next frame sends the texture to
+    // the screen again. The texture keeps the pixels of the parts of the
+    // window that the frame did not paint, so the frame paints only the
+    // region that changed.
     return true;
   }
 
@@ -1789,7 +1791,7 @@ DuiUiaSnapshot accessibility_snapshot(DuiWindow* window) {
 #endif
     const char* title = SDL_GetWindowTitle(window->window);
     if (title) snapshot.title = title;
-    snapshot.scale = static_cast<float>(window_display_scale(window->window));
+    snapshot.scale = static_cast<float>(window_content_scale(window->window));
     int width = 0;
     int height = 0;
     SDL_GetWindowSizeInPixels(window->window, &width, &height);
@@ -1830,7 +1832,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 25; }
+uint32_t dui_abi_version(void) { return 26; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -1891,7 +1893,6 @@ int32_t dui_clipboard_set_data(
 #endif
       mime_type_names.push_back(mime_type);
     }
-    clipboard_formats = std::move(replacement);
     if (!mime_type_names.empty()) {
       if (!retry_clipboard_write([&] {
             return SDL_SetClipboardData(
@@ -1911,6 +1912,12 @@ int32_t dui_clipboard_set_data(
       clipboard_formats.clear();
       return 0;
     }
+#endif
+    // The formats go into the map after SDL has taken the callback: SDL calls
+    // the cleanup of the earlier data when the new data comes, and that
+    // cleanup throws the formats away.
+    clipboard_formats = std::move(replacement);
+#if defined(_WIN32)
     const auto html = clipboard_formats.find("text/html");
     if (html != clipboard_formats.end() && !write_html_clipboard(html->second)) {
       clipboard_formats.clear();
@@ -1938,6 +1945,9 @@ SdlScope lock;
     return format && IsClipboardFormatAvailable(format) ? 1 : 0;
   }
 #endif
+  // A format that the program put on the clipboard is there, even when its
+  // payload is empty.
+  if (clipboard_format(mime_type)) return 1;
   return SDL_HasClipboardData(mime_type) ? 1 : 0;
 }
 
@@ -1971,6 +1981,23 @@ void* dui_clipboard_get_data(const char* mime_type, size_t* out_size) {
     }
   }
 #endif
+  // The payload of a format that the program put on the clipboard comes
+  // from the map of the formats: the backends of SDL cannot tell an empty
+  // payload from a missing format.
+  const auto* own = clipboard_format(mime_type);
+  if (own) {
+    *out_size = own->size();
+    void* result = SDL_malloc(own->empty() ? 1 : own->size());
+    if (!result) {
+      *out_size = 0;
+      set_error("Couldn't allocate clipboard result.");
+      return nullptr;
+    }
+    if (!own->empty()) {
+      std::memcpy(result, own->data(), own->size());
+    }
+    return result;
+  }
   if (!SDL_HasClipboardData(mime_type)) return nullptr;
   SDL_ClearError();
   void* data = SDL_GetClipboardData(mime_type, out_size);
@@ -2147,8 +2174,8 @@ void fill_content_size(DuiEvent* out_event, SDL_WindowID window_id) {
       !SDL_GetWindowSize(sdl_window, &width, &height)) {
     return;
   }
-  out_event->width = window_units_to_content(sdl_window, width);
-  out_event->height = window_units_to_content(sdl_window, height);
+  out_event->width = static_cast<double>(width);
+  out_event->height = static_cast<double>(height);
 }
 
 static int32_t translate_event(
@@ -2166,11 +2193,8 @@ static int32_t translate_event(
     case SDL_EVENT_WINDOW_RESIZED: {
       out_event->type = DUI_EVENT_RESIZE;
       out_event->window_id = source.window.windowID;
-      auto* event_window = SDL_GetWindowFromID(source.window.windowID);
-      out_event->width =
-          window_units_to_content(event_window, source.window.data1);
-      out_event->height =
-          window_units_to_content(event_window, source.window.data2);
+      out_event->width = static_cast<double>(source.window.data1);
+      out_event->height = static_cast<double>(source.window.data2);
       break;
     }
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
@@ -2179,9 +2203,8 @@ static int32_t translate_event(
                             ? DUI_EVENT_POINTER_DOWN
                             : DUI_EVENT_POINTER_UP;
       out_event->window_id = source.button.windowID;
-      auto* event_window = SDL_GetWindowFromID(source.button.windowID);
-      out_event->x = window_units_to_content(event_window, source.button.x);
-      out_event->y = window_units_to_content(event_window, source.button.y);
+      out_event->x = static_cast<double>(source.button.x);
+      out_event->y = static_cast<double>(source.button.y);
       out_event->key_code = source.button.button;
       /* The state of the modifier keys tells the program whether the pointer
          was held with Ctrl or Shift, so a table can tell a click with them
@@ -2192,21 +2215,22 @@ static int32_t translate_event(
     case SDL_EVENT_MOUSE_MOTION: {
       out_event->type = DUI_EVENT_POINTER_MOVE;
       out_event->window_id = source.motion.windowID;
-      auto* event_window = SDL_GetWindowFromID(source.motion.windowID);
-      out_event->x = window_units_to_content(event_window, source.motion.x);
-      out_event->y = window_units_to_content(event_window, source.motion.y);
+      out_event->x = static_cast<double>(source.motion.x);
+      out_event->y = static_cast<double>(source.motion.y);
       break;
     }
     case SDL_EVENT_MOUSE_WHEEL: {
       out_event->type = DUI_EVENT_MOUSE_WHEEL;
       out_event->window_id = source.wheel.windowID;
-      auto* event_window = SDL_GetWindowFromID(source.wheel.windowID);
-      out_event->x = window_units_to_content(event_window, source.wheel.mouse_x);
-      out_event->y = window_units_to_content(event_window, source.wheel.mouse_y);
-      const float direction =
-          source.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1.0F : 1.0F;
-      out_event->width = source.wheel.x * direction;
-      out_event->height = source.wheel.y * direction;
+      out_event->x = static_cast<double>(source.wheel.mouse_x);
+      out_event->y = static_cast<double>(source.wheel.mouse_y);
+      // The desktop turns the wheel of the device the way the system asks, so
+      // the value that comes here already follows the scroll direction of the
+      // system. SDL_MOUSEWHEEL_FLIPPED only tells that the value is opposite
+      // to the physical turn of the device, and the sign of the value is kept
+      // as it is: the scroll of a window has to follow the system.
+      out_event->width = source.wheel.x;
+      out_event->height = source.wheel.y;
       break;
     }
     case SDL_EVENT_TEXT_INPUT:
@@ -2374,10 +2398,8 @@ DuiWindow* create_window(
     }
     SDL_SetWindowSize(
         window->window,
-        static_cast<int>(std::lround(
-            content_to_window_units(window->window, width))),
-        static_cast<int>(std::lround(
-            content_to_window_units(window->window, height))));
+        static_cast<int>(std::lround(width)),
+        static_cast<int>(std::lround(height)));
     return true;
   };
   if (!make_window(want_gpu)) {
@@ -2504,10 +2526,8 @@ int32_t dui_window_set_size(
   }
   if (!SDL_SetWindowSize(
           window->window,
-          static_cast<int>(std::lround(
-              content_to_window_units(window->window, logical_width))),
-          static_cast<int>(std::lround(
-              content_to_window_units(window->window, logical_height))))) {
+          static_cast<int>(std::lround(logical_width)),
+          static_cast<int>(std::lround(logical_height)))) {
     set_sdl_error();
     return 0;
   }
@@ -2888,7 +2908,7 @@ void dui_file_dialog_free_path(char* path) { SDL_free(path); }
 
 double dui_window_get_content_scale(const DuiWindow* window) {
   SdlScope lock;
-  return window ? window_display_scale(window->window) : 1.0;
+  return window ? window_content_scale(window->window) : 1.0;
 }
 
 int32_t dui_window_is_gpu(const DuiWindow* window) {
@@ -2921,7 +2941,7 @@ int32_t dui_window_get_metrics(
   out_metrics->struct_size = sizeof(*out_metrics);
   out_metrics->physical_width = width;
   out_metrics->physical_height = height;
-  out_metrics->display_scale = window_display_scale(window->window);
+  out_metrics->display_scale = window_content_scale(window->window);
   out_metrics->pixel_density = window_pixel_density(window->window);
   return 1;
 }
@@ -3333,15 +3353,12 @@ int32_t dui_window_set_text_input_area(
     return 0;
   }
   SDL_Rect area{
-      static_cast<int>(std::lround(content_to_window_units(window->window, x))),
-      static_cast<int>(std::lround(content_to_window_units(window->window, y))),
-      static_cast<int>(
-          std::lround(content_to_window_units(window->window, width))),
-      static_cast<int>(
-          std::lround(content_to_window_units(window->window, height))),
+      static_cast<int>(std::lround(x)),
+      static_cast<int>(std::lround(y)),
+      static_cast<int>(std::lround(width)),
+      static_cast<int>(std::lround(height)),
   };
-  const auto cursor = static_cast<int>(
-      std::lround(content_to_window_units(window->window, cursor_x)));
+  const auto cursor = static_cast<int>(std::lround(cursor_x));
   if (!SDL_SetTextInputArea(window->window, &area, cursor)) {
     set_sdl_error();
     return 0;
@@ -3356,8 +3373,12 @@ SdlScope lock;
     set_error("Invalid window frame arguments.");
     return 0;
   }
+  // The caller names the region of the frame, and the frame paints only that
+  // region. The pixels of the window may be gone, so the frame has to paint
+  // the whole window, and the caller has to know that before it paints.
+  const bool asked_whole = window->damage_full;
   if (!ensure_surface(window)) return 0;
-  window->frame_whole = window->damage_full;
+  const bool whole = window->damage_full && !asked_whole;
   window->frame_active = true;
   auto* canvas = window->surface->getCanvas();
   canvas->resetMatrix();
@@ -3406,17 +3427,9 @@ SdlScope lock;
   // of the display under the window brings a new size of its pixels.
   window->content_width = window->pixel_width / static_cast<double>(scale);
   window->content_height = window->pixel_height / static_cast<double>(scale);
-  return 1;
-}
-
-int32_t dui_window_frame_paints_whole_window(const DuiWindow* window) {
-  SdlScope lock;
-  clear_error();
-  if (!window) {
-    set_error("Invalid window frame arguments.");
-    return 0;
-  }
-  return window->frame_active && window->frame_whole ? 1 : 0;
+  // The answer tells the caller that the frame paints the whole window: the
+  // number 1 means that the frame paints the region that the caller named.
+  return whole ? 2 : 1;
 }
 
 int32_t dui_window_set_damage(

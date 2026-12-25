@@ -79,7 +79,16 @@ void main() {
       // The place that is asked for is the place the window stands on.
       final wantedX = (own.left + 20).round();
       final wantedY = (own.top + 20).round();
-      bindings.moveWindow(window, wantedX, wantedY);
+      try {
+        bindings.moveWindow(window, wantedX, wantedY);
+      } on StateError catch (error) {
+        // A system that places the window itself (Wayland) refuses the
+        // request, so there is nothing to check here.
+        print(
+          'The system cannot place the window, so the test is skipped: $error',
+        );
+        return;
+      }
       using((arena) {
         final deadline = DateTime.now().add(const Duration(seconds: 2));
         while (DateTime.now().isBefore(deadline)) {
@@ -366,7 +375,7 @@ void main() {
     }
   });
 
-  test('a frame tells whether it paints the whole window', () {
+  test('a frame tells whether it has to paint the whole window', () {
     final host = bindings.hostCreate();
     expect(host, isNot(nullptr), reason: bindings.lastError);
     var window = nullptr.cast<DuiWindowOpaque>();
@@ -376,27 +385,26 @@ void main() {
       expect(window, isNot(nullptr), reason: bindings.lastError);
       _fillPaint(paint, _color);
 
-      // The first frame paints the whole window: the surface was just made.
+      // The first frame paints the whole window, and the caller knows that
+      // already: the frame does not ask for anything.
       expect(bindings.windowBeginFrame(window), 1, reason: bindings.lastError);
-      expect(bindings.windowFramePaintsWholeWindow(window), 1);
       bindings.drawRect(window, 0, 0, 4000, 4000, paint);
       expect(bindings.windowPresent(window), 1, reason: bindings.lastError);
 
       // A frame that names a region paints only that region.
       expect(bindings.windowSetDamage(window, 10, 10, 60, 60), 1);
       expect(bindings.windowBeginFrame(window), 1, reason: bindings.lastError);
-      expect(bindings.windowFramePaintsWholeWindow(window), 0);
       bindings.drawRect(window, 0, 0, 4000, 4000, paint);
       expect(bindings.windowPresent(window), 1, reason: bindings.lastError);
 
-      // A frame that names no region paints the whole window.
+      // A frame that names no region paints the whole window, and the caller
+      // knows that already: the frame does not ask for anything.
       expect(bindings.windowSetDamage(window, 0, 0, 0, 0), 1);
       expect(bindings.windowBeginFrame(window), 1, reason: bindings.lastError);
-      expect(bindings.windowFramePaintsWholeWindow(window), 1);
       expect(bindings.windowPresent(window), 1, reason: bindings.lastError);
 
-      // The window takes another size, so its surface is made again and the
-      // frame paints the whole window whatever region it named.
+      // The window takes another size, so its surface is made again: the frame
+      // has to paint the whole window although it named a region.
       expect(bindings.windowSetDamage(window, 10, 10, 60, 60), 1);
       final before = using((arena) => bindings.windowMetrics(window, arena));
       expect(bindings.windowSetSize(window, 400, 300), 1);
@@ -415,8 +423,7 @@ void main() {
         print('The system did not resize the window: the test is skipped.');
         return;
       }
-      expect(bindings.windowBeginFrame(window), 1, reason: bindings.lastError);
-      expect(bindings.windowFramePaintsWholeWindow(window), 1);
+      expect(bindings.windowBeginFrame(window), 2, reason: bindings.lastError);
       bindings.drawRect(window, 0, 0, 4000, 4000, paint);
       expect(bindings.windowPresent(window), 1, reason: bindings.lastError);
     } finally {

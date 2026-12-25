@@ -1,6 +1,36 @@
 # Changelog
 
-## 0.4.0
+## 0.5.0
+
+- The scroll of a window follows the scroll direction of the system. The
+  desktop turns the wheel of the device the way the system asks, and it tells
+  the program that the value of the wheel is opposite to the physical turn of
+  the device. The native part took that notice for a sign that it had to turn
+  the value back, so every window scrolled the traditional way and the
+  setting of the system was ignored. The value of the wheel now comes as the
+  platform gives it, so the scroll of a text view follows the natural or the
+  reverse scroll of the system. This is ABI 26: the native library of every
+  platform has to be built again.
+
+- A window keeps the pixels that stand outside of the region that changed. The
+  system takes the pixels of a window away when the window comes to the screen
+  or when it stands under another window, and the native part took that as a
+  sign that the window had to be painted whole: it cleared the whole surface
+  and the frame painted only the region that changed, so the rest of the window
+  was left with the color of the background. The surface of a window keeps its
+  pixels, so a frame that follows an expose paints only the region that
+  changed and the rest of the window stays as it was. A frame that has to paint
+  the whole window says so now, and the layer above paints the whole window
+  with it. This is ABI 25: the native library of every platform has to be built
+  again.
+
+- The text of a text view scrolls without the whole window being laid out
+  again. A scroll marked the whole window as changed, so every step of a drag of
+  the scroll bar measured the whole window and painted it whole again: the
+  text lagged behind the mouse and the thumb of the bar followed the mouse
+  late. A scroll lays the lines of the viewport out again and paints only the
+  text that the viewport shows, so a scroll of a long document costs the work
+  of the text that it shows.
 
 - The windows draw their frames with Ganesh on Vulkan when the machine has a
   Vulkan driver, and with CPU Skia otherwise. A frame of a window of 1600×1200
@@ -8,7 +38,8 @@
   ceiling of the vertical sync. `DUIX_GPU=0` keeps every window on the CPU
   path, and a window goes back to it when the device is lost or when the
   swapchain of the window cannot be made. The native library of every platform
-  has to be built again; the GPU path is verified on Windows only.
+  has to be built again; the GPU path is verified on Windows and on a Linux
+  machine with a GPU.
 
 - A program can pick the path of the windows itself, and a window tells which
   path it draws with. `SdlSkiaHost.setGpuEnabled` answers for the windows that
@@ -46,8 +77,10 @@
   keeps the size of its content: the size of its pixels follows the scale of
   the new display, so the window looks the same size on both displays.
   A surface of Vulkan that the system lost is made again as well, and a window
-  that cannot make it draws with the CPU path. The native library of every
-  platform has to be built again.
+  that cannot make it draws with the CPU path. Wayland lets the compositor
+  place a window and not the program, so `SdlSkiaHost.setPosition` fails
+  there and the window keeps the place the compositor gave it. The native
+  library of every platform has to be built again.
 
 - A window that is larger than a display no longer breaks its rendering when it
   comes to a display with another scale. The scale of a window that stands on two
@@ -61,16 +94,15 @@
   again, the swapchain takes the size the surface allows, and a swapchain that is
   out of date takes the surface of Skia with it.
 
-- A window that changes its size no longer leaves holes in its picture. The
-  native part makes the surface of the window again when the size of its pixels
-  changes and paints the whole window when the system took the pixels of the
-  window away, while the layer above left out the elements that stand outside of
-  the region it damaged, so a window that was resized showed a part of its
-  content until the mouse went over it. `dui_window_frame_paints_whole_window` is
-  ABI 25 and tells whether the frame paints the whole window, and the layer above
-  paints every element then. A change of the size of the window and of the scale
-  of its display damages the whole window as well. The native library of every
-  platform has to be built again.
+- The clipboard of Linux keeps the formats that the program puts on it. The
+  formats were gone when the program wrote to the clipboard a second time:
+  the cleanup of the earlier data ran before the new formats were in place,
+  so the buffer held nothing afterwards. A format with an empty payload was
+  read as a missing format as well. The program holds the formats it wrote
+  itself now, so a second write keeps them and an empty format stays an
+  empty format.
+
+## 0.4.0
 
 - A document view composes a text with an input method. The text that the
   input method composes shows in the place of the choice and does not touch the
@@ -652,6 +684,16 @@
   shadow under it, and it slides in and out. The theme paints the parts of a
   split view with the rules of CSS: `background`, `handle-color`,
   `shadow-color` and `shadow-blur`.
+
+- The windows draw at the scale of the display they stand on. The toolkit took
+  the scale of the output of the screen, and a compositor that scales an
+  output in steps (Wayland at 150 % or 200 %) keeps the scale of the output at
+  one and gives the program a buffer of twice the size instead. The window took
+  that scale and drew its content at half the size, so a window of 320 logical
+  pixels had 320 pixels on a screen that shows every logical pixel as two
+  pixels, and the content of the window looked four times smaller. The window
+  takes the scale of its own pixels now, so the content of a window covers the
+  whole window on every display, and a test of the native library checks it.
 
 ## 0.3.0
 

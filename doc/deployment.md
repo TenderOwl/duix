@@ -220,7 +220,7 @@ dependencies to install. The import table is checked by the packaging script.
 
 - A process holds one native host: SDL has a single global event queue, and
   the host owns every window of the application.
-- The native ABI is version 24. A change of the ABI means a new build of the
+- The native ABI is version 26. A change of the ABI means a new build of the
   library for every platform, so the version of the ABI grows only when the
   boundary between the Dart part and the native part really changes. Since ABI
   14 the pointer events carry the state of the modifier keys, so a program can
@@ -234,9 +234,12 @@ dependencies to install. The import table is checked by the packaging script.
   text carries the transparency of the layer, so the colours of the spans of a
   text fade with it, since ABI 22 the host can pick the path of the windows
   that follow and a window can tell whether it draws with the GPU, and since
-  ABI 23 a window can cover the display it stands on, and since ABI 24 a
+  ABI 23 a window can cover the display it stands on, since ABI 24 a
   window can move to another display, follows the display it stands on and
-  keeps the size of its content when the scale of that display differs.
+  keeps the size of its content when the scale of that display differs, and
+  since ABI 25 a frame tells the caller when the whole window has to be
+  painted, and since ABI 26 the scroll of a window follows the scroll
+  direction of the system.
 - The GPU path is verified on Windows. macOS needs MoltenVK and Linux needs a
   Vulkan driver of the distribution; where they are missing, the windows draw
   with the CPU path.
