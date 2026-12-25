@@ -359,20 +359,6 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 
 ## What is next
 
-### Layer 3 — the layout
-
-| Widget | What it is |
-|---|---|
-| `Splitter` | A border that is dragged. |
-| `Expander` | An area that opens. |
-| `RenderTransform` | The scale, the turn and the move of an element. It needs the transformation in the native drawing too. |
-
-### Layer 6 — the editor of a document
-
-| What | What it is |
-|---|---|
-| The highlight of the syntax | A layer that is computed from the text and thrown away: it never reaches the file. |
-
 ### The subsystems that are still missing
 
 | Subsystem | What it is |
@@ -384,7 +370,7 @@ the vector picture of SVG, `Hyperlink` and `GroupBox`.
 
 - The list in the popup layer does not scroll: a long list is cut by the edge
   of the window.
-- The menu has no submenus, and the menu of the program does not exist yet.
+- The menu has no submenus.
 - The tree does not move its nodes with the pointer and does not draw the
   lines of the levels; it does not scroll either.
 - The free room is divided by `StackPanel` and `Box` alone: a grid gives the
