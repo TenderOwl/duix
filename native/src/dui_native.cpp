@@ -1641,7 +1641,6 @@ bool ensure_surface(DuiWindow* window) {
   // The pixels themselves are still in the surface of the window, so the
   // surface is made again only when the size of the pixels changes or when
   // the system lost the surface of the GPU.
-  const bool stale = window->surface_stale;
   window->surface_stale = false;
   if (window->gpu) {
     if (window->gpu->lost()) {
@@ -1675,12 +1674,11 @@ bool ensure_surface(DuiWindow* window) {
     if (window->surface && window->pixel_width == width &&
         window->pixel_height == height) {
       // The pixels of the window are still in the surface of the GPU, but the
-      // system may have taken what it showed away, so the next frame paints
-      // the window whole and sends it again. The swapchain and the surface of
-      // the GPU stay: they belong to the window and not to the pixels that
-      // the system shows, and a window that is dragged is exposed again and
-      // again.
-      if (stale) window->damage_full = true;
+      // system may have taken what it showed away, so the next frame sends the
+      // surface to the screen again. The surface keeps the pixels of the parts
+      // of the window that the frame did not paint, and the whole surface
+      // goes to the screen in every frame, so the frame paints only the
+      // region that changed.
       return true;
     }
     window->frame_active = false;
@@ -1702,8 +1700,10 @@ bool ensure_surface(DuiWindow* window) {
   if (window->surface && window->pixel_width == width &&
       window->pixel_height == height) {
     // The pixels of the window are still in the surface, but the system may
-    // have taken what it showed away, so the next frame paints it whole.
-    if (stale) window->damage_full = true;
+    // have taken what it showed away, so the next frame sends the texture to
+    // the screen again. The texture keeps the pixels of the parts of the
+    // window that the frame did not paint, so the frame paints only the
+    // region that changed.
     return true;
   }
 
@@ -1832,7 +1832,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 24; }
+uint32_t dui_abi_version(void) { return 25; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -3370,7 +3370,12 @@ SdlScope lock;
     set_error("Invalid window frame arguments.");
     return 0;
   }
+  // The caller names the region of the frame, and the frame paints only that
+  // region. The pixels of the window may be gone, so the frame has to paint
+  // the whole window, and the caller has to know that before it paints.
+  const bool asked_whole = window->damage_full;
   if (!ensure_surface(window)) return 0;
+  const bool whole = window->damage_full && !asked_whole;
   window->frame_active = true;
   auto* canvas = window->surface->getCanvas();
   canvas->resetMatrix();
@@ -3419,7 +3424,9 @@ SdlScope lock;
   // of the display under the window brings a new size of its pixels.
   window->content_width = window->pixel_width / static_cast<double>(scale);
   window->content_height = window->pixel_height / static_cast<double>(scale);
-  return 1;
+  // The answer tells the caller that the frame paints the whole window: the
+  // number 1 means that the frame paints the region that the caller named.
+  return whole ? 2 : 1;
 }
 
 int32_t dui_window_set_damage(

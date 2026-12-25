@@ -424,6 +424,17 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     _damage = null;
   }
 
+  /// Marks the frame as a frame that paints the whole window.
+  ///
+  /// The backend tells the toolkit when the pixels of the window are gone, so
+  /// the frame has to paint the whole window and not only the region that
+  /// changed. The region of the frame is what the elements use to know if
+  /// they have to paint themselves again, so a frame that paints the whole
+  /// window has no region.
+  void paintWholeWindow() {
+    _frameDamage = null;
+  }
+
   /// The region of the window that the next frame has to repaint.
   ///
   /// The value is null when the whole window has to be repainted. The region

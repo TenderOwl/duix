@@ -603,8 +603,14 @@ final class SdlSkiaHost
       window.resolvedBackground.value,
     );
     _setDamage(session.pointer, window);
-    if (bindings.windowBeginFrame(session.pointer) == 0) {
+    final begun = bindings.windowBeginFrame(session.pointer);
+    if (begun == 0) {
       throw StateError('Could not begin native frame: ${bindings.lastError}');
+    }
+    if (begun == 2) {
+      // The pixels of the window are gone, so the frame paints the whole
+      // window and not only the region that changed.
+      window.paintWholeWindow();
     }
     try {
       final context = NativeDrawingContext(bindings, session.pointer);
