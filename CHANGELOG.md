@@ -2,6 +2,16 @@
 
 ## 0.4.0
 
+- The scroll of a window follows the scroll direction of the system. The
+  desktop turns the wheel of the device the way the system asks, and it tells
+  the program that the value of the wheel is opposite to the physical turn of
+  the device. The native part took that notice for a sign that it had to turn
+  the value back, so every window scrolled the traditional way and the
+  setting of the system was ignored. The value of the wheel now comes as the
+  platform gives it, so the scroll of a text view follows the natural or the
+  reverse scroll of the system. This is ABI 26: the native library of every
+  platform has to be built again.
+
 - A window keeps the pixels that stand outside of the region that changed. The
   system takes the pixels of a window away when the window comes to the screen
   or when it stands under another window, and the native part took that as a
