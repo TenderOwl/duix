@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0
+## 0.4.1
 
 - The scroll of a window follows the scroll direction of the system. The
   desktop turns the wheel of the device the way the system asks, and it tells
@@ -101,6 +101,8 @@
   read as a missing format as well. The program holds the formats it wrote
   itself now, so a second write keeps them and an empty format stays an
   empty format.
+
+## 0.4.0
 
 - A document view composes a text with an input method. The text that the
   input method composes shows in the place of the choice and does not touch the
