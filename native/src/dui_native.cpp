@@ -1832,7 +1832,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 25; }
+uint32_t dui_abi_version(void) { return 26; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -2224,10 +2224,13 @@ static int32_t translate_event(
       out_event->window_id = source.wheel.windowID;
       out_event->x = static_cast<double>(source.wheel.mouse_x);
       out_event->y = static_cast<double>(source.wheel.mouse_y);
-      const float direction =
-          source.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1.0F : 1.0F;
-      out_event->width = source.wheel.x * direction;
-      out_event->height = source.wheel.y * direction;
+      // The desktop turns the wheel of the device the way the system asks, so
+      // the value that comes here already follows the scroll direction of the
+      // system. SDL_MOUSEWHEEL_FLIPPED only tells that the value is opposite
+      // to the physical turn of the device, and the sign of the value is kept
+      // as it is: the scroll of a window has to follow the system.
+      out_event->width = source.wheel.x;
+      out_event->height = source.wheel.y;
       break;
     }
     case SDL_EVENT_TEXT_INPUT:
