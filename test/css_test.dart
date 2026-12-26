@@ -331,6 +331,13 @@ void main() {
     expect(box.fontFamily, 'Consolas');
   });
 
+  test('a rule of a type gives the weight of the font to the text', () {
+    final label = Label(text: 'Text');
+    _cssWindow(label, 'label { font-weight: 500; }');
+
+    expect(label.fontWeight, 500);
+  });
+
   test('the parser skips the comments of the stylesheet', () {
     final sheet = CssStyleSheet.parse('''
       /* the look of the buttons */
@@ -386,5 +393,15 @@ void main() {
     expect(parseCssDuration('150'), const Duration(milliseconds: 150));
     expect(parseCssDuration(' 1.5s '), const Duration(milliseconds: 1500));
     expect(() => parseCssDuration('soon'), throwsA(isA<FormatException>()));
+  });
+
+  test('the parser takes the weight of a font', () {
+    expect(parseCssFontWeight('500'), 500);
+    expect(parseCssFontWeight(' 700 '), 700);
+    expect(parseCssFontWeight('normal'), 400);
+    expect(parseCssFontWeight('bold'), 700);
+    expect(() => parseCssFontWeight('heavy'), throwsA(isA<FormatException>()));
+    expect(() => parseCssFontWeight('0'), throwsA(isA<FormatException>()));
+    expect(() => parseCssFontWeight('1001'), throwsA(isA<FormatException>()));
   });
 }

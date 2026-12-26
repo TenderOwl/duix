@@ -199,6 +199,220 @@ void main() {
     });
   });
 
+  group('The row of a menu', () {
+    test('the text of every row stands on one line', () async {
+      final menu = Menu(
+        items: [
+          MenuItem(text: 'Status bar', isCheckable: true, isChecked: true),
+          MenuItem(text: 'Next document'),
+        ],
+      );
+      for (final item in menu.items) {
+        item
+          ..checkWidth = 20
+          ..checkGap = 8;
+      }
+      final window = Window(width: 240, height: 200, content: menu);
+      await window.show();
+      window.updateLayout();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      final texts = renderer.commands
+          .whereType<DrawTextCommand>()
+          .where(
+            (command) =>
+                command.text == 'Status bar' || command.text == 'Next document',
+          )
+          .toList();
+      expect(texts, hasLength(2));
+      expect(texts.map((command) => command.position.x).toSet(), hasLength(1));
+      expect(
+        texts.first.position.x,
+        menu.items.first.bounds.left + menu.items.first.itemPadding + 20,
+      );
+    });
+
+    test('the mark of the state stands in its column', () async {
+      final item = MenuItem(text: 'Status bar', isCheckable: true)
+        ..isChecked = true
+        ..checkWidth = 20
+        ..checkGap = 8;
+      final menu = Menu(items: [item]);
+      final window = Window(width: 240, height: 200, content: menu);
+      await window.show();
+      window.updateLayout();
+
+      // The column keeps the room of the gap, so the mark ends 8 pixels
+      // before the text of the row.
+      expect(item.checkRect.width, lessThanOrEqualTo(12));
+      expect(
+        item.checkRect.right,
+        lessThanOrEqualTo(item.bounds.left + item.itemPadding + 20 - 8),
+      );
+      expect(item.checkRect.left, greaterThanOrEqualTo(item.bounds.left));
+    });
+
+    test('the plate under the pointer stands inside the row', () async {
+      final item = MenuItem(text: 'Next document')
+        ..highlightRadius = 8
+        ..highlightInset = 4;
+      final menu = Menu(items: [item]);
+      final window = Window(width: 240, height: 200, content: menu);
+      await window.show();
+      window.updateLayout();
+      menu.highlight(item);
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      final plate = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .where((command) => command.strokeWidth == 0)
+          .last;
+      expect(plate.rect.left, item.bounds.left + 4);
+      expect(plate.rect.top, item.bounds.top + 4);
+      expect(plate.rect.width, item.bounds.width - 8);
+      expect(plate.rect.height, item.bounds.height - 8);
+      expect(plate.radiusX, 8);
+    });
+
+    test('a plate without a radius fills the whole row', () async {
+      final item = MenuItem(text: 'Next document');
+      final menu = Menu(items: [item]);
+      final window = Window(width: 240, height: 200, content: menu);
+      await window.show();
+      window.updateLayout();
+      menu.highlight(item);
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      final plate = renderer.commands
+          .whereType<DrawRectCommand>()
+          .where((command) => command.rect.width == item.bounds.width)
+          .single;
+      expect(plate.rect.left, item.bounds.left);
+      expect(plate.rect.top, item.bounds.top);
+    });
+
+    test('a menu without a mark keeps no column for the marks', () async {
+      final menu = Menu(
+        items: [
+          MenuItem(text: 'Bold')..checkWidth = 20,
+          MenuItem(text: 'Italic')..checkWidth = 20,
+        ],
+      );
+      final window = Window(width: 240, height: 200, content: menu);
+      await window.show();
+      window.updateLayout();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      expect(menu.keepsCheckColumn, isFalse);
+      final item = menu.items.first;
+      expect(item.resolvedCheckWidth, 0);
+      final text = renderer.commands.whereType<DrawTextCommand>().firstWhere(
+        (command) => command.text == 'Bold',
+      );
+      // The text stands at the room of the row, with no column before it.
+      expect(text.position.x, item.bounds.left + item.itemPadding);
+    });
+
+    test('a menu with a mark keeps the column for every row', () async {
+      final menu = Menu(
+        items: [
+          MenuItem(text: 'Status bar', isCheckable: true)..checkWidth = 20,
+          MenuItem(text: 'Next document')..checkWidth = 20,
+        ],
+      );
+      final window = Window(width: 240, height: 200, content: menu);
+      await window.show();
+      window.updateLayout();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      expect(menu.keepsCheckColumn, isTrue);
+      final item = menu.items.last;
+      expect(item.resolvedCheckWidth, 20);
+      final text = renderer.commands.whereType<DrawTextCommand>().firstWhere(
+        (command) => command.text == 'Next document',
+      );
+      expect(text.position.x, item.bounds.left + item.itemPadding + 20);
+    });
+
+    test(
+      'the widest text and the widest hotkey keep the room between them',
+      () async {
+        final wide = MenuItem(text: 'Restore default zoom')
+          ..hotkeyGap = 24
+          ..itemPadding = 10;
+        final keyed = MenuItem(text: 'Zoom', hotkey: 'Ctrl+Shift+0')
+          ..hotkeyGap = 24
+          ..itemPadding = 10;
+        final menu = Menu(items: [wide, keyed]);
+        final window = Window(width: 400, height: 200, content: menu);
+        await window.show();
+        window.updateLayout();
+        final renderer = RecordingDrawingContext();
+
+        window.renderFrame(renderer);
+
+        final text = renderer.commands.whereType<DrawTextCommand>().firstWhere(
+          (command) => command.text == 'Restore default zoom',
+        );
+        final key = renderer.commands.whereType<DrawTextCommand>().firstWhere(
+          (command) => command.text == 'Ctrl+Shift+0',
+        );
+        // The hotkey of another row never comes closer than the gap to the
+        // widest text of the menu.
+        expect(
+          key.position.x - (text.position.x + wide.textWidth),
+          greaterThanOrEqualTo(24),
+        );
+      },
+    );
+
+    test('the menu measures itself again when a row takes a hotkey', () async {
+      final item = MenuItem(text: 'Restore default zoom')..hotkeyGap = 24;
+      final menu = Menu(items: [item]);
+      final window = Window(width: 400, height: 200, content: menu);
+      await window.show();
+      window.updateLayout();
+      final before = menu.desiredSize.width;
+
+      item.hotkey = 'Ctrl+0';
+      window.updateLayout();
+
+      expect(menu.desiredSize.width, greaterThan(before));
+    });
+
+    test('the line of a separator keeps the room of its row', () async {
+      final separator = MenuItem(isSeparator: true)..separatorInset = 10;
+      final menu = Menu(
+        items: [
+          MenuItem(text: 'Bold'),
+          separator,
+        ],
+      );
+      final window = Window(width: 240, height: 200, content: menu);
+      await window.show();
+      window.updateLayout();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      final line = renderer.commands.whereType<DrawLineCommand>().firstWhere(
+        (command) => command.from.y == separator.bounds.top + 4,
+      );
+      expect(line.from.x, separator.bounds.left + 10);
+      expect(line.to.x, separator.bounds.right - 10);
+    });
+  });
+
   group('PopupMenu', () {
     test('the popup shows the menu in the layer of the window', () async {
       final button = Button(content: Label(text: 'Menu'));

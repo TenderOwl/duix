@@ -370,6 +370,64 @@ void main() {
       );
     });
   });
+
+  group('The wrap of the lines of the text', () {
+    const long = 'a long line of the text that does not fit into the control';
+
+    test('a line that does not fit wraps into the width of the control', () {
+      final wide = TextView(document: _documentOf([long]), fontSize: 10);
+      final narrow = TextView(document: _documentOf([long]), fontSize: 10);
+      final wideWindow = Window(width: 400, height: 400, content: wide);
+      wideWindow.updateLayout();
+      final narrowWindow = Window(width: 120, height: 400, content: narrow);
+      narrowWindow.updateLayout();
+
+      // The text never asks for more width than the control has, so a long
+      // line wraps instead of going out of the control.
+      expect(wide.bounds.width, lessThanOrEqualTo(400));
+      expect(narrow.bounds.width, lessThanOrEqualTo(120));
+      expect(
+        narrow.measure(const Size(120, 400)).width,
+        lessThanOrEqualTo(120),
+      );
+      // A narrower control wraps the same text into more lines.
+      expect(narrow.contentHeight, greaterThan(wide.contentHeight));
+    });
+
+    test('the control has no horizontal scroll', () {
+      final view = TextView(document: _documentOf([long]), fontSize: 10);
+      Window(width: 200, height: 400, content: view).updateLayout();
+
+      expect(view.part('horizontalScrollBar'), isNull);
+      expect(view.verticalScrollBar.orientation, Orientation.vertical);
+      expect(
+        view.templateParts.whereType<ScrollBar>().map((bar) => bar.orientation),
+        everyElement(Orientation.vertical),
+      );
+    });
+
+    test('the wheel of the mouse scrolls the text only up and down', () async {
+      final view = TextView(
+        document: _documentOf(List.filled(60, 'a line of the text')),
+        fontSize: 10,
+      );
+      final window = Window(width: 200, height: 100, content: view);
+      await window.show();
+      window.updateLayout();
+      final position = Point(view.bounds.left + 10, view.bounds.top + 10);
+      final before = view.verticalOffset;
+
+      // The horizontal wheel has nothing to scroll here: the lines wrap, so
+      // the text moves only down and up.
+      window.dispatchMouseWheel(position, deltaX: -4);
+
+      expect(view.verticalOffset, before);
+
+      window.dispatchMouseWheel(position, deltaY: -1);
+
+      expect(view.verticalOffset, greaterThan(before));
+    });
+  });
 }
 
 /// A panel that holds a control and counts the times that it is measured.

@@ -313,6 +313,27 @@ void main() {
       },
     );
 
+    test('a theme draws a line around the thumb', () async {
+      final slider = build(value: 50);
+      final window = Window(
+        width: 200,
+        height: 100,
+        content: StackPanel(children: [slider]),
+      )..theme = tactileLightTheme;
+      await window.show();
+      window.updateLayout();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      // A white thumb on a white card keeps its shape with the line the theme
+      // gives it: the line stands inside the edge of the thumb.
+      final paths = renderer.commands.whereType<DrawPathCommand>().toList();
+      expect(paths, hasLength(2), reason: 'the thumb and the line around it');
+      expect(paths.last.strokeWidth, 1.0);
+      expect(paths.last.paint.color, const Color(0x2E000000));
+    });
+
     test('a disabled control draws the thumb in gray', () async {
       final slider = build()..isEnabled = false;
       final window = Window(

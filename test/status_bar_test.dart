@@ -71,6 +71,25 @@ void main() {
     },
   );
 
+  test('the bar keeps the room the program gave it at both ends', () async {
+    final bar = StatusBar(text: 'Ln 1, Col 1')
+      ..padding = const EdgeInsets.symmetric(horizontal: 12);
+    final zoom = Label(text: '100%');
+    bar.trailing = zoom;
+    final window = Window(width: 300, height: 100, content: bar);
+    await window.show();
+    window.updateLayout();
+    final renderer = RecordingDrawingContext();
+
+    window.renderFrame(renderer);
+
+    expect(zoom.bounds.right, bar.bounds.right - 12);
+    final message = renderer.commands.whereType<DrawTextCommand>().firstWhere(
+      (command) => command.text == 'Ln 1, Col 1',
+    );
+    expect(message.position.x, bar.bounds.left + 12);
+  });
+
   test('the part at the end of the bar belongs to the bar', () {
     final bar = StatusBar();
     final zoom = Label(text: '100%');
@@ -90,4 +109,90 @@ void main() {
 
     expect(() => second.trailing = zoom, throwsStateError);
   });
+
+  test('the bar keeps the height the program gave it', () async {
+    final bar = StatusBar(text: 'Ln 1, Col 1')..themeMinHeight = 24;
+    final window = Window(width: 300, height: 100, content: bar);
+    await window.show();
+    window.updateLayout();
+
+    expect(bar.minHeight, 24);
+    expect(bar.bounds.height, greaterThanOrEqualTo(24));
+  });
+
+  test(
+    'the height the program allows wins over the height of the theme',
+    () async {
+      final bar = StatusBar(text: 'Ln 1, Col 1')
+        ..themeMinHeight = 24
+        ..maxHeight = 20;
+      final window = Window(width: 300, height: 100, content: bar);
+      await window.show();
+      window.updateLayout();
+
+      expect(bar.minHeight, 20);
+      expect(bar.bounds.height, 20);
+    },
+  );
+
+  test('the line along the top of the bar stands inside the bar', () async {
+    final bar = StatusBar(text: 'Ln 1, Col 1')
+      ..borderColor = const Color(0x14000000)
+      ..borderWidth = 1;
+    final window = Window(width: 300, height: 100, content: bar);
+    await window.show();
+    window.updateLayout();
+    final renderer = RecordingDrawingContext();
+
+    window.renderFrame(renderer);
+
+    final line = renderer.commands.whereType<DrawLineCommand>().single;
+    expect(line.paint.color, const Color(0x14000000));
+    expect(line.from.y, bar.bounds.top + 0.5);
+    expect(line.to.y, bar.bounds.top + 0.5);
+    expect(line.from.x, bar.bounds.left);
+    expect(line.to.x, bar.bounds.right);
+  });
+
+  test('the bar stays without a line until the program gives it one', () async {
+    final bar = StatusBar(text: 'Ln 1, Col 1');
+    final window = Window(width: 300, height: 100, content: bar);
+    await window.show();
+    window.updateLayout();
+    final renderer = RecordingDrawingContext();
+
+    window.renderFrame(renderer);
+
+    expect(renderer.commands.whereType<DrawLineCommand>(), isEmpty);
+  });
+
+  test(
+    'the message of the bar is laid out in the family the bar names',
+    () async {
+      final factory = _RecordingTextLayoutFactory();
+      final bar = StatusBar(text: 'Ln 1, Col 1', fontFamily: 'Consolas');
+      final window = Window(
+        width: 300,
+        height: 100,
+        content: bar,
+        textLayoutFactory: factory,
+      );
+      await window.show();
+      window.updateLayout();
+
+      final messages = factory.options.where(
+        (options) => options.text == 'Ln 1, Col 1',
+      );
+      expect(messages, isNotEmpty);
+      expect(messages.last.fontFamily, 'Consolas');
+
+      bar.fontFamily = 'Menlo';
+      window.updateLayout();
+
+      final after = factory.options.lastWhere(
+        (options) => options.text == 'Ln 1, Col 1',
+      );
+      expect(after.fontFamily, 'Menlo');
+    },
+  );
 }

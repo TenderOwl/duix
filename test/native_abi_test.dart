@@ -221,6 +221,58 @@ void main() {
     }
   });
 
+  test('the title of a window is set while the window stands', () {
+    final host = bindings.hostCreate();
+    expect(host, isNot(nullptr), reason: bindings.lastError);
+    if (host == nullptr) return;
+    var window = nullptr.cast<DuiWindowOpaque>();
+    try {
+      using((arena) {
+        window = bindings.windowCreate(
+          host,
+          'Title'.toNativeUtf8(allocator: arena),
+          160,
+          80,
+        );
+        expect(window, isNot(nullptr), reason: bindings.lastError);
+        if (window == nullptr) return;
+
+        // The title of a window that is already on the screen changes with
+        // the name of the document that stands in front.
+        expect(
+          bindings.windowSetTitle(
+            window,
+            'Документ — Notepad'.toNativeUtf8(allocator: arena),
+          ),
+          1,
+          reason: bindings.lastError,
+        );
+        expect(
+          bindings.windowSetTitle(
+            window,
+            'Third'.toNativeUtf8(allocator: arena),
+          ),
+          1,
+          reason: bindings.lastError,
+        );
+
+        expect(
+          bindings.windowSetTitle(
+            nullptr,
+            'No window'.toNativeUtf8(allocator: arena),
+          ),
+          0,
+        );
+        expect(bindings.lastError, contains('Invalid window'));
+        expect(bindings.windowSetTitle(window, nullptr), 0);
+        expect(bindings.lastError, contains('Invalid title'));
+      });
+    } finally {
+      bindings.windowDestroy(host, window);
+      bindings.hostDestroy(host);
+    }
+  });
+
   test('null frame and metrics arguments return errors', () {
     expect(bindings.windowBeginFrame(nullptr), 0);
     expect(bindings.lastError, isNotEmpty);
@@ -292,6 +344,42 @@ void main() {
         expect(selection.every((rect) => rect.width >= 0), isTrue);
       } finally {
         bindings.textLayoutDestroy(layout);
+      }
+    });
+  });
+
+  test('text layout takes the weight of the font and refuses a wrong one', () {
+    using((arena) {
+      final layout = bindings.textLayoutCreate(
+        text: 'Weight',
+        fontSize: 16,
+        maxWidth: 240,
+        scale: 1,
+        fontWeight: 500,
+        arena: arena,
+      );
+      try {
+        final metrics = bindings.textLayoutMeasure(layout, arena);
+        expect(metrics.width, greaterThan(0));
+        expect(metrics.height, greaterThan(0));
+      } finally {
+        bindings.textLayoutDestroy(layout);
+      }
+
+      // The weight of a font stands between 1 and 1000.
+      for (final weight in const [0, -100, 1001]) {
+        expect(
+          () => bindings.textLayoutCreate(
+            text: 'Weight',
+            fontSize: 16,
+            maxWidth: 240,
+            scale: 1,
+            fontWeight: weight,
+            arena: arena,
+          ),
+          throwsA(isA<StateError>()),
+          reason: 'the weight $weight is out of the range',
+        );
       }
     });
   });

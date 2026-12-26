@@ -49,6 +49,34 @@ void main() {
       expect(rounded, isNotEmpty);
       expect(rounded.first.radiusX, Badge.defaultCornerRadius);
     });
+
+    test('the text of a badge stands on the middle of its capitals', () async {
+      final badge = Badge(text: '12');
+      final window = Window(width: 200, height: 120, content: badge);
+      await window.show();
+      window.updateLayout();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      final command = renderer.commands.whereType<DrawTextCommand>().firstWhere(
+        (command) => command.text == '12',
+      );
+      final layout = badge.textLayout(
+        text: '12',
+        fontSize: badge.fontSize,
+        maxWidth: double.infinity,
+      );
+      // The space under the letters of a line would push the digits up, so
+      // the middle of the capitals is the middle of the badge.
+      final capitals =
+          command.position.y +
+          layout.baseline -
+          badge.fontSize * TextRendering.capHeightShare / 2;
+      final middle = badge.bounds.top + badge.bounds.height / 2;
+
+      expect(capitals, closeTo(middle, 0.01));
+    });
   });
 
   group('Chip', () {

@@ -85,6 +85,38 @@ void main() {
       expect(button.resolvedBackground.value, 0xFFECECEC);
     });
 
+    test('the default button holds the class of CSS of its own', () {
+      final button = Button(content: Label(text: 'OK'), isDefault: true);
+      final other = Button(content: Label(text: 'Cancel'));
+
+      expect(button.hasCssClass(Button.defaultButtonCssClass), isTrue);
+      expect(other.hasCssClass(Button.defaultButtonCssClass), isFalse);
+
+      button.isDefault = false;
+      expect(button.hasCssClass(Button.defaultButtonCssClass), isFalse);
+    });
+
+    test('a default button that cannot be used holds no class', () {
+      final button = Button(content: Label(text: 'OK'), isDefault: true)
+        ..isEnabled = false;
+
+      expect(button.hasCssClass(Button.defaultButtonCssClass), isFalse);
+
+      button.isEnabled = true;
+      expect(button.hasCssClass(Button.defaultButtonCssClass), isTrue);
+    });
+
+    test('the default button of another variant holds no class', () {
+      final button = Button(
+        content: Label(text: 'OK'),
+        isDefault: true,
+        variant: ButtonVariant.outline,
+      );
+
+      expect(button.hasCssClass(Button.defaultButtonCssClass), isFalse);
+      expect(button.hasCssClass('variant-outline'), isTrue);
+    });
+
     test('the window finds the default button', () async {
       final button = Button(content: Label(text: 'OK'), isDefault: true);
       final other = Button(content: Label(text: 'Cancel'));

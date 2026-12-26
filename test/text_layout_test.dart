@@ -68,6 +68,14 @@ void main() {
           scale: 1.5,
           alignment: TextAlignment.center,
         ),
+        TextLayoutOptions(
+          text: 'Text',
+          fontFamily: 'Arial',
+          fontSize: 14,
+          maxWidth: 200,
+          scale: 1.5,
+          fontWeight: 500,
+        ),
       ];
 
       for (final variant in variants) {

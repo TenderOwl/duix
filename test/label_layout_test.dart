@@ -125,6 +125,40 @@ void main() {
       );
     },
   );
+
+  test('the label hands the family of the font to the backend', () async {
+    final factory = _RecordingTextLayoutFactory();
+    final text = Label(text: 'first', fontFamily: 'Consolas');
+    final window = Window(
+      width: 200,
+      height: 100,
+      textLayoutFactory: factory,
+      content: text,
+    );
+    await window.show();
+    final renderer = RecordingDrawingContext();
+
+    window.renderFrame(renderer);
+    expect(factory.options, isNotEmpty);
+    expect(factory.options.last.fontFamily, 'Consolas');
+
+    text.fontFamily = 'Menlo';
+    window.renderFrame(renderer);
+
+    expect(factory.options.last.fontFamily, 'Menlo');
+  });
+}
+
+final class _RecordingTextLayoutFactory implements TextLayoutFactory {
+  static const _headless = HeadlessTextLayoutFactory();
+
+  final options = <TextLayoutOptions>[];
+
+  @override
+  TextLayout create(TextLayoutOptions options) {
+    this.options.add(options);
+    return _headless.create(options);
+  }
 }
 
 final class _CountingTextLayoutFactory implements TextLayoutFactory {

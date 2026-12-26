@@ -208,7 +208,10 @@ void main() {
         .toList();
     expect(rounded, hasLength(2));
     expect(rounded.first.radiusX, 4.5);
-    expect(rounded.last.radiusX, 4.5);
+    // The line of the box stands inside the box, so its corners stay
+    // concentric with the corners of the box.
+    expect(rounded.last.radiusX, 4);
+    expect(rounded.last.strokeWidth, 1);
   });
 
   test(

@@ -41,6 +41,48 @@ void main() {
       expect(texts.map((command) => command.text), contains('Choose'));
     });
 
+    test('the placeholder takes the color of the theme', () async {
+      final combo = ComboBox<String>(placeholder: 'Choose');
+      final window = Window(
+        width: 240,
+        height: 200,
+        content: StackPanel(children: [combo]),
+      )..theme = tactileDarkTheme;
+      await window.show();
+      window.updateLayout();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      // The label of the placeholder is built before the combo box knows the
+      // theme of its window, so it takes the color of the field afterwards.
+      final command = renderer.commands.whereType<DrawTextCommand>().firstWhere(
+        (command) => command.text == 'Choose',
+      );
+      expect(command.color, const Color(0xFFECEEF1));
+    });
+
+    test('the placeholder follows the color of the field', () async {
+      final combo = ComboBox<String>(placeholder: 'Choose');
+      final window = Window(
+        width: 240,
+        height: 200,
+        content: StackPanel(children: [combo]),
+      );
+      await window.show();
+      window.updateLayout();
+
+      combo.color = StateValue.constant(const Color(0xFF00FF00));
+      window.updateLayout();
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+
+      final command = renderer.commands.whereType<DrawTextCommand>().firstWhere(
+        (command) => command.text == 'Choose',
+      );
+      expect(command.color, const Color(0xFF00FF00));
+    });
+
     test('the field draws its frame and its arrow', () async {
       final combo = ComboBox<String>(model: ListModel<String>(['one']));
       final window = Window(width: 240, height: 200, content: combo)
