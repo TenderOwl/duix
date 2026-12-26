@@ -1,4 +1,5 @@
 import 'css.dart';
+import 'scale.dart';
 import 'styles.dart';
 
 /// A named value of a theme.
@@ -37,6 +38,7 @@ final class Theme {
     this.tokens = const {},
     this.css,
     this.parent,
+    this.scale,
   });
 
   /// The name of the theme.
@@ -62,6 +64,22 @@ final class Theme {
 
   /// The theme this theme continues.
   final Theme? parent;
+
+  /// The scale that limits the values of this theme.
+  ///
+  /// A theme that holds a scale limits the spacing of its controls to the
+  /// steps of that scale: a padding, a gap or a margin that is not a step of
+  /// the scale fails an assertion in the debug build and takes the closest
+  /// step in the release build. A theme without a scale limits nothing, so
+  /// the themes that were written before the scale keep every value they
+  /// hold.
+  final ThemeScale? scale;
+
+  /// The scale of the theme and of the themes it continues.
+  ///
+  /// The scale of the theme itself wins. A theme that has no scale of its own
+  /// takes the scale of the theme it continues.
+  ThemeScale? get allScale => scale ?? parent?.allScale;
 
   /// The styles of the theme and of the themes it continues.
   ///

@@ -22,11 +22,13 @@ final class StatusBar extends TemplatedControl
     String text = '',
     UIElement? icon,
     double fontSize = defaultFontSize,
+    String? fontFamily,
   }) {
     // The bar is a strip at the bottom of its place.
     verticalAlignment = VerticalAlignment.bottom;
     setValue(textProperty, text);
     setValue(fontSizeProperty, fontSize);
+    setValue(fontFamilyProperty, fontFamily);
     _text = text;
     this.icon = icon;
   }
@@ -46,8 +48,13 @@ final class StatusBar extends TemplatedControl
   /// The room at the start and at the end of the message of a bar.
   static const double itemPadding = 8;
 
+  /// The room at the start and at the end of the message of a bar that rests.
+  static const EdgeInsets defaultPadding = EdgeInsets.symmetric(
+    horizontal: itemPadding,
+  );
+
   /// The room between the icon of a bar and its message.
-  static const double iconGap = 6;
+  static const double iconGap = 4;
 
   /// The message of the bar.
   static const textProperty = DuiProperty<StatusBar, String>(
@@ -61,6 +68,17 @@ final class StatusBar extends TemplatedControl
   static const fontSizeProperty = DuiProperty<StatusBar, double>(
     name: 'fontSize',
     defaultValue: defaultFontSize,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The family of the font of the message of the bar.
+  ///
+  /// A family of a monospaced font gives the digits of the message the same
+  /// width, so a message that changes its numbers does not jump.
+  static const fontFamilyProperty = DuiProperty<StatusBar, String?>(
+    name: 'fontFamily',
+    defaultValue: null,
     affectsMeasure: true,
     affectsPaint: true,
   );
@@ -86,6 +104,47 @@ final class StatusBar extends TemplatedControl
     affectsPaint: true,
   );
 
+  /// The height the bar never drops below, if the theme gave it one.
+  ///
+  /// A bar of a desktop is as high as the style of the theme says whatever the
+  /// height of its message is.
+  static const minHeightProperty = DuiProperty<StatusBar, double?>(
+    name: 'minHeight',
+    defaultValue: null,
+    affectsMeasure: true,
+    affectsArrange: true,
+  );
+
+  /// The color of the line along the top of the bar.
+  ///
+  /// The line tells the bar from the surface above it: the chrome of a window
+  /// is told apart from the canvas of a document with a hairline.
+  static const borderColorProperty = DuiProperty<StatusBar, Color>(
+    name: 'borderColor',
+    defaultValue: Color(0x00000000),
+    affectsPaint: true,
+  );
+
+  /// The width of the line along the top of the bar.
+  static const borderWidthProperty = DuiProperty<StatusBar, double>(
+    name: 'borderWidth',
+    defaultValue: 0.0,
+    affectsPaint: true,
+  );
+
+  /// The room at the start and at the end of the message of the bar.
+  ///
+  /// The room keeps the message and the part at the end of the bar away from
+  /// the edges of the window: a bar that stands at the bottom of a window with
+  /// round corners needs the room at both ends. The height of the bar is the
+  /// height of its own, so only the room at the start and at the end counts.
+  static const paddingProperty = DuiProperty<StatusBar, EdgeInsets>(
+    name: 'padding',
+    defaultValue: defaultPadding,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
   String _text = '';
   final _messages = <String>[];
   UIElement? _icon;
@@ -94,6 +153,37 @@ final class StatusBar extends TemplatedControl
   @override
   DuiProperty<StatusBar, StateValue<ControlLook>> get lookPropertyOf =>
       lookProperty;
+
+  /// The height the bar never drops below, if the theme gave it one.
+  double? get themeMinHeight => getValue(minHeightProperty);
+  set themeMinHeight(double? value) => setValue(minHeightProperty, value);
+
+  /// The height the bar never drops below.
+  ///
+  /// The height of the theme wins over the one that the program gave the bar
+  /// when it is the greater of the two, and the most the program allows wins
+  /// over both: a theme never stretches a bar beyond the height the program
+  /// capped it at.
+  @override
+  double get minHeight {
+    final own = getValue(minHeightProperty);
+    final base = super.minHeight;
+    final wanted = own != null && own > base ? own : base;
+    final most = super.maxHeight;
+    return wanted > most ? most : wanted;
+  }
+
+  /// The color of the line along the top of the bar.
+  Color get borderColor => getValue(borderColorProperty);
+  set borderColor(Color value) => setValue(borderColorProperty, value);
+
+  /// The width of the line along the top of the bar.
+  double get borderWidth => getValue(borderWidthProperty);
+  set borderWidth(double value) => setValue(borderWidthProperty, value);
+
+  /// The room at the start and at the end of the message of the bar.
+  EdgeInsets get padding => getValue(paddingProperty);
+  set padding(EdgeInsets value) => setValue(paddingProperty, value);
 
   /// The message of the bar.
   String get text => _text;
@@ -109,6 +199,14 @@ final class StatusBar extends TemplatedControl
   set fontSize(double value) {
     if (fontSize == value) return;
     setValue(fontSizeProperty, value);
+    invalidateMeasure();
+  }
+
+  /// The family of the font of the message of the bar.
+  String? get fontFamily => getValue(fontFamilyProperty);
+  set fontFamily(String? value) {
+    if (fontFamily == value) return;
+    setValue(fontFamilyProperty, value);
     invalidateMeasure();
   }
 
@@ -223,7 +321,7 @@ final class StatusBar extends TemplatedControl
   @override
   Size measureContentCore(Size availableSize) {
     final room = Size(
-      (availableSize.width - itemPadding * 2).clamp(0, double.infinity),
+      (availableSize.width - padding.horizontal).clamp(0, double.infinity),
       double.infinity,
     );
     final icon = _icon;
@@ -237,7 +335,7 @@ final class StatusBar extends TemplatedControl
     );
     final textHeight = _textHeight();
     return Size(
-      itemPadding * 2 +
+      padding.horizontal +
           iconSize.width +
           (iconSize.width > 0 ? iconGap : 0) +
           textWidth +
@@ -250,7 +348,7 @@ final class StatusBar extends TemplatedControl
   @override
   void arrangeContentCore(Rect finalRect) {
     final icon = _icon;
-    var left = finalRect.left + itemPadding;
+    var left = finalRect.left + padding.left;
     if (icon != null) {
       final size = icon.desiredSize;
       icon.arrange(
@@ -268,7 +366,7 @@ final class StatusBar extends TemplatedControl
       final size = trailing.desiredSize;
       trailing.arrange(
         Rect.fromLTWH(
-          finalRect.right - itemPadding - size.width,
+          finalRect.right - padding.right - size.width,
           finalRect.top + (finalRect.height - size.height) / 2,
           size.width,
           size.height,
@@ -280,6 +378,17 @@ final class StatusBar extends TemplatedControl
   @override
   void renderContentCore(DrawingContext context) {
     context.drawRect(bounds, Paint(background));
+    final line = borderColor;
+    final width = borderWidth;
+    if (width > 0 && line.alpha != 0) {
+      // The line stands inside the top of the bar, so it never spills over the
+      // surface above it.
+      context.drawLine(
+        Point(bounds.left, bounds.top + width / 2),
+        Point(bounds.right, bounds.top + width / 2),
+        Paint(line, strokeWidth: width),
+      );
+    }
     _icon?.render(context);
     _trailing?.render(context);
     final icon = _icon;
@@ -287,12 +396,12 @@ final class StatusBar extends TemplatedControl
     final trailing = _trailing;
     final trailingWidth = trailing?.desiredSize.width ?? 0;
     final left =
-        bounds.left + itemPadding + (iconWidth > 0 ? iconWidth + iconGap : 0);
+        bounds.left + padding.left + (iconWidth > 0 ? iconWidth + iconGap : 0);
     // The part at the end of the bar keeps its room, so the message of the bar
     // does not run into it.
     final layout = _textLayout(
       bounds.width -
-          itemPadding * 2 -
+          padding.horizontal -
           (iconWidth > 0 ? iconWidth + iconGap : 0) -
           trailingWidth -
           (trailingWidth > 0 ? iconGap : 0),
@@ -309,6 +418,7 @@ final class StatusBar extends TemplatedControl
   TextLayout _textLayout(double width) => textLayout(
     text: _text,
     fontSize: fontSize,
+    fontFamily: fontFamily,
     maxWidth: width > 0 ? width : double.infinity,
   );
 

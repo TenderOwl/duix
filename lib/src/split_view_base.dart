@@ -7,6 +7,7 @@ import 'drawing.dart';
 import 'events.dart';
 import 'geometry.dart';
 import 'properties.dart';
+import 'scale.dart';
 import 'split_handle.dart';
 import 'state_value.dart';
 import 'ui_element.dart';
@@ -368,17 +369,19 @@ abstract class SplitViewBase extends Control {
       context.drawRect(rect, Paint(color));
       return;
     }
-    context.drawRect(
-      rect,
-      Paint(
-        color,
-        shadow: Shadow(
-          shadowColor,
-          blurRadius: shadowBlur,
-          offsetX: _shadowOffset,
-        ),
-      ),
-    );
+    context.drawRect(rect, Paint(color, shadow: _panelShadow));
+  }
+
+  /// The shadow under the panel that stands over the other part.
+  Shadow get _panelShadow =>
+      Shadow(shadowColor, blurRadius: shadowBlur, offsetX: _shadowOffset);
+
+  /// The shadow of the panel falls beside the panel, over the other part.
+  @override
+  double get paintReach {
+    final own = super.paintReach;
+    final reach = shadowReach(_panelShadow);
+    return reach > own ? reach : own;
   }
 
   /// The shift of the shadow away from the other part.

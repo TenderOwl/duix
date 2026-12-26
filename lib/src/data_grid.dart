@@ -16,6 +16,7 @@ import 'observable.dart';
 import 'path.dart';
 import 'popup_menu.dart';
 import 'properties.dart';
+import 'scale.dart';
 import 'scroll_bar.dart';
 import 'selection_model.dart';
 import 'semantics.dart';
@@ -165,19 +166,21 @@ final class DataGrid<T> extends TemplatedControl
     FilterModel<T>? filterModel,
     SelectionModel? selectionModel,
     List<DataGridColumn<T>> columns = const [],
-    double fontSize = defaultFontSize,
-    double rowHeight = defaultRowHeight,
-    double headerHeight = defaultHeaderHeight,
-    double cellPadding = defaultCellPadding,
+    double? fontSize,
+    double? rowHeight,
+    double? headerHeight,
+    double? cellPadding,
   }) : _model = model,
        _filterModel = filterModel,
        _selectionModel =
            selectionModel ?? SelectionModel(mode: SelectionMode.multiple),
        _columns = List<DataGridColumn<T>>.of(columns) {
-    setValue(fontSizeProperty, fontSize);
-    setValue(rowHeightProperty, rowHeight);
-    setValue(headerHeightProperty, headerHeight);
-    setValue(cellPaddingProperty, cellPadding);
+    // A measure that the program did not name stays out of the local layer, so
+    // the theme of the window can still give the table its own measures.
+    if (fontSize != null) setValue(fontSizeProperty, fontSize);
+    if (rowHeight != null) setValue(rowHeightProperty, rowHeight);
+    if (headerHeight != null) setValue(headerHeightProperty, headerHeight);
+    if (cellPadding != null) setValue(cellPaddingProperty, cellPadding);
     // The text of a cell that does not fit its column is cut with an
     // ellipsis, the way the text of a cell of GTK is cut.
     ellipsize = Ellipsize.end;
@@ -281,6 +284,7 @@ final class DataGrid<T> extends TemplatedControl
     defaultValue: defaultCellPadding,
     affectsMeasure: true,
     affectsPaint: true,
+    scale: ScaleKind.spacing,
   );
 
   /// The color of the text of the cells of the table.
@@ -1568,7 +1572,7 @@ final class DataGrid<T> extends TemplatedControl
       // The ring of the focus stands around the chosen row. The table draws
       // the ring itself, so the ring is cut by the body of the table and
       // never stands outside of it.
-      if (isFocused && isFocusable && selectedRow >= 0) {
+      if (showsFocusRing && isFocusable && selectedRow >= 0) {
         drawFocusRing(
           context,
           focusRingBounds,
@@ -1577,6 +1581,7 @@ final class DataGrid<T> extends TemplatedControl
           radius: focusRingRadius,
           width: focusRingWidth,
           glow: focusRingGlow,
+          offset: focusRingOffset,
         );
       }
     } finally {

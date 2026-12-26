@@ -5,6 +5,7 @@ import 'control_template.dart';
 import 'drawing.dart';
 import 'geometry.dart';
 import 'properties.dart';
+import 'scale.dart';
 import 'state_value.dart';
 
 /// A plain surface under the content of a program.
@@ -86,6 +87,7 @@ class Surface extends ContentControl with ControlLookMixin<Surface> {
     name: 'padding',
     defaultValue: defaultPadding,
     affectsMeasure: true,
+    scale: ScaleKind.spacing,
   );
 
   @override
@@ -106,6 +108,17 @@ class Surface extends ContentControl with ControlLookMixin<Surface> {
   /// The radius of the corners of the surface.
   double get cornerRadius => getValue(cornerRadiusProperty);
   set cornerRadius(double value) => setValue(cornerRadiusProperty, value);
+
+  @override
+  DuiProperty<dynamic, double>? get cornerRadiusPropertyOf =>
+      cornerRadiusProperty;
+
+  /// The radius of the corners of the surface that is concentric with the
+  /// surface it stands in.
+  double get resolvedCornerRadius => resolveCornerRadius(cornerRadiusProperty);
+
+  @override
+  EdgeInsets get contentInsets => padding;
 
   /// The color of the frame of the surface.
   StateValue<Color> get borderColor => getValue(borderColorProperty);
@@ -150,29 +163,17 @@ class Surface extends ContentControl with ControlLookMixin<Surface> {
 
   @override
   void renderContentCore(DrawingContext context) {
-    final radius = cornerRadius;
-    context.drawRoundedRect(
-      bounds,
-      radius,
-      radius,
-      controlBodyPaint(resolvedLook, resolvedBackground, bounds: bounds),
-    );
-    paintControlGloss(
+    final radius = resolvedCornerRadius;
+    paintControlFrame(
       context,
       bounds,
       resolvedLook,
+      resolvedBackground,
+      borderColor: resolvedBorderColor,
+      borderWidth: borderWidth,
       radiusX: radius,
       radiusY: radius,
     );
-    final width = borderWidth;
-    if (width > 0) {
-      context.drawRoundedRect(
-        bounds,
-        radius,
-        radius,
-        Paint(resolvedBorderColor, strokeWidth: width),
-      );
-    }
     super.renderContentCore(context);
   }
 }
@@ -206,6 +207,8 @@ final class Card extends Surface {
       shadowBlur: defaultLook.shadowBlur,
       shadowOffsetX: defaultLook.shadowOffsetX,
       shadowOffsetY: defaultLook.shadowOffsetY,
+      highlightWidth: look.highlightWidth,
+      highlightColor: look.highlightColor,
     );
   }
 }

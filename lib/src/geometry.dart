@@ -61,6 +61,14 @@ final class Rect {
     (height - padding.vertical).clamp(0, double.infinity),
   );
 
+  /// The rectangle that is [distance] larger on every side.
+  Rect inflate(double distance) => Rect.fromLTWH(
+    left - distance,
+    top - distance,
+    width + distance * 2,
+    height + distance * 2,
+  );
+
   @override
   bool operator ==(Object other) =>
       other is Rect &&

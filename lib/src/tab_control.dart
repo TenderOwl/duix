@@ -201,7 +201,7 @@ final class TabControl extends TemplatedControl with TextRendering {
   );
 
   /// The room between the icon of a header and its title.
-  static const double headerGap = 6;
+  static const double headerGap = 4;
 
   /// The width of the line under the chosen header.
   static const double underlineWidth = 2;

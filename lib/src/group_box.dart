@@ -5,6 +5,7 @@ import 'drawing.dart';
 import 'geometry.dart';
 import 'path.dart';
 import 'properties.dart';
+import 'scale.dart';
 import 'semantics.dart';
 import 'state_value.dart';
 import 'text_layout.dart';
@@ -25,19 +26,25 @@ final class GroupBox extends ContentControl with TextRendering {
     String header = '',
     super.content,
     double headerFontSize = 13,
-    Color headerColor = Colors.black,
-    Color borderColor = const Color(0xFFC8C8CC),
-    double borderWidth = 1,
-    double cornerRadius = 0,
-    EdgeInsets padding = const EdgeInsets.all(8),
+    Color? headerColor,
+    Color? borderColor,
+    double? borderWidth,
+    double? cornerRadius,
+    EdgeInsets? padding,
   }) : super(templateProperty: templateProperty) {
     setValue(headerProperty, header);
     setValue(headerFontSizeProperty, headerFontSize);
-    setValue(headerColorProperty, StateValue.constant(headerColor));
-    setValue(borderColorProperty, StateValue.constant(borderColor));
-    setValue(borderWidthProperty, borderWidth);
-    setValue(cornerRadiusProperty, cornerRadius);
-    setValue(paddingProperty, padding);
+    // A value that the program did not name stays out of the local layer, so
+    // the theme of the window can still give the group its own frame and room.
+    if (headerColor != null) {
+      setValue(headerColorProperty, StateValue.constant(headerColor));
+    }
+    if (borderColor != null) {
+      setValue(borderColorProperty, StateValue.constant(borderColor));
+    }
+    if (borderWidth != null) setValue(borderWidthProperty, borderWidth);
+    if (cornerRadius != null) setValue(cornerRadiusProperty, cornerRadius);
+    if (padding != null) setValue(paddingProperty, padding);
   }
 
   static const templateProperty =
@@ -131,10 +138,11 @@ final class GroupBox extends ContentControl with TextRendering {
     name: 'padding',
     defaultValue: EdgeInsets.all(8),
     affectsMeasure: true,
+    scale: ScaleKind.spacing,
   );
 
   /// The space between the left edge of the frame and the title.
-  static const double headerMargin = 10;
+  static const double headerMargin = 8;
 
   /// The space between the title and the ends of the broken edge.
   static const double headerGap = 4;
@@ -181,9 +189,20 @@ final class GroupBox extends ContentControl with TextRendering {
   double get cornerRadius => getValue(cornerRadiusProperty);
   set cornerRadius(double value) => setValue(cornerRadiusProperty, value);
 
+  @override
+  DuiProperty<dynamic, double>? get cornerRadiusPropertyOf =>
+      cornerRadiusProperty;
+
+  /// The radius of the corners of the frame that is concentric with the
+  /// surface the group stands in.
+  double get resolvedCornerRadius => resolveCornerRadius(cornerRadiusProperty);
+
   /// The space between the frame of the group and its content.
   EdgeInsets get padding => getValue(paddingProperty);
   set padding(EdgeInsets value) => setValue(paddingProperty, value);
+
+  @override
+  EdgeInsets get contentInsets => padding;
 
   @override
   bool get isFocusable => false;
@@ -289,7 +308,7 @@ final class GroupBox extends ContentControl with TextRendering {
     final bottom = bounds.bottom - borderWidth / 2;
     final left = bounds.left + borderWidth / 2;
     final right = bounds.right - borderWidth / 2;
-    final radius = cornerRadius.clamp(
+    final radius = resolvedCornerRadius.clamp(
       0.0,
       (right - left) < (bottom - top) ? (right - left) / 2 : (bottom - top) / 2,
     );

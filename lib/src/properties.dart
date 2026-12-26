@@ -1,4 +1,5 @@
 import 'observable.dart';
+import 'scale.dart';
 
 final class DuiProperty<TOwner, T> {
   const DuiProperty({
@@ -7,6 +8,7 @@ final class DuiProperty<TOwner, T> {
     this.affectsMeasure = false,
     this.affectsArrange = false,
     this.affectsPaint = false,
+    this.scale = ScaleKind.none,
   });
 
   final String name;
@@ -14,6 +16,13 @@ final class DuiProperty<TOwner, T> {
   final bool affectsMeasure;
   final bool affectsArrange;
   final bool affectsPaint;
+
+  /// The scale that limits the value of the property.
+  ///
+  /// A theme that holds a scale brings the value of a property that is
+  /// measured by a scale to the steps of that scale, so a padding, a gap or
+  /// a margin of a control of such a theme is always a step of the grid.
+  final ScaleKind scale;
 
   /// Whether the value fits the property.
   ///
@@ -223,7 +232,16 @@ abstract class PropertyOwner extends ObservableObject {
   }
 
   T getValue<T>(DuiProperty<dynamic, T> property) =>
-      _effectiveValue(property) as T;
+      governValue(property, _effectiveValue(property)) as T;
+
+  /// Brings a value to the scale of the owner.
+  ///
+  /// The owner that follows a theme with a scale overrides this method and
+  /// brings the values of the properties that are measured by a scale to the
+  /// steps of that scale. An owner without a scale returns the value as it
+  /// is.
+  Object? governValue(DuiProperty<dynamic, dynamic> property, Object? value) =>
+      value;
 
   void setValue<T>(DuiProperty<dynamic, T> property, T value) {
     _checkNotDisposed();
@@ -306,7 +324,10 @@ abstract class PropertyOwner extends ObservableObject {
   ) {
     _checkNotDisposed();
     if (values.containsKey(property) && values[property] == value) return;
-    final oldValue = getValue(property);
+    // The value that was there is read as it is stored: bringing it to the
+    // scale of the owner is the job of [getValue], so writing a value never
+    // fails on the value it replaces.
+    final oldValue = _effectiveValue(property);
     values[property] = value;
     _notifyEffectiveChange(property, oldValue);
   }
@@ -317,7 +338,7 @@ abstract class PropertyOwner extends ObservableObject {
   ) {
     _checkNotDisposed();
     if (!values.containsKey(property)) return;
-    final oldValue = getValue(property);
+    final oldValue = _effectiveValue(property);
     values.remove(property);
     _notifyEffectiveChange(property, oldValue);
   }

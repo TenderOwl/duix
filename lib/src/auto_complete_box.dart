@@ -1,3 +1,4 @@
+import 'control_look.dart';
 import 'drawing.dart';
 import 'events.dart';
 import 'geometry.dart';
@@ -485,11 +486,13 @@ final class _SuggestionPanel extends Control
     );
     final width = owner.suggestionBorderWidth;
     if (width > 0) {
-      context.drawRoundedRect(
+      paintControlBorder(
+        context,
         bounds,
-        radius,
-        radius,
-        Paint(owner.suggestionBorderColor, strokeWidth: width),
+        color: owner.suggestionBorderColor,
+        width: width,
+        radiusX: radius,
+        radiusY: radius,
       );
     }
     for (var index = 0; index < suggestions.length; index++) {

@@ -70,14 +70,17 @@ final class MenuItem extends TemplatedControl with TextRendering {
   /// The color of the line of a separator.
   static const defaultSeparatorColor = Color(0xFFC8C8CC);
 
-  /// The room at the start and at the end of a row.
-  static const double itemPadding = 8;
+  /// The room at the start and at the end of a row that rests.
+  static const double defaultItemPadding = 8;
 
   /// The room the mark of the state of the row takes.
-  static const double checkWidth = 16;
+  static const double defaultCheckWidth = 16;
+
+  /// The room between the mark of the state of the row and the text of it.
+  static const double defaultCheckGap = 4;
 
   /// The room between the text of the row and the text of the hotkey.
-  static const double hotkeyGap = 12;
+  static const double defaultHotkeyGap = 12;
 
   /// The least height of a row.
   static const double rowHeight = 22;
@@ -165,8 +168,81 @@ final class MenuItem extends TemplatedControl with TextRendering {
     affectsPaint: true,
   );
 
+  /// The width of the column the mark of the state of the row stands in.
+  ///
+  /// Every row keeps the column, whether it shows a mark or not, so the text
+  /// of every row of a menu stands on one line.
+  static const checkWidthProperty = DuiProperty<MenuItem, double>(
+    name: 'checkWidth',
+    defaultValue: defaultCheckWidth,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The room between the mark of the state of the row and the text of it.
+  static const checkGapProperty = DuiProperty<MenuItem, double>(
+    name: 'checkGap',
+    defaultValue: defaultCheckGap,
+    affectsPaint: true,
+  );
+
+  /// The radius of the corners of the plate that stands behind the row under
+  /// the pointer.
+  ///
+  /// Zero draws the plate as a plain rectangle that fills the whole row.
+  static const highlightRadiusProperty = DuiProperty<MenuItem, double>(
+    name: 'highlightRadius',
+    defaultValue: 0.0,
+    affectsPaint: true,
+  );
+
+  /// The room between the row and the plate that stands behind it.
+  ///
+  /// The plate stands inside the row, so the radius of the plate and the
+  /// radius of the menu stay concentric.
+  static const highlightInsetProperty = DuiProperty<MenuItem, double>(
+    name: 'highlightInset',
+    defaultValue: 0.0,
+    affectsPaint: true,
+  );
+
+  /// The room at the start and at the end of the row.
+  ///
+  /// The room stands between the edge of the row and the column of the mark of
+  /// its state, so the text of a row of a menu that keeps no column starts at
+  /// the edge of the row plus this room.
+  static const itemPaddingProperty = DuiProperty<MenuItem, double>(
+    name: 'itemPadding',
+    defaultValue: defaultItemPadding,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The room between the text of the row and the text of the hotkey.
+  ///
+  /// The menu takes the widest text and the widest hotkey of its rows, so the
+  /// room between them is never less than this value.
+  static const hotkeyGapProperty = DuiProperty<MenuItem, double>(
+    name: 'hotkeyGap',
+    defaultValue: defaultHotkeyGap,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The room at the start and at the end of the line of a separator.
+  ///
+  /// Zero draws the line from edge to edge of the row. A theme that keeps the
+  /// line inside the menu gives it the room of [itemPaddingProperty], so the
+  /// line starts where the text of the rows starts.
+  static const separatorInsetProperty = DuiProperty<MenuItem, double>(
+    name: 'separatorInset',
+    defaultValue: 0.0,
+    affectsPaint: true,
+  );
+
   final _clickHandlers = <void Function(MenuItem item)>[];
   bool _isHighlighted = false;
+  double? _menuCheckColumn;
   WindowHost? _hotkeyHost;
   String? _hotkeyFromCommand;
 
@@ -253,6 +329,62 @@ final class MenuItem extends TemplatedControl with TextRendering {
   Color get separatorColor => getValue<Color>(separatorColorProperty);
   set separatorColor(Color value) => setValue(separatorColorProperty, value);
 
+  /// The width of the column the mark of the state of the row stands in.
+  double get checkWidth => getValue(checkWidthProperty);
+  set checkWidth(double value) => setValue(checkWidthProperty, value);
+
+  /// The room between the mark of the state of the row and the text of it.
+  double get checkGap => getValue(checkGapProperty);
+  set checkGap(double value) => setValue(checkGapProperty, value);
+
+  /// The radius of the corners of the plate that stands behind the row under
+  /// the pointer.
+  double get highlightRadius => getValue(highlightRadiusProperty);
+  set highlightRadius(double value) => setValue(highlightRadiusProperty, value);
+
+  /// The room between the row and the plate that stands behind it.
+  double get highlightInset => getValue(highlightInsetProperty);
+  set highlightInset(double value) => setValue(highlightInsetProperty, value);
+
+  /// The room at the start and at the end of the row.
+  double get itemPadding => getValue(itemPaddingProperty);
+  set itemPadding(double value) => setValue(itemPaddingProperty, value);
+
+  /// The room between the text of the row and the text of the hotkey.
+  double get hotkeyGap => getValue(hotkeyGapProperty);
+  set hotkeyGap(double value) => setValue(hotkeyGapProperty, value);
+
+  /// The room at the start and at the end of the line of a separator.
+  double get separatorInset => getValue(separatorInsetProperty);
+  set separatorInset(double value) => setValue(separatorInsetProperty, value);
+
+  /// The width of the column the mark of the state of the row stands in.
+  ///
+  /// A row that stands alone keeps [checkWidth]. A row of a menu takes the
+  /// column that the menu keeps for the marks of its rows: the menu keeps no
+  /// column while none of its rows shows a mark, so the text of a menu without
+  /// marks stands at the edge of the row plus [itemPadding].
+  double get resolvedCheckWidth => _menuCheckColumn ?? checkWidth;
+
+  /// Takes the width of the column that the menu keeps for the marks of its
+  /// rows.
+  ///
+  /// The menu calls it before it measures, arranges and draws its rows, so the
+  /// rows of a menu agree with each other.
+  void applyCheckColumn(double width) {
+    if (_menuCheckColumn == width) return;
+    _menuCheckColumn = width;
+    invalidateMeasure();
+    invalidatePaint();
+  }
+
+  /// The width of the text of the row.
+  double get textWidth => _textLayoutFor(text).width;
+
+  /// The width of the text of the hotkey of the row.
+  double get hotkeyTextWidth =>
+      hotkey.isEmpty ? 0.0 : _hotkeyLayoutFor(hotkey).width;
+
   /// Whether the row stands out.
   ///
   /// The menu marks the row that stands out: the row under the pointer or the
@@ -332,6 +464,7 @@ final class MenuItem extends TemplatedControl with TextRendering {
   /// The state of the command changed, so the row changes its state.
   void _commandStateChanged() {
     invalidatePaint();
+    applyDisabledClass();
   }
 
   @override
@@ -421,7 +554,7 @@ final class MenuItem extends TemplatedControl with TextRendering {
     final hotkeyWidth = hotkey.isEmpty ? 0.0 : hotkeyLayout.width;
     final width =
         itemPadding * 2 +
-        checkWidth +
+        resolvedCheckWidth +
         textLayout.width +
         (hotkeyWidth > 0 ? hotkeyGap + hotkeyWidth : 0);
     final height = math.max(textLayout.height, hotkeyLayout.height);
@@ -435,14 +568,14 @@ final class MenuItem extends TemplatedControl with TextRendering {
       return;
     }
     if (isHighlighted) {
-      context.drawRect(bounds, Paint(resolvedHighlightColor));
+      _renderHighlight(context);
     }
     if (isCheckable && isChecked) {
       _renderCheck(context);
     }
     final textLayout = _textLayoutFor(text);
     final paint = Paint(resolvedColor);
-    final textLeft = bounds.left + itemPadding + checkWidth;
+    final textLeft = bounds.left + itemPadding + resolvedCheckWidth;
     textLayout.draw(
       context,
       Point(textLeft, bounds.top + (bounds.height - textLayout.height) / 2),
@@ -460,16 +593,46 @@ final class MenuItem extends TemplatedControl with TextRendering {
     );
   }
 
+  /// Draws the plate that stands behind the row under the pointer.
+  ///
+  /// The plate stands inside the row, so its corners stay concentric with the
+  /// corners of the menu.
+  void _renderHighlight(DrawingContext context) {
+    final inset = highlightInset;
+    final rect = Rect.fromLTWH(
+      bounds.left + inset,
+      bounds.top + inset,
+      math.max(0.0, bounds.width - inset * 2),
+      math.max(0.0, bounds.height - inset * 2),
+    );
+    if (rect.width <= 0 || rect.height <= 0) return;
+    final radius = highlightRadius;
+    final paint = Paint(resolvedHighlightColor);
+    if (radius > 0) {
+      context.drawRoundedRect(rect, radius, radius, paint);
+      return;
+    }
+    context.drawRect(rect, paint);
+  }
+
   /// Draws the mark of the state of the item.
   void _renderCheck(DrawingContext context) {
     final rect = checkRect;
+    if (rect.width <= 0 || rect.height <= 0) return;
     context.drawPath(_checkMark(rect), Paint(resolvedColor, strokeWidth: 2));
   }
 
   /// The room the mark of the state of the item takes.
+  ///
+  /// The mark stands at the start of its column, and the room between the mark
+  /// and the text of the row is [checkGap]. The mark takes no room while the
+  /// menu keeps no column for the marks.
   Rect get checkRect {
-    final size = math.min(checkWidth - 4, bounds.height - 8);
-    final left = bounds.left + itemPadding + (checkWidth - 4 - size) / 2;
+    final column = resolvedCheckWidth;
+    if (column <= 0) return Rect.zero;
+    final box = math.max(0.0, column - checkGap);
+    final size = math.min(box, math.max(0.0, bounds.height - 8));
+    final left = bounds.left + itemPadding + (box - size) / 2;
     final top = bounds.top + (bounds.height - size) / 2;
     return Rect.fromLTWH(left, top, size, size);
   }
@@ -483,11 +646,18 @@ final class MenuItem extends TemplatedControl with TextRendering {
   }
 
   /// Draws the line of a separator.
+  ///
+  /// The line stands [separatorMargin] below the top of the row and keeps
+  /// [separatorInset] from the edges of the row.
   void _renderSeparator(DrawingContext context) {
+    final inset = separatorInset;
+    final left = bounds.left + inset;
+    final right = bounds.right - inset;
+    if (right <= left) return;
     final top = bounds.top + separatorMargin;
     context.drawLine(
-      Point(bounds.left, top),
-      Point(bounds.right, top),
+      Point(left, top),
+      Point(right, top),
       Paint(separatorColor, strokeWidth: separatorThickness),
     );
   }
@@ -647,8 +817,27 @@ final class Menu extends TemplatedControl
   double get cornerRadius => getValue(cornerRadiusProperty);
   set cornerRadius(double value) => setValue(cornerRadiusProperty, value);
 
+  @override
+  DuiProperty<dynamic, double>? get cornerRadiusPropertyOf =>
+      cornerRadiusProperty;
+
+  /// The radius of the corners of the menu that is concentric with the
+  /// surface the menu stands in.
+  double get resolvedCornerRadius => resolveCornerRadius(cornerRadiusProperty);
+
+  @override
+  EdgeInsets get contentInsets => const EdgeInsets.all(innerGap);
+
   /// The items of the menu.
   List<MenuItem> get items => _items;
+
+  /// Whether the menu keeps the column of the marks of the states of its rows.
+  ///
+  /// The menu keeps the column while at least one of its rows shows the state
+  /// of its item, so the text of every row stands on one line. A menu without
+  /// such a row keeps no column: its rows start their text at the edge of the
+  /// row plus the room of the row, the way a menu of a desktop does.
+  bool get keepsCheckColumn => _items.any((item) => item.isCheckable);
 
   /// The item that stands out.
   MenuItem? get highlightedItem => _highlighted;
@@ -834,25 +1023,70 @@ final class Menu extends TemplatedControl
 
   @override
   Size measureContentCore(Size availableSize) {
+    _updateCheckColumns();
     var width = 0.0;
     var height = 0.0;
+    var text = 0.0;
+    var hotkey = 0.0;
+    var gap = 0.0;
+    var padding = 0.0;
+    var column = 0.0;
     for (final item in _items) {
       final size = item.measure(const Size(double.infinity, double.infinity));
       width = math.max(width, size.width);
       height += size.height;
+      if (item.isSeparator) continue;
+      text = math.max(text, item.textWidth);
+      padding = math.max(padding, item.itemPadding);
+      column = math.max(column, item.resolvedCheckWidth);
+      if (item.hotkey.isNotEmpty) {
+        hotkey = math.max(hotkey, item.hotkeyTextWidth);
+        gap = math.max(gap, item.hotkeyGap);
+      }
     }
-    final padding = _innerPadding;
-    return padding.inflateSize(Size(width, height));
+    // The widest text and the widest hotkey of the menu keep the room between
+    // them whatever rows they stand in, so a hotkey never comes close to the
+    // text of another row.
+    if (hotkey > 0) {
+      width = math.max(width, padding * 2 + column + text + gap + hotkey);
+    }
+    final innerPadding = _innerPadding;
+    return innerPadding.inflateSize(Size(width, height));
   }
 
   @override
   void arrangeContentCore(Rect finalRect) {
+    _updateCheckColumns();
     final content = finalRect.deflate(_innerPadding);
     var top = content.top;
     for (final item in _items) {
       final height = item.desiredSize.height;
       item.arrange(Rect.fromLTWH(content.left, top, content.width, height));
       top += height;
+    }
+  }
+
+  /// Gives every row the column of the marks that the menu keeps.
+  void _updateCheckColumns() {
+    final keeps = keepsCheckColumn;
+    for (final item in _items) {
+      item.applyCheckColumn(keeps ? item.checkWidth : 0.0);
+    }
+  }
+
+  /// A row of the menu changed, so the menu measures itself again.
+  void _itemChanged(PropertyChangedEvent event) {
+    final property = event.property;
+    if (identical(property, MenuItem.textProperty) ||
+        identical(property, MenuItem.hotkeyProperty) ||
+        identical(property, MenuItem.isCheckableProperty) ||
+        identical(property, MenuItem.fontSizeProperty) ||
+        identical(property, MenuItem.itemPaddingProperty) ||
+        identical(property, MenuItem.hotkeyGapProperty) ||
+        identical(property, MenuItem.checkWidthProperty) ||
+        identical(property, MenuItem.checkGapProperty)) {
+      invalidateMeasure();
+      invalidatePaint();
     }
   }
 
@@ -865,24 +1099,18 @@ final class Menu extends TemplatedControl
 
   @override
   void renderContentCore(DrawingContext context) {
-    final radius = cornerRadius;
-    paintControlBody(
+    _updateCheckColumns();
+    final radius = resolvedCornerRadius;
+    paintControlFrame(
       context,
       bounds,
       resolvedLook,
       resolvedBackground,
+      borderColor: resolvedBorderColor,
+      borderWidth: borderWidth,
       radiusX: radius,
       radiusY: radius,
     );
-    final width = borderWidth;
-    if (width > 0) {
-      context.drawRoundedRect(
-        bounds,
-        radius,
-        radius,
-        Paint(resolvedBorderColor, strokeWidth: width),
-      );
-    }
     for (final item in _items) {
       item.render(context);
     }
@@ -943,6 +1171,7 @@ final class _MenuItems extends ListBase<MenuItem> {
     _prepare(value);
     _items[index] = value;
     old
+      ..removePropertyListener(owner._itemChanged)
       ..attachToParent(null)
       ..mountTo(null);
     owner.invalidateMeasure();
@@ -966,6 +1195,7 @@ final class _MenuItems extends ListBase<MenuItem> {
   MenuItem removeAt(int index) {
     final element = _items.removeAt(index);
     element
+      ..removePropertyListener(owner._itemChanged)
       ..attachToParent(null)
       ..mountTo(null);
     owner.invalidateMeasure();
@@ -976,6 +1206,7 @@ final class _MenuItems extends ListBase<MenuItem> {
   void clear() {
     for (final element in _items) {
       element
+        ..removePropertyListener(owner._itemChanged)
         ..attachToParent(null)
         ..mountTo(null);
     }
@@ -991,6 +1222,7 @@ final class _MenuItems extends ListBase<MenuItem> {
       throw StateError('The item already belongs to another parent.');
     }
     element
+      ..addPropertyListener(owner._itemChanged)
       ..attachToParent(owner)
       ..mountTo(owner.window);
   }

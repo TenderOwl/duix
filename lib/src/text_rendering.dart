@@ -1,3 +1,4 @@
+import 'ellipsize.dart';
 import 'geometry.dart';
 import 'headless_text_layout.dart';
 import 'text_layout.dart';
@@ -31,6 +32,8 @@ mixin TextRendering on UIElement {
   ///
   /// The text is cut when it does not fit the room and the element names an
   /// ellipsis: the cut text takes the ellipsis in place of the part it lost.
+  /// A call that names an ellipsis of its own takes that one, whatever the
+  /// element says.
   ///
   /// The spans are the parts of the text with a look of their own. The parts
   /// of the text without a span take the look of the text itself.
@@ -38,8 +41,11 @@ mixin TextRendering on UIElement {
     required String text,
     required double fontSize,
     required double maxWidth,
+    String? fontFamily,
+    int fontWeight = TextLayoutOptions.normalFontWeight,
     TextAlignment alignment = TextAlignment.start,
     List<TextLayoutSpan> spans = const [],
+    Ellipsize? ellipsize,
   }) {
     // A control without a room for its text has no text: the backend cannot
     // build a layout without a width, and there is nothing to draw anyway.
@@ -50,9 +56,11 @@ mixin TextRendering on UIElement {
       fontSize: fontSize,
       maxWidth: maxWidth,
       scale: window?.displayScale ?? 1,
+      fontFamily: fontFamily,
+      fontWeight: fontWeight,
       alignment: alignment,
       direction: flowDirection,
-      ellipsize: ellipsize,
+      ellipsize: ellipsize ?? this.ellipsize,
       spans: spans,
     );
     return _textLayout.resolve(options, factory);
@@ -68,7 +76,10 @@ mixin TextRendering on UIElement {
     required String text,
     required double fontSize,
     required double maxWidth,
+    String? fontFamily,
+    int fontWeight = TextLayoutOptions.normalFontWeight,
     TextAlignment alignment = TextAlignment.start,
+    Ellipsize? ellipsize,
   }) {
     // A control without a room for its text has no text.
     if (maxWidth.isNaN || maxWidth <= 0) return const EmptyTextLayout();
@@ -78,9 +89,11 @@ mixin TextRendering on UIElement {
       fontSize: fontSize,
       maxWidth: maxWidth,
       scale: window?.displayScale ?? 1,
+      fontFamily: fontFamily,
+      fontWeight: fontWeight,
       alignment: alignment,
       direction: flowDirection,
-      ellipsize: ellipsize,
+      ellipsize: ellipsize ?? this.ellipsize,
     );
     final cache = _namedLayouts.putIfAbsent(name, CachedTextLayout.new);
     return cache.resolve(options, factory);
@@ -97,5 +110,27 @@ mixin TextRendering on UIElement {
       cache.dispose();
     }
     _namedLayouts.clear();
+  }
+
+  /// The share of the size of the font that the height of a capital letter
+  /// takes.
+  ///
+  /// The eye takes the middle of the capitals of a text for its middle, and
+  /// not the middle of the box of the line with its space under the letters.
+  static const double capHeightShare = 0.7;
+
+  /// The top of a text of one line whose capitals stand in the middle of
+  /// [rect].
+  ///
+  /// The middle of the capitals is the middle of the rectangle, so a text
+  /// stands in the middle of a round badge or next to the mark of a control
+  /// without the space under the letters pushing it up. A text of many lines
+  /// is centered as a block.
+  double opticalTextTop(Rect rect, TextLayout layout, double fontSize) {
+    if (layout.height > fontSize * 1.6) {
+      return rect.top + (rect.height - layout.height) / 2;
+    }
+    final middle = rect.top + rect.height / 2;
+    return middle - (layout.baseline - fontSize * capHeightShare / 2);
   }
 }

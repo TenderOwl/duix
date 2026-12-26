@@ -9,6 +9,7 @@ import 'events.dart';
 import 'geometry.dart';
 import 'label.dart';
 import 'properties.dart';
+import 'scale.dart';
 import 'state_value.dart';
 import 'ui_element.dart';
 
@@ -269,6 +270,7 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
     name: 'padding',
     defaultValue: defaultPadding,
     affectsMeasure: true,
+    scale: ScaleKind.spacing,
   );
 
   /// The room between the parts of the dialog.
@@ -276,6 +278,7 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
     name: 'gap',
     defaultValue: defaultGap,
     affectsMeasure: true,
+    scale: ScaleKind.spacing,
   );
 
   /// The look of the body of the dialog.
@@ -343,6 +346,17 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
   /// The radius of the corners of the dialog.
   double get cornerRadius => getValue(cornerRadiusProperty);
   set cornerRadius(double value) => setValue(cornerRadiusProperty, value);
+
+  @override
+  DuiProperty<dynamic, double>? get cornerRadiusPropertyOf =>
+      cornerRadiusProperty;
+
+  /// The radius of the corners of the dialog that is concentric with the
+  /// surface the dialog stands in.
+  double get resolvedCornerRadius => resolveCornerRadius(cornerRadiusProperty);
+
+  @override
+  EdgeInsets get contentInsets => padding;
 
   /// The room around the parts of the dialog.
   EdgeInsets get padding => getValue(paddingProperty);
@@ -512,29 +526,17 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
 
   @override
   void renderCore(DrawingContext context) {
-    final radius = cornerRadius;
-    context.drawRoundedRect(
-      bounds,
-      radius,
-      radius,
-      controlBodyPaint(resolvedLook, resolvedBackground, bounds: bounds),
-    );
-    paintControlGloss(
+    final radius = resolvedCornerRadius;
+    paintControlFrame(
       context,
       bounds,
       resolvedLook,
+      resolvedBackground,
+      borderColor: resolvedBorderColor,
+      borderWidth: borderWidth,
       radiusX: radius,
       radiusY: radius,
     );
-    final width = borderWidth;
-    if (width > 0) {
-      context.drawRoundedRect(
-        bounds,
-        radius,
-        radius,
-        Paint(resolvedBorderColor, strokeWidth: width),
-      );
-    }
     if (title.isNotEmpty) _titleLabel.render(context);
     _content?.render(context);
     for (final button in _buttons) {

@@ -8,6 +8,7 @@ import 'drawing.dart';
 import 'focus_decoration.dart';
 import 'geometry.dart';
 import 'properties.dart';
+import 'scale.dart';
 import 'semantics.dart';
 import 'state_value.dart';
 
@@ -313,11 +314,13 @@ final class Switch extends CheckableControl with ControlLookMixin<Switch> {
     final border = isEnabled
         ? Color.lerp(resolvedTrackBorderColor, resolvedTrackOnColor, travel)
         : resolvedTrackBorderColor;
-    context.drawRoundedRect(
+    paintControlBorder(
+      context,
       rect,
-      radius,
-      radius,
-      Paint(border, strokeWidth: 1),
+      color: border,
+      width: 1,
+      radiusX: radius,
+      radiusY: radius,
     );
 
     final thumb = thumbRect;
@@ -326,8 +329,24 @@ final class Switch extends CheckableControl with ControlLookMixin<Switch> {
       thumb,
       resolvedLook,
       resolvedThumbColor,
-      shadow: const Shadow(Color(0x40000000), blurRadius: 2, offsetY: 1),
+      shadow: _thumbShadow,
     );
+  }
+
+  /// The shadow under the thumb of the switch.
+  static const _thumbShadow = Shadow(
+    Color(0x40000000),
+    blurRadius: 2,
+    offsetY: 1,
+  );
+
+  /// The thumb stands at the end of the track, so its shadow may fall outside
+  /// of the bounds of the switch.
+  @override
+  double get paintReach {
+    final own = super.paintReach;
+    final reach = shadowReach(_thumbShadow);
+    return reach > own ? reach : own;
   }
 
   @override

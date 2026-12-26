@@ -7,6 +7,7 @@ import 'properties.dart';
 import 'semantics.dart';
 import 'state_value.dart';
 import 'templated_control.dart';
+import 'text_layout.dart';
 import 'text_rendering.dart';
 import 'ui_element.dart';
 
@@ -14,6 +15,8 @@ final class Label extends TemplatedControl with TextRendering {
   Label({
     String text = '',
     double fontSize = 14,
+    int fontWeight = TextLayoutOptions.normalFontWeight,
+    String? fontFamily,
     Color color = Colors.black,
     TextAlignment alignment = TextAlignment.start,
     Ellipsize ellipsize = Ellipsize.none,
@@ -21,6 +24,8 @@ final class Label extends TemplatedControl with TextRendering {
        super(templateProperty: templateProperty) {
     setValue(textProperty, text);
     setValue(fontSizeProperty, fontSize);
+    setValue(fontWeightProperty, fontWeight);
+    setValue(fontFamilyProperty, fontFamily);
     setValue(colorProperty, StateValue.constant(color));
     setValue(UIElement.ellipsizeProperty, ellipsize);
   }
@@ -41,6 +46,32 @@ final class Label extends TemplatedControl with TextRendering {
   static const fontSizeProperty = DuiProperty<Label, double>(
     name: 'fontSize',
     defaultValue: 14,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The weight of the font of the text of the label.
+  ///
+  /// The weight is the thickness of the strokes of the font, from 100 to 900:
+  /// 400 is the weight of a text that rests, 500 the weight of a text that
+  /// stands out a little and 700 the weight of a bold text. A font that has no
+  /// face of the given weight takes the closest one it has.
+  static const fontWeightProperty = DuiProperty<Label, int>(
+    name: 'fontWeight',
+    defaultValue: TextLayoutOptions.normalFontWeight,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The family of the font of the text of the label.
+  ///
+  /// The family names the font of the text, and the system falls back to the
+  /// font of its own when it has no font of that family. A family of a
+  /// monospaced font gives the digits of a text the same width, so a text
+  /// that changes its numbers does not jump.
+  static const fontFamilyProperty = DuiProperty<Label, String?>(
+    name: 'fontFamily',
+    defaultValue: null,
     affectsMeasure: true,
     affectsPaint: true,
   );
@@ -66,6 +97,14 @@ final class Label extends TemplatedControl with TextRendering {
 
   double get fontSize => getValue(fontSizeProperty);
   set fontSize(double value) => setValue(fontSizeProperty, value);
+
+  /// The weight of the font of the text of the label.
+  int get fontWeight => getValue(fontWeightProperty);
+  set fontWeight(int value) => setValue(fontWeightProperty, value);
+
+  /// The family of the font of the text of the label.
+  String? get fontFamily => getValue(fontFamilyProperty);
+  set fontFamily(String? value) => setValue(fontFamilyProperty, value);
 
   /// The color of the text of the label.
   ///
@@ -108,6 +147,8 @@ final class Label extends TemplatedControl with TextRendering {
     final layout = textLayout(
       text: text,
       fontSize: fontSize,
+      fontWeight: fontWeight,
+      fontFamily: fontFamily,
       maxWidth: availableSize.width,
       alignment: alignment,
     );
@@ -119,6 +160,8 @@ final class Label extends TemplatedControl with TextRendering {
     final layout = textLayout(
       text: text,
       fontSize: fontSize,
+      fontWeight: fontWeight,
+      fontFamily: fontFamily,
       maxWidth: bounds.width,
       alignment: alignment,
     );

@@ -250,10 +250,9 @@ abstract class CheckableControl extends TemplatedControl with TextRendering {
 
     final layout = _layoutFor(_labelWidthFor(bounds.size));
     final rect = labelRect;
-    final top = rect.top + (rect.height - layout.height) / 2;
     layout.draw(
       context,
-      Point(rect.left, top),
+      Point(rect.left, opticalTextTop(rect, layout, fontSize)),
       paint: Paint(isEnabled ? resolvedColor : disabledColor),
     );
   }

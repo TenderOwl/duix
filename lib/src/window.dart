@@ -174,6 +174,13 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   /// shape that fits the place where the pointer stands.
   void Function(Cursor cursor)? cursorHandler;
 
+  /// The handler that takes the title of the window.
+  ///
+  /// The host of the window sets the handler, and the window tells it every
+  /// title that the program gives it, so the title that the system shows
+  /// follows [title] while the window is on the screen.
+  void Function(String title)? titleHandler;
+
   /// The shape of the pointer of the mouse right now.
   ///
   /// The value changes when the pointer comes over another element, so a
@@ -297,12 +304,17 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     }
   }
 
+  /// The title that the system shows for the window.
+  ///
+  /// A window that is already on the screen takes a new title at once: the
+  /// host of the window puts it into the system.
   String get title => _title;
   set title(String value) {
     if (_title == value) return;
     final oldValue = _title;
     _title = value;
     notifyPropertyChanged('title', oldValue, value);
+    titleHandler?.call(value);
   }
 
   /// The background of the window.
@@ -395,7 +407,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
       addFullDamage();
       return;
     }
-    final margin = damageMargin + element.paintMargin;
+    final margin = damageMargin + element.subtreePaintMargin;
     final rect = Rect.fromLTWH(
       bounds.left - margin,
       bounds.top - margin,
@@ -488,14 +500,26 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
 
     if (overlay.isVisible) {
       // The arrow of a popup stands between the popup and the thing that
-      // opened it, so the region of the popup grows by the size of the arrow.
-      join(overlay.popupRect, damageMargin + overlay.arrowSize);
+      // opened it, so the region of the popup grows by the size of the arrow,
+      // and the shadow of the content of the popup falls around it.
+      join(
+        overlay.popupRect,
+        damageMargin +
+            overlay.arrowSize +
+            (overlay.content?.subtreePaintMargin ?? 0),
+      );
     }
     if (tooltipLayer.isVisible) {
-      join(tooltipLayer.contentRect, damageMargin);
+      join(
+        tooltipLayer.contentRect,
+        damageMargin + (tooltipLayer.content?.subtreePaintMargin ?? 0),
+      );
     }
     if (dialogLayer.isVisible) {
-      join(dialogLayer.dialogRect, damageMargin);
+      join(
+        dialogLayer.dialogRect,
+        damageMargin + (dialogLayer.content?.subtreePaintMargin ?? 0),
+      );
     }
     return region;
   }
@@ -982,6 +1006,10 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     bool altPressed = false,
   }) {
     updateLayout();
+    // The focus that comes from the pointer shows no ring of the keyboard, so
+    // the source is told before the press reaches the control that takes the
+    // focus.
+    focusManager.setFocusSource(fromKeyboard: false);
     final target = _hitTest(position);
     if (target == null) return;
     final count = _clickCount(position, button);
@@ -1203,6 +1231,10 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     int physicalKeyCode = 0,
     int logicalKeyCode = 0,
   }) {
+    // The focus that comes from the keyboard shows the ring of the focus, so
+    // the source is told before the key reaches the control that takes the
+    // focus.
+    focusManager.setFocusSource(fromKeyboard: true);
     final args = KeyEventArgs(
       key,
       shiftPressed: shiftPressed,

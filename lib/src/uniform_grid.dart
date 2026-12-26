@@ -49,7 +49,7 @@ final class UniformGrid extends Panel {
     invalidateMeasure();
   }
 
-  double get spacing => _spacing;
+  double get spacing => governSpacing(_spacing, 'spacing');
   set spacing(double value) {
     _validateSpacing(value);
     if (_spacing == value) return;
@@ -86,8 +86,8 @@ final class UniformGrid extends Panel {
     }
 
     return Size(
-      cellWidth * columns + _spacing * (columns - 1),
-      cellHeight * rows + _spacing * (rows - 1),
+      cellWidth * columns + spacing * (columns - 1),
+      cellHeight * rows + spacing * (rows - 1),
     );
   }
 
@@ -97,8 +97,8 @@ final class UniformGrid extends Panel {
     if (visible.isEmpty) return;
     final columns = _resolvedColumns(visible.length);
     final rows = _resolvedRows(visible.length);
-    final cellWidth = (finalRect.width - _spacing * (columns - 1)) / columns;
-    final cellHeight = (finalRect.height - _spacing * (rows - 1)) / rows;
+    final cellWidth = (finalRect.width - spacing * (columns - 1)) / columns;
+    final cellHeight = (finalRect.height - spacing * (rows - 1)) / rows;
 
     for (var index = 0; index < visible.length; index++) {
       final child = visible[index];
@@ -106,8 +106,8 @@ final class UniformGrid extends Panel {
       final row = index ~/ columns;
       child.arrange(
         Rect.fromLTWH(
-          finalRect.left + column * (cellWidth + _spacing),
-          finalRect.top + row * (cellHeight + _spacing),
+          finalRect.left + column * (cellWidth + spacing),
+          finalRect.top + row * (cellHeight + spacing),
           cellWidth,
           cellHeight,
         ),
@@ -136,7 +136,7 @@ final class UniformGrid extends Panel {
   /// The size of a cell along one axis.
   double _cellSize(double available, int count) {
     if (!available.isFinite) return double.infinity;
-    final size = (available - _spacing * (count - 1)) / count;
+    final size = (available - spacing * (count - 1)) / count;
     return size < 0 ? 0 : size;
   }
 

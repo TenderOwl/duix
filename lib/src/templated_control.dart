@@ -269,7 +269,7 @@ abstract class TemplatedControl extends Control {
     for (final element in _hostedParts) {
       element.render(context);
     }
-    if (isFocused && isFocusable && !drawsOwnFocusRing) {
+    if (showsFocusRing && isFocusable && !drawsOwnFocusRing) {
       drawFocusRing(
         context,
         focusRingBounds,
@@ -278,6 +278,7 @@ abstract class TemplatedControl extends Control {
         radius: focusRingRadius,
         width: focusRingWidth,
         glow: focusRingGlow,
+        offset: focusRingOffset,
       );
     }
   }

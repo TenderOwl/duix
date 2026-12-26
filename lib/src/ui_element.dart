@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'control_look.dart';
@@ -19,6 +20,7 @@ import 'icon_theme.dart';
 import 'observable.dart';
 import 'popup.dart';
 import 'properties.dart';
+import 'scale.dart';
 import 'semantics.dart';
 import 'size_request.dart';
 import 'state_value.dart';
@@ -231,6 +233,16 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
     defaultValue: <String>[],
   );
 
+  /// The class of CSS that names an element that cannot be used.
+  ///
+  /// The class is the way a theme reaches the text and the icon of a control
+  /// that is out of use: the rule `.is-disabled label` gives the label inside
+  /// a disabled control the muted color of the theme. The state of an element
+  /// belongs to the element itself, so the label inside a disabled button
+  /// still holds the state of a control that can be used; the class tells the
+  /// theme that the whole control is out of use.
+  static const disabledCssClass = 'is-disabled';
+
   static const previewPointerDown = RoutedEvent<PointerEventArgs>(
     'previewPointerDown',
     RoutingStrategy.tunnel,
@@ -293,6 +305,7 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
   WindowHost? _window;
   Rect _bounds = Rect.zero;
   double _paintMargin = 0;
+  double? _subtreePaintMargin;
   Size _desiredSize = Size.zero;
   Size _naturalSize = Size.zero;
   Size _minimumSize = Size.zero;
@@ -358,17 +371,61 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
   Size get arrangedSize => _arrangedSize;
   bool get isMounted => _isMounted;
 
+  /// How far the element paints outside of its bounds because of what it draws
+  /// itself.
+  ///
+  /// An element that draws a shadow or a halo around its own body answers
+  /// with the distance that shadow or halo reaches, so a frame that repaints
+  /// a part of the window keeps the whole shadow. An element that paints
+  /// nothing outside of its bounds answers with zero.
+  double get paintReach => 0;
+
   /// How far the element paints outside of its bounds.
   ///
   /// A control paints a shadow and a halo outside of its bounds, so the
   /// damaged region of the frame is a little wider than the element itself.
   /// The margin of the element adds to that width, so an element that paints
-  /// far outside of its bounds names the distance here.
-  double get paintMargin => _paintMargin;
+  /// far outside of its bounds names the distance here, and the reach of what
+  /// the element draws itself comes on top of it.
+  double get paintMargin => _paintMargin + paintReach;
+
   set paintMargin(double value) {
     if (_paintMargin == value) return;
     _paintMargin = value;
+    _invalidateSubtreePaintMargin();
     invalidatePaint();
+  }
+
+  /// How far this element and the elements inside it paint outside of the
+  /// bounds of this element.
+  ///
+  /// A container is not painted again while the damaged region of the frame
+  /// lies outside of its bounds, so the container has to know how far the
+  /// shadows of the elements inside it reach: the shadow of a child falls
+  /// outside of the bounds of the parent.
+  double get subtreePaintMargin {
+    final known = _subtreePaintMargin;
+    if (known != null) return known;
+    var margin = paintMargin;
+    for (final child in logicalChildren) {
+      final reach = child.subtreePaintMargin;
+      if (reach > margin) margin = reach;
+    }
+    _subtreePaintMargin = margin;
+    return margin;
+  }
+
+  /// Forgets the margin of the subtree of this element and of the subtrees
+  /// above it.
+  ///
+  /// An element that holds no margin may stand under an element that holds
+  /// one, so the walk goes up to the root of the tree.
+  void _invalidateSubtreePaintMargin() {
+    UIElement? current = this;
+    while (current != null) {
+      current._subtreePaintMargin = null;
+      current = current._logicalParent;
+    }
   }
 
   double get minWidth => _minWidth;
@@ -405,7 +462,12 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
     );
   }
 
-  EdgeInsets get margin => _margin;
+  EdgeInsets get margin {
+    final scale = theme?.allScale;
+    if (scale == null) return _margin;
+    return scale.governInsets(_margin, 'margin');
+  }
+
   set margin(EdgeInsets value) {
     for (final component in [
       value.left,
@@ -510,6 +572,21 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
     invalidatePaint();
     _window?.validateFocus();
     notifyPropertyChanged('isEnabled', oldValue, value);
+    applyDisabledClass();
+  }
+
+  /// Takes the class of CSS of an element that cannot be used, or takes it
+  /// away.
+  ///
+  /// A control that takes its state from something else, like a button that
+  /// follows the command of the program, calls this when that state changes,
+  /// because the setter of [isEnabled] knows nothing about it.
+  void applyDisabledClass() {
+    if (isEnabled) {
+      removeCssClass(disabledCssClass);
+    } else {
+      addCssClass(disabledCssClass);
+    }
   }
 
   /// Limits Tab traversal to this element's descendants.
@@ -538,6 +615,122 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
   /// below it. Setting it to null takes the local theme away, so the element
   /// follows the theme of its parent again.
   set theme(Theme? value) => setValue(themeProperty, value);
+
+  /// The scale that limits the values of this element.
+  ///
+  /// The scale comes from the theme of the element, so an element without a
+  /// theme, or with a theme that holds no scale, limits nothing.
+  ThemeScale? get themeScale => theme?.allScale;
+
+  @override
+  Object? governValue(DuiProperty<dynamic, dynamic> property, Object? value) {
+    if (property.scale == ScaleKind.none) return value;
+    final scale = themeScale;
+    if (scale == null) return value;
+    return switch (property.scale) {
+      ScaleKind.spacing => switch (value) {
+        final double number => scale.governSpacing(number, property.name),
+        final EdgeInsets insets => scale.governInsets(insets, property.name),
+        _ => value,
+      },
+      ScaleKind.none => value,
+    };
+  }
+
+  /// Brings a spacing of this element to the scale of its theme.
+  ///
+  /// A spacing that a property does not hold, like the spacing of a panel, is
+  /// brought to the scale here. An element without a scale keeps the value.
+  double governSpacing(double value, String name) {
+    final scale = themeScale;
+    return scale == null ? value : scale.governSpacing(value, name);
+  }
+
+  /// Brings every side of a padding of this element to the scale of its
+  /// theme.
+  EdgeInsets governInsets(EdgeInsets value, String name) {
+    final scale = themeScale;
+    return scale == null ? value : scale.governInsets(value, name);
+  }
+
+  /// The property that holds the radius of the corners of this element.
+  ///
+  /// An element that draws a body with rounded corners answers with the
+  /// property of its radius, so the element knows the radius of its own
+  /// shape. An element without corners of its own answers with null, and the
+  /// elements inside it take the radius of the nearest surface around them.
+  DuiProperty<dynamic, double>? get cornerRadiusPropertyOf => null;
+
+  /// The room this element keeps between its own edge and its content.
+  ///
+  /// A container answers with its padding, so the distance between the
+  /// corners of the container and the corners of its content is known. The
+  /// distance is what the concentric radius is made of.
+  EdgeInsets get contentInsets => EdgeInsets.zero;
+
+  /// The radius the surface around this element leaves for its corners.
+  ///
+  /// The value is null when no surface with rounded corners stands around
+  /// the element. Otherwise it is the radius of the nearest such surface
+  /// without the room that lies between that surface and this element, so
+  /// the corners of the element are concentric with the corners of the
+  /// surface. A card of the radius 12 with a button 4 pixels away from its
+  /// edge leaves the radius 8 for the button.
+  double? get ambientCornerRadius => ambientCornerRadiusAbove(0);
+
+  /// The radius the surface around this element leaves for its corners, never
+  /// below [floor].
+  ///
+  /// An element that stands far from the corners of its surface keeps the
+  /// radius of its own, so the room that lies between the element and the
+  /// surface never takes the curve away from the element.
+  double? ambientCornerRadiusAbove(double floor) {
+    var inset = 0.0;
+    for (
+      var element = logicalParent;
+      element != null;
+      element = element.logicalParent
+    ) {
+      final insets = element.contentInsets;
+      // The largest side is taken, so the corners of the element never
+      // stand closer to the corners of the surface than the radius allows.
+      inset += math.max(
+        math.max(insets.left, insets.top),
+        math.max(insets.right, insets.bottom),
+      );
+      final property = element.cornerRadiusPropertyOf;
+      if (property == null) continue;
+      return Radii.concentric(
+        element.resolveCornerRadius(property),
+        inset,
+        floor: floor,
+      );
+    }
+    return null;
+  }
+
+  /// The radius of the corners of this element.
+  ///
+  /// A value that the program set itself wins: the program asked for that
+  /// radius, and the element keeps it. A value that comes from a theme or
+  /// from the element itself gives way to the radius of the surface around
+  /// the element, so the corners of the element are concentric with the
+  /// corners of that surface, but never below the radius of the element
+  /// itself.
+  double resolveCornerRadius(DuiProperty<dynamic, double> property) {
+    final own = getValue(property);
+    switch (getValueSource(property)) {
+      case DuiValueSource.local:
+      case DuiValueSource.style:
+      case DuiValueSource.binding:
+      case DuiValueSource.animation:
+        return own;
+      case DuiValueSource.defaultValue:
+      case DuiValueSource.inherited:
+      case DuiValueSource.implicit:
+        return ambientCornerRadiusAbove(own) ?? own;
+    }
+  }
 
   /// The id of the element in the stylesheet of CSS.
   ///
@@ -860,7 +1053,7 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
   /// The region of the frame holds the pixels of the last frame outside of
   /// it, so an element that paints nothing inside it is not painted again.
   bool _paintsInside(Rect damage) {
-    final margin = damageMargin + paintMargin;
+    final margin = damageMargin + subtreePaintMargin;
     final bounds = _bounds;
     return bounds.left - margin < damage.right &&
         bounds.right + margin > damage.left &&
@@ -1073,6 +1266,9 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
   }
 
   void invalidatePaint() {
+    // What the element draws may reach farther than it did, so the margins of
+    // the subtrees around it are forgotten.
+    _invalidateSubtreePaintMargin();
     _window?.addPaintDamage(this);
     _window?.requestFrame();
   }
@@ -1135,7 +1331,11 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
       throw ArgumentError('An element cannot be its own parent.');
     }
     if (identical(_logicalParent, parent)) return;
+    // The subtree of the old parent loses the reach of this element, and the
+    // subtree of the new one gains it.
+    _invalidateSubtreePaintMargin();
     _logicalParent = parent;
+    _invalidateSubtreePaintMargin();
     _inheritDataContext(parent?.dataContext);
     _inheritFlowDirection(parent?.flowDirection);
     _inheritEllipsize(parent?.ellipsize);
@@ -1377,6 +1577,34 @@ abstract class Control extends UIElement {
     affectsPaint: true,
   );
 
+  /// The distance between the edge of the control and the line of the ring.
+  ///
+  /// Zero draws the ring inside the bounds of the control, the way a control
+  /// that paints its own frame does. A positive value draws the ring outside
+  /// of them: the outline of the shape of the control, pushed that many pixels
+  /// away from its edge, so the ring never covers the drawing of the control.
+  /// A theme that draws a crisp ring around the control, and not inside it,
+  /// sets the offset here and leaves the glow at zero.
+  static const focusRingOffsetProperty = DuiProperty<Control, double>(
+    name: 'focusRingOffset',
+    defaultValue: 0,
+    affectsPaint: true,
+  );
+
+  /// Whether the ring of the focus is drawn only when the focus came from the
+  /// keyboard.
+  ///
+  /// A control that is focused with the pointer keeps its own frame, painted
+  /// in the color of the focus by the theme, and shows no ring around itself.
+  /// The ring appears when the focus came from the keyboard, so the ring says
+  /// where the keyboard is and a click with the mouse leaves the interface
+  /// clean.
+  static const focusRingKeyboardOnlyProperty = DuiProperty<Control, bool>(
+    name: 'focusRingKeyboardOnly',
+    defaultValue: false,
+    affectsPaint: true,
+  );
+
   /// The look of the body of a control.
   ///
   /// The look says how the body of a control is painted: the gradient of its
@@ -1448,6 +1676,65 @@ abstract class Control extends UIElement {
       focusRingColor.resolve(state) ??
       defaultFocusRingColor.resolve(state) ??
       const Color(0xFF356AC3);
+
+  /// The distance between the edge of the control and the line of the ring.
+  double get focusRingOffset => getValue(focusRingOffsetProperty);
+  set focusRingOffset(double value) => setValue(focusRingOffsetProperty, value);
+
+  /// Whether the ring of the focus is drawn only for the keyboard.
+  bool get focusRingKeyboardOnly => getValue(focusRingKeyboardOnlyProperty);
+  set focusRingKeyboardOnly(bool value) =>
+      setValue(focusRingKeyboardOnlyProperty, value);
+
+  /// Whether the focus of the control came from the keyboard.
+  ///
+  /// The window tells the control where the focus came from: a press of a key
+  /// makes the focus come from the keyboard, a press of the pointer makes it
+  /// come from the pointer. A control that asks for the focus itself keeps the
+  /// source that was there before.
+  bool get focusFromKeyboard => _focusFromKeyboard;
+  bool _focusFromKeyboard = true;
+
+  /// Whether the control draws its ring of the focus.
+  ///
+  /// The ring is drawn while the control is focused. A control whose ring is
+  /// [focusRingKeyboardOnly] draws it only when the focus came from the
+  /// keyboard.
+  bool get showsFocusRing =>
+      isFocused && (!focusRingKeyboardOnly || _focusFromKeyboard);
+
+  /// Tells the control where the focus came from.
+  void updateFocusSource({required bool fromKeyboard}) {
+    if (_focusFromKeyboard == fromKeyboard) return;
+    _focusFromKeyboard = fromKeyboard;
+    if (isFocused) invalidatePaint();
+  }
+
+  /// How far the ring of the focus reaches outside of the bounds.
+  ///
+  /// The solid ring stands inside the bounds of the control, so it reaches
+  /// nowhere. A ring with an [focusRingOffset] stands outside of them: its
+  /// line is centered on the outline that is that far from the edge, so it
+  /// reaches half of its width further. The halo stands outside of them too:
+  /// it is the outline of the shape of the control, blurred by
+  /// [focusRingGlow].
+  @override
+  double get paintReach {
+    final offset = focusRingOffset > 0 ? focusRingOffset : 0.0;
+    final width = focusRingWidth;
+    var reach = offset > 0 ? offset + width / 2 : 0.0;
+    final glow = focusRingGlow;
+    if (glow > 0) {
+      final halo =
+          offset +
+          glowReach(
+            Glow(resolvedFocusRingColor, blurRadius: glow),
+            strokeWidth: width,
+          );
+      if (halo > reach) reach = halo;
+    }
+    return reach;
+  }
 
   /// The state of the control as a whole.
   ///

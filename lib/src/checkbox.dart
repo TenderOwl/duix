@@ -244,6 +244,7 @@ final class CheckBox extends CheckableControl with ControlLookMixin<CheckBox> {
   @override
   void renderMark(DrawingContext context, Rect rect) {
     final radius = boxRadius;
+    final width = boxBorderWidth;
     paintControlBody(
       context,
       rect,
@@ -251,12 +252,15 @@ final class CheckBox extends CheckableControl with ControlLookMixin<CheckBox> {
       isChecked ? resolvedBoxCheckedFillColor : resolvedBoxFillColor,
       radiusX: radius,
       radiusY: radius,
+      frameWidth: width,
     );
-    context.drawRoundedRect(
+    paintControlBorder(
+      context,
       rect,
-      radius,
-      radius,
-      Paint(resolvedBoxBorderColor, strokeWidth: boxBorderWidth),
+      color: resolvedBoxBorderColor,
+      width: width,
+      radiusX: radius,
+      radiusY: radius,
     );
     if (!isChecked) return;
     context.drawPath(

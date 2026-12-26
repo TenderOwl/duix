@@ -22,10 +22,13 @@ enum FocusRingShape {
 
 /// Draws the indicator of the focus of a control.
 ///
-/// The ring stands inside the bounds of the control. A ring with a glow stands
-/// outside of them: it is the blurred outline of the shape, the way Mac OS X
-/// draws the halo around the focused control. The glow takes the place of the
-/// solid ring, so a control with a glow has no line of its own.
+/// The ring stands inside the bounds of the control. A ring with an [offset]
+/// stands outside of them: it is the outline of the shape of the control,
+/// pushed [offset] pixels away from its edge and drawn with the full [width],
+/// so the ring never covers the drawing of the control. A ring with a glow is
+/// the blurred outline of the shape, the way Mac OS X draws the halo around
+/// the focused control. The glow takes the place of the solid ring, so a
+/// control with a glow has no line of its own.
 void drawFocusRing(
   DrawingContext context,
   Rect bounds, {
@@ -34,6 +37,7 @@ void drawFocusRing(
   double radius = 0,
   double width = 2,
   double glow = 0,
+  double offset = 0,
 }) {
   if (bounds.width <= 0 || bounds.height <= 0) return;
   if (glow > 0) {
@@ -45,7 +49,28 @@ void drawFocusRing(
       radius: radius,
       width: width,
       glow: glow,
+      offset: offset,
     );
+    return;
+  }
+
+  if (offset > 0) {
+    // The ring stands outside of the bounds: the line is centered on the
+    // outline of the shape pushed away from the edge of the control.
+    final outline = Rect.fromLTWH(
+      bounds.left - offset,
+      bounds.top - offset,
+      bounds.width + offset * 2,
+      bounds.height + offset * 2,
+    );
+    if (outline.width <= 0 || outline.height <= 0) return;
+    final paint = Paint(color, strokeWidth: width > 0 ? width : 1.0);
+    if (shape == FocusRingShape.rectangle) {
+      context.drawRect(outline, paint);
+      return;
+    }
+    final radii = _radii(shape, outline, radius + offset);
+    context.drawRoundedRect(outline, radii.$1, radii.$2, paint);
     return;
   }
 
@@ -108,7 +133,8 @@ void drawFocusRing(
 /// Draws the halo of the focus around the bounds of a control.
 ///
 /// The outline stands outside of the bounds, so the halo never covers the
-/// drawing of the control itself.
+/// drawing of the control itself. The [offset] pushes the outline further away
+/// from the edge of the control.
 void _drawHalo(
   DrawingContext context,
   Rect bounds, {
@@ -117,13 +143,15 @@ void _drawHalo(
   required double radius,
   required double width,
   required double glow,
+  double offset = 0,
 }) {
   final stroke = width > 0 ? width : 1.0;
+  final push = offset > 0 ? offset : 0.0;
   final outer = Rect.fromLTWH(
-    bounds.left - stroke / 2,
-    bounds.top - stroke / 2,
-    bounds.width + stroke,
-    bounds.height + stroke,
+    bounds.left - push - stroke / 2,
+    bounds.top - push - stroke / 2,
+    bounds.width + stroke + push * 2,
+    bounds.height + stroke + push * 2,
   );
   final paint = Paint(
     const Color(0x00000000),
@@ -134,7 +162,7 @@ void _drawHalo(
     context.drawRect(outer, paint);
     return;
   }
-  final radii = _radii(shape, outer, radius);
+  final radii = _radii(shape, outer, radius + push);
   context.drawRoundedRect(outer, radii.$1, radii.$2, paint);
 }
 

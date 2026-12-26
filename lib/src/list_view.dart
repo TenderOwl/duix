@@ -305,7 +305,7 @@ final class ListView<T> extends ItemsControl<T>
       context.drawRect(element.bounds, Paint(color));
     }
     super.renderCore(context);
-    if (isFocused) {
+    if (showsFocusRing) {
       drawFocusRing(
         context,
         focusRingBounds,
@@ -314,6 +314,7 @@ final class ListView<T> extends ItemsControl<T>
         radius: focusRingRadius,
         width: focusRingWidth,
         glow: focusRingGlow,
+        offset: focusRingOffset,
       );
     }
   }
@@ -437,6 +438,17 @@ final class ListBox<T> extends ListView<T>
   set cornerRadius(double value) => setValue(cornerRadiusProperty, value);
 
   @override
+  DuiProperty<dynamic, double>? get cornerRadiusPropertyOf =>
+      cornerRadiusProperty;
+
+  /// The radius of the corners of the box that is concentric with the
+  /// surface the box stands in.
+  double get resolvedCornerRadius => resolveCornerRadius(cornerRadiusProperty);
+
+  @override
+  EdgeInsets get contentInsets => effectivePadding;
+
+  @override
   EdgeInsets get effectivePadding => EdgeInsets.only(
     left: padding.left + borderWidth + innerGap,
     top: padding.top + borderWidth + innerGap,
@@ -446,24 +458,17 @@ final class ListBox<T> extends ListView<T>
 
   @override
   void renderCore(DrawingContext context) {
-    final radius = cornerRadius;
-    paintControlBody(
+    final radius = resolvedCornerRadius;
+    paintControlFrame(
       context,
       bounds,
       resolvedLook,
       resolvedBackgroundColor,
+      borderColor: resolvedBorderColor,
+      borderWidth: borderWidth,
       radiusX: radius,
       radiusY: radius,
     );
-    final width = borderWidth;
-    if (width > 0) {
-      context.drawRoundedRect(
-        bounds,
-        radius,
-        radius,
-        Paint(resolvedBorderColor, strokeWidth: width),
-      );
-    }
     super.renderCore(context);
   }
 

@@ -3,6 +3,7 @@ import 'drawing.dart';
 import 'events.dart';
 import 'geometry.dart';
 import 'properties.dart';
+import 'scale.dart';
 import 'semantics.dart';
 import 'state_value.dart';
 import 'text_layout.dart';
@@ -78,6 +79,7 @@ final class Badge extends Control with ControlLookMixin<Badge>, TextRendering {
     name: 'padding',
     defaultValue: defaultPadding,
     affectsMeasure: true,
+    scale: ScaleKind.spacing,
   );
 
   /// The radius of the corners of the badge.
@@ -145,6 +147,13 @@ final class Badge extends Control with ControlLookMixin<Badge>, TextRendering {
   double get cornerRadius => getValue(cornerRadiusProperty);
   set cornerRadius(double value) => setValue(cornerRadiusProperty, value);
 
+  /// The radius of the corners of the badge that is concentric with the
+  /// surface the badge stands in.
+  double get resolvedCornerRadius => resolveCornerRadius(cornerRadiusProperty);
+
+  @override
+  EdgeInsets get contentInsets => padding;
+
   /// The least size of the badge.
   double get minSize => getValue(minSizeProperty);
   set minSize(double value) {
@@ -186,17 +195,12 @@ final class Badge extends Control with ControlLookMixin<Badge>, TextRendering {
 
   @override
   void renderCore(DrawingContext context) {
-    final radius = cornerRadius;
-    context.drawRoundedRect(
-      bounds,
-      radius,
-      radius,
-      controlBodyPaint(resolvedLook, resolvedBackground, bounds: bounds),
-    );
-    paintControlGloss(
+    final radius = resolvedCornerRadius;
+    paintControlBody(
       context,
       bounds,
       resolvedLook,
+      resolvedBackground,
       radiusX: radius,
       radiusY: radius,
     );
@@ -210,7 +214,7 @@ final class Badge extends Control with ControlLookMixin<Badge>, TextRendering {
       context,
       Point(
         bounds.left + (bounds.width - layout.width) / 2,
-        bounds.top + (bounds.height - layout.height) / 2,
+        opticalTextTop(bounds, layout, fontSize),
       ),
       paint: Paint(resolvedColor),
     );
@@ -265,7 +269,7 @@ final class Chip extends Control with ControlLookMixin<Chip>, TextRendering {
   static const String closeGlyph = '×';
 
   /// The room between the text of a chip and its sign.
-  static const double closeGap = 6;
+  static const double closeGap = 4;
 
   /// The text of the chip.
   static const textProperty = DuiProperty<Chip, String>(
@@ -317,6 +321,7 @@ final class Chip extends Control with ControlLookMixin<Chip>, TextRendering {
     name: 'padding',
     defaultValue: defaultPadding,
     affectsMeasure: true,
+    scale: ScaleKind.spacing,
   );
 
   /// The radius of the corners of the chip.
@@ -399,6 +404,13 @@ final class Chip extends Control with ControlLookMixin<Chip>, TextRendering {
   double get cornerRadius => getValue(cornerRadiusProperty);
   set cornerRadius(double value) => setValue(cornerRadiusProperty, value);
 
+  /// The radius of the corners of the chip that is concentric with the
+  /// surface the chip stands in.
+  double get resolvedCornerRadius => resolveCornerRadius(cornerRadiusProperty);
+
+  @override
+  EdgeInsets get contentInsets => padding;
+
   /// Whether the chip shows the sign that takes it away.
   bool get removable => getValue(removableProperty);
   set removable(bool value) {
@@ -466,29 +478,17 @@ final class Chip extends Control with ControlLookMixin<Chip>, TextRendering {
 
   @override
   void renderCore(DrawingContext context) {
-    final radius = cornerRadius;
-    context.drawRoundedRect(
-      bounds,
-      radius,
-      radius,
-      controlBodyPaint(resolvedLook, resolvedBackground, bounds: bounds),
-    );
-    paintControlGloss(
+    final radius = resolvedCornerRadius;
+    paintControlFrame(
       context,
       bounds,
       resolvedLook,
+      resolvedBackground,
+      borderColor: resolvedBorderColor,
+      borderWidth: borderWidth,
       radiusX: radius,
       radiusY: radius,
     );
-    final width = borderWidth;
-    if (width > 0) {
-      context.drawRoundedRect(
-        bounds,
-        radius,
-        radius,
-        Paint(resolvedBorderColor, strokeWidth: width),
-      );
-    }
     final layout = textLayout(
       text: text,
       fontSize: fontSize,

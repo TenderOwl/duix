@@ -43,6 +43,7 @@ final class NativeTextLayoutFactory implements TextLayoutFactory {
         maxWidth: options.maxWidth,
         scale: options.scale,
         fontFamily: options.fontFamily,
+        fontWeight: options.fontWeight,
         alignment: alignment,
         direction: options.direction == FlowDirection.rightToLeft ? 1 : 0,
         ellipsize: switch (options.ellipsize) {

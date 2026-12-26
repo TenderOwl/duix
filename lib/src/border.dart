@@ -5,19 +5,22 @@ import 'control_template.dart';
 import 'drawing.dart';
 import 'geometry.dart';
 import 'properties.dart';
+import 'scale.dart';
 import 'state_value.dart';
 
 final class Border extends ContentControl with ControlLookMixin<Border> {
   Border({
     super.content,
-    Color color = Colors.black,
-    EdgeInsets padding = EdgeInsets.zero,
+    Color? color,
+    EdgeInsets? padding,
     double? cornerRadius,
     Color? borderColor,
     double? borderWidth,
   }) : super(templateProperty: templateProperty) {
-    setValue(colorProperty, StateValue.constant(color));
-    setValue(paddingProperty, padding);
+    // A value that the program did not name stays out of the local layer, so
+    // the theme of the window can still give the frame its own fill and room.
+    if (color != null) setValue(colorProperty, StateValue.constant(color));
+    if (padding != null) setValue(paddingProperty, padding);
     if (cornerRadius != null) setValue(cornerRadiusProperty, cornerRadius);
     if (borderColor != null) {
       setValue(borderColorProperty, StateValue.constant(borderColor));
@@ -101,6 +104,7 @@ final class Border extends ContentControl with ControlLookMixin<Border> {
     name: 'padding',
     defaultValue: EdgeInsets.zero,
     affectsMeasure: true,
+    scale: ScaleKind.spacing,
   );
 
   /// The fill of the border.
@@ -114,6 +118,17 @@ final class Border extends ContentControl with ControlLookMixin<Border> {
   /// The radius of the corners of the frame.
   double get cornerRadius => getValue(cornerRadiusProperty);
   set cornerRadius(double value) => setValue(cornerRadiusProperty, value);
+
+  @override
+  DuiProperty<dynamic, double>? get cornerRadiusPropertyOf =>
+      cornerRadiusProperty;
+
+  /// The radius of the corners of the frame that is concentric with the
+  /// surface the border stands in.
+  double get resolvedCornerRadius => resolveCornerRadius(cornerRadiusProperty);
+
+  @override
+  EdgeInsets get contentInsets => padding;
 
   /// The color of the line around the frame.
   StateValue<Color> get borderColor => getValue(borderColorProperty);
@@ -160,24 +175,17 @@ final class Border extends ContentControl with ControlLookMixin<Border> {
 
   @override
   void renderContentCore(DrawingContext context) {
-    final radius = cornerRadius;
-    paintControlBody(
+    final radius = resolvedCornerRadius;
+    paintControlFrame(
       context,
       bounds,
       resolvedLook,
       resolvedColor,
+      borderColor: resolvedBorderColor,
+      borderWidth: borderWidth,
       radiusX: radius,
       radiusY: radius,
     );
-    final width = borderWidth;
-    if (width > 0) {
-      context.drawRoundedRect(
-        bounds,
-        radius,
-        radius,
-        Paint(resolvedBorderColor, strokeWidth: width),
-      );
-    }
     super.renderContentCore(context);
   }
 }

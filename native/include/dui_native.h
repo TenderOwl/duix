@@ -200,6 +200,11 @@ typedef struct DuiTextLayoutOptions {
    * the object are not drawn, and the backend puts a box in their place. */
   const DuiTextPlaceholder* placeholders;
   uint32_t placeholder_count;
+  /* The weight of the font of the text, from 1 to 1000: 400 is the weight of a
+   * text that rests, 500 the weight of a text that stands out a little and 700
+   * the weight of a bold text. A font that has no face of the weight takes the
+   * closest one it has. Since ABI 27. */
+  int32_t font_weight;
 } DuiTextLayoutOptions;
 
 typedef struct DuiTextMetrics {
@@ -455,6 +460,10 @@ DUI_API void dui_window_set_background(DuiWindow* window, uint32_t rgba);
  * of DuiCursor. The cursor of the system is made once and kept, so a change of
  * the shape costs nothing. The function returns 1 when the shape was set. */
 DUI_API int32_t dui_window_set_cursor(DuiWindow* window, int32_t shape);
+/* Sets the title that the system shows for the window while it is on the
+ * screen. The title is UTF-8, as the title of a new window is. The function
+ * returns 1 when the title was set. */
+DUI_API int32_t dui_window_set_title(DuiWindow* window, const char* title_utf8);
 /* Whether the window is on the screen. A window is created hidden and is
  * shown with its first frame, so a window is never visible without content. */
 DUI_API int32_t dui_window_is_visible(const DuiWindow* window);

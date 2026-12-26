@@ -6,6 +6,7 @@ import 'events.dart';
 import 'geometry.dart';
 import 'popup.dart';
 import 'properties.dart';
+import 'scale.dart';
 import 'semantics.dart';
 import 'state_value.dart';
 import 'text_rendering.dart';
@@ -239,6 +240,7 @@ final class TooltipCard extends Control
     name: 'padding',
     defaultValue: defaultPadding,
     affectsMeasure: true,
+    scale: ScaleKind.spacing,
   );
 
   /// The radius of the corners of the card of the hint.
@@ -316,6 +318,17 @@ final class TooltipCard extends Control
   /// The radius of the corners of the card of the hint.
   double get cornerRadius => getValue(cornerRadiusProperty);
   set cornerRadius(double value) => setValue(cornerRadiusProperty, value);
+
+  @override
+  DuiProperty<dynamic, double>? get cornerRadiusPropertyOf =>
+      cornerRadiusProperty;
+
+  /// The radius of the corners of the card that is concentric with the
+  /// surface the card stands in.
+  double get resolvedCornerRadius => resolveCornerRadius(cornerRadiusProperty);
+
+  @override
+  EdgeInsets get contentInsets => padding;
 
   /// The widest room the text of the hint takes.
   double get maxTextWidth => getValue(maxTextWidthProperty);
@@ -417,17 +430,12 @@ final class TooltipCard extends Control
 
   @override
   void renderCore(DrawingContext context) {
-    final radius = cornerRadius;
-    final paint = controlBodyPaint(
-      resolvedLook,
-      resolvedBackground,
-      bounds: bounds,
-    );
-    context.drawRoundedRect(bounds, radius, radius, paint);
-    paintControlGloss(
+    final radius = resolvedCornerRadius;
+    paintControlBody(
       context,
       bounds,
       resolvedLook,
+      resolvedBackground,
       radiusX: radius,
       radiusY: radius,
     );
@@ -489,6 +497,24 @@ final class Tooltip {
   TooltipCard? _card;
   Timer? _timer;
   bool _isWaiting = false;
+  bool _isEnabled = true;
+
+  /// Whether the hint may show itself.
+  ///
+  /// A hint that is not enabled stays away: the pointer that rests on its
+  /// element starts no wait, and a hint that stands on the screen goes away at
+  /// once. An element whose hint is only for some of its states — the title of
+  /// a tab that is cut, for one — turns the hint on and off as its state
+  /// changes.
+  bool get isEnabled => _isEnabled;
+
+  set isEnabled(bool value) {
+    if (_isEnabled == value) return;
+    _isEnabled = value;
+    if (value) return;
+    _isWaiting = false;
+    hide();
+  }
 
   /// The text of the hint.
   String get text => _text;
@@ -568,7 +594,7 @@ final class Tooltip {
   /// lives in no window.
   void show() {
     final owner = _owner;
-    if (owner == null) return;
+    if (owner == null || !_isEnabled) return;
     final host = owner.window;
     final layer = host?.tooltipLayer;
     if (host == null || layer == null) return;
@@ -598,6 +624,7 @@ final class Tooltip {
 
   /// The pointer came over the element of the hint.
   void _pointerEnter(Object sender, PointerEventArgs args) {
+    if (!_isEnabled) return;
     _isWaiting = true;
     _schedule();
   }
@@ -614,6 +641,7 @@ final class Tooltip {
   void _schedule() {
     _timer?.cancel();
     _timer = null;
+    if (!_isEnabled) return;
     final delay = _delay;
     if (delay <= Duration.zero) {
       show();

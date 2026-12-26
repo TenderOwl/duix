@@ -44,7 +44,7 @@ final class WrapPanel extends Panel {
     invalidateMeasure();
   }
 
-  double get spacing => _spacing;
+  double get spacing => governSpacing(_spacing, 'spacing');
   set spacing(double value) {
     _validateSpacing(value, 'spacing');
     if (_spacing == value) return;
@@ -52,7 +52,7 @@ final class WrapPanel extends Panel {
     invalidateMeasure();
   }
 
-  double get lineSpacing => _lineSpacing;
+  double get lineSpacing => governSpacing(_lineSpacing, 'lineSpacing');
   set lineSpacing(double value) {
     _validateSpacing(value, 'lineSpacing');
     if (_lineSpacing == value) return;
@@ -76,7 +76,7 @@ final class WrapPanel extends Panel {
       if (line.mainExtent > main) main = line.mainExtent;
       cross += line.crossExtent;
     }
-    if (lines.length > 1) cross += _lineSpacing * (lines.length - 1);
+    if (lines.length > 1) cross += lineSpacing * (lines.length - 1);
 
     return _horizontal ? Size(main, cross) : Size(cross, main);
   }
@@ -113,7 +113,7 @@ final class WrapPanel extends Panel {
         final naturalMain = horizontal ? size.width : size.height;
         // The child that does not fit the line is shrunk to the space that is
         // left, the way the children of a box are squeezed.
-        final remaining = mainAvailable - used - (index > 0 ? _spacing : 0);
+        final remaining = mainAvailable - used - (index > 0 ? spacing : 0);
         var main = naturalMain + (_expands(child) ? share : 0);
         if (main > remaining) main = math.max(0, remaining);
 
@@ -121,21 +121,21 @@ final class WrapPanel extends Panel {
           child.arrange(
             Rect.fromLTWH(crossOffset, offset, line.crossExtent, main),
           );
-          offset += main + _spacing;
+          offset += main + spacing;
         } else if (reversed) {
           child.arrange(
             Rect.fromLTWH(offset - main, crossOffset, main, line.crossExtent),
           );
-          offset -= main + _spacing;
+          offset -= main + spacing;
         } else {
           child.arrange(
             Rect.fromLTWH(offset, crossOffset, main, line.crossExtent),
           );
-          offset += main + _spacing;
+          offset += main + spacing;
         }
-        used += main + (index > 0 ? _spacing : 0);
+        used += main + (index > 0 ? spacing : 0);
       }
-      crossOffset += line.crossExtent + _lineSpacing;
+      crossOffset += line.crossExtent + lineSpacing;
     }
   }
 
@@ -159,14 +159,14 @@ final class WrapPanel extends Panel {
       final cross = _horizontal ? size.height : size.width;
 
       if (line.children.isNotEmpty) {
-        final remaining = mainAvailable - used - _spacing;
+        final remaining = mainAvailable - used - spacing;
         if (main > remaining) {
           lines.add(line);
           line = _WrapLine();
           used = 0;
         }
       }
-      if (line.children.isNotEmpty) used += _spacing;
+      if (line.children.isNotEmpty) used += spacing;
       used += main;
       line.children.add(child);
       line.sizes.add(size);

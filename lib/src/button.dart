@@ -12,6 +12,7 @@ import 'geometry.dart';
 import 'image.dart';
 import 'observable.dart';
 import 'properties.dart';
+import 'scale.dart';
 import 'semantics.dart';
 import 'state_value.dart';
 import 'ui_element.dart';
@@ -27,6 +28,7 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
     double? cornerRadius,
     Color? borderColor,
     double? borderWidth,
+    EdgeInsets? padding,
     bool isDefault = false,
     ButtonVariant variant = ButtonVariant.solid,
     Ellipsize ellipsize = Ellipsize.none,
@@ -45,6 +47,7 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
       setValue(borderColorProperty, StateValue.constant(borderColor));
     }
     if (borderWidth != null) setValue(borderWidthProperty, borderWidth);
+    if (padding != null) setValue(paddingProperty, padding);
     setValue(isDefaultProperty, isDefault);
     setValue(pulseDurationProperty, pulseDuration);
     setValue(variantProperty, variant);
@@ -148,6 +151,20 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
     affectsPaint: true,
   );
 
+  /// The color of the lower edge of the outline of the button.
+  ///
+  /// The value holds the color of the lower edge in every state of the button.
+  /// A button that stands on a surface reads as standing above it when its
+  /// lower edge is darker than its upper one: the lower edge is the one that
+  /// meets the surface. The color is empty by default: then the outline keeps
+  /// the color of [borderColorProperty] all the way around.
+  static const borderBottomColorProperty =
+      DuiProperty<Button, StateValue<Color>?>(
+        name: 'borderBottomColor',
+        defaultValue: null,
+        affectsPaint: true,
+      );
+
   /// The width of the outline of the button.
   ///
   /// The outline of the button is not seen without a width, and a theme gives
@@ -156,6 +173,39 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
     name: 'borderWidth',
     defaultValue: defaultBorderWidth,
     affectsPaint: true,
+  );
+
+  /// The height the button never drops below.
+  ///
+  /// A theme that holds a scale gives the button the height of its own style
+  /// here: a button of a desktop is as high as the style says whatever the
+  /// height of its text is. The content stands in the middle of the button
+  /// when the button is taller than its content and its padding.
+  ///
+  /// The value is empty by default: then the button takes the height of its
+  /// content and of its padding.
+  static const minHeightProperty = DuiProperty<Button, double?>(
+    name: 'minHeight',
+    defaultValue: null,
+    affectsMeasure: true,
+    affectsArrange: true,
+  );
+
+  /// The room around the content of a button that rests.
+  static const defaultPadding = EdgeInsets.symmetric(
+    horizontal: 12,
+    vertical: 6,
+  );
+
+  /// The room around the content of the button.
+  ///
+  /// The padding is the height of the button: a theme that holds a scale
+  /// gives the button the steps of its own grid here.
+  static const paddingProperty = DuiProperty<Button, EdgeInsets>(
+    name: 'padding',
+    defaultValue: defaultPadding,
+    affectsMeasure: true,
+    scale: ScaleKind.spacing,
   );
 
   /// Whether the button is the default button of its window.
@@ -167,6 +217,15 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
     defaultValue: false,
     affectsPaint: true,
   );
+
+  /// The class of CSS that names the default button of the solid variant.
+  ///
+  /// The class is the way a theme reaches the text and the icon of the default
+  /// button: the rule `button.default-button label` gives the label inside the
+  /// default button a color of its own, the way the rules of the intents of
+  /// Blueprint do. A button that cannot be used holds no class, so the text of
+  /// a disabled default button keeps the color of the theme.
+  static const defaultButtonCssClass = 'default-button';
 
   /// The background of the default button.
   ///
@@ -198,6 +257,55 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
 
   /// The share of the white that the pulse adds to the default button.
   static const double pulseStrength = 0.35;
+
+  /// The share of the white that the pulse adds to the default button.
+  ///
+  /// The value is the share of the white that the pulse mixes into the fill of
+  /// the default button at the top of the pulse. Zero takes the pulse away, so
+  /// the default button keeps the colors of the theme and the window paints no
+  /// frame for it.
+  static const pulseStrengthProperty = DuiProperty<Button, double>(
+    name: 'pulseStrength',
+    defaultValue: pulseStrength,
+    affectsPaint: true,
+  );
+
+  /// The look of the body of the default button.
+  ///
+  /// The look says how the theme paints the body of the default button: the
+  /// gradient of its fill, the light line along its top edge and the shadow
+  /// under it. The look is empty by default: then the default button paints the
+  /// gradient of its own color, the way the button did before the look was
+  /// there.
+  static const defaultButtonLookProperty =
+      DuiProperty<Button, StateValue<ControlLook>?>(
+        name: 'defaultButtonLook',
+        defaultValue: null,
+        affectsPaint: true,
+      );
+
+  /// The color of the outline of the default button.
+  ///
+  /// The color is empty by default: then the default button takes the outline
+  /// of every button. A theme that paints the default button with a fill of
+  /// its own gives it an outline that fits that fill here.
+  static const defaultButtonBorderColorProperty =
+      DuiProperty<Button, StateValue<Color>?>(
+        name: 'defaultButtonBorderColor',
+        defaultValue: null,
+        affectsPaint: true,
+      );
+
+  /// The color of the lower edge of the outline of the default button.
+  ///
+  /// The color is empty by default: then the default button takes the lower
+  /// edge of every button.
+  static const defaultButtonBorderBottomColorProperty =
+      DuiProperty<Button, StateValue<Color>?>(
+        name: 'defaultButtonBorderBottomColor',
+        defaultValue: null,
+        affectsPaint: true,
+      );
 
   /// The time between two ticks of the pulse.
   ///
@@ -269,9 +377,26 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
     return Color.lerp(
       base,
       const Color(0xFFFFFFFF),
-      _pulsePhase * pulseStrength,
+      _pulsePhase * resolvedPulseStrength,
     );
   }
+
+  /// The share of the white that the pulse adds to the default button.
+  double get resolvedPulseStrength => getValue(pulseStrengthProperty);
+  set resolvedPulseStrength(double value) =>
+      setValue(pulseStrengthProperty, value);
+
+  /// The look of the body of the default button, if the theme gave it one.
+  StateValue<ControlLook>? get defaultButtonLook =>
+      getValue(defaultButtonLookProperty);
+  set defaultButtonLook(StateValue<ControlLook>? value) =>
+      setValue(defaultButtonLookProperty, value);
+
+  /// The color of the outline of the default button, if the theme gave it one.
+  StateValue<Color>? get defaultButtonBorderColor =>
+      getValue(defaultButtonBorderColorProperty);
+  set defaultButtonBorderColor(StateValue<Color>? value) =>
+      setValue(defaultButtonBorderColorProperty, value);
 
   /// Whether the button is the default button of its window.
   bool get isDefault => getValue(isDefaultProperty);
@@ -371,41 +496,125 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   /// The default button paints the color of the theme by itself. The gradient
   /// of the theme would hide the blue of the default button and the pulse
   /// with it, so the gradient of the default button is the one of its own
-  /// color. A button of another variant has no fill of its own, so it keeps
-  /// the look of the theme.
+  /// color, or the look that the theme gave to the default button with
+  /// [defaultButtonLook]. A button of another variant has no fill of its own,
+  /// so it keeps the look of the theme.
   @override
   ControlLook get resolvedLook {
     final base = super.resolvedLook;
     if (!isDefault || !state.enabled) return base;
     if (variant != ButtonVariant.solid) return base;
-    return base.withColor(resolvedBackground);
+    final own = defaultButtonLook?.resolve(state);
+    if (own == null) return base.withColor(resolvedBackground);
+    return _pulsed(own);
+  }
+
+  /// The look of the default button with the pulse mixed into its fill.
+  ///
+  /// A look without a gradient keeps its fill: the pulse has nothing to
+  /// lighten, so the look stays as the theme gave it.
+  ControlLook _pulsed(ControlLook look) {
+    final share = _pulsePhase * resolvedPulseStrength;
+    final top = look.gradientTop;
+    final bottom = look.gradientBottom;
+    if (share <= 0 || top == null || bottom == null) return look;
+    const white = Color(0xFFFFFFFF);
+    return look.withGradient(
+      Color.lerp(top, white, share),
+      Color.lerp(bottom, white, share),
+    );
   }
 
   /// The radius of the corners of the button.
   double get cornerRadius => getValue(cornerRadiusProperty);
   set cornerRadius(double value) => setValue(cornerRadiusProperty, value);
 
+  /// The room around the content of the button.
+  EdgeInsets get padding => getValue(paddingProperty);
+  set padding(EdgeInsets value) => setValue(paddingProperty, value);
+
+  @override
+  EdgeInsets get contentInsets => padding;
+
+  /// The radius of the corners of the button that is concentric with the
+  /// surface the button stands in.
+  double get resolvedCornerRadius => resolveCornerRadius(cornerRadiusProperty);
+
   /// The ring of the focus follows the rounded corners of the button.
   @override
   FocusRingShape get defaultFocusRingShape => FocusRingShape.rounded;
 
   @override
-  double get focusRingRadius => cornerRadius;
+  double get focusRingRadius => resolvedCornerRadius;
 
   /// The color of the outline of the button.
   StateValue<Color> get borderColor => getValue(borderColorProperty);
   set borderColor(StateValue<Color> value) =>
       setValue(borderColorProperty, value);
 
+  /// The color of the lower edge of the outline of the button, if the theme
+  /// gave it one.
+  StateValue<Color>? get borderBottomColor =>
+      getValue(borderBottomColorProperty);
+  set borderBottomColor(StateValue<Color>? value) =>
+      setValue(borderBottomColorProperty, value);
+
+  /// The color of the lower edge of the outline of the default button, if the
+  /// theme gave it one.
+  StateValue<Color>? get defaultButtonBorderBottomColor =>
+      getValue(defaultButtonBorderBottomColorProperty);
+  set defaultButtonBorderBottomColor(StateValue<Color>? value) =>
+      setValue(defaultButtonBorderBottomColorProperty, value);
+
+  /// The height the button never drops below, if the theme gave it one.
+  double? get themeMinHeight => getValue(minHeightProperty);
+  set themeMinHeight(double? value) => setValue(minHeightProperty, value);
+
+  /// The height the button never drops below.
+  ///
+  /// The height of the theme wins over the one that the program gave the
+  /// button when it is the greater of the two, and the most the program
+  /// allows wins over both: a theme never stretches a button beyond the
+  /// height the program capped it at.
+  @override
+  double get minHeight {
+    final own = getValue(minHeightProperty);
+    final base = super.minHeight;
+    final wanted = own != null && own > base ? own : base;
+    final most = super.maxHeight;
+    return wanted > most ? most : wanted;
+  }
+
   /// The width of the outline of the button.
   double get borderWidth => getValue(borderWidthProperty);
   set borderWidth(double value) => setValue(borderWidthProperty, value);
 
   /// The color of the outline that fits the state of the button right now.
-  Color get resolvedBorderColor =>
-      borderColor.resolve(state) ??
-      defaultBorderColor.resolve(state) ??
-      Color.transparent;
+  ///
+  /// The default button takes the outline of its own when the theme gave it
+  /// one.
+  Color get resolvedBorderColor {
+    if (isDefault && state.enabled && variant == ButtonVariant.solid) {
+      final own = defaultButtonBorderColor?.resolve(state);
+      if (own != null) return own;
+    }
+    return borderColor.resolve(state) ??
+        defaultBorderColor.resolve(state) ??
+        Color.transparent;
+  }
+
+  /// The color of the lower edge of the outline that fits the state of the
+  /// button right now, if the theme gave the button one.
+  ///
+  /// The default button takes the lower edge of its own when the theme gave it
+  /// one. A button without a lower edge keeps one color all the way around.
+  Color? get resolvedBorderBottomColor {
+    if (isDefault && state.enabled && variant == ButtonVariant.solid) {
+      final own = defaultButtonBorderBottomColor?.resolve(state);
+      if (own != null) return own;
+    }
+    return borderBottomColor?.resolve(state);
+  }
 
   @override
   bool get handlesPointerPress => true;
@@ -415,6 +624,13 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   /// A button without a command keeps the state that the program gave it.
   @override
   bool get isEnabled => super.isEnabled && (command?.canExecute ?? true);
+
+  @override
+  set isEnabled(bool value) {
+    super.isEnabled = value;
+    applyDisabledClass();
+    _applyDefaultClass();
+  }
 
   void addClickHandler(void Function() handler) => _clickHandlers.add(handler);
   void removeClickHandler(void Function() handler) =>
@@ -478,13 +694,21 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
     if (identical(event.property, variantProperty)) {
       _applyVariantClass();
     }
+    if (identical(event.property, isDefaultProperty) ||
+        identical(event.property, variantProperty)) {
+      _applyDefaultClass();
+    }
     if (!identical(event.property, isDefaultProperty) &&
-        !identical(event.property, variantProperty)) {
+        !identical(event.property, variantProperty) &&
+        !identical(event.property, pulseStrengthProperty)) {
       return;
     }
     // The pulse paints the fill of the button, so a button without a fill of
-    // its own does not pulse.
-    if (isDefault && variant == ButtonVariant.solid) {
+    // its own does not pulse, and a theme that takes the pulse away leaves the
+    // button alone.
+    if (isDefault &&
+        variant == ButtonVariant.solid &&
+        resolvedPulseStrength > 0) {
       _startPulse();
     } else {
       _stopPulse();
@@ -541,6 +765,8 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   void _commandStateChanged() {
     invalidatePaint();
     window?.validateFocus();
+    applyDisabledClass();
+    _applyDefaultClass();
   }
 
   /// Takes the class of CSS of the variant of the button.
@@ -557,6 +783,19 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
       } else {
         removeCssClass(name);
       }
+    }
+  }
+
+  /// Takes the class of CSS of the default button, or takes it away.
+  ///
+  /// The class belongs to the default button of the solid variant that can be
+  /// used: another variant has no fill of its own, and a button that cannot be
+  /// used keeps the text of the theme.
+  void _applyDefaultClass() {
+    if (isDefault && variant == ButtonVariant.solid && isEnabled) {
+      addCssClass(defaultButtonCssClass);
+    } else {
+      removeCssClass(defaultButtonCssClass);
     }
   }
 
@@ -592,7 +831,13 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
 
   @override
   void onMounted() {
-    if (isDefault && variant == ButtonVariant.solid) _startPulse();
+    applyDisabledClass();
+    _applyDefaultClass();
+    if (isDefault &&
+        variant == ButtonVariant.solid &&
+        resolvedPulseStrength > 0) {
+      _startPulse();
+    }
     super.onMounted();
   }
 
@@ -624,46 +869,60 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
     // The content is measured in the room it gets: the padding of the button
     // stands around it, so the text of the button is cut to the room that is
     // left, and the button never grows past the room of its parent.
-    final room = Size(
-      (availableSize.width - 24).clamp(0, double.infinity),
-      (availableSize.height - 12).clamp(0, double.infinity),
+    final room = padding;
+    final inner = Size(
+      (availableSize.width - room.horizontal).clamp(0, double.infinity),
+      (availableSize.height - room.vertical).clamp(0, double.infinity),
     );
-    final childSize = super.measureContentCore(room);
-    return Size(childSize.width + 24, childSize.height + 12);
+    final childSize = super.measureContentCore(inner);
+    return Size(
+      childSize.width + room.horizontal,
+      childSize.height + room.vertical,
+    );
   }
 
   @override
   void arrangeContentCore(Rect finalRect) {
-    content?.arrange(
+    final room = padding;
+    final child = content;
+    if (child == null) return;
+    final freeWidth = finalRect.width - room.horizontal;
+    final freeHeight = finalRect.height - room.vertical;
+    final innerWidth = freeWidth < 0 ? 0.0 : freeWidth;
+    final innerHeight = freeHeight < 0 ? 0.0 : freeHeight;
+    // A theme that gives the button a height of its own stands the content in
+    // the middle of the button: the button is taller than its content and its
+    // padding, and the text has to stay in the middle of it. A button without
+    // a height of the theme keeps the whole room around its content.
+    final wanted = child.desiredSize.height;
+    final keepsItsHeight = getValue(minHeightProperty) != null;
+    final height = keepsItsHeight && wanted < innerHeight
+        ? wanted
+        : innerHeight;
+    child.arrange(
       Rect.fromLTWH(
-        finalRect.left + 12,
-        finalRect.top + 6,
-        (finalRect.width - 24).clamp(0, double.infinity),
-        (finalRect.height - 12).clamp(0, double.infinity),
+        finalRect.left + room.left,
+        finalRect.top + room.top + (innerHeight - height) / 2,
+        innerWidth,
+        height,
       ),
     );
   }
 
   @override
   void renderContentCore(DrawingContext context) {
-    final radius = cornerRadius;
-    paintControlBody(
+    final radius = resolvedCornerRadius;
+    paintControlFrame(
       context,
       bounds,
       resolvedLook,
       resolvedBackground,
+      borderColor: resolvedBorderColor,
+      borderBottomColor: resolvedBorderBottomColor,
+      borderWidth: borderWidth,
       radiusX: radius,
       radiusY: radius,
     );
-    final width = borderWidth;
-    if (width > 0) {
-      context.drawRoundedRect(
-        bounds,
-        radius,
-        radius,
-        Paint(resolvedBorderColor, strokeWidth: width),
-      );
-    }
     super.renderContentCore(context);
   }
 }

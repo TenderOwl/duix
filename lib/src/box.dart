@@ -48,7 +48,7 @@ final class Box extends Panel {
     invalidateMeasure();
   }
 
-  double get spacing => _spacing;
+  double get spacing => governSpacing(_spacing, 'spacing');
   set spacing(double value) {
     _validateSpacing(value);
     if (_spacing == value) return;
@@ -174,7 +174,7 @@ final class Box extends Panel {
       if (cross > crossExtent) crossExtent = cross;
     }
     if (_homogeneous) mainExtent = largestMain * visibleCount;
-    if (visibleCount > 1) mainExtent += _spacing * (visibleCount - 1);
+    if (visibleCount > 1) mainExtent += spacing * (visibleCount - 1);
 
     return horizontal
         ? Size(mainExtent, crossExtent)
@@ -206,7 +206,7 @@ final class Box extends Panel {
       if (_expands(child)) expanders++;
     }
     if (_homogeneous) used = largestMain * visibleCount;
-    if (visibleCount > 1) used += _spacing * (visibleCount - 1);
+    if (visibleCount > 1) used += spacing * (visibleCount - 1);
     final leftover = math.max(0.0, mainExtent - used);
     final share = expanders == 0 ? 0.0 : leftover / expanders;
 
@@ -223,15 +223,15 @@ final class Box extends Panel {
           (_expands(child) ? share : 0.0);
       if (!horizontal) {
         child.arrange(Rect.fromLTWH(crossStart, offset, crossExtent, main));
-        offset += main + _spacing;
+        offset += main + spacing;
       } else if (reversed) {
         child.arrange(
           Rect.fromLTWH(offset - main, crossStart, main, crossExtent),
         );
-        offset -= main + _spacing;
+        offset -= main + spacing;
       } else {
         child.arrange(Rect.fromLTWH(offset, crossStart, main, crossExtent));
-        offset += main + _spacing;
+        offset += main + spacing;
       }
     }
   }

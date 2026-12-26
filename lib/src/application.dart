@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'hotkey.dart';
 import 'icon_theme.dart';
+import 'tactile_theme.dart';
 import 'theme.dart';
 import 'window.dart';
 
@@ -11,7 +12,8 @@ import 'window.dart';
 /// closed. The native host stays alive, so a second window can be opened
 /// while the first one is running.
 final class Application {
-  Application({required this.host, this.theme});
+  Application({required this.host, Theme? theme})
+    : theme = theme ?? tactileLightTheme;
 
   final NativeHost host;
 
@@ -20,6 +22,10 @@ final class Application {
   /// The theme is the theme of every window that has no theme of its own, so a
   /// program sets its look in one place. A window that has a theme of its own
   /// keeps it.
+  ///
+  /// An application that names no theme takes the light theme of Tactile, so a
+  /// program that says nothing about its look still gets one that is whole. A
+  /// program that wants no theme at all sets the theme to null.
   Theme? theme;
 
   /// The registry of the hotkeys of the application.

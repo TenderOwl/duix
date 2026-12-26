@@ -6,8 +6,24 @@ final class FocusManager {
 
   final WindowHost _host;
   Control? _focused;
+  bool _focusFromKeyboard = true;
 
   Control? get focusedElement => _focused;
+
+  /// Whether the focus of the window came from the keyboard.
+  ///
+  /// The window tells the manager where the focus comes from: a press of a key
+  /// makes it come from the keyboard and a press of the pointer makes it come
+  /// from the pointer. A control that draws its ring only for the keyboard
+  /// asks for this.
+  bool get focusFromKeyboard => _focusFromKeyboard;
+
+  /// Tells the manager where the focus comes from.
+  void setFocusSource({required bool fromKeyboard}) {
+    if (_focusFromKeyboard == fromKeyboard) return;
+    _focusFromKeyboard = fromKeyboard;
+    _focused?.updateFocusSource(fromKeyboard: fromKeyboard);
+  }
 
   bool requestFocus(Control control) {
     validate();
@@ -17,7 +33,10 @@ final class FocusManager {
     final previous = _focused;
     _focused = control;
     previous?.updateFocus(false);
-    if (identical(_focused, control)) control.updateFocus(true);
+    if (identical(_focused, control)) {
+      control.updateFocusSource(fromKeyboard: _focusFromKeyboard);
+      control.updateFocus(true);
+    }
     return true;
   }
 

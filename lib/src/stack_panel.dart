@@ -30,14 +30,14 @@ final class StackPanel extends Panel {
     invalidateMeasure();
   }
 
-  double get spacing => _spacing;
+  double get spacing => governSpacing(_spacing, 'spacing');
   set spacing(double value) {
     if (_spacing == value) return;
     _spacing = value;
     invalidateMeasure();
   }
 
-  EdgeInsets get padding => _padding;
+  EdgeInsets get padding => governInsets(_padding, 'padding');
   set padding(EdgeInsets value) {
     if (_padding == value) return;
     _padding = value;
@@ -45,10 +45,14 @@ final class StackPanel extends Panel {
   }
 
   @override
+  EdgeInsets get contentInsets => padding;
+
+  @override
   Size measureCore(Size availableSize) {
+    final room = padding;
     final inner = Size(
-      (availableSize.width - _padding.horizontal).clamp(0, double.infinity),
-      (availableSize.height - _padding.vertical).clamp(0, double.infinity),
+      (availableSize.width - room.horizontal).clamp(0, double.infinity),
+      (availableSize.height - room.vertical).clamp(0, double.infinity),
     );
     var mainExtent = 0.0;
     var crossExtent = 0.0;
@@ -71,7 +75,7 @@ final class StackPanel extends Panel {
     }
     if (visibleCount > 1) mainExtent += spacing * (visibleCount - 1);
 
-    return _padding.inflateSize(
+    return room.inflateSize(
       _orientation == Orientation.vertical
           ? Size(crossExtent, mainExtent)
           : Size(mainExtent, crossExtent),
@@ -80,7 +84,7 @@ final class StackPanel extends Panel {
 
   @override
   void arrangeCore(Rect finalRect) {
-    final content = finalRect.deflate(_padding);
+    final content = finalRect.deflate(padding);
     final horizontal = _orientation == Orientation.horizontal;
     // A horizontal panel runs from right to left in a tree with the right to
     // left direction, so the first child stands at the right edge.

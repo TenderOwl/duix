@@ -116,6 +116,7 @@ final class TextLayoutOptions {
     required this.maxWidth,
     required this.scale,
     this.fontFamily,
+    this.fontWeight = normalFontWeight,
     this.alignment = TextAlignment.start,
     this.direction = FlowDirection.leftToRight,
     this.ellipsize = Ellipsize.none,
@@ -123,9 +124,23 @@ final class TextLayoutOptions {
     this.placeholders = const [],
   });
 
+  /// The weight of a text that is not bold.
+  static const int normalFontWeight = 400;
+
+  /// The weight of a text that is bold.
+  static const int boldFontWeight = 700;
+
   final String text;
   final String? fontFamily;
   final double fontSize;
+
+  /// The weight of the font of the text, from 100 to 900.
+  ///
+  /// The weight of a font is the thickness of its strokes: 400 is the weight
+  /// of a text that rests and 700 the weight of a bold text. A font that has
+  /// no face of the given weight takes the closest one it has.
+  final int fontWeight;
+
   final double maxWidth;
   final double scale;
   final TextAlignment alignment;
@@ -158,6 +173,7 @@ final class TextLayoutOptions {
       other.text == text &&
       other.fontFamily == fontFamily &&
       other.fontSize == fontSize &&
+      other.fontWeight == fontWeight &&
       other.maxWidth == maxWidth &&
       other.scale == scale &&
       other.alignment == alignment &&
@@ -171,6 +187,7 @@ final class TextLayoutOptions {
     text,
     fontFamily,
     fontSize,
+    fontWeight,
     maxWidth,
     scale,
     alignment,

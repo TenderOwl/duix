@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:duix/dui.dart';
+import 'package:duix/icons.dart';
 import 'package:duix/native.dart';
 import 'package:duix_inspector/duix_inspector.dart';
 
@@ -76,28 +77,21 @@ const double _maxZoom = 3;
 /// The answer of the question about the changes of the document.
 enum _Answer { save, discard, cancel }
 
-/// The fill of a control that rests on the window.
-///
-/// The control keeps the color of the window, so only the pointer over it
-/// tells that it is a button.
-const StateValue<Color> _quietFill = StateValue<Color>(
-  normal: Color(0x00000000),
-  hovered: Color(0x14000000),
-  pressed: Color(0x1F000000),
-  disabled: Color(0x00000000),
-);
+/// The side of a button of the chrome when the theme names no size.
+const double _chromeButtonSize = 26;
 
-/// The fill of a control that stands out of the window.
-///
-/// The fill tells the user which document the program shows and which styles
-/// stand at the chosen text, so the tab of the document in front and the
-/// button of the style that is on stand out of the rest.
-const StateValue<Color> _activeFill = StateValue<Color>(
-  normal: Color(0x1F3584E4),
-  hovered: Color(0x293584E4),
-  pressed: Color(0x333584E4),
-  disabled: Color(0x1F3584E4),
-);
+/// The side of the button that opens a new document.
+const double _newButtonSize = 24;
+
+/// The size of the glyph of a button of the toolbar.
+const double _toolbarGlyphSize = 16;
+
+/// The size of the glyph of the button that opens a new document.
+const double _newButtonGlyphSize = 11;
+
+/// The size of the font of the captions of the chrome when the theme names no
+/// size.
+const double _captionSize = 11.5;
 
 /// The family of the font of the text.
 ///
@@ -268,24 +262,27 @@ final class _Notepad {
 
     _view = TabView()..onClosePage = _confirmClose;
     _view.addChangedListener(_pageChanged);
-    _bar = TabBar(view: _view);
-    _newButton = Button(
-      content: Label(text: '+', fontSize: 12),
+    _newButton = _ghostButton(
+      icon: 'plus',
+      iconSize: _newButtonGlyphSize,
+      size: _newButtonSize,
       onClick: _newDocument,
-    )..background = _quietFill;
-    _tabRow = StackPanel(
-      orientation: Orientation.horizontal,
-      spacing: 4,
-      children: [_bar, _newButton],
-    );
+    )..margin = const EdgeInsets.only(left: 4);
+    // The button that opens a document stands in the strip of the tabs, next
+    // to the last tab and as high as the strip.
+    _bar = TabBar(view: _view)..trailing = _newButton;
     _emptyState = _buildEmptyState();
-    _boldButton = _formatButton('B', _boldCommand);
-    _italicButton = _formatButton('I', _italicCommand);
-    _underlineButton = _formatButton('U', _underlineCommand);
-    _strikethroughButton = _formatButton('S', _strikethroughCommand);
+    _boldButton = _formatButton('text-b', _boldCommand);
+    _italicButton = _formatButton('text-italic', _italicCommand);
+    _underlineButton = _formatButton('text-underline', _underlineCommand);
+    _strikethroughButton = _formatButton(
+      'text-strikethrough',
+      _strikethroughCommand,
+    );
     _formatBar = StackPanel(
       orientation: Orientation.horizontal,
       spacing: 4,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       children: [
         _boldButton,
         _italicButton,
@@ -294,11 +291,11 @@ final class _Notepad {
       ],
     );
     _editorHost = StackPanel(children: [_emptyState, _view]);
-    _countLabel = Label(text: '0 characters', fontSize: 12);
-    _typeLabel = Label(text: 'Plain text', fontSize: 12);
-    _zoomLabel = Label(text: '100%', fontSize: 12);
-    _lineEndingLabel = Label(text: 'LF', fontSize: 12);
-    _encodingLabel = Label(text: 'UTF-8', fontSize: 12);
+    _countLabel = Label(text: '0 characters');
+    _typeLabel = Label(text: 'Plain text');
+    _zoomLabel = Label(text: '100%');
+    _lineEndingLabel = Label(text: 'LF');
+    _encodingLabel = Label(text: 'UTF-8');
     _statusRight = StackPanel(
       orientation: Orientation.horizontal,
       spacing: 16,
@@ -310,8 +307,7 @@ final class _Notepad {
         _encodingLabel,
       ],
     );
-    _status = StatusBar(text: 'Ln 1, Col 1', fontSize: 12)
-      ..trailing = _statusRight;
+    _status = StatusBar(text: 'Ln 1, Col 1')..trailing = _statusRight;
     _menu = _buildMenu();
     _window = Window(
       title: 'Notepad',
@@ -319,9 +315,15 @@ final class _Notepad {
       height: 640,
       content: StackPanel(
         children: [
-          _tabRow,
+          _bar,
           _menu,
+          // The bar of the menu and the toolbar are two strips of the chrome,
+          // and a hairline tells them apart.
+          Separator(),
           _formatBar,
+          // The toolbar and the canvas of the document are told apart with a
+          // hairline: the canvas is the white surface of the window.
+          Separator(),
           _editorHost..expandsVertically = true,
           _status,
         ],
@@ -329,7 +331,10 @@ final class _Notepad {
       // The theme of the window paints the controls of the editor and the
       // dialogs of it, so the questions of the program look like the rest of
       // the window.
-    )..theme = blueprintTheme(isDark: false);
+    );
+    // The buttons of the chrome show the glyphs of the set of the icons.
+    _window.iconTheme.addAll(phosphorIcons);
+    _applyChrome();
 
     // The program asks the user about the changes of the documents before the
     // window goes away.
@@ -339,12 +344,47 @@ final class _Notepad {
 
   final SdlSkiaHost _host;
 
+  /// The fill of a button of the chrome that rests on the window.
+  ///
+  /// A button of a toolbar is a ghost at rest: it keeps the color of the
+  /// window and takes a plate only under the pointer. The theme of the window
+  /// names the color of that plate, and this is the plate of a theme that
+  /// names none.
+  StateValue<Color> _quietFill = const StateValue<Color>(
+    normal: Color(0x00000000),
+    hovered: Color(0x14000000),
+    pressed: Color(0x1F000000),
+    disabled: Color(0x00000000),
+  );
+
+  /// The fill of a button of the chrome that stands out of the window.
+  ///
+  /// The fill tells the user which styles stand at the chosen text, so the
+  /// button of a style that is on stands out of the rest. The theme of the
+  /// window names the accent the plate is made of.
+  StateValue<Color> _activeFill = const StateValue<Color>(
+    normal: Color(0x1F3584E4),
+    hovered: Color(0x293584E4),
+    pressed: Color(0x333584E4),
+    disabled: Color(0x1F3584E4),
+  );
+
+  /// The line around a button of the chrome that is on.
+  ///
+  /// A button of a toolbar has no line at rest: the line comes with the state
+  /// of the button that is on.
+  StateValue<Color> _activeBorder = StateValue.constant(
+    const Color(0x663584E4),
+  );
+
+  /// The line around a button of the chrome that rests.
+  final StateValue<Color> _quietBorder = StateValue.constant(Color.transparent);
+
   late final Window _window;
   late final MenuBar _menu;
   late final TabBar _bar;
   late final TabView _view;
   late final Button _newButton;
-  late final StackPanel _tabRow;
   late final StackPanel _emptyState;
   late final StackPanel _formatBar;
   late final Button _boldButton;
@@ -630,16 +670,140 @@ final class _Notepad {
     _view.selectedPage = _documents[(index + 1) % _documents.length].page;
   }
 
+  /// Makes a button of the chrome of the window: a ghost button.
+  ///
+  /// A button of a toolbar has no body at rest: no fill, no line and no
+  /// shadow. It takes a plate under the pointer, and a plate with a line
+  /// while it stands on. The button shows a glyph of the set of the icons
+  /// instead of a letter of a font, so the glyph is a picture that stands in
+  /// the middle of the square of the button on both axes.
+  Button _ghostButton({
+    required String icon,
+    required double iconSize,
+    double size = _chromeButtonSize,
+    void Function()? onClick,
+    Command? command,
+  }) {
+    final button = Button(
+      icon: icon,
+      iconSize: iconSize,
+      onClick: onClick,
+      command: command,
+    );
+    button
+      ..padding = EdgeInsets.zero
+      ..minWidth = size
+      ..maxWidth = size
+      ..minHeight = size
+      ..maxHeight = size;
+    _rest(button);
+    return button;
+  }
+
+  /// Puts a button of the chrome into the state of a button that rests.
+  ///
+  /// The values that equal the defaults of the properties are written as
+  /// explicit local values: a value that equals the default of its property
+  /// leaves no local value behind, and the style of the theme would win over
+  /// the button of the program then.
+  void _rest(Button button) {
+    button
+      ..setLocalValue(Button.backgroundProperty, _quietFill)
+      ..setLocalValue(
+        Button.lookProperty,
+        StateValue.constant(const ControlLook()),
+      )
+      ..setLocalValue(Button.borderColorProperty, _quietBorder)
+      ..setLocalValue(Button.borderBottomColorProperty, _quietBorder)
+      ..setLocalValue(Button.borderWidthProperty, 0.0);
+  }
+
   /// Makes a button of the panel of the styles.
   ///
   /// The button runs the command of the style, and the program shows the state
   /// of the style in the fill of the button.
-  Button _formatButton(String text, Command command) {
-    final button = Button(
-      content: Label(text: text, fontSize: 12),
-      command: command,
-    )..background = _quietFill;
-    return button;
+  Button _formatButton(String icon, Command command) =>
+      _ghostButton(icon: icon, iconSize: _toolbarGlyphSize, command: command);
+
+  /// Takes the metrics and the colors of the chrome from the theme of the
+  /// window.
+  ///
+  /// The theme names the size of a button of a toolbar, the size of the font
+  /// of the captions and the colors of the plates of the buttons, so the
+  /// strips of the window keep the look of the theme the program runs with.
+  void _applyChrome() {
+    final theme = _window.theme ?? tactileLightTheme;
+    final size =
+        theme.token(tactileToolbarButtonSizeToken) ?? _chromeButtonSize;
+    final caption = theme.token(tactileCaptionSizeToken) ?? _captionSize;
+    final secondary = theme.token(tactileTextSecondaryToken);
+    final hover = theme.token(tactileControlHoverToken);
+    final accent = theme.token(tactileAccentToken);
+
+    if (hover != null) {
+      _quietFill = StateValue<Color>(
+        normal: Color.transparent,
+        hovered: hover,
+        pressed: hover.withAlpha(_pressedAlpha(hover)),
+        disabled: Color.transparent,
+      );
+    }
+    if (accent != null) {
+      _activeFill = StateValue<Color>(
+        normal: accent.withAlpha(0x1F),
+        hovered: accent.withAlpha(0x29),
+        pressed: accent.withAlpha(0x33),
+        disabled: accent.withAlpha(0x1F),
+      );
+      _activeBorder = StateValue.constant(accent.withAlpha(0x66));
+    }
+
+    for (final button in [
+      _boldButton,
+      _italicButton,
+      _underlineButton,
+      _strikethroughButton,
+    ]) {
+      button
+        ..minWidth = size
+        ..maxWidth = size
+        ..minHeight = size
+        ..maxHeight = size;
+      // Every button of the chrome rests: the state of a style comes back
+      // with the choice of the text.
+      _rest(button);
+    }
+    // The button that opens a document keeps the square of its own, so it
+    // stays smaller than the buttons of the styles.
+    _rest(_newButton);
+
+    // The digits of the bar of the state keep one width, so the bar does not
+    // jump while the caret moves.
+    _status
+      ..fontSize = caption
+      ..fontFamily = _editorFontFamily;
+    for (final label in [
+      _countLabel,
+      _typeLabel,
+      _zoomLabel,
+      _lineEndingLabel,
+      _encodingLabel,
+    ]) {
+      label
+        ..fontSize = caption
+        ..fontFamily = _editorFontFamily;
+      if (secondary != null) label.color = StateValue.constant(secondary);
+    }
+  }
+
+  /// The alpha of the plate of a ghost button under a pressed pointer.
+  ///
+  /// The plate of the theme is made for the pointer that rests over it, and a
+  /// press makes it a little denser, so the press is seen without a second
+  /// color.
+  static int _pressedAlpha(Color hover) {
+    final alpha = (hover.alpha * 1.6).round();
+    return alpha > 255 ? 255 : alpha;
   }
 
   /// Puts the name of the document into the title of its tab.
@@ -754,8 +918,19 @@ final class _Notepad {
   }
 
   /// Shows the state of one style of the chosen text.
+  ///
+  /// A button of a toolbar is a ghost at rest: the plate and the line around
+  /// it come only with the style that stands at the chosen text.
   void _setFormatState(Button button, bool isActive) {
-    button.background = isActive ? _activeFill : _quietFill;
+    if (isActive) {
+      button
+        ..setLocalValue(Button.backgroundProperty, _activeFill)
+        ..setLocalValue(Button.borderColorProperty, _activeBorder)
+        ..setLocalValue(Button.borderBottomColorProperty, _activeBorder)
+        ..setLocalValue(Button.borderWidthProperty, 1.0);
+      return;
+    }
+    _rest(button);
   }
 
   /// Changes the zoom of the text.

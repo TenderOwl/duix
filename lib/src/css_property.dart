@@ -42,6 +42,7 @@ import 'tab_control.dart';
 import 'tabs.dart';
 import 'text_area.dart';
 import 'text_box.dart';
+import 'text_layout.dart';
 import 'tooltip.dart';
 import 'toast.dart';
 import 'tree_view.dart';
@@ -643,6 +644,10 @@ final cssTypes = <CssType>[
         'focus-ring-width',
         Control.focusRingWidthProperty,
       ),
+      'focus-ring-offset': _cssNumber(
+        'focus-ring-offset',
+        Control.focusRingOffsetProperty,
+      ),
       'ellipsize': _cssEllipsize('ellipsize', UIElement.ellipsizeProperty),
     },
   ),
@@ -652,6 +657,7 @@ final cssTypes = <CssType>[
     properties: {
       'color': _cssColor('color', Label.colorProperty),
       'font-size': _cssNumber('font-size', Label.fontSizeProperty),
+      'font-weight': _cssFontWeight('font-weight', Label.fontWeightProperty),
     },
   ),
   CssType(
@@ -754,6 +760,7 @@ final cssTypes = <CssType>[
       'border-color': _cssColor('border-color', Button.borderColorProperty),
       'border-width': _cssNumber('border-width', Button.borderWidthProperty),
       'border-radius': _cssNumber('border-radius', Button.cornerRadiusProperty),
+      'padding': _cssInsets('padding', Button.paddingProperty),
       'look': _cssLook('look', Button.lookProperty),
       'is-default': _cssFlag('is-default', Button.isDefaultProperty),
     },
@@ -889,6 +896,7 @@ final cssTypes = <CssType>[
       ),
       'font-size': _cssNumber('font-size', TextBox.fontSizeProperty),
       'font-family': _cssText('font-family', TextBox.fontFamilyProperty),
+      'padding': _cssInsets('padding', TextBox.paddingProperty),
       'look': _cssLook('look', TextBox.lookProperty),
     },
   ),
@@ -924,6 +932,7 @@ final cssTypes = <CssType>[
         TextArea.cornerRadiusProperty,
       ),
       'font-size': _cssNumber('font-size', TextArea.fontSizeProperty),
+      'padding': _cssInsets('padding', TextArea.paddingProperty),
       'look': _cssLook('look', TextArea.lookProperty),
     },
   ),
@@ -940,6 +949,7 @@ final cssTypes = <CssType>[
         ComboBox.cornerRadiusProperty,
       ),
       'font-size': _cssNumber('font-size', ComboBox.fontSizeProperty),
+      'padding': _cssInsets('padding', ComboBox.paddingProperty),
       'look': _cssLook('look', ComboBox.lookProperty),
     },
   ),
@@ -1355,6 +1365,31 @@ CssValueProperty<T, double> _cssNumber<T>(
   property: property,
   parse: parseCssNumber,
 );
+
+/// A binding of a property that holds the weight of a font.
+CssValueProperty<T, int> _cssFontWeight<T>(
+  String name,
+  DuiProperty<T, int> property,
+) => CssValueProperty<T, int>(
+  name: name,
+  property: property,
+  parse: parseCssFontWeight,
+);
+
+/// Parses the weight of a font of CSS.
+///
+/// The weight is a number from 1 to 1000, or one of the names `normal` and
+/// `bold`, which stand for 400 and 700.
+int parseCssFontWeight(String text) {
+  final value = text.trim().toLowerCase();
+  if (value == 'normal') return TextLayoutOptions.normalFontWeight;
+  if (value == 'bold') return TextLayoutOptions.boldFontWeight;
+  final parsed = int.tryParse(value);
+  if (parsed == null || parsed < 1 || parsed > 1000) {
+    throw FormatException('Not a weight of a font: $text');
+  }
+  return parsed;
+}
 
 CssValueProperty<T, Duration> _cssDuration<T>(
   String name,

@@ -9,6 +9,7 @@ import 'focus_decoration.dart';
 import 'geometry.dart';
 import 'observable.dart';
 import 'properties.dart';
+import 'scale.dart';
 import 'semantics.dart';
 import 'state_value.dart';
 import 'templated_control.dart';
@@ -128,6 +129,25 @@ final class Slider extends TemplatedControl with ControlLookMixin<Slider> {
     affectsPaint: true,
   );
 
+  /// The color of the line around the thumb.
+  ///
+  /// The value holds the color in every state of the slider. A white thumb on
+  /// a white surface keeps its shape with this line, and a theme that needs no
+  /// line leaves the width at zero.
+  static const thumbBorderColorProperty =
+      DuiProperty<Slider, StateValue<Color>>(
+        name: 'thumbBorderColor',
+        defaultValue: StateValue.constant(Color.transparent),
+        affectsPaint: true,
+      );
+
+  /// The width of the line around the thumb.
+  static const thumbBorderWidthProperty = DuiProperty<Slider, double>(
+    name: 'thumbBorderWidth',
+    defaultValue: 0.0,
+    affectsPaint: true,
+  );
+
   /// The smallest value of the slider.
   static const minimumProperty = DuiProperty<Slider, double>(
     name: 'minimum',
@@ -224,6 +244,16 @@ final class Slider extends TemplatedControl with ControlLookMixin<Slider> {
   set thumbColor(StateValue<Color> value) =>
       setValue(thumbColorProperty, value);
 
+  /// The color of the line around the thumb.
+  StateValue<Color> get thumbBorderColor => getValue(thumbBorderColorProperty);
+  set thumbBorderColor(StateValue<Color> value) =>
+      setValue(thumbBorderColorProperty, value);
+
+  /// The width of the line around the thumb.
+  double get thumbBorderWidth => getValue(thumbBorderWidthProperty);
+  set thumbBorderWidth(double value) =>
+      setValue(thumbBorderWidthProperty, value);
+
   /// The color of the track that fits the state of the slider right now.
   Color get resolvedTrackColor =>
       trackColor.resolve(state) ??
@@ -241,6 +271,11 @@ final class Slider extends TemplatedControl with ControlLookMixin<Slider> {
       thumbColor.resolve(state) ??
       defaultThumbColor.resolve(state) ??
       const Color(0xFFFFFFFF);
+
+  /// The color of the line around the thumb that fits the state of the slider
+  /// right now.
+  Color get resolvedThumbBorderColor =>
+      thumbBorderColor.resolve(state) ?? Color.transparent;
 
   /// The length of the range of the slider.
   double get range => math.max(0.0, maximum - minimum);
@@ -407,12 +442,26 @@ final class Slider extends TemplatedControl with ControlLookMixin<Slider> {
       thumb,
       resolvedLook,
       resolvedThumbColor,
-      shadow: Shadow(
-        const Color(0x40000000),
-        blurRadius: isPressed ? 4 : 2,
-        offsetY: isPressed ? 2 : 1,
-      ),
+      shadow: _thumbShadow,
+      borderColor: resolvedThumbBorderColor,
+      borderWidth: thumbBorderWidth,
     );
+  }
+
+  /// The shadow under the thumb of the slider.
+  Shadow get _thumbShadow => Shadow(
+    const Color(0x40000000),
+    blurRadius: isPressed ? 4 : 2,
+    offsetY: isPressed ? 2 : 1,
+  );
+
+  /// The thumb stands at the edge of the track, so its shadow may fall
+  /// outside of the bounds of the slider.
+  @override
+  double get paintReach {
+    final own = super.paintReach;
+    final reach = shadowReach(_thumbShadow);
+    return reach > own ? reach : own;
   }
 
   @override

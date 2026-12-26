@@ -116,6 +116,9 @@ struct DuiTextLayout {
   // of the text changes, so the options are kept.
   std::string font_family;
   SkScalar font_size = 0;
+  // The weight of the font of the text, from 1 to 1000. A font that has no
+  // face of the weight takes the closest one it has.
+  int32_t font_weight = 400;
   SkScalar max_width = 0;
   int32_t alignment = 0;
   int32_t direction = 0;
@@ -416,6 +419,13 @@ namespace {
 thread_local std::string last_error;
 std::unordered_map<std::string, std::vector<uint8_t>> clipboard_formats;
 
+// Whether the program is publishing new clipboard data right now.
+//
+// SDL calls the cleanup of the earlier data inside SDL_SetClipboardData, and
+// the Windows backend asks for the new data right away, inside the same call.
+// The cleanup must not throw away the formats that are being published.
+bool clipboard_publishing = false;
+
 #if defined(__linux__)
 struct GtkOpenDialogResult {
   GMainLoop* loop = nullptr;
@@ -458,6 +468,9 @@ const void* SDLCALL clipboard_data_callback(
 }
 
 void SDLCALL clipboard_cleanup_callback(void*) {
+  // SDL calls this cleanup for the earlier data while the new data is being
+  // published; the map already holds the new formats then.
+  if (clipboard_publishing) return;
   clipboard_formats.clear();
 }
 
@@ -929,7 +942,9 @@ void add_text(
 // Builds a shaped SkParagraph. The paragraph is laid out with [max_width] in
 // physical pixels; [font_size] is expected in physical pixels as well. The
 // direction is 0 for left to right and 1 for right to left: it decides the
-// order of the runs inside a line and the side the text starts from.
+// order of the runs inside a line and the side the text starts from. The
+// weight of the font is from 1 to 1000, and a font that has no face of the
+// weight takes the closest one it has.
 std::unique_ptr<skia::textlayout::Paragraph> create_paragraph(
     const char* text,
     size_t text_length,
@@ -941,13 +956,18 @@ std::unique_ptr<skia::textlayout::Paragraph> create_paragraph(
     SkScalar max_width,
     SkColor color,
     const std::vector<TextSpanStyle>* spans = nullptr,
-    const std::vector<TextPlaceholderStyle>* placeholders = nullptr) {
+    const std::vector<TextPlaceholderStyle>* placeholders = nullptr,
+    int32_t font_weight = 400) {
   auto unicode = shared_unicode();
   auto fonts = shared_font_collection();
   if (!unicode || !fonts->getFallbackManager()) return nullptr;
 
   skia::textlayout::TextStyle text_style;
   text_style.setFontSize(font_size);
+  text_style.setFontStyle(SkFontStyle(
+      font_weight,
+      SkFontStyle::kNormal_Width,
+      SkFontStyle::kUpright_Slant));
   // The color of the text belongs to the style of the paragraph: the blob of a
   // paragraph keeps the color it was built with, so the color cannot change
   // while the paragraph lives.
@@ -1289,7 +1309,8 @@ CutText cut_layout_text(
       kUnlimitedWidth,
       kDefaultTextColor,
       &spans,
-      &placeholders);
+      &placeholders,
+      layout->font_weight);
   if (!probe) return CutText();
   // The ellipsis takes a part of the room of the text.
   auto ellipsis = create_paragraph(
@@ -1301,7 +1322,10 @@ CutText cut_layout_text(
       layout->alignment,
       layout->direction,
       kUnlimitedWidth,
-      kDefaultTextColor);
+      kDefaultTextColor,
+      nullptr,
+      nullptr,
+      layout->font_weight);
   const SkScalar ellipsis_width = ellipsis ? ellipsis->getLongestLine() : 0;
   return cut_text(
       probe.get(), text, ellipsize, layout->max_width, ellipsis_width);
@@ -1325,7 +1349,8 @@ bool rebuild_paragraph(DuiTextLayout* layout, uint32_t rgba) {
       layout->max_width,
       static_cast<SkColor>(rgba),
       &layout->spans,
-      &layout->placeholders);
+      &layout->placeholders,
+      layout->font_weight);
   if (!paragraph) {
     return false;
   }
@@ -1857,7 +1882,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 26; }
+uint32_t dui_abi_version(void) { return 28; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -1918,30 +1943,35 @@ int32_t dui_clipboard_set_data(
 #endif
       mime_type_names.push_back(mime_type);
     }
+    // SDL asks for the data while it publishes it: the Windows backend takes
+    // the text right away, inside SDL_SetClipboardData, and SDL calls the
+    // cleanup of the earlier data before that. The new formats stand in the
+    // map before SDL is called, and the cleanup leaves them alone while they
+    // are published.
+    clipboard_formats = replacement;
+    clipboard_publishing = true;
+    bool published = true;
     if (!mime_type_names.empty()) {
-      if (!retry_clipboard_write([&] {
-            return SDL_SetClipboardData(
-                clipboard_data_callback,
-                clipboard_cleanup_callback,
-                nullptr,
-                mime_type_names.data(),
-                mime_type_names.size());
-          })) {
-        clipboard_formats.clear();
-        set_sdl_error();
-        return 0;
-      }
+      published = retry_clipboard_write([&] {
+        return SDL_SetClipboardData(
+            clipboard_data_callback,
+            clipboard_cleanup_callback,
+            nullptr,
+            mime_type_names.data(),
+            mime_type_names.size());
+      });
+      if (!published) set_sdl_error();
     }
 #if defined(_WIN32)
-    else if (!clear_clipboard_for_html()) {
+    else {
+      published = clear_clipboard_for_html();
+    }
+#endif
+    clipboard_publishing = false;
+    if (!published) {
       clipboard_formats.clear();
       return 0;
     }
-#endif
-    // The formats go into the map after SDL has taken the callback: SDL calls
-    // the cleanup of the earlier data when the new data comes, and that
-    // cleanup throws the formats away.
-    clipboard_formats = std::move(replacement);
 #if defined(_WIN32)
     const auto html = clipboard_formats.find("text/html");
     if (html != clipboard_formats.end() && !write_html_clipboard(html->second)) {
@@ -3228,6 +3258,24 @@ int32_t dui_window_set_cursor(DuiWindow* window, int32_t shape) {
   return 1;
 }
 
+int32_t dui_window_set_title(DuiWindow* window, const char* title_utf8) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->window) {
+    set_error("Invalid window for the title.");
+    return 0;
+  }
+  if (!title_utf8) {
+    set_error("Invalid title of the window.");
+    return 0;
+  }
+  if (!SDL_SetWindowTitle(window->window, title_utf8)) {
+    set_sdl_error();
+    return 0;
+  }
+  return 1;
+}
+
 int32_t dui_window_start_text_input(DuiWindow* window) {
 SdlScope lock;
   clear_error();
@@ -3801,8 +3849,14 @@ SkPaint make_shadow_paint(const DuiPaint* paint, double blur_scale = 1.0) {
   SkPaint result = make_paint(paint);
   result.setStyle(SkPaint::kFill_Style);
   result.setShader(nullptr);
+  // The shadow fades with the shape it falls from, the way the glow does.
+  uint8_t alpha = SkColorGetA(paint->shadow_rgba);
+  const double opacity = paint_opacity(paint);
+  if (opacity < 1.0) {
+    alpha = static_cast<uint8_t>(std::lround(alpha * opacity));
+  }
   result.setColor(SkColorSetARGB(
-      SkColorGetA(paint->shadow_rgba),
+      alpha,
       SkColorGetR(paint->shadow_rgba),
       SkColorGetG(paint->shadow_rgba),
       SkColorGetB(paint->shadow_rgba)));
@@ -4048,19 +4102,24 @@ bool draw_shadow_smaller(
     return false;
   }
   // The blur of Skia is the standard deviation, and the shadow spreads over
-  // three of them.
+  // three of them. The blur is given in the units of the shape, so the room of
+  // the blur in the pixels of the window follows the scale of the matrix: a
+  // window that is drawn larger than its logical size has a larger shadow.
   const auto sigma = static_cast<SkScalar>(blur / 2);
-  const auto spread = 3 * sigma;
+  const auto spread_x = static_cast<SkScalar>(
+      3 * sigma * std::hypot(matrix.getScaleX(), matrix.getSkewX()));
+  const auto spread_y = static_cast<SkScalar>(
+      3 * sigma * std::hypot(matrix.getScaleY(), matrix.getSkewY()));
   // The shadow stands beside the shape, so the shadow covers the place of the
   // shape, the place of the shift and the room of the blur.
   const auto offset = matrix.mapVector(
       static_cast<SkScalar>(paint->shadow_dx),
       static_cast<SkScalar>(paint->shadow_dy));
   const auto region = SkRect::MakeLTRB(
-      device_bounds.left() + offset.x() - spread,
-      device_bounds.top() + offset.y() - spread,
-      device_bounds.right() + offset.x() + spread,
-      device_bounds.bottom() + offset.y() + spread);
+      device_bounds.left() + offset.x() - spread_x,
+      device_bounds.top() + offset.y() - spread_y,
+      device_bounds.right() + offset.x() + spread_x,
+      device_bounds.bottom() + offset.y() + spread_y);
   const auto left = static_cast<int32_t>(std::floor(region.left()));
   const auto top = static_cast<int32_t>(std::floor(region.top()));
   const auto right = static_cast<int32_t>(std::ceil(region.right()));
@@ -4126,8 +4185,8 @@ bool draw_shadow_smaller(
   if (!matrix.invert(&inverse)) return false;
   const auto parts = shadow_parts(
       device_bounds,
-      spread + std::abs(offset.x()),
-      spread + std::abs(offset.y()),
+      spread_x + std::abs(offset.x()),
+      spread_y + std::abs(offset.y()),
       matrix.mapVector(static_cast<SkScalar>(radius_x), 0).x(),
       matrix.mapVector(0, static_cast<SkScalar>(radius_y)).y(),
       paint_covers_under(paint));
@@ -5136,6 +5195,7 @@ SdlScope lock;
       options->alignment < 0 || options->alignment > 2 ||
       options->direction < 0 || options->direction > 1 ||
       options->ellipsize < 0 || options->ellipsize > 3 ||
+      options->font_weight < 1 || options->font_weight > 1000 ||
       !std::isfinite(options->font_size * options->scale) ||
       std::isnan(options->max_width * options->scale) ||
       options->max_width * options->scale <= 0) {
@@ -5173,6 +5233,7 @@ SdlScope lock;
     layout->max_width = static_cast<SkScalar>(options->max_width * options->scale);
     layout->alignment = options->alignment;
     layout->direction = options->direction;
+    layout->font_weight = options->font_weight;
     layout->color = kDefaultTextColor;
 
     // The length of the text is needed to read the offsets of the spans.
@@ -5258,7 +5319,8 @@ SdlScope lock;
         layout->max_width,
         kDefaultTextColor,
         &spans,
-        &placeholders);
+        &placeholders,
+        layout->font_weight);
     if (!layout->paragraph) {
       set_error("SkParagraph creation failed.");
       return nullptr;
@@ -5286,7 +5348,8 @@ SdlScope lock;
             layout->max_width,
             kDefaultTextColor,
             &layout->spans,
-            &layout->placeholders);
+            &layout->placeholders,
+            layout->font_weight);
         if (!layout->paragraph) {
           set_error("SkParagraph creation failed.");
           return nullptr;
@@ -5448,7 +5511,8 @@ bool build_text_masks(DuiTextLayout* layout) {
         layout->max_width,
         part.is_text_color ? kTextMaskColor : kTextMaskNoColor,
         &spans,
-        &layout->placeholders);
+        &layout->placeholders,
+        layout->font_weight);
     if (!group) return false;
     auto surface = SkSurfaces::Raster(SkImageInfo::MakeA8(width, height));
     if (!surface) return false;

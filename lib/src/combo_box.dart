@@ -9,9 +9,11 @@ import 'items_control.dart';
 import 'label.dart';
 import 'list_model.dart';
 import 'list_view.dart';
+import 'observable.dart';
 import 'path.dart';
 import 'popup.dart';
 import 'properties.dart';
+import 'scale.dart';
 import 'selection_model.dart';
 import 'state_value.dart';
 import 'templated_control.dart';
@@ -48,6 +50,7 @@ final class ComboBox<T> extends TemplatedControl
     setValue(placeholderProperty, placeholder);
     setValue(fontSizeProperty, fontSize);
     _selectionModel.addSelectionChangedListener(_selectionChanged);
+    addPropertyListener(_propertyChanged);
     addHandler(UIElement.pointerDown, _pointerDown);
     addHandler(UIElement.keyDown, _keyDown);
     _attach();
@@ -161,6 +164,20 @@ final class ComboBox<T> extends TemplatedControl
   /// The space between the frame of the field and its text.
   static const double contentPadding = 6;
 
+  /// The room around the text of a field that rests.
+  static const defaultPadding = EdgeInsets.all(contentPadding);
+
+  /// The room around the text of the field.
+  ///
+  /// A theme that holds a scale gives the field the steps of its own grid
+  /// here.
+  static const paddingProperty = DuiProperty<ComboBox, EdgeInsets>(
+    name: 'padding',
+    defaultValue: defaultPadding,
+    affectsMeasure: true,
+    scale: ScaleKind.spacing,
+  );
+
   /// The room the arrow of the field takes.
   static const double arrowWidth = 18;
 
@@ -170,6 +187,7 @@ final class ComboBox<T> extends TemplatedControl
   ItemTemplate<T>? _itemTemplate;
   ItemTemplate<T>? _selectedItemTemplate;
   UIElement? _displayElement;
+  Label? _placeholderLabel;
   ListBox<T>? _popupList;
   PopupLayer? _overlay;
   bool _isOpen = false;
@@ -258,12 +276,23 @@ final class ComboBox<T> extends TemplatedControl
   double get cornerRadius => getValue(cornerRadiusProperty);
   set cornerRadius(double value) => setValue(cornerRadiusProperty, value);
 
+  /// The room around the text of the field.
+  EdgeInsets get padding => getValue(paddingProperty);
+  set padding(EdgeInsets value) => setValue(paddingProperty, value);
+
+  @override
+  EdgeInsets get contentInsets => padding;
+
+  /// The radius of the corners of the field that is concentric with the
+  /// surface the field stands in.
+  double get resolvedCornerRadius => resolveCornerRadius(cornerRadiusProperty);
+
   /// The ring of the focus follows the rounded corners of the field.
   @override
   FocusRingShape get defaultFocusRingShape => FocusRingShape.rounded;
 
   @override
-  double get focusRingRadius => cornerRadius;
+  double get focusRingRadius => resolvedCornerRadius;
 
   /// The color of the text that the combo box draws itself.
   StateValue<Color> get color => getValue(colorProperty);
@@ -421,6 +450,7 @@ final class ComboBox<T> extends TemplatedControl
   void _updateDisplayElement() {
     final old = _displayElement;
     _displayElement = null;
+    _placeholderLabel = null;
     old
       ?..attachToParent(null)
       ..mountTo(null)
@@ -431,17 +461,37 @@ final class ComboBox<T> extends TemplatedControl
       final template = _selectedItemTemplate ?? _defaultItemTemplate;
       element = template(item);
     } else {
-      element = Label(
-        text: placeholder,
-        fontSize: fontSize,
-        color: resolvedColor,
-      );
+      // The placeholder takes the color of the combo box, and the color
+      // follows the theme: the label is built before the combo box knows the
+      // theme of its window, so the color is set after it and kept in step.
+      final label = Label(text: placeholder, fontSize: fontSize);
+      _placeholderLabel = label;
+      element = label;
     }
     element
       ..attachToParent(this)
       ..mountTo(window);
     _displayElement = element;
+    _syncPlaceholderColor();
     invalidateMeasure();
+  }
+
+  /// Gives the placeholder the color of the combo box right now.
+  ///
+  /// The color of the placeholder follows [colorProperty], so it follows the
+  /// theme of the window and the state of the field.
+  void _syncPlaceholderColor() {
+    final label = _placeholderLabel;
+    if (label == null) return;
+    final next = StateValue.constant(resolvedColor);
+    if (label.color == next) return;
+    label.color = next;
+  }
+
+  /// The color of the field changed, so the placeholder takes it.
+  void _propertyChanged(PropertyChangedEvent event) {
+    if (!identical(event.property, colorProperty)) return;
+    _syncPlaceholderColor();
   }
 
   void _selectionChanged(
@@ -516,8 +566,9 @@ final class ComboBox<T> extends TemplatedControl
   Size measureContentCore(Size availableSize) {
     final element = _displayElement;
     if (element == null) return Size.zero;
+    final room = padding;
     final inner = Size(
-      (availableSize.width - contentPadding * 2 - arrowWidth).clamp(
+      (availableSize.width - room.horizontal - arrowWidth).clamp(
         0,
         double.infinity,
       ),
@@ -525,8 +576,8 @@ final class ComboBox<T> extends TemplatedControl
     );
     final size = element.measure(inner);
     return Size(
-      size.width + contentPadding * 2 + arrowWidth,
-      size.height + contentPadding * 2,
+      size.width + room.horizontal + arrowWidth,
+      size.height + room.vertical,
     );
   }
 
@@ -534,13 +585,14 @@ final class ComboBox<T> extends TemplatedControl
   void arrangeContentCore(Rect finalRect) {
     final element = _displayElement;
     if (element == null) return;
-    final width = (finalRect.width - contentPadding * 2 - arrowWidth)
+    final room = padding;
+    final width = (finalRect.width - room.horizontal - arrowWidth)
         .clamp(0.0, double.infinity)
         .toDouble();
     final height = element.desiredSize.height;
     element.arrange(
       Rect.fromLTWH(
-        finalRect.left + contentPadding,
+        finalRect.left + room.left,
         finalRect.top + (finalRect.height - height) / 2,
         width,
         height,
@@ -550,24 +602,18 @@ final class ComboBox<T> extends TemplatedControl
 
   @override
   void renderContentCore(DrawingContext context) {
-    final radius = cornerRadius;
-    paintControlBody(
+    final radius = resolvedCornerRadius;
+    paintControlFrame(
       context,
       bounds,
       resolvedLook,
       resolvedBackground,
+      borderColor: resolvedBorderColor,
+      borderWidth: borderWidth,
       radiusX: radius,
       radiusY: radius,
     );
-    final width = borderWidth;
-    if (width > 0) {
-      context.drawRoundedRect(
-        bounds,
-        radius,
-        radius,
-        Paint(resolvedBorderColor, strokeWidth: width),
-      );
-    }
+    _syncPlaceholderColor();
     _displayElement?.render(context);
     _renderArrow(context);
   }
@@ -575,7 +621,7 @@ final class ComboBox<T> extends TemplatedControl
   /// Draws the arrow that opens the list.
   void _renderArrow(DrawingContext context) {
     final size = 9.0;
-    final centerX = bounds.right - contentPadding - size / 2;
+    final centerX = bounds.right - padding.right - size / 2;
     final centerY = bounds.top + bounds.height / 2;
     final path = Path()
       ..moveTo(Point(centerX - size / 2, centerY - size / 4))

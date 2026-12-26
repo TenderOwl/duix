@@ -5,6 +5,7 @@ import 'geometry.dart';
 import 'path.dart';
 import 'popup.dart';
 import 'properties.dart';
+import 'scale.dart';
 import 'state_value.dart';
 import 'text_rendering.dart';
 import 'ui_element.dart';
@@ -25,8 +26,8 @@ abstract class PickerField extends Control
     Color? color,
     Color? background,
     Color? borderColor,
-    double borderWidth = defaultBorderWidth,
-    double cornerRadius = defaultCornerRadius,
+    double? borderWidth,
+    double? cornerRadius,
   }) {
     setValue(fontSizeProperty, fontSize);
     if (color != null) {
@@ -38,8 +39,10 @@ abstract class PickerField extends Control
     if (borderColor != null) {
       setValue(borderColorProperty, StateValue.constant(borderColor));
     }
-    setValue(borderWidthProperty, borderWidth);
-    setValue(cornerRadiusProperty, cornerRadius);
+    // A frame that the program did not name stays out of the local layer, so
+    // the theme of the window can still give the field its own frame.
+    if (borderWidth != null) setValue(borderWidthProperty, borderWidth);
+    if (cornerRadius != null) setValue(cornerRadiusProperty, cornerRadius);
     addHandler(UIElement.pointerDown, _pointerDown);
     addHandler(UIElement.keyDown, _keyDown);
   }
@@ -121,6 +124,7 @@ abstract class PickerField extends Control
     name: 'padding',
     defaultValue: defaultPadding,
     affectsMeasure: true,
+    scale: ScaleKind.spacing,
   );
 
   /// The look of the body of the field.
@@ -308,6 +312,10 @@ abstract class PickerField extends Control
   double get cornerRadius => getValue(cornerRadiusProperty);
   set cornerRadius(double value) => setValue(cornerRadiusProperty, value);
 
+  /// The radius of the corners of the field that is concentric with the
+  /// surface the field stands in.
+  double get resolvedCornerRadius => resolveCornerRadius(cornerRadiusProperty);
+
   /// The room around the value inside the field.
   EdgeInsets get padding => getValue(paddingProperty);
   set padding(EdgeInsets value) {
@@ -315,6 +323,9 @@ abstract class PickerField extends Control
     setValue(paddingProperty, value);
     invalidateMeasure();
   }
+
+  @override
+  EdgeInsets get contentInsets => padding;
 
   /// Adds a handler that runs when the value of the field changes.
   void addValueChangedHandler(void Function(PickerField field) handler) =>
@@ -440,29 +451,17 @@ abstract class PickerField extends Control
 
   @override
   void renderCore(DrawingContext context) {
-    final radius = cornerRadius;
-    context.drawRoundedRect(
-      bounds,
-      radius,
-      radius,
-      controlBodyPaint(resolvedLook, resolvedBackground, bounds: bounds),
-    );
-    paintControlGloss(
+    final radius = resolvedCornerRadius;
+    paintControlFrame(
       context,
       bounds,
       resolvedLook,
+      resolvedBackground,
+      borderColor: resolvedBorderColor,
+      borderWidth: borderWidth,
       radiusX: radius,
       radiusY: radius,
     );
-    final width = borderWidth;
-    if (width > 0) {
-      context.drawRoundedRect(
-        bounds,
-        radius,
-        radius,
-        Paint(resolvedBorderColor, strokeWidth: width),
-      );
-    }
     final layout = textLayout(
       text: valueText,
       fontSize: fontSize,
@@ -552,12 +551,12 @@ void drawPickerPopupSurface(
   double radius = PickerField.popupCornerRadius,
 }) {
   context.drawRoundedRect(area, radius, radius, Paint(owner.popupBackground));
-  final width = owner.popupBorderWidth;
-  if (width <= 0) return;
-  context.drawRoundedRect(
+  paintControlBorder(
+    context,
     area,
-    radius,
-    radius,
-    Paint(owner.popupBorderColor, strokeWidth: width),
+    color: owner.popupBorderColor,
+    width: owner.popupBorderWidth,
+    radiusX: radius,
+    radiusY: radius,
   );
 }

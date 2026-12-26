@@ -6,6 +6,7 @@ import 'events.dart';
 import 'geometry.dart';
 import 'observable.dart';
 import 'properties.dart';
+import 'scale.dart';
 import 'scroll_bar.dart';
 import 'size_request.dart';
 import 'state_value.dart';
@@ -36,6 +37,7 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
     super.cornerRadius,
     super.borderColor,
     super.borderWidth,
+    super.padding,
   }) : super(
          textProperty: textProperty,
          fontSizeProperty: fontSizeProperty,
@@ -49,6 +51,7 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
          cornerRadiusProperty: cornerRadiusProperty,
          borderColorProperty: borderColorProperty,
          borderWidthProperty: borderWidthProperty,
+         paddingProperty: paddingProperty,
          templateProperty: templateProperty,
        ) {
     _scrollBar = ScrollBar(orientation: Orientation.vertical);
@@ -180,6 +183,17 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
     name: 'borderWidth',
     defaultValue: TextEditor.defaultBorderWidth,
     affectsPaint: true,
+  );
+
+  /// The room around the text of the area.
+  ///
+  /// A theme that holds a scale gives the area the steps of its own grid
+  /// here.
+  static const paddingProperty = DuiProperty<TextArea, EdgeInsets>(
+    name: 'padding',
+    defaultValue: TextEditor.defaultPadding,
+    affectsMeasure: true,
+    scale: ScaleKind.spacing,
   );
 
   /// The thickness of the vertical scroll bar of the area.
@@ -412,10 +426,10 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
     math.max(
       0,
       availableSize.width -
-          TextEditor.contentPaddingHorizontal -
+          padding.horizontal -
           (_isScrollBarVisible ? scrollBarThickness : 0),
     ),
-    math.max(0, availableSize.height - TextEditor.contentPaddingVertical),
+    math.max(0, availableSize.height - padding.vertical),
   );
 
   /// The height the text is shown in: the height of the area without the
@@ -426,10 +440,7 @@ final class TextArea extends TextEditor with ControlLookMixin<TextArea> {
   /// when it had none.
   double _viewportHeightFor(Size availableSize) {
     if (availableSize.height.isFinite) {
-      return math.max(
-        0,
-        availableSize.height - TextEditor.contentPaddingVertical,
-      );
+      return math.max(0, availableSize.height - padding.vertical);
     }
     final viewport = _viewportHeight;
     return viewport > 0 ? viewport : _minimumHeight;

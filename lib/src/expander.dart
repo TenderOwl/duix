@@ -73,7 +73,7 @@ final class Expander extends Control with TextRendering {
   static const double arrowSize = 10;
 
   /// The room between the arrow of the header and the title.
-  static const double headerGap = 6;
+  static const double headerGap = 4;
 
   /// The title of the expander.
   static const titleProperty = DuiProperty<Expander, String>(

@@ -366,6 +366,7 @@ final class SdlSkiaHost
       window.clipboardHandler = this;
       window.fileDialogHandler = this;
       window.cursorHandler = (cursor) => _setCursor(window, cursor);
+      window.titleHandler = (title) => _setTitle(window, title);
       window.closeHandler = (target) => _closeSessionOf(target);
       window.setFrameRequestHandler(_wakeUp);
       await window.show();
@@ -380,6 +381,18 @@ final class SdlSkiaHost
     final session = _sessions[window];
     if (session == null) return;
     bindings.windowSetCursor(session.pointer, cursor.index);
+  }
+
+  /// Puts the title of the window into the system while the window stands.
+  void _setTitle(Window window, String title) {
+    final session = _sessions[window];
+    if (session == null || !session.open) return;
+    final text = title.toNativeUtf8();
+    try {
+      bindings.windowSetTitle(session.pointer, text);
+    } finally {
+      calloc.free(text);
+    }
   }
 
   @override
@@ -840,6 +853,7 @@ final class SdlSkiaHost
     window.clipboardHandler = null;
     window.fileDialogHandler = null;
     window.cursorHandler = null;
+    window.titleHandler = null;
     window.setFrameRequestHandler(null);
   }
 
@@ -859,6 +873,7 @@ final class SdlSkiaHost
     window.clipboardHandler = null;
     window.fileDialogHandler = null;
     window.cursorHandler = null;
+    window.titleHandler = null;
     window.closeHandler = null;
     window.setFrameRequestHandler(null);
   }

@@ -11,6 +11,7 @@ import 'events.dart';
 import 'geometry.dart';
 import 'label.dart';
 import 'properties.dart';
+import 'scale.dart';
 import 'semantics.dart';
 import 'state_value.dart';
 import 'toast_priority.dart';
@@ -186,6 +187,7 @@ final class Toast extends Control with ControlLookMixin<Toast> {
     name: 'padding',
     defaultValue: defaultPadding,
     affectsMeasure: true,
+    scale: ScaleKind.spacing,
   );
 
   /// The look of the body of the toast.
@@ -271,9 +273,20 @@ final class Toast extends Control with ControlLookMixin<Toast> {
   double get cornerRadius => getValue(cornerRadiusProperty);
   set cornerRadius(double value) => setValue(cornerRadiusProperty, value);
 
+  @override
+  DuiProperty<dynamic, double>? get cornerRadiusPropertyOf =>
+      cornerRadiusProperty;
+
+  /// The radius of the corners of the toast that is concentric with the
+  /// surface the toast stands in.
+  double get resolvedCornerRadius => resolveCornerRadius(cornerRadiusProperty);
+
   /// The room around the content of the toast.
   EdgeInsets get padding => getValue(paddingProperty);
   set padding(EdgeInsets value) => setValue(paddingProperty, value);
+
+  @override
+  EdgeInsets get contentInsets => padding;
 
   /// The label that holds the title of the toast.
   Label get titleLabel => _titleLabel;
@@ -439,24 +452,17 @@ final class Toast extends Control with ControlLookMixin<Toast> {
 
   @override
   void renderCore(DrawingContext context) {
-    final radius = cornerRadius;
-    paintControlBody(
+    final radius = resolvedCornerRadius;
+    paintControlFrame(
       context,
       bounds,
       resolvedLook,
       background,
+      borderColor: borderColor,
+      borderWidth: borderWidth,
       radiusX: radius,
       radiusY: radius,
     );
-    final width = borderWidth;
-    if (width > 0) {
-      context.drawRoundedRect(
-        bounds,
-        radius,
-        radius,
-        Paint(borderColor, strokeWidth: width),
-      );
-    }
     _titleLabel.render(context);
     if (hasDescription) _descriptionLabel.render(context);
     if (hasAction) _actionButton.render(context);
@@ -761,8 +767,15 @@ final class ToastOverlay extends Control {
   void renderCore(DrawingContext context) {
     _child?.render(context);
     if (_stack.isEmpty) return;
-    // The toasts go out of the overlay, so they are cut by the edge of it.
-    context.pushClipRect(bounds);
+    // The toasts go out of the overlay, so they are cut by the edge of it. The
+    // shadow of a toast falls outside of its bounds, so the clip keeps the
+    // room that the shadows of the toasts take.
+    var reach = 0.0;
+    for (final entry in _stack) {
+      final margin = entry.toast.subtreePaintMargin;
+      if (margin > reach) reach = margin;
+    }
+    context.pushClipRect(bounds.inflate(reach));
     try {
       // The oldest toast of the stack is drawn first and the newest one
       // stands on top of it.

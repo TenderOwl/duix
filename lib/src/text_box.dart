@@ -2,6 +2,7 @@ import 'control_look.dart';
 import 'control_template.dart';
 import 'geometry.dart';
 import 'properties.dart';
+import 'scale.dart';
 import 'size_request.dart';
 import 'state_value.dart';
 import 'text_editor.dart';
@@ -29,6 +30,7 @@ class TextBox extends TextEditor with ControlLookMixin<TextBox> {
     super.cornerRadius,
     super.borderColor,
     super.borderWidth,
+    super.padding,
   }) : super(
          textProperty: textProperty,
          fontSizeProperty: fontSizeProperty,
@@ -42,6 +44,7 @@ class TextBox extends TextEditor with ControlLookMixin<TextBox> {
          cornerRadiusProperty: cornerRadiusProperty,
          borderColorProperty: borderColorProperty,
          borderWidthProperty: borderWidthProperty,
+         paddingProperty: paddingProperty,
          templateProperty: templateProperty,
        );
 
@@ -153,6 +156,17 @@ class TextBox extends TextEditor with ControlLookMixin<TextBox> {
     name: 'borderWidth',
     defaultValue: TextEditor.defaultBorderWidth,
     affectsPaint: true,
+  );
+
+  /// The room around the text of the field.
+  ///
+  /// A theme that holds a scale gives the field the steps of its own grid
+  /// here.
+  static const paddingProperty = DuiProperty<TextBox, EdgeInsets>(
+    name: 'padding',
+    defaultValue: TextEditor.defaultPadding,
+    affectsMeasure: true,
+    scale: ScaleKind.spacing,
   );
 
   /// Smallest width the control reports so an empty field stays visible.

@@ -41,6 +41,7 @@ abstract class TextEditor extends TemplatedControl {
     required DuiProperty<dynamic, double> cornerRadiusProperty,
     required DuiProperty<dynamic, StateValue<Color>> borderColorProperty,
     required DuiProperty<dynamic, double> borderWidthProperty,
+    required DuiProperty<dynamic, EdgeInsets> paddingProperty,
     required super.templateProperty,
     String text = '',
     double fontSize = 14,
@@ -54,6 +55,7 @@ abstract class TextEditor extends TemplatedControl {
     double? cornerRadius,
     Color? borderColor,
     double? borderWidth,
+    EdgeInsets? padding,
   }) : _document = Document(buffer: TextBuffer(text: text)),
        _textProperty = textProperty,
        _fontSizeProperty = fontSizeProperty,
@@ -66,7 +68,8 @@ abstract class TextEditor extends TemplatedControl {
        _compositionUnderlineColorProperty = compositionUnderlineColorProperty,
        _cornerRadiusProperty = cornerRadiusProperty,
        _borderColorProperty = borderColorProperty,
-       _borderWidthProperty = borderWidthProperty {
+       _borderWidthProperty = borderWidthProperty,
+       _paddingProperty = paddingProperty {
     // The pointer stands over a field of text as the I-beam, so the shape
     // reaches the parts of the field too.
     cursor = Cursor.text;
@@ -105,6 +108,9 @@ abstract class TextEditor extends TemplatedControl {
     }
     if (borderWidth != null) {
       setValue(_borderWidthProperty, borderWidth);
+    }
+    if (padding != null) {
+      setValue(_paddingProperty, padding);
     }
     buffer.addPropertyListener(_bufferChanged);
     _document.addPropertyListener(_documentChanged);
@@ -158,6 +164,9 @@ abstract class TextEditor extends TemplatedControl {
 
   /// The property that holds the width of the outline of the control.
   final DuiProperty<dynamic, double> _borderWidthProperty;
+
+  /// The property that holds the room around the text of the control.
+  final DuiProperty<dynamic, EdgeInsets> _paddingProperty;
 
   /// The document of the text of the control.
   ///
@@ -239,6 +248,12 @@ abstract class TextEditor extends TemplatedControl {
 
   /// The width of the outline of a field that rests.
   static const defaultBorderWidth = 0.0;
+
+  /// The room around the text of a field that rests.
+  static const defaultPadding = EdgeInsets.symmetric(
+    horizontal: 8,
+    vertical: 4,
+  );
 
   /// The text of the control.
   String get text => getValue(_textProperty);
@@ -330,12 +345,16 @@ abstract class TextEditor extends TemplatedControl {
   double get cornerRadius => getValue(_cornerRadiusProperty);
   set cornerRadius(double value) => setValue(_cornerRadiusProperty, value);
 
+  /// The radius of the corners of the control that is concentric with the
+  /// surface the control stands in.
+  double get resolvedCornerRadius => resolveCornerRadius(_cornerRadiusProperty);
+
   /// The ring of the focus follows the rounded corners of the field.
   @override
   FocusRingShape get defaultFocusRingShape => FocusRingShape.rounded;
 
   @override
-  double get focusRingRadius => cornerRadius;
+  double get focusRingRadius => resolvedCornerRadius;
 
   /// The color of the outline of the control.
   StateValue<Color> get borderColor => getValue(_borderColorProperty);
@@ -345,6 +364,13 @@ abstract class TextEditor extends TemplatedControl {
   /// The width of the outline of the control.
   double get borderWidth => getValue(_borderWidthProperty);
   set borderWidth(double value) => setValue(_borderWidthProperty, value);
+
+  /// The room around the text of the control.
+  EdgeInsets get padding => getValue(_paddingProperty);
+  set padding(EdgeInsets value) => setValue(_paddingProperty, value);
+
+  @override
+  EdgeInsets get contentInsets => padding;
 
   /// The color of the outline that fits the state of the control right now.
   Color get resolvedBorderColor =>
@@ -373,21 +399,6 @@ abstract class TextEditor extends TemplatedControl {
 
   /// The part of the control that holds the text.
   UIElement get textPart => _textPart;
-
-  /// The padding around the text inside the field.
-  static const EdgeInsets _contentPadding = EdgeInsets.symmetric(
-    horizontal: 8,
-    vertical: 4,
-  );
-
-  /// Horizontal padding of the content area, mirrored by [renderPart].
-  ///
-  /// The padding is added to the size of the text, so a control that lays the
-  /// text out itself knows how much space the padding takes.
-  static const double contentPaddingHorizontal = 16;
-
-  /// Vertical padding of the content area, mirrored by [renderPart].
-  static const double contentPaddingVertical = 8;
 
   /// The distance between the top of the text area and the line of text.
   static const double _textTopOffset = 3;
@@ -893,10 +904,8 @@ abstract class TextEditor extends TemplatedControl {
   @override
   Size measureContentCore(Size availableSize) {
     final size = _textPart.measure(availableSize);
-    return Size(
-      size.width + contentPaddingHorizontal,
-      size.height + contentPaddingVertical,
-    );
+    final room = padding;
+    return Size(size.width + room.horizontal, size.height + room.vertical);
   }
 
   @override
@@ -913,29 +922,22 @@ abstract class TextEditor extends TemplatedControl {
     if (!identical(part, _textPart)) {
       return super.partRect(part, contentRect);
     }
-    return contentRect.deflate(_contentPadding);
+    return contentRect.deflate(padding);
   }
 
   @override
   void renderContentCore(DrawingContext context) {
-    final radius = cornerRadius;
-    paintControlBody(
+    final radius = resolvedCornerRadius;
+    paintControlFrame(
       context,
       bounds,
       resolvedLook,
       resolvedBackground,
+      borderColor: resolvedBorderColor,
+      borderWidth: borderWidth,
       radiusX: radius,
       radiusY: radius,
     );
-    final width = borderWidth;
-    if (width > 0) {
-      context.drawRoundedRect(
-        bounds,
-        radius,
-        radius,
-        Paint(resolvedBorderColor, strokeWidth: width),
-      );
-    }
   }
 
   @override

@@ -114,7 +114,7 @@ class ItemsControl<T> extends Control {
     _reconcileAll();
   }
 
-  double get spacing => _spacing;
+  double get spacing => governSpacing(_spacing, 'spacing');
   set spacing(double value) {
     if (value < 0 || !value.isFinite) {
       throw ArgumentError.value(value, 'spacing');
@@ -124,12 +124,15 @@ class ItemsControl<T> extends Control {
     invalidateMeasure();
   }
 
-  EdgeInsets get padding => _padding;
+  EdgeInsets get padding => governInsets(_padding, 'padding');
   set padding(EdgeInsets value) {
     if (_padding == value) return;
     _padding = value;
     invalidateMeasure();
   }
+
+  @override
+  EdgeInsets get contentInsets => padding;
 
   double get estimatedItemExtent => _estimatedItemExtent;
   set estimatedItemExtent(double value) {
@@ -177,7 +180,7 @@ class ItemsControl<T> extends Control {
   ///
   /// A control that draws a frame around the items answers with the space
   /// that the frame takes, so the items do not lie on the line of the frame.
-  EdgeInsets get effectivePadding => _padding;
+  EdgeInsets get effectivePadding => padding;
 
   UIElement? elementForKey(Object? key) => _containersByKey[key]?.element;
 
@@ -417,7 +420,7 @@ class ItemsControl<T> extends Control {
       height += size.height;
     }
     if (_containers.length > 1) {
-      height += _spacing * (_containers.length - 1);
+      height += spacing * (_containers.length - 1);
     }
     return padding.inflateSize(Size(width, height));
   }
@@ -529,13 +532,13 @@ class ItemsControl<T> extends Control {
 
   double _heightAt(int index) =>
       (_knownHeights[index] ?? _estimatedItemExtent) +
-      (index + 1 < _itemsSource.length ? _spacing : 0);
+      (index + 1 < _itemsSource.length ? spacing : 0);
 
   double _extentBefore(int index) {
     if (!_virtualizing) {
       var extent = 0.0;
       for (var current = 0; current < index; current++) {
-        extent += _containers[current].element.desiredSize.height + _spacing;
+        extent += _containers[current].element.desiredSize.height + spacing;
       }
       return extent;
     }

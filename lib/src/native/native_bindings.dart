@@ -205,6 +205,9 @@ final class DuiTextLayoutOptionsStruct extends Struct {
 
   @Uint32()
   external int placeholderCount;
+
+  @Int32()
+  external int fontWeight;
 }
 
 final class DuiTextMetricsStruct extends Struct {
@@ -646,6 +649,8 @@ typedef _ShapeCacheStatsNative =
 typedef _WindowBackgroundNative =
     Void Function(Pointer<DuiWindowOpaque>, Uint32);
 typedef _WindowCursorNative = Int32 Function(Pointer<DuiWindowOpaque>, Int32);
+typedef _WindowTitleNative =
+    Int32 Function(Pointer<DuiWindowOpaque>, Pointer<Utf8>);
 typedef _WindowFullscreenNative =
     Int32 Function(Pointer<DuiWindowOpaque>, Int32);
 typedef _HostDisplayCountNative = Int32 Function(Pointer<DuiHostOpaque>);
@@ -872,6 +877,8 @@ typedef _ShapeCacheStatsDart =
     int Function(Pointer<DuiWindowOpaque>, Pointer<DuiShapeCacheStatsStruct>);
 typedef _WindowBackgroundDart = void Function(Pointer<DuiWindowOpaque>, int);
 typedef _WindowCursorDart = int Function(Pointer<DuiWindowOpaque>, int);
+typedef _WindowTitleDart =
+    int Function(Pointer<DuiWindowOpaque>, Pointer<Utf8>);
 typedef _WindowFullscreenDart = int Function(Pointer<DuiWindowOpaque>, int);
 typedef _HostDisplayCountDart = int Function(Pointer<DuiHostOpaque>);
 typedef _HostDisplayBoundsDart =
@@ -1184,6 +1191,10 @@ final class NativeBindings {
           .lookupFunction<_WindowCursorNative, _WindowCursorDart>(
             'dui_window_set_cursor',
           ),
+      windowSetTitle = library
+          .lookupFunction<_WindowTitleNative, _WindowTitleDart>(
+            'dui_window_set_title',
+          ),
       windowIsVisible = library.lookupFunction<_FrameNative, _FrameDart>(
         'dui_window_is_visible',
       ),
@@ -1362,7 +1373,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 26;
+  static const int expectedAbiVersion = 28;
 
   final _AbiVersionDart abiVersion;
 
@@ -1404,6 +1415,7 @@ final class NativeBindings {
   final _ShapeCacheStatsDart _windowShapeCacheStats;
   final _WindowBackgroundDart windowSetBackground;
   final _WindowCursorDart windowSetCursor;
+  final _WindowTitleDart windowSetTitle;
   final _FrameDart windowIsVisible;
   final _WindowFullscreenDart windowSetFullscreen;
   final _FrameDart windowIsFullscreen;
@@ -1863,6 +1875,7 @@ final class NativeBindings {
     required double scale,
     required Arena arena,
     String? fontFamily,
+    int fontWeight = TextLayoutOptions.normalFontWeight,
     int alignment = 0,
     int direction = 0,
     int ellipsize = 0,
@@ -1890,6 +1903,7 @@ final class NativeBindings {
     value.spanCount = spans.length;
     value.placeholders = _writePlaceholders(placeholders, arena);
     value.placeholderCount = placeholders.length;
+    value.fontWeight = fontWeight;
     final layout = _textLayoutCreate(options);
     if (layout == nullptr) {
       throw StateError('Could not create native text layout: $lastError');
