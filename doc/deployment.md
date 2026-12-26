@@ -238,8 +238,10 @@ dependencies to install. The import table is checked by the packaging script.
   window can move to another display, follows the display it stands on and
   keeps the size of its content when the scale of that display differs, and
   since ABI 25 a frame tells the caller when the whole window has to be
-  painted, and since ABI 26 the scroll of a window follows the scroll
-  direction of the system.
+  painted, since ABI 26 the scroll of a window follows the scroll
+  direction of the system, since ABI 27 the layout of a text carries the
+  weight of its font, and since ABI 28 the title of a window that is already on
+  the screen can be changed.
 - The GPU path is verified on Windows. macOS needs MoltenVK and Linux needs a
   Vulkan driver of the distribution; where they are missing, the windows draw
   with the CPU path.

@@ -93,6 +93,15 @@ pixels of the display: a window of 320 logical pixels has twice as many pixels
 on a screen that shows every logical pixel as two. `resize` changes the size,
 `updateLayout` measures and places the tree again, `close` closes the window.
 
+`title` is the name that the system shows for the window, and a window that is
+already on the screen takes a new title at once, so a program that shows the
+name of the document that stands in front keeps the title of the window in step
+with it:
+
+```dart
+window.title = '${document.name} — Notepad';
+```
+
 The program may keep the window open: `onCloseRequested` is the question of the
 program before the window goes away, and `close()` returns whether the window
 closed. A window that the program did not let close stays open, so a program

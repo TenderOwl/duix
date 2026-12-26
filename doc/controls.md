@@ -62,11 +62,16 @@ DuiSetter(
 A gradient replaces the color of the body of the control, and a control without
 a gradient keeps the color it has.
 
-The focus of a control is drawn by the base: `focusRingColor`, `focusRingWidth`
-and `focusRingGlow` say how the ring looks. A glow above zero draws the halo of
-Mac OS X around the control, outside of its bounds, and the ring follows the
-shape of the control: a button and a field draw a rounded one, a radio button
-and a slider draw a round one, and a switch draws a capsule.
+The focus of a control is drawn by the base: `focusRingColor`, `focusRingWidth`,
+`focusRingGlow` and `focusRingOffset` say how the ring looks. A glow above zero
+draws the halo of Mac OS X around the control, outside of its bounds. An offset
+above zero draws a solid line of the full width outside of the bounds, that
+many pixels away from the edge of the control, so the ring never covers the
+drawing of the control. The ring follows the shape of the control: a button and
+a field draw a rounded one, a radio button and a slider draw a round one, and a
+switch draws a capsule. `focusRingKeyboardOnly` keeps the ring for the
+keyboard: a control that was clicked shows no ring around itself and only keeps
+its frame, and the ring appears when the focus comes from a key press.
 
 ## Text
 
@@ -104,7 +109,14 @@ Hyperlink(
 );
 ```
 
-`Label` holds `text`, `fontSize`, `color` and `alignment`. `Hyperlink` holds
+`Label` holds `text`, `fontSize`, `fontWeight`, `fontFamily`, `color` and
+`alignment`. The weight of the font is a number from 1 to 1000 — 400 is the
+weight of a text that rests, 500 the weight of a text that stands out a little
+and 700 the weight of a bold text — and a font that has no face of the weight
+takes the closest one it has. The `fontFamily` names the family of the font:
+a family of a monospaced font gives every digit the same width, so a text whose
+numbers change — the place of the caret in a bar of the state — does not jump.
+`Hyperlink` holds
 `text`, `fontSize`, `color` and `isUnderlined`; it takes the focus, the click
 and the Space and Enter keys call it.
 
@@ -163,15 +175,29 @@ RadioGroup<String>(
 ```
 
 `Button` holds `background`, `cornerRadius`, `borderColor`, `borderWidth` and
-`ellipsize`, and it calls `onClick` on the click and on the Space and Enter keys. The
-variant of a button says how the theme paints its body: `variant` is
+`ellipsize`, and it calls `onClick` on the click and on the Space and Enter keys.
+`borderBottomColor` is the color of the lower edge of the outline: it is empty by
+default, so the outline keeps one color all the way around until a theme gives
+the lower edge a darker one. `minHeight` is the height the button never drops
+below — a theme that holds a scale gives the button the height of its own style
+here, and the content then stands in the middle of the button.
+The variant of a button says how the theme paints its body: `variant` is
 `ButtonVariant.solid` (the default), `ButtonVariant.outline` or
 `ButtonVariant.minimal`. The variant is a class of CSS, so the theme decides
 how it looks. A button with `isDefault` is the default button of its window:
 it pulses the way the
 default button of Mac OS X pulses, and the Return key takes it even when the
 focus stands somewhere else. The color of the default button is
-`defaultButtonBackground` and the time of the pulse is `pulseDuration`.
+`defaultButtonBackground`, the time of the pulse is `pulseDuration` and the
+share of the white that the pulse adds is `pulseStrength` — a theme that takes
+the pulse away sets it to zero. A theme may also give the default button a look
+of its own with `defaultButtonLook`, an outline of its own with
+`defaultButtonBorderColor` and a lower edge of its own with
+`defaultButtonBorderBottomColor`. The default button of the solid variant that can
+be used also holds the class of CSS `default-button`, so a rule of the theme
+reaches the text and the icon inside it. Every element that cannot be used
+holds the class `is-disabled`, so a theme mutes the text and the icon of a
+control that is out of use.
 The switches share the properties of the base: `isChecked`, `text`, `fontSize`,
 `color` and `onChanged`. `CheckBox` adds the shape of its box:
 `boxFillColor`, `boxBorderColor`, `checkMarkColor`, `boxRadius` and
@@ -198,7 +224,10 @@ ProgressBar(isIndeterminate: true);
 ```
 
 `Slider` holds `minimum`, `maximum`, `value`, `step` and `orientation`, and
-the pointer, the arrows and the Page keys move it. `ProgressBar` holds
+the pointer, the arrows and the Page keys move it. The line around its thumb is
+`thumbBorderColor` with the width of `thumbBorderWidth`; both are empty by
+default, and a theme gives them to a white thumb that stands on a white card.
+`ProgressBar` holds
 `value`, `isIndeterminate` and `orientation`; the indefinite bar animates
 itself.
 
@@ -482,11 +511,77 @@ view.onClosePage = (page) async {
 };
 ```
 
+The cross has a look of its own: `closeSize` is the side of the cross,
+`closeStrokeWidth` the width of its line, `closeGap` the room between the title
+of the page and the cross (`gap` while neither the program nor the theme names
+one), and `closeHoverSize` with `closeHoverColor` a round plate that stands
+behind the cross while the pointer is over the cross itself.
+
+A button may have a width of its own: `maxTabWidth` is the widest it becomes,
+`minTabWidth` the narrowest a button of a page that rests becomes, and
+`selectedMinTabWidth` the narrowest the chosen page becomes. A title that does
+not fit is cut with an ellipsis that ends `ellipsisGap` (8 pixels) before the
+cross, so the cross keeps its place at the end of the button, and `isTruncated`
+tells whether the title was cut. A button whose title was cut shows the whole
+title in a hint after `defaultTooltipDelay` (400 milliseconds) of the pointer
+resting on it; a button whose title fits shows no hint:
+
+```dart
+final button = bar.buttons.first
+  ..maxTabWidth = 200
+  ..minTabWidth = 60
+  ..selectedMinTabWidth = 96;
+```
+
 The bar takes the button of every page of the view and follows the choice of
 the view, so the program does not build the strip of buttons itself. A page
 that comes to the view gets a button, and a page that leaves takes its button
 with it. The bar draws the line under the strip of the buttons, and the chosen
 page has the line of the accent under it — the look of the tabs of Blueprint.
+
+The strip is the chrome of a window, so the bar takes a fill of its own
+(`background`), a height it never drops below (`themeMinHeight`) and a part that
+stands after the buttons (`trailing`) — the button that opens a new page stands
+there, next to the last tab and as high as the strip:
+
+```dart
+final bar = TabBar(view: view)
+  ..background = const Color(0xFFF3F4F6)
+  ..themeMinHeight = 34
+  ..trailing = Button(content: Label(text: '+'), onClick: openNewPage);
+```
+
+The bar has two zones: the strip of the buttons, which scrolls, and the part
+after it, which never leaves the bar. While the buttons fit, the part stands
+right after the last button; when the strip comes to the end of the bar, the
+part stops at the end of the bar with `trailingGap` (8 pixels by default) of
+room before it, and the strip scrolls inside the room that is left.
+
+The vertical wheel of the mouse over the bar scrolls the strip sideways, the
+way a desktop program does. When the choice of the view changes, the strip
+scrolls so that the chosen button is whole in sight, with `ensureVisibleMargin`
+(16 pixels) of room at the edge; `scrollDuration` (180 milliseconds) sets how
+long the scroll takes, and `Duration.zero` makes it jump. An edge of the strip
+that cuts a button takes a `fadeWidth` (16 pixels) gradient of `fadeColor` —
+the `background` of the bar by default — from clear to opaque, so the cut reads
+as a cut and not as an end:
+
+```dart
+final bar = TabBar(view: view)
+  ..trailingGap = 8
+  ..fadeWidth = 16
+  ..ensureVisibleMargin = 16
+  ..scrollDuration = const Duration(milliseconds: 180);
+```
+
+A tab may be attached to the surface it opens, the way the tabs of Chrome and
+of the Notepad of Windows 11 are: `cornerRadius` rounds the upper corners,
+`bottomCornerRadius` keeps the lower ones square, `selectedFill` gives the
+chosen tab the color of the canvas, and `borderColor` with `borderWidth` draws
+the line around it — a line that has no lower edge while the lower corners stay
+square, so the chosen tab and the canvas read as one piece of the window. A tab
+that stands free in the strip takes a `bottomCornerRadius` of its own, and a tab
+with `underlineWidth` of zero has no line of the accent under it.
 
 The overview is a page of the view: when it is chosen, the view shows the
 button of every page, and a click on one of them chooses that page.
@@ -787,6 +882,25 @@ out. `PopupMenu` opens a menu under an element or at the point of the pointer,
 and `ContextMenu` belongs to an element and opens on the secondary button of
 the pointer.
 
+A menu keeps the column of the mark of the state of its rows while at least one
+of its rows shows a mark, so the text of every row stands on one line:
+`checkWidth` is the width of that column and `checkGap` is the room between the
+mark and the text of the row. A menu without such a row keeps no column, and
+the text of its rows stands at `itemPadding` from the edge of the row;
+`resolvedCheckWidth` is the column a row really takes, and `keepsCheckColumn`
+tells whether the menu keeps one.
+
+The menu takes the widest text and the widest hotkey of its rows, so the room
+between them is never less than `hotkeyGap` whatever rows they stand in. The
+line of a separator keeps `separatorMargin` above and below itself and
+`separatorInset` from the edges of its row, so a theme that keeps the line
+inside the menu gives it the room of `itemPadding`.
+
+The plate under the row that stands out takes `highlightRadius` and
+`highlightInset`: the plate stands inside the row, so its corners stay
+concentric with the corners of the menu. A radius of zero draws the plate as a
+plain rectangle that fills the whole row.
+
 The models of the list and the tree:
 
 | Model | What it is |
@@ -1006,7 +1120,9 @@ itself. The shadow comes with the card, and a theme that paints a shadow of its
 own wins.
 
 `Badge` is a small mark with a count in it. It keeps the least size (`minSize`),
-so a badge with one sign stands as a circle.
+so a badge with one sign stands as a circle. The text of a badge stands on the
+middle of its capitals, so the space under the letters of the line does not
+push the count up.
 
 `Chip` is a small tag. A chip with `removable` shows a sign at its end, and the
 press of the sign calls `onClose`.
@@ -1069,6 +1185,23 @@ the right end of it, and the message of the bar does not run into it.
 
 ```dart
 final status = StatusBar(text: 'Ln 1, Col 1')..trailing = Label(text: '100%');
+```
+
+The bar is the chrome of a window, so it takes a height it never drops below
+(`themeMinHeight`), a hairline along its top (`borderColor` and `borderWidth`,
+drawn inside the bar) and a family of the font (`fontFamily`): a monospaced
+family gives the digits of the message the same width, so a message that changes
+its numbers does not jump. The room at the start and at the end of the bar is
+`padding`: a bar that stands at the bottom of a window with round corners needs
+the room at both ends, so the last word of the bar never comes close to the
+corner of the window.
+
+```dart
+final status = StatusBar(text: 'Ln 1, Col 1', fontFamily: 'Consolas')
+  ..themeMinHeight = 24
+  ..borderColor = const Color(0x14000000)
+  ..borderWidth = 1
+  ..padding = const EdgeInsets.symmetric(horizontal: 12);
 ```
 
 ## The region that opens

@@ -30,11 +30,12 @@ const myTheme = Theme(
 );
 ```
 
-A theme holds three things:
+A theme holds four things:
 
 - the **tokens**: named values that the program reads;
 - the **styles**: the values that the controls of the program take;
-- the **parent**: the theme that this theme continues.
+- the **parent**: the theme that this theme continues;
+- the **scale**: the steps that the spacing of the theme is limited to.
 
 ## Tokens
 
@@ -130,7 +131,138 @@ control through the style of its own type.
 
 The default button of the window is the exception to the rule: it paints the
 color of its own, because the gradient of the theme would hide it. The pulse of
-the button is then seen.
+the button is then seen. A theme that wants the default button to look like the
+rest of its controls gives it a look of its own:
+
+```dart
+Style<Button>(
+  setters: [
+    DuiSetter(
+      Button.defaultButtonLookProperty,
+      StateValue(
+        normal: ControlLook(
+          gradientTop: Color(0xFF0087FD),
+          gradientBottom: Color(0xFF0070E5),
+          highlightWidth: 1,
+          highlightColor: Color(0x59FFFFFF),
+        ),
+      ),
+    ),
+    DuiSetter(Button.defaultButtonBorderColorProperty, StateValue.constant(Color(0xFF0058BF))),
+    DuiSetter(Button.pulseStrengthProperty, 0.0),
+  ],
+)
+```
+
+`highlightWidth` and `highlightColor` paint the light line along the top edge
+of the body: the line stands inside the frame of the control, so a line of one
+pixel is seen next to a frame of one pixel and not under it. `pulseStrength`
+is the share of the white that the pulse of the default button mixes into its
+fill; zero takes the pulse away, and the button then keeps the colors of the
+theme.
+
+The text of the default button stands on its fill, so a theme that paints the
+default button with a fill of its own gives the text a color of its own too.
+The button holds the class `default-button` while it is the default button of
+the solid variant and can be used, and a rule of CSS reaches the text and the
+icon inside it:
+
+```css
+button.default-button label {
+  color: #ffffff;
+}
+
+button.default-button icon {
+  color: #ffffff;
+}
+```
+
+A button that cannot be used holds no class, so the text of a disabled default
+button keeps the color of the theme. The class is the way the intents of
+Blueprint reach the text of their buttons as well, so a theme that paints an
+accent button with the class of the program adds its own class the same way.
+
+## The text of a control that cannot be used
+
+The state of a control belongs to the control itself: the label inside a
+disabled button still holds the state of a control that can be used, so a
+`StateValue` with a disabled branch of its own reaches the label of a checkbox
+but not the text of a button. Every element that cannot be used holds the class
+`is-disabled` (`UIElement.disabledCssClass`) instead, and a rule of CSS reaches
+the text and the icon inside it:
+
+```css
+.is-disabled label {
+  color: #a0a5ad;
+}
+
+.is-disabled icon {
+  color: #a0a5ad;
+}
+```
+
+A control that takes its state from something else, like a button or a row of a
+menu that follows the command of the program, holds the class as well: the
+class follows `isEnabled`, and the control updates it when its command changes.
+A disabled default button holds `is-disabled` and no `default-button`, so its
+text is muted and its fill is the disabled fill of the theme.
+
+## The metrics and the volume of a button
+
+A button of a desktop is as high as the style says whatever the height of its
+text is, so a theme gives the button a height of its own with
+`Button.minHeightProperty`. The content then stands in the middle of the
+button, and the padding of the button stays on the grid. The size and the
+weight of the text come from a rule of CSS:
+
+```dart
+Style<Button>(
+  setters: [
+    DuiSetter(Button.minHeightProperty, 28.0),
+    DuiSetter(
+      Button.paddingProperty,
+      const EdgeInsets.symmetric(horizontal: Spacing.s12, vertical: Spacing.s4),
+    ),
+  ],
+)
+```
+
+```css
+button label {
+  font-size: 13px;
+  font-weight: 500;
+}
+```
+
+`font-weight` takes a number from 1 to 1000 or one of the names `normal` and
+`bold`. A font that has no face of the weight takes the closest one it has, so
+a weight of 500 shows as the regular face when the font of the system has no
+medium one.
+
+A white button on a white card holds its volume with three things: a fill that
+runs from the white itself to a step away from it, a contact shadow that is
+small and close under its lower edge, and a lower edge of the outline that is
+darker than the upper one. The lower edge is
+`Button.borderBottomColorProperty`, and the default button takes
+`Button.defaultButtonBorderBottomColorProperty`. Both are empty by default, so
+an outline keeps one color all the way around until a theme says otherwise.
+
+A button that cannot be used loses its volume: the look of the disabled state
+draws no gradient and no shadow, the fill is almost transparent, so the surface
+under the button shows through it, and the line around the button is barely
+there.
+
+The thumb of a slider is white on a white card, so the theme gives it a line
+that stands inside its edge and a shadow that is small and close: the thumb is
+the only part of the slider that stands above the surface. The line is
+`Slider.thumbBorderColorProperty` with the width of
+`Slider.thumbBorderWidthProperty` — both are empty by default, so a slider
+without a theme draws no line — and the shadow comes from the look of the
+slider. The palette holds the two colors as `thumbBorder` and `thumbShadow`.
+
+The text of a combo box follows the theme as well: the placeholder takes the
+color of `ComboBox.colorProperty`, so it takes the color of the theme and the
+color of the state of the field instead of a color of its own.
 
 ## The order of the styles
 
@@ -148,6 +280,101 @@ default < inherited < implicit < style < binding < local < animation
 
 The layer of the theme is the implicit one: the values of the theme sit below
 the style of the control and below the value that the program set.
+
+A value that equals the default of its property leaves no local value behind:
+a control that was never set must not look like one that was set to the
+default. A program that wants the default of a property on purpose — a ghost
+button of a toolbar keeps the line of zero width and the empty look that the
+theme would otherwise fill — writes an explicit local value:
+
+```dart
+button
+  ..setLocalValue(Button.borderWidthProperty, 0.0)
+  ..setLocalValue(Button.lookProperty, StateValue.constant(const ControlLook()));
+```
+
+## The scale of a theme
+
+A theme that holds a scale keeps the interface whole without a designer: every
+spacing of a control of that theme is a step of the scale. The steps of the grid
+are 4, 8, 12, 16, 24 and 32 pixels, and zero stands for no spacing at all:
+
+```dart
+const myTheme = Theme(
+  name: 'my-theme',
+  scale: ThemeScale(),
+  styles: [...],
+);
+```
+
+The scale limits the properties that are measured by it — the padding of a
+button, of a field, of a card and of a popup, the gap of a dialog, the room of
+the cells of a table — and the spacing of the containers that hold no property,
+like the spacing of a `StackPanel` or the margin of an element.
+
+A value that the scale does not allow is a mistake of the program, and the
+toolkit says so while it is developed: an assertion stops the program in the
+debug build, and the release build takes the closest step instead, so a shipped
+program never falls apart because of a padding. A theme without a scale limits
+nothing, so the themes that were written before the scale keep every value they
+hold.
+
+## The concentric radius
+
+Two rounded corners look concentric when their centers are the same point, and
+that happens when the inner radius is the outer one without the distance between
+the two edges. A card of the radius 12 that holds a button 4 pixels away from
+its edge gives the button the radius 8.
+
+The toolkit does that by itself for an element that has no radius of its own:
+an element that stands inside a surface takes the radius of the nearest surface
+around it without the room that lies between them. A value that the program set
+wins — the program asked for that radius, and the element keeps it — and a
+value that a theme gave wins as well, so a theme gives every control the radius
+of a control and the surfaces still make the elements that carry no radius
+concentric. The room around an element never takes the curve away from it: the
+concentric radius is never below the radius of the element itself, and an inset
+that is larger than the outer radius leaves square corners only on an element
+that has no radius of its own.
+
+The framed elements that pass their radius on are `Border`, `Surface` and
+`Card`, `Dialog`, `Toast`, `TooltipCard`, `GroupBox`, `Menu` and `ListBox`.
+
+## The ring of the focus
+
+The ring of the focus says where the keyboard is. A theme says how it looks
+with four properties of every control:
+
+- `Control.focusRingColorProperty` — the color of the ring;
+- `Control.focusRingWidthProperty` — the width of its line;
+- `Control.focusRingGlowProperty` — the blur of the halo of Mac OS X. Zero
+  draws a solid line, and a positive value draws the blurred outline of the
+  shape around the control;
+- `Control.focusRingOffsetProperty` — the distance between the edge of the
+  control and the line of the ring. Zero draws the ring inside the bounds of
+  the control, and a positive value draws it outside of them, so the ring never
+  covers the drawing of the control.
+
+A ring that stands outside of the bounds has no blur and no glow: it is a line
+of the full width around the shape of the control, and the frame of the control
+itself takes the accent in the state of the focus. The two lines together are
+the ring of a modern desktop: a crisp ring around, an accent frame inside.
+
+`Control.focusRingKeyboardOnlyProperty` keeps the ring for the keyboard. A
+control that was clicked with the pointer then shows no ring around itself and
+only keeps its frame, and the ring appears when the focus comes from a key
+press.
+
+## Shadows that are not cut
+
+A shadow falls outside of the bounds of the control that casts it, so a frame
+that repaints a part of the window has to know how far it reaches, or the shadow
+is cut where the frame ends. Every element answers with `paintReach` — the
+distance its own shadow and its halo of focus reach — and a container answers
+with `subtreePaintMargin`, the largest reach inside it. The damaged region of a
+window, the culling of a frame and the clip of the toasts are built from those
+two numbers, so a theme may give a control a shadow as soft and as wide as it
+likes: the shadow is never cut.
 
 ## A stylesheet of CSS
 
@@ -242,7 +469,7 @@ A stylesheet writes the properties of the toolkit:
 | `padding` | the space inside the frame |
 | `selection-color` | the fill of the chosen items |
 | `hover-color` | the fill of the row under the pointer |
-| `focus-ring-color`, `focus-ring-width` | the ring of the focus |
+| `focus-ring-color`, `focus-ring-width`, `focus-ring-offset` | the ring of the focus |
 | `ellipsize` | the way the text is cut when it does not fit |
 | `popup-background`, `popup-border-color`, `popup-border-width` | the surface of the popup of a field of a choice |
 | `popup-text-color`, `popup-muted-color`, `popup-chosen-color`, `popup-chosen-background` | the text and the chosen value inside that popup |
@@ -310,6 +537,21 @@ An application sets the theme of all its windows in one place:
 
 ```dart
 final application = Application(host: host, theme: myTheme);
+```
+
+An application that names no theme takes the light theme of Tactile, so a
+program that says nothing about its look still gets one that is whole. A program
+that wants no theme at all sets the theme to null:
+
+```dart
+final application = Application(host: host)..theme = null;
+```
+
+`runApp` does the same for a window that has no theme of its own, and it takes a
+theme of its own:
+
+```dart
+await runApp(window, theme: myTheme);
 ```
 
 A window that has a theme of its own keeps it. A part of the tree can have a
@@ -503,6 +745,89 @@ final window = Window(content: Button(content: Label(text: 'Go')))
   checks that the values of the controls came from the theme.
 
 ## Where the ready themes live
+
+The package holds the theme of Tactile, the theme it uses by itself:
+`tactileLightTheme` and `tactileDarkTheme`. The `tactileTheme` function picks
+the theme of a mode. They live in `lib/src/tactile_theme.dart`, and the
+`example/native_tactile_theme.dart` gallery shows every control in both modes.
+
+The theme of Tactile is modern tactile minimalism, and it keeps four rules that
+make an interface look whole without a designer:
+
+- **A grid of four pixels.** The theme holds a `ThemeScale`, so every padding,
+  gap and margin of its controls is a step of the grid.
+- **Concentric corners.** A control takes the radius of the surface around it
+  without the room between them, so a button 4 pixels inside a card of the
+  radius 12 has the radius 8.
+- **Three surfaces.** The palette of the theme is `TactilePalette`: the base
+  surface of a window, the elevated surface of a card, a dialog and a popup, and
+  the interactive surface of a button and of a field. Every other color follows
+  from these three.
+- **A soft shadow and a hairline.** Everything that stands above the content
+  casts a shadow of the opacity 0.08 with the blur 16 to 24, and a line of one
+  pixel stands around it, so the shape reads on a screen that shows no soft
+  shadows.
+
+The tokens of the theme are `tactileAccentToken`,
+`tactileSurfaceBaseToken`, `tactileSurfaceElevatedToken`,
+`tactileSurfaceInteractiveToken`, `tactileBorderToken`, `tactileTextToken`,
+`tactileMutedTextToken` and `tactileShadowToken`.
+
+### The chrome of an application
+
+A window of a desktop stands on two surfaces: the **chrome** — the strip of the
+tabs, the bar of the menu, the toolbar and the bar of the state — and the
+**canvas** of the document, the white surface the program works on. The theme
+of Tactile names the chrome with tokens of its own, so a program reads the
+metrics and the colors of its strips from the theme it runs with:
+
+| Token | What it names | Light |
+|---|---|---|
+| `tactileCanvasBaseToken` | The base surface of the chrome: the strip of the tabs, the bar of the menu and the bar of the state. | `0xFFF3F4F6` |
+| `tactileHairlineDividerToken` | The line that tells the chrome from the canvas of the document. | `0x14000000` |
+| `tactileControlHoverToken` | The fill of a control of the chrome under the pointer. | `0x0F111418` |
+| `tactileTextSecondaryToken` | The text of the chrome that stands back from the main text. | `0xFF5C6169` |
+| `tactileCaptionSizeToken` | The size of the font of the captions of the chrome. | `11.5` |
+| `tactileTabBarHeightToken` | The height of the strip of the tabs. | `34` |
+| `tactileToolbarButtonSizeToken` | The side of a button of a toolbar. | `26` |
+| `tactileStatusBarHeightToken` | The height of the bar of the state. | `24` |
+| `tactilePopoverShadowColorToken` | The shadow under a popover: a menu and the card of a hint. | `0x1F000000` |
+| `tactilePopoverShadowBlurToken` | The softness of that shadow. | `24` |
+| `tactilePopoverShadowOffsetYToken` | The shift of that shadow. | `8` |
+
+The styles of the theme paint the strips with those values: the strip of the
+tabs stands on the base surface with a hairline under it, the chosen tab takes
+the color of the canvas and has no line along its lower edge — the tab and the
+canvas read as one piece of the window — and the bar of the state keeps its
+height, the small font of a caption, a hairline along its top and 12 pixels of
+room at both ends, so the last word of the bar never comes close to the round
+corner of the window.
+
+The rows of a menu keep a column of 20 pixels for the mark of their state with a
+gap of 8 pixels while at least one row of the menu shows a mark, so the text of
+every row stands on one line; a menu without such a row keeps no column, and
+its text stands 10 pixels from the edge of the row. The line of a separator
+starts where the text of the rows starts and keeps 4 pixels above and below
+itself, and the widest text and the widest hotkey of a menu never come closer
+than 24 pixels. The plate under the row that stands out lies 4 pixels inside
+the row.
+
+A tab keeps 12 pixels before its title and 8 pixels after its cross, the cross
+is 9 pixels wide with a line of 1.2 pixels and stands 10 pixels after the
+title, and a round plate of 16 pixels stands behind it while the pointer is
+over the cross itself. A tab of the theme is never wider than 200 pixels and
+never narrower than 60, and the chosen tab is never narrower than 96: a long
+name of a file is cut with an ellipsis that ends 8 pixels before the cross, the
+cross keeps its place at the end of the tab, and the hint of a tab that was cut
+shows the whole title while the pointer rests on it.
+
+A program reads the tokens and builds its own chrome with them:
+
+```dart
+final theme = window.theme ?? tactileLightTheme;
+final size = theme.token(tactileToolbarButtonSizeToken) ?? 26;
+final caption = theme.token(tactileCaptionSizeToken) ?? 11.5;
+```
 
 The package holds two ready themes in the style of Mac OS X Jaguar:
 `aquaLightTheme` and `aquaDarkTheme`. The `aquaTheme` function picks the theme
