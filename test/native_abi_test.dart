@@ -704,17 +704,27 @@ void main() {
       final host = await SdlSkiaHost.initialize(diagnosticsEnabled: true);
       final text = Label(text: 'Initial');
       final window = Window(width: 320, height: 200, content: text);
+      var scheduledBaseline = 0;
+      var layoutBaseline = 0;
+      var paintBaseline = 0;
+      var presentBaseline = 0;
       try {
         await host.showWindow(window);
         host.pumpEvents();
         host.presentWindow(window);
-        var diagnostics = host.diagnosticsFor(window)!;
-        final scheduledBaseline = diagnostics.scheduledFrameCount;
-        final layoutBaseline = diagnostics.layoutPassCount;
-        final paintBaseline = diagnostics.paintPassCount;
-        final presentBaseline = diagnostics.presentCount;
 
-        Timer(const Duration(milliseconds: 10), () => text.text = 'Async');
+        // The measurement begins when the text changes. The pointer of the
+        // system may lie over the window, and its movement asks for a frame
+        // of its own, and that frame does not belong to the change of the
+        // text.
+        Timer(const Duration(milliseconds: 10), () {
+          final diagnostics = host.diagnosticsFor(window)!;
+          scheduledBaseline = diagnostics.scheduledFrameCount;
+          layoutBaseline = diagnostics.layoutPassCount;
+          paintBaseline = diagnostics.paintPassCount;
+          presentBaseline = diagnostics.presentCount;
+          text.text = 'Async';
+        });
         // The timer needs real time to fire, so the loop waits for the clock
         // instead of counting iterations: on a platform without a window
         // manager the event wait returns at once, and a count of iterations
@@ -733,7 +743,7 @@ void main() {
         }
 
         expect(text.text, 'Async');
-        diagnostics = host.diagnosticsFor(window)!;
+        final diagnostics = host.diagnosticsFor(window)!;
         expect(diagnostics.scheduledFrameCount, scheduledBaseline + 1);
         expect(diagnostics.layoutPassCount, layoutBaseline + 1);
         expect(diagnostics.paintPassCount, paintBaseline + 1);
