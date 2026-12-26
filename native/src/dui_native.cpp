@@ -2384,7 +2384,16 @@ SdlScope lock;
   std::memset(out_event, 0, sizeof(*out_event));
   out_event->struct_size = sizeof(*out_event);
   SDL_Event source;
-  if (!SDL_PollEvent(&source)) return 0;
+  // The sentinel of SDL marks the end of a cycle of polling. It is not an
+  // event of the program, and the events that came after it belong to the
+  // next cycle, so the poll goes past the sentinel instead of stopping at
+  // it. The poll of SDL stops there, and every event that waited behind the
+  // sentinel stayed in the queue until the next round of the program.
+  SDL_PumpEvents();
+  if (SDL_PeepEvents(
+          &source, 1, SDL_GETEVENT, SDL_EVENT_FIRST, SDL_EVENT_LAST) <= 0) {
+    return 0;
+  }
   return translate_event(host, out_event, source);
 }
 

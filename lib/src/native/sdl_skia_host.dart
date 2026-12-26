@@ -18,6 +18,9 @@ import 'native_bindings.dart';
 import 'native_image.dart';
 import 'native_text_layout.dart';
 
+/// The event of the movement of the pointer in the ABI of the native part.
+const int _pointerMoveEventType = 6;
+
 final class _NativeWindowSession {
   _NativeWindowSession(this.pointer, this.id);
 
@@ -567,6 +570,12 @@ final class SdlSkiaHost
   /// The events of the system are served even when a frame is waiting: the
   /// message queue of the system has to be pumped every round, or the window
   /// of the system stops answering while the toolkit paints every frame.
+  ///
+  /// Every event that waits is served in one round. A mouse that moves fast
+  /// leaves a hundred events in the queue of the system, and a round that
+  /// serves them one by one paints a frame for every one of them. The window
+  /// then falls behind the pointer, and the scroll and the drag of a slider
+  /// come late.
   void waitForEvent(
     Window window, {
     Duration timeout = const Duration(milliseconds: 16),
@@ -584,9 +593,37 @@ final class SdlSkiaHost
     }
     using((arena) {
       final event = bindings.waitEvent(_host, arena, timeoutMs: timeoutMs);
-      if (event != null) _dispatchEvent(event);
+      if (event == null) return;
+      _serveEvents(arena, event);
     });
     _throwNativeCallbackError();
+  }
+
+  /// Serves an event of the system and every event that waits after it.
+  ///
+  /// The movements of the pointer are joined: only the last place of the
+  /// pointer matters, and a pointer that moved while the toolkit was busy
+  /// leaves one event instead of a hundred. Every other event keeps its place
+  /// in the order, so a press that comes after a movement is still served
+  /// after it.
+  void _serveEvents(Arena arena, NativeEvent first) {
+    NativeEvent? movement;
+    var event = first;
+    while (true) {
+      if (event.type == _pointerMoveEventType) {
+        movement = event;
+      } else {
+        if (movement != null) {
+          _dispatchEvent(movement);
+          movement = null;
+        }
+        _dispatchEvent(event);
+      }
+      final next = bindings.nextEvent(_host, arena);
+      if (next == null) break;
+      event = next;
+    }
+    if (movement != null) _dispatchEvent(movement);
   }
 
   void _wakeUp() {
