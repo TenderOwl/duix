@@ -299,6 +299,20 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     return cornerRadius;
   }
 
+  /// Whether the window draws into a buffer that keeps the alpha of every
+  /// pixel.
+  ///
+  /// A window without the frame of the system draws the frame of its own, so
+  /// it draws into a buffer with an alpha channel: the pixels of the frame
+  /// outside of the rounded shape of the window are clear, and the desktop
+  /// shows through the corners of the window. The corners are smooth and not
+  /// stepped, because the frame draws them with smoothing.
+  ///
+  /// The system of the window needs to know it when the window is made, so a
+  /// window that loses the frame of the system after it was shown keeps the
+  /// frame of the system.
+  bool get wantsTransparentFrame => !hasSystemFrame;
+
   /// The color of the line around the window.
   Color? get borderColor => getValue(borderColorProperty);
   set borderColor(Color? value) => setValue(borderColorProperty, value);

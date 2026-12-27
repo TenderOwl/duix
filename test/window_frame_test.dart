@@ -64,6 +64,26 @@ void main() {
       expect(commands.indexOf(border), greaterThan(commands.indexOf(text)));
     });
 
+    test(
+      'a window without the frame of the system keeps the alpha of its pixels',
+      () async {
+        final window = Window(
+          width: 300,
+          height: 200,
+          content: Label(text: 'Text'),
+        );
+        await window.show();
+
+        // A window with the frame of the system is opaque, and a window that
+        // draws the frame of its own keeps the alpha of every pixel of it, so
+        // the corners of the window can be round and smooth.
+        expect(window.wantsTransparentFrame, isFalse);
+
+        window.hasSystemFrame = false;
+        expect(window.wantsTransparentFrame, isTrue);
+      },
+    );
+
     test('the host hears about the corners of the window', () async {
       final host = _FrameHost();
       final window = Window(

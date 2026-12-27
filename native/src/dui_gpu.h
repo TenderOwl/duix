@@ -47,9 +47,14 @@ bool drop_lost_device(std::string* error);
 class Window {
  public:
   // Makes the state of a window. The window of SDL has to be made with
-  // SDL_WINDOW_VULKAN. The answer is empty when the GPU path cannot be used,
-  // and the reason stands in the error.
-  static std::unique_ptr<Window> create(SDL_Window* window, std::string* error);
+  // SDL_WINDOW_VULKAN. A transparent window keeps the alpha of every pixel of
+  // its frame, so the swapchain of the window has to blend the pixels with the
+  // screen. The answer is empty when the GPU path cannot be used, and the
+  // reason stands in the error.
+  static std::unique_ptr<Window> create(
+      SDL_Window* window,
+      bool transparent,
+      std::string* error);
 
   virtual ~Window();
 

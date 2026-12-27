@@ -123,13 +123,22 @@ border of the system, so `resizeBorder` names the width of the border that
 resizes the window, and the empty room of the title bar becomes a region of the
 drag (`window.dragRegions`).
 
-Such a window may round its corners: `cornerRadius` names the radius of them,
-the drawing of the window is cut to the rounded shape, and the system cuts the
-corners of the window itself, so the desktop shows through them. The line around
-the window is `borderColor` with the width of `borderWidth`, and it is drawn
-over everything the window shows, so it stands over the button that closes the
-window as well. A window that takes the whole screen of the display keeps the
-corners of the system, so the radius does nothing there.
+Such a window may round its corners: `cornerRadius` names the radius of them.
+A window without the frame of the system draws into a buffer that keeps the
+alpha of every pixel, so the frame paints the background of the window as a
+rounded rectangle and the pixels outside of it stay clear. The system blends
+those pixels with the desktop under the window, so the corners of the window
+are round and smooth, and the desktop shows through them. The drawing of the
+window is cut to the rounded shape as well, so the content of the window does
+not reach into the corners. The line around the window is `borderColor` with
+the width of `borderWidth`, and it is drawn over everything the window shows,
+so it stands over the button that closes the window as well. A window that
+takes the whole screen of the display keeps the corners of the system, so the
+radius does nothing there.
+
+The system of the window has to know that the window keeps the alpha of its
+pixels when the window is made, so a window that loses the frame of the system
+after it was shown keeps the frame of the system.
 
 ```dart
 final window = Window(

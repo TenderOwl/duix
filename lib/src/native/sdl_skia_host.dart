@@ -346,6 +346,12 @@ final class SdlSkiaHost
       // parent and goes away with it.
       final parent = window.parent;
       final parentSession = parent == null ? null : _sessions[parent];
+      // A window without the frame of the system draws the frame of its own,
+      // so it draws into a buffer that keeps the alpha of every pixel: the
+      // corners of the window can be round and smooth, and the desktop shows
+      // through them. The system of the window needs to know it when the
+      // window is made, so the answer cannot change later.
+      final transparent = window.wantsTransparentFrame;
       final pointer = parentSession != null && parentSession.open
           ? bindings.windowCreateChild(
               _host,
@@ -354,12 +360,14 @@ final class SdlSkiaHost
               window.logicalSize.width.round(),
               window.logicalSize.height.round(),
               window.isModal ? 1 : 0,
+              transparent ? 1 : 0,
             )
           : bindings.windowCreate(
               _host,
               title,
               window.logicalSize.width.round(),
               window.logicalSize.height.round(),
+              transparent ? 1 : 0,
             );
       if (pointer == nullptr) {
         throw StateError('Could not create SDL window: ${bindings.lastError}');
@@ -377,8 +385,8 @@ final class SdlSkiaHost
       // resize work from the first frame.
       bindings.windowStartDrag(pointer);
       if (!window.hasSystemFrame) bindings.windowSetBordered(pointer, 0);
-      // The corners of the window are cut by the system, so the window hears
-      // about the radius of them even before its first frame.
+      // The corners of the window are cut by the alpha of the frame, so the
+      // window hears about the radius of them even before its first frame.
       final radius = window.resolvedCornerRadius;
       if (radius > 0) bindings.setCornerRadius(pointer, radius);
       if (window.resizeBorder > 0) {

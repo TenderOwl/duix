@@ -438,11 +438,12 @@ class VulkanWindow final : public Window {
  public:
   VulkanWindow(
       SDL_Window* window, VkInstance instance, Device* device,
-      VkSurfaceKHR surface)
+      VkSurfaceKHR surface, bool transparent)
       : sdl_window_(window),
         instance_(instance),
         device_(device),
-        surface_(surface) {}
+        surface_(surface),
+        transparent_(transparent) {}
 
   ~VulkanWindow() override {
     if (device_ != nullptr && !device_->lost) {
@@ -748,8 +749,25 @@ class VulkanWindow final : public Window {
 
     VkCompositeAlphaFlagBitsKHR composite_alpha =
         VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
-    if ((capabilities.supportedCompositeAlpha &
-         VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR) == 0) {
+    if (transparent_) {
+      // The pixels of the window keep their alpha, so the corners of the
+      // window can be clear, and the screen of the system blends them with
+      // what stands behind the window.
+      composite_alpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+      if (capabilities.supportedCompositeAlpha &
+          VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR) {
+        composite_alpha = VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR;
+      } else if (capabilities.supportedCompositeAlpha &
+                 VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT_KHR) {
+        composite_alpha = VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT_KHR;
+      } else {
+        say(
+            "the system cannot blend the pixels of the window with the screen, "
+            "so the corners of the window stay square");
+        transparent_ = false;
+      }
+    } else if ((capabilities.supportedCompositeAlpha &
+                VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR) == 0) {
       if (capabilities.supportedCompositeAlpha &
           VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR) {
         composite_alpha = VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR;
@@ -929,7 +947,16 @@ class VulkanWindow final : public Window {
           std::to_string(surface_image_->height()));
       canvas->clear(SK_ColorTRANSPARENT);
     }
-    canvas->drawImage(image, 0, 0);
+    if (transparent_) {
+      // The pixels of the window keep their alpha, so they go to the image of
+      // the swapchain as they are. A blend would mix them with what the image
+      // held before, and the clear pixels of the window would not be clear.
+      SkPaint paint;
+      paint.setBlendMode(SkBlendMode::kSrc);
+      canvas->drawImage(image, 0, 0, SkSamplingOptions(), &paint);
+    } else {
+      canvas->drawImage(image, 0, 0);
+    }
     skgpu::MutableTextureState present_state =
         skgpu::MutableTextureStates::MakeVulkan(
             VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, device_->queue_family);
@@ -985,6 +1012,9 @@ class VulkanWindow final : public Window {
   VkInstance instance_ = VK_NULL_HANDLE;
   Device* device_ = nullptr;
   VkSurfaceKHR surface_ = VK_NULL_HANDLE;
+  // Whether the pixels of the window keep their alpha, so the corners of the
+  // window can be clear.
+  bool transparent_ = false;
 
   VkSwapchainKHR swapchain_ = VK_NULL_HANDLE;
   VkFormat format_ = VK_FORMAT_UNDEFINED;
@@ -1025,7 +1055,10 @@ bool allowed() {
 
 Window::~Window() = default;
 
-std::unique_ptr<Window> Window::create(SDL_Window* window, std::string* error) {
+std::unique_ptr<Window> Window::create(
+    SDL_Window* window,
+    bool transparent,
+    std::string* error) {
   std::string local;
   std::string* reason = error != nullptr ? error : &local;
   if (window == nullptr) {
@@ -1046,8 +1079,8 @@ std::unique_ptr<Window> Window::create(SDL_Window* window, std::string* error) {
     SDL_Vulkan_DestroySurface(instance, surface, nullptr);
     return nullptr;
   }
-  auto created =
-      std::make_unique<VulkanWindow>(window, instance, device, surface);
+  auto created = std::make_unique<VulkanWindow>(
+      window, instance, device, surface, transparent);
   if (!created->make_sync(reason)) return nullptr;
   return created;
 }

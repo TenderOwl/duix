@@ -609,12 +609,14 @@ typedef _WindowCreateNative =
       Pointer<Utf8>,
       Int32,
       Int32,
+      Int32,
     );
 typedef _WindowCreateChildNative =
     Pointer<DuiWindowOpaque> Function(
       Pointer<DuiHostOpaque>,
       Pointer<DuiWindowOpaque>,
       Pointer<Utf8>,
+      Int32,
       Int32,
       Int32,
       Int32,
@@ -858,12 +860,14 @@ typedef _WindowCreateDart =
       Pointer<Utf8>,
       int,
       int,
+      int,
     );
 typedef _WindowCreateChildDart =
     Pointer<DuiWindowOpaque> Function(
       Pointer<DuiHostOpaque>,
       Pointer<DuiWindowOpaque>,
       Pointer<Utf8>,
+      int,
       int,
       int,
       int,
@@ -1176,11 +1180,11 @@ final class NativeBindings {
           .lookupFunction<_HostSetGpuEnabledNative, _HostSetGpuEnabledDart>(
             'dui_host_set_gpu_enabled',
           ),
-      windowCreate = library
+      _windowCreate = library
           .lookupFunction<_WindowCreateNative, _WindowCreateDart>(
             'dui_window_create',
           ),
-      windowCreateChild = library
+      _windowCreateChild = library
           .lookupFunction<_WindowCreateChildNative, _WindowCreateChildDart>(
             'dui_window_create_child',
           ),
@@ -1451,7 +1455,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 30;
+  static const int expectedAbiVersion = 31;
 
   final _AbiVersionDart abiVersion;
 
@@ -1485,8 +1489,8 @@ final class NativeBindings {
   final _HostWakeUpDart hostWakeUp;
   final _HostSetLiveResizeCallbackDart hostSetLiveResizeCallback;
   final _HostSetGpuEnabledDart hostSetGpuEnabled;
-  final _WindowCreateDart windowCreate;
-  final _WindowCreateChildDart windowCreateChild;
+  final _WindowCreateDart _windowCreate;
+  final _WindowCreateChildDart _windowCreateChild;
   final _WindowDestroyDart windowDestroy;
   final _WindowSetSizeDart windowSetSize;
   final _WindowIdDart windowGetId;
@@ -1561,6 +1565,42 @@ final class NativeBindings {
         ? 'Unknown native error.'
         : pointer.toDartString();
   }
+
+  /// Makes a window of the system.
+  ///
+  /// A transparent window draws into a buffer that keeps the alpha of every
+  /// pixel, so the corners of the window can be round and smooth: the desktop
+  /// shows through the pixels that are clear. The system of the window needs to
+  /// know it when the window is made, so the answer cannot change later.
+  Pointer<DuiWindowOpaque> windowCreate(
+    Pointer<DuiHostOpaque> host,
+    Pointer<Utf8> title,
+    int width,
+    int height, [
+    int transparent = 0,
+  ]) => _windowCreate(host, title, width, height, transparent);
+
+  /// Makes a window of the system that belongs to another window.
+  ///
+  /// A modal child takes the input of the parent for itself. The child is
+  /// transparent when the answer says so.
+  Pointer<DuiWindowOpaque> windowCreateChild(
+    Pointer<DuiHostOpaque> host,
+    Pointer<DuiWindowOpaque> parent,
+    Pointer<Utf8> title,
+    int width,
+    int height,
+    int modal, [
+    int transparent = 0,
+  ]) => _windowCreateChild(
+    host,
+    parent,
+    title,
+    width,
+    height,
+    modal,
+    transparent,
+  );
 
   String? openFileDialog(
     Pointer<DuiWindowOpaque> window, {

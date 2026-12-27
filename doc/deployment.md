@@ -220,7 +220,7 @@ dependencies to install. The import table is checked by the packaging script.
 
 - A process holds one native host: SDL has a single global event queue, and
   the host owns every window of the application.
-- The native ABI is version 30. A change of the ABI means a new build of the
+- The native ABI is version 31. A change of the ABI means a new build of the
   library for every platform, so the version of the ABI grows only when the
   boundary between the Dart part and the native part really changes. Since ABI
   14 the pointer events carry the state of the modifier keys, so a program can
@@ -245,8 +245,13 @@ dependencies to install. The import table is checked by the packaging script.
   the system, name the regions that drag it and the border that resizes it, the
   window may be hidden in the taskbar or take the whole screen of its display,
   and the host may ask the system for the family of it, and since ABI 30 the
-  drawing of a window may be cut to a rounded rectangle and the corners of the
-  window may be rounded by the system.
+  drawing of a window may be cut to a rounded rectangle, and since ABI 31 a
+  window may keep the alpha of every pixel of its frame, so the corners of the
+  window are cut by the alpha of the frame and are smooth.
+- A window that keeps the alpha of every pixel of its frame has no shadow of the
+  system: Windows and macOS take the shadow away from such a window, because
+  the system blends the pixels of the window with the desktop under it. The
+  program may draw the shadow of such a window itself.
 - The GPU path is verified on Windows. macOS needs MoltenVK and Linux needs a
   Vulkan driver of the distribution; where they are missing, the windows draw
   with the CPU path.

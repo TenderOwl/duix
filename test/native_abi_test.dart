@@ -357,6 +357,71 @@ void main() {
     }
   });
 
+  test('a transparent window keeps the alpha of every pixel of its frame', () {
+    final host = bindings.hostCreate();
+    expect(host, isNot(nullptr), reason: bindings.lastError);
+    if (host == nullptr) return;
+    var window = nullptr.cast<DuiWindowOpaque>();
+    try {
+      using((arena) {
+        window = bindings.windowCreate(
+          host,
+          'Transparent'.toNativeUtf8(allocator: arena),
+          160,
+          80,
+          1,
+        );
+        expect(window, isNot(nullptr), reason: bindings.lastError);
+        if (window == nullptr) return;
+
+        // The window has no frame of the system, so the corners of it are
+        // round, and the frame paints the background as a rounded rectangle.
+        expect(bindings.windowSetBordered(window, 0), 1);
+        bindings.setCornerRadius(window, 16);
+        bindings.windowSetBackground(window, 0xFF204080);
+        expect(
+          bindings.windowBeginFrame(window),
+          1,
+          reason: bindings.lastError,
+        );
+        expect(bindings.windowPresent(window), 1, reason: bindings.lastError);
+
+        const size = 24;
+        final pixels = calloc<Uint32>(size * size);
+        try {
+          expect(
+            bindings.windowReadPixels(window, 0, 0, size, size, pixels),
+            1,
+            reason: bindings.lastError,
+          );
+          // The corner of the window is clear, so the desktop shows through
+          // it, and the middle of the corner holds the background of the
+          // window.
+          final corner = pixels[0];
+          expect((corner >> 24) & 0xFF, 0);
+          final inside = pixels[(size - 1) * size + (size - 1)];
+          expect((inside >> 24) & 0xFF, 255);
+
+          // The edge of the corner is smooth: some of its pixels hold a part
+          // of the background, so the corner of the window is not stepped.
+          var smooth = 0;
+          for (var row = 0; row < size; row++) {
+            for (var column = 0; column < size; column++) {
+              final alpha = (pixels[row * size + column] >> 24) & 0xFF;
+              if (alpha > 0 && alpha < 255) smooth++;
+            }
+          }
+          expect(smooth, greaterThan(0));
+        } finally {
+          calloc.free(pixels);
+        }
+      });
+    } finally {
+      bindings.windowDestroy(host, window);
+      bindings.hostDestroy(host);
+    }
+  });
+
   test('null frame and metrics arguments return errors', () {
     expect(bindings.windowBeginFrame(nullptr), 0);
     expect(bindings.lastError, isNotEmpty);

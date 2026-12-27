@@ -392,21 +392,30 @@ DUI_API int32_t dui_host_display_bounds(
     int32_t index,
     DuiRect* out_bounds);
 
+/* Creates a window of the given size in the units of the content.
+ *
+ * A transparent window draws into a buffer that keeps the alpha of every
+ * pixel, so the corners of the window can be round and smooth: the desktop
+ * shows through the pixels that are clear. The system of the window needs to
+ * know it when the window is made, so the answer cannot change later. */
 DUI_API DuiWindow* dui_window_create(
     DuiHost* host,
     const char* title_utf8,
     int32_t width,
-    int32_t height);
+    int32_t height,
+    int32_t transparent);
 /* Creates a window that belongs to the parent window: the child stands above
  * its parent and goes away with it. A modal child takes the input of the
- * parent for itself. The parent must belong to the same host. */
+ * parent for itself. The parent must belong to the same host. The child is
+ * transparent when the answer says so. */
 DUI_API DuiWindow* dui_window_create_child(
     DuiHost* host,
     DuiWindow* parent,
     const char* title_utf8,
     int32_t width,
     int32_t height,
-    int32_t modal);
+    int32_t modal,
+    int32_t transparent);
 DUI_API void dui_window_destroy(DuiHost* host, DuiWindow* window);
 DUI_API int32_t dui_window_set_size(
     DuiWindow* window,
@@ -490,9 +499,11 @@ DUI_API int32_t dui_window_restore(DuiWindow* window);
 /* Whether the window takes the whole screen of the display it stands on. */
 DUI_API int32_t dui_window_is_maximized(const DuiWindow* window);
 /* The radius of the corners of the window, in the units of the content of the
- * window. A radius above zero rounds the corners of the window: the system of
- * Windows 11 cuts them, so the desktop shows through them. A window that takes
- * the whole screen of the display keeps the corners of the system. */
+ * window. A radius above zero rounds the corners of the window: the pixels of
+ * the frame outside of the rounded shape are clear, so the desktop shows
+ * through the corners of the window. A window with the frame of the system
+ * keeps the corners of the system, and a window that takes the whole screen of
+ * the display keeps them as well. */
 DUI_API int32_t dui_window_set_corner_radius(DuiWindow* window, double radius);
 /* The platform the library runs on: 1 is macOS, 2 is Windows, 3 is the rest. */
 DUI_API int32_t dui_platform(void);

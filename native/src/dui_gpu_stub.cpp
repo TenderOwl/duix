@@ -63,7 +63,10 @@ class NoGpuWindow final : public Window {
 
 Window::~Window() = default;
 
-std::unique_ptr<Window> Window::create(SDL_Window*, std::string* error) {
+std::unique_ptr<Window> Window::create(
+    SDL_Window*,
+    bool,
+    std::string* error) {
   if (error != nullptr) *error = "This build of duix has no GPU path.";
   return nullptr;
 }

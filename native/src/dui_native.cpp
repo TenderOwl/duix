@@ -410,12 +410,10 @@ struct DuiWindow {
   double corner_radius = 0;
   // Whether the window keeps the frame of the system.
   bool bordered = true;
-  // The size of the window and the radius of its corners the last time the
-  // system was told about them, so the region of the window is built again
-  // only when something of it changed.
-  int region_width = 0;
-  int region_height = 0;
-  int region_radius = 0;
+  // Whether the window draws into a buffer that keeps the alpha of every
+  // pixel. The system of the window has to know it when the window is made,
+  // so it cannot change later.
+  bool transparent = false;
 };
 
 struct DuiHost {
@@ -1857,6 +1855,12 @@ bool ensure_surface(DuiWindow* window) {
     set_sdl_error();
     return false;
   }
+  if (window->transparent) {
+    // The pixels of the window keep their alpha, so the corners of the window
+    // can be clear. The texture goes to the screen as it is, without a blend,
+    // or the alpha of the pixels would be mixed with the color of the screen.
+    SDL_SetTextureBlendMode(window->texture, SDL_BLENDMODE_NONE);
+  }
 
   const auto info = SkImageInfo::Make(
       width,
@@ -1894,57 +1898,41 @@ bool window_is_maximized(SDL_Window* window) {
   return (SDL_GetWindowFlags(window) & SDL_WINDOW_MAXIMIZED) != 0;
 }
 
-// Cuts the corners of the window.
+// Paints the background of the window.
 //
-// A window without the frame of the system has no frame of its own, so the
-// corners of it are cut by the region of the window: the system shows only
-// the parts of the window that the region names, and the desktop shows
-// through the corners. The region follows the size of the window, so it is
-// built again when the window changes its size.
-int32_t apply_corner_region(DuiWindow* window) {
-#if defined(_WIN32)
-  if (!window->window) return 1;
-  void* handle = platform_window_handle(window->window);
-  if (handle == nullptr) return 1;
-  const int width = window->pixel_width;
-  const int height = window->pixel_height;
-  if (width <= 0 || height <= 0) return 1;
-  // A window with the frame of the system has the corners of the system, and
-  // a window that takes the whole screen of the display keeps them too.
+// A window that draws into a buffer with an alpha channel keeps the pixels of
+// its background inside the rounded shape of the window, and the pixels outside
+// of the shape stay clear, so the desktop shows through the corners of the
+// window. The shape is drawn with smoothing, so the corners of the window are
+// smooth and not stepped.
+//
+// A window that draws into a buffer without an alpha channel keeps the
+// background of the whole window, and the corners of such a window belong to
+// the frame of the system.
+void paint_background(DuiWindow* window, SkCanvas* canvas, double scale) {
+  const auto background = static_cast<SkColor>(window->background_rgba);
+  if (!window->transparent) {
+    canvas->clear(background);
+    return;
+  }
+  // The pixels of the window outside of the shape of the window are clear, so
+  // the desktop shows through them.
+  canvas->clear(SK_ColorTRANSPARENT);
   const bool rounded = !window->bordered && window->corner_radius > 0 &&
       !window_is_maximized(window->window);
-  const double scale = window->content_scale > 0 ? window->content_scale : 1.0;
-  const int radius = rounded
-      ? std::max(
-          1,
-          static_cast<int>(std::lround(window->corner_radius * scale)))
-      : 0;
-  if (window->region_width == width && window->region_height == height &&
-      window->region_radius == radius) {
-    return 1;
+  SkPaint paint;
+  paint.setColor(background);
+  paint.setAntiAlias(true);
+  const SkRect bounds =
+      SkRect::MakeWH(window->pixel_width, window->pixel_height);
+  if (!rounded) {
+    canvas->drawRect(bounds, paint);
+    return;
   }
-  window->region_width = width;
-  window->region_height = height;
-  window->region_radius = radius;
-  auto* hwnd = static_cast<HWND>(handle);
-  if (radius <= 0) {
-    // The window shows all of itself again.
-    SetWindowRgn(hwnd, nullptr, TRUE);
-    return 1;
-  }
-  HRGN region = CreateRoundRectRgn(
-      0, 0, width + 1, height + 1, radius * 2, radius * 2);
-  if (region == nullptr) return 1;
-  if (!SetWindowRgn(hwnd, region, TRUE)) {
-    DeleteObject(region);
-    set_error("Couldn't cut the corners of the window.");
-    return 0;
-  }
-  // The system owns the region now, so it is not deleted here.
-  return 1;
-#else
-  return 1;
-#endif
+  const float radius = static_cast<float>(
+      std::max(1.0, std::round(window->corner_radius * scale)));
+  const SkRRect shape = SkRRect::MakeRectXY(bounds, radius, radius);
+  canvas->drawRRect(shape, paint);
 }
 
 // The state of the accessibility bridge of the window.
@@ -2020,7 +2008,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 30; }
+uint32_t dui_abi_version(void) { return 31; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -2584,8 +2572,10 @@ DuiWindow* create_window(
     const char* title_utf8,
     int32_t width,
     int32_t height,
-    bool modal) {
+    bool modal,
+    bool transparent) {
   auto window = std::make_unique<DuiWindow>(host);
+  window->transparent = transparent;
   // The window starts hidden and is shown with its first frame, so the
   // user never sees the empty window of the system.
   //
@@ -2598,6 +2588,11 @@ DuiWindow* create_window(
     Uint32 flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY |
                    SDL_WINDOW_HIDDEN;
     if (vulkan) flags |= SDL_WINDOW_VULKAN;
+    // A window with an alpha channel keeps the alpha of every pixel of its
+    // frame, so the corners of the window can be round and smooth: the desktop
+    // shows through the pixels that are clear. The system of the window needs
+    // to know it when the window is made.
+    if (transparent) flags |= SDL_WINDOW_TRANSPARENT;
     window->window = SDL_CreateWindow(
         title_utf8 ? title_utf8 : "DUI", width, height, flags);
     if (!window->window) {
@@ -2621,7 +2616,7 @@ DuiWindow* create_window(
     // come back first, and the device is made anew when no window is left.
     if (dui_gpu::device_lost()) recover_gpu(host);
     std::string reason;
-    window->gpu = dui_gpu::Window::create(window->window, &reason);
+    window->gpu = dui_gpu::Window::create(window->window, transparent, &reason);
     if (!window->gpu) {
       // The window of the system was made for Vulkan, so it is made again for
       // the raster path.
@@ -2667,7 +2662,8 @@ DuiWindow* dui_window_create(
     DuiHost* host,
     const char* title_utf8,
     int32_t width,
-    int32_t height) {
+    int32_t height,
+    int32_t transparent) {
     SdlScope lock;
   clear_error();
   if (!host || width <= 0 || height <= 0) {
@@ -2675,7 +2671,8 @@ DuiWindow* dui_window_create(
     return nullptr;
   }
   try {
-    return create_window(host, nullptr, title_utf8, width, height, false);
+    return create_window(
+        host, nullptr, title_utf8, width, height, false, transparent != 0);
   } catch (const std::exception& error) {
     set_error(error.what());
     return nullptr;
@@ -2691,7 +2688,8 @@ DuiWindow* dui_window_create_child(
     const char* title_utf8,
     int32_t width,
     int32_t height,
-    int32_t modal) {
+    int32_t modal,
+    int32_t transparent) {
     SdlScope lock;
   clear_error();
   if (!host || !parent || width <= 0 || height <= 0) {
@@ -2700,7 +2698,13 @@ DuiWindow* dui_window_create_child(
   }
   try {
     return create_window(
-        host, parent, title_utf8, width, height, modal != 0);
+        host,
+        parent,
+        title_utf8,
+        width,
+        height,
+        modal != 0,
+        transparent != 0);
   } catch (const std::exception& error) {
     set_error(error.what());
     return nullptr;
@@ -3436,8 +3440,10 @@ int32_t dui_window_set_bordered(DuiWindow* window, int32_t bordered) {
   }
   window->bordered = bordered != 0;
   // A window with the frame of the system has the corners of the system, so
-  // the corners of the window are cut only while the frame is gone.
-  return apply_corner_region(window);
+  // the corners of the window are round only while the frame is gone. The
+  // frame paints the background of the window, so the next frame follows the
+  // new shape of the window.
+  return 1;
 }
 
 int32_t dui_window_set_drag_regions(
@@ -3520,8 +3526,9 @@ int32_t dui_window_maximize(DuiWindow* window) {
     return 0;
   }
   // A window that takes the whole screen of the display keeps the corners of
-  // the system, so the rounding of the corners goes away with it.
-  apply_corner_region(window);
+  // the system, so the rounding of the corners goes away with it. The frame
+  // paints the background of the window, so the next frame follows the new
+  // shape of the window.
   return 1;
 }
 
@@ -3536,8 +3543,9 @@ int32_t dui_window_restore(DuiWindow* window) {
     set_sdl_error();
     return 0;
   }
-  // The window takes its own size again, so its corners are round again.
-  apply_corner_region(window);
+  // The window takes its own size again, so its corners are round again. The
+  // frame paints the background of the window, so the next frame follows the
+  // new shape of the window.
   return 1;
 }
 
@@ -3748,9 +3756,10 @@ SdlScope lock;
   auto* canvas = window->surface->getCanvas();
   canvas->resetMatrix();
   canvas->save();
-  const auto background = static_cast<SkColor>(window->background_rgba);
+  const auto scale = static_cast<SkScalar>(
+      dui_window_get_content_scale(window));
   if (window->damage_full) {
-    canvas->clear(background);
+    paint_background(window, canvas, static_cast<double>(scale));
   } else {
     // The frame paints only the region that changed, so the pixels of the
     // rest of the window stay as the last frame left them.
@@ -3766,7 +3775,7 @@ SdlScope lock;
     // never shows up on the screen.
     canvas->save();
     canvas->clipRect(damage, SkClipOp::kIntersect, false);
-    canvas->clear(background);
+    paint_background(window, canvas, static_cast<double>(scale));
     canvas->restore();
     // The raster path copies only the damaged region into the texture of the
     // window, so the drawings that leave the region are never seen. The GPU
@@ -3777,8 +3786,6 @@ SdlScope lock;
       canvas->clipRect(damage, SkClipOp::kIntersect, false);
     }
   }
-  const auto scale = static_cast<SkScalar>(
-      dui_window_get_content_scale(window));
   // The cache of the drawings holds the pixels of the old scale, so it starts
   // over when the window moves to a display with another scale.
   if (window->content_scale != static_cast<double>(scale)) {
@@ -3792,9 +3799,6 @@ SdlScope lock;
   // of the display under the window brings a new size of its pixels.
   window->content_width = window->pixel_width / static_cast<double>(scale);
   window->content_height = window->pixel_height / static_cast<double>(scale);
-  // The region of the window follows its size, so the corners of the window
-  // are cut again after a change of the size.
-  apply_corner_region(window);
   // The answer tells the caller that the frame paints the whole window: the
   // number 1 means that the frame paints the region that the caller named.
   return whole ? 2 : 1;
@@ -4017,7 +4021,9 @@ int32_t dui_window_set_corner_radius(DuiWindow* window, double radius) {
     return 0;
   }
   window->corner_radius = radius;
-  return apply_corner_region(window);
+  // The frame paints the background of the window, so the next frame follows
+  // the new radius of the corners.
+  return 1;
 }
 
 int32_t dui_window_push_transform(
@@ -6422,6 +6428,11 @@ int32_t dui_window_present(DuiWindow* window) {SdlScope lock;
 
   // Resize notifications can arrive before SDL resets the renderer output.
   // Always present to the full current target, not the previous viewport.
+  if (window->transparent) {
+    // The screen of the window starts clear, so the pixels of the window that
+    // are clear stay clear and the desktop shows through them.
+    SDL_SetRenderDrawColor(window->renderer, 0, 0, 0, 0);
+  }
   if (!SDL_SetRenderViewport(window->renderer, nullptr) ||
       !SDL_SetRenderClipRect(window->renderer, nullptr) ||
       !SDL_RenderClear(window->renderer) ||
