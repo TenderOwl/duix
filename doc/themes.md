@@ -904,6 +904,7 @@ Style<HeaderBar>(
   setters: [
     DuiSetter(HeaderBar.backgroundProperty, palette.surfaceBase),
     DuiSetter(HeaderBar.bottomBorderColorProperty, palette.hairlineDivider),
+    DuiSetter(HeaderBar.controlsDividerColorProperty, palette.hairlineDivider),
     DuiSetter(HeaderBar.heightProperty, 36.0),
     DuiSetter(HeaderBar.horizontalPaddingProperty, 10.0),
     DuiSetter(HeaderBar.itemSpacingProperty, 6.0),
@@ -912,6 +913,25 @@ Style<HeaderBar>(
   ],
 );
 ```
+
+The hairline under the title bar is one pixel thick and it runs across the
+whole bar, from its left edge to its right edge, so it tells the bar from the
+strip of the tabs under it without a break. A menu that opens over the bar hides
+the part of the line under it, so the line and the menu read as one piece of the
+window.
+
+A thin line stands between the widgets of the end of the title bar and the
+buttons of the window: the tools of the bar and the buttons of the window are
+two groups of buttons, and the line tells them from each other. The line is
+`controlsDividerOffset` pixels away from the last widget of the bar, it is
+`controlsDividerHeight` pixels long, and it takes the hairline of the theme.
+
+The scroll bar of the canvas of a document is a chrome too, but it floats over
+the canvas: its track is invisible, and its thumb is a thin capsule of the
+color of the text of the theme — the black of the theme at 22 percent, and at 38
+percent under the pointer. The thumb is six pixels wide and it grows to eight
+pixels under the pointer, so it keeps three pixels of the room of the bar on
+both sides of it.
 
 The buttons of the window have a look of their own: they take the whole height
 of the bar and stand at its edge, so they touch the frame of the window without

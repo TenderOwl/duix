@@ -62,6 +62,7 @@ final class TextView extends TemplatedControl {
     Color? caretColor,
     Color? compositionColor,
     Color? compositionUnderlineColor,
+    EdgeInsets? padding,
     bool readOnly = false,
   }) : _document = document ?? Document(),
        _readOnly = readOnly {
@@ -78,6 +79,7 @@ final class TextView extends TemplatedControl {
     );
     setValue(fontSizeProperty, fontSize);
     setValue(fontFamilyProperty, fontFamily);
+    if (padding != null) setValue(paddingProperty, padding);
     if (color != null) setValue(colorProperty, StateValue.constant(color));
     if (background != null) {
       setValue(backgroundProperty, StateValue.constant(background));
@@ -181,6 +183,18 @@ final class TextView extends TemplatedControl {
         affectsPaint: true,
       );
 
+  /// The room around the document inside the control.
+  ///
+  /// The room lets the text of the document breathe: the text stands away
+  /// from the edges of the control, and the scroll bar of the control stands
+  /// at the edge of the control itself.
+  static const paddingProperty = DuiProperty<TextView, EdgeInsets>(
+    name: 'padding',
+    defaultValue: EdgeInsets.zero,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
   /// The thickness of the vertical scroll bar of the control.
   static const double scrollBarThickness = ScrollBar.defaultThickness;
 
@@ -282,6 +296,10 @@ final class TextView extends TemplatedControl {
       getValue(compositionUnderlineColorProperty);
   set compositionUnderlineColor(StateValue<Color> value) =>
       setValue(compositionUnderlineColorProperty, value);
+
+  /// The room around the document inside the control.
+  EdgeInsets get padding => getValue(paddingProperty);
+  set padding(EdgeInsets value) => setValue(paddingProperty, value);
 
   /// Whether the document may be changed.
   bool get readOnly => _readOnly;
@@ -755,11 +773,14 @@ final class TextView extends TemplatedControl {
     final viewport = _viewportHeightFor(availableSize);
     var size = Size.zero;
     for (var pass = 0; pass < 4; pass++) {
+      final inset = padding;
       final width = math
           .max(
             0.0,
             availableSize.width -
-                (_isScrollBarVisible ? scrollBarThickness : 0),
+                (_isScrollBarVisible ? scrollBarThickness : 0) -
+                inset.left -
+                inset.right,
           )
           .toDouble();
       _updateLines(width, viewport);
@@ -819,13 +840,23 @@ final class TextView extends TemplatedControl {
       );
     }
     final rect = super.partRect(part, contentRect);
-    if (!identical(part, _contentPart) || !_isScrollBarVisible) return rect;
-    final width = math.max(0.0, rect.width - scrollBarThickness).toDouble();
+    if (!identical(part, _contentPart)) return rect;
+    // The document keeps away from the edges of the control by the room of
+    // its padding, and the scroll bar of the control stands at the edge of
+    // the control itself, so the room of the padding is measured from the
+    // scroll bar and not from the edge of the control.
+    final inset = padding;
+    var left = rect.left + inset.left;
+    var width = rect.width - inset.left - inset.right;
+    if (_isScrollBarVisible) {
+      width -= scrollBarThickness;
+      if (isRightToLeft) left += scrollBarThickness;
+    }
     return Rect.fromLTWH(
-      isRightToLeft ? rect.left + scrollBarThickness : rect.left,
-      rect.top,
-      width,
-      rect.height,
+      left,
+      rect.top + inset.top,
+      math.max(0.0, width).toDouble(),
+      math.max(0.0, rect.height - inset.top - inset.bottom).toDouble(),
     );
   }
 

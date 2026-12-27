@@ -160,6 +160,45 @@ final class HeaderBar extends Panel {
     affectsPaint: true,
   );
 
+  /// The thickness of the line under the bar.
+  ///
+  /// The line is a hairline of a pixel, so it stays thin on every screen. The
+  /// line stands on the grid of the pixels: it takes the last row of the bar
+  /// and it never bleeds into the row above it.
+  static const bottomBorderWidthProperty = DuiProperty<HeaderBar, double>(
+    name: 'bottomBorderWidth',
+    defaultValue: 1.0,
+    affectsPaint: true,
+  );
+
+  /// The color of the thin line between the widgets of the end of the bar and
+  /// the buttons of the window.
+  ///
+  /// The line tells the tools of the bar from the buttons of the window, so
+  /// the two groups do not read as one row of buttons. A bar without a color
+  /// of its own keeps no line.
+  static const controlsDividerColorProperty = DuiProperty<HeaderBar, Color>(
+    name: 'controlsDividerColor',
+    defaultValue: Color(0x00000000),
+    affectsPaint: true,
+  );
+
+  /// The room between the widgets of the end of the bar and the line that
+  /// tells them from the buttons of the window.
+  static const controlsDividerOffsetProperty = DuiProperty<HeaderBar, double>(
+    name: 'controlsDividerOffset',
+    defaultValue: 6.0,
+    affectsPaint: true,
+  );
+
+  /// The length of the line that tells the widgets of the end of the bar from
+  /// the buttons of the window.
+  static const controlsDividerHeightProperty = DuiProperty<HeaderBar, double>(
+    name: 'controlsDividerHeight',
+    defaultValue: 14.0,
+    affectsPaint: true,
+  );
+
   /// The height of the buttons of the window.
   ///
   /// The buttons take the whole height of the bar, so they stand at the edge
@@ -280,6 +319,29 @@ final class HeaderBar extends Panel {
   bool get showBottomBorder => getValue(showBottomBorderProperty);
   set showBottomBorder(bool value) => setValue(showBottomBorderProperty, value);
 
+  /// The thickness of the line under the bar.
+  double get bottomBorderWidth => getValue(bottomBorderWidthProperty);
+  set bottomBorderWidth(double value) =>
+      setValue(bottomBorderWidthProperty, value);
+
+  /// The color of the thin line between the widgets of the end of the bar and
+  /// the buttons of the window.
+  Color get controlsDividerColor => getValue(controlsDividerColorProperty);
+  set controlsDividerColor(Color value) =>
+      setValue(controlsDividerColorProperty, value);
+
+  /// The room between the widgets of the end of the bar and the line that
+  /// tells them from the buttons of the window.
+  double get controlsDividerOffset => getValue(controlsDividerOffsetProperty);
+  set controlsDividerOffset(double value) =>
+      setValue(controlsDividerOffsetProperty, value);
+
+  /// The length of the line that tells the widgets of the end of the bar from
+  /// the buttons of the window.
+  double get controlsDividerHeight => getValue(controlsDividerHeightProperty);
+  set controlsDividerHeight(double value) =>
+      setValue(controlsDividerHeightProperty, value);
+
   /// The height of the buttons of the window.
   double get controlsHeight => getValue(controlsHeightProperty);
   set controlsHeight(double value) => setValue(controlsHeightProperty, value);
@@ -343,6 +405,10 @@ final class HeaderBar extends Panel {
   late final _WindowControls _controls;
   WindowControlsPlacement _controlsPlacement;
   final bool? _showBottomBorder;
+
+  /// The place of the thin line that tells the widgets of the bar from the
+  /// buttons of the window.
+  double? _dividerX;
 
   /// The widgets at the start of the bar.
   List<UIElement> get start => List<UIElement>.unmodifiable(_start);
@@ -448,6 +514,15 @@ final class HeaderBar extends Panel {
     final endLeft = right - endWidth;
     _arrangeSlot(_end, endLeft, childrenHeight, barHeight, finalRect.top);
 
+    // The thin line that tells the widgets of the bar from the buttons of the
+    // window stands in the room between them: it keeps the room the theme
+    // names on the side of the widgets.
+    _dividerX = showsControls
+        ? (areControlsOnLeft
+              ? startLeft - controlsDividerOffset - 1
+              : endLeft + endWidth + controlsDividerOffset)
+        : null;
+
     // The widget of the middle stands in the middle of the window, as long as
     // the room between the slots is wide enough for it.
     final center = _center;
@@ -507,16 +582,38 @@ final class HeaderBar extends Panel {
     for (final child in children) {
       child.render(context);
     }
+    // The line under the bar is a hairline: it takes the last row of the bar
+    // and stands on the grid of the pixels, so it stays a thin line on every
+    // screen. The line runs across the whole bar, from its left edge to its
+    // right edge, and a menu that opens over the bar hides the part of the
+    // line under it.
     if (resolvedShowBottomBorder) {
       final color = bottomBorderColor;
-      if (color.alpha != 0) {
-        context.drawLine(
-          Point(bounds.left, bounds.bottom - 1),
-          Point(bounds.right, bounds.bottom - 1),
+      final width = bottomBorderWidth;
+      if (color.alpha != 0 && width > 0) {
+        final bottom = bounds.bottom.roundToDouble();
+        context.drawRect(
+          Rect.fromLTWH(bounds.left, bottom - width, bounds.width, width),
           Paint(color),
         );
       }
     }
+    _renderControlsDivider(context);
+  }
+
+  /// Draws the thin line that tells the widgets of the end of the bar from
+  /// the buttons of the window.
+  void _renderControlsDivider(DrawingContext context) {
+    final x = _dividerX;
+    if (x == null) return;
+    final color = controlsDividerColor;
+    if (color.alpha == 0) return;
+    final height = controlsDividerHeight;
+    if (height <= 0) return;
+    context.drawRect(
+      Rect.fromLTWH(x, bounds.top + (bounds.height - height) / 2, 1, height),
+      Paint(color),
+    );
   }
 
   @override

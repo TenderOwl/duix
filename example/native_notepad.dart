@@ -119,10 +119,12 @@ final class _Document {
   /// The control of the text of the document.
   ///
   /// The control shows the document of the text, so the text stays a plain
-  /// text and the styles of the pieces of it live in the document.
+  /// text and the styles of the pieces of it live in the document. The text
+  /// keeps away from the edges of the canvas, so it has room to breathe.
   final TextView editor = TextView(
     fontSize: _baseFontSize,
     fontFamily: _editorFontFamily,
+    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
   );
 
   /// The page of the document in the view of the editor.

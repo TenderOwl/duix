@@ -130,6 +130,55 @@ void main() {
       expect(bar.thumbRect.width, closeTo(100, 0.001));
       expect(bar.thumbRect.height, closeTo(8, 0.001));
     });
+
+    test('the thumb takes the width that the theme names', () async {
+      final bar = ScrollBar(minimum: 0, maximum: 50, viewportSize: 50)
+        ..thumbThickness = StateValue.constant(6);
+      final window = Window(width: 200, height: 100, content: bar);
+      await window.show();
+      window.updateLayout();
+
+      // The thumb stands in the middle of the bar, so it keeps the room of the
+      // bar on both sides of it.
+      expect(bar.thumbRect.width, closeTo(6, 0.001));
+      expect(bar.thumbRect.left, closeTo((bar.bounds.width - 6) / 2, 0.001));
+    });
+
+    test('the thumb grows under the pointer', () async {
+      final bar = ScrollBar(minimum: 0, maximum: 50, viewportSize: 50)
+        ..thumbThickness = const StateValue<double>(normal: 6, hovered: 8);
+      final window = Window(width: 200, height: 100, content: bar);
+      await window.show();
+      window.updateLayout();
+
+      expect(bar.thumbRect.width, closeTo(6, 0.001));
+
+      window.dispatchPointerMove(const Point(100, 50));
+
+      expect(bar.isPointerOver, isTrue);
+      expect(bar.thumbRect.width, closeTo(8, 0.001));
+    });
+
+    test('a big radius makes the thumb a capsule', () async {
+      final bar = ScrollBar(minimum: 0, maximum: 50, viewportSize: 50)
+        ..thumbThickness = StateValue.constant(6)
+        ..thumbRadius = 999;
+      final window = Window(width: 200, height: 100, content: bar);
+      await window.show();
+      window.updateLayout();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      final thumb = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .toList();
+      expect(thumb, isNotEmpty);
+      // The radius never exceeds the half of the width of the thumb, so the
+      // thumb is a capsule.
+      expect(thumb.first.radiusX, closeTo(3, 0.001));
+      expect(thumb.first.radiusY, closeTo(3, 0.001));
+    });
   });
 
   group('the arrows of a scroll bar', () {

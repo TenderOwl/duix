@@ -154,6 +154,10 @@ void main() {
       expect(bar.controlHeight, 28);
       expect(bar.background, const Color(0xFFF3F4F6));
       expect(bar.bottomBorderColor, const Color(0x14000000));
+      expect(bar.bottomBorderWidth, 1);
+      expect(bar.controlsDividerColor, const Color(0x14000000));
+      expect(bar.controlsDividerOffset, 6);
+      expect(bar.controlsDividerHeight, 14);
       expect(bar.controlsHeight, 36);
       expect(bar.controlsButtonWidth, 46);
       expect(bar.controlsGap, 8);
@@ -164,6 +168,72 @@ void main() {
       expect(bar.controlsPressedFill, const Color(0x1A000000));
       expect(bar.controlsCloseHoverFill, const Color(0xFFC42B1C));
       expect(bar.controlsClosePressedFill, const Color(0xFFB22417));
+    });
+
+    test('the line under the bar runs across the whole bar', () async {
+      final bar = plainBar(start: [box(60, 28)]);
+      final window = Window(width: 400, height: 300, content: bar);
+      await window.show();
+      window.updateLayout();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      // The line under the bar is a hairline of a pixel, and it runs from the
+      // left edge of the bar to its right edge.
+      final line = renderer.commands.whereType<DrawRectCommand>().where(
+        (command) => command.paint.color == bar.bottomBorderColor,
+      );
+      expect(line, isNotEmpty);
+      final rect = line.first.rect;
+      expect(rect.left, closeTo(bar.bounds.left, 0.01));
+      expect(rect.width, closeTo(bar.bounds.width, 0.01));
+      expect(rect.height, closeTo(bar.bottomBorderWidth, 0.01));
+      expect(rect.bottom, closeTo(bar.bounds.bottom, 0.01));
+    });
+
+    test('a thin line tells the tools of the bar from the buttons', () async {
+      final end = box(40, 28);
+      final bar = HeaderBar(end: [end])
+        ..controlsDividerColor = const Color(0xFF000000);
+      final window = Window(width: 400, height: 300, content: bar);
+      await window.show();
+      window.updateLayout();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      final divider = renderer.commands.whereType<DrawRectCommand>().where(
+        (command) =>
+            command.paint.color == const Color(0xFF000000) &&
+            command.rect.width == 1,
+      );
+      expect(divider, isNotEmpty);
+      final rect = divider.first.rect;
+      // The line stands six pixels away from the last widget of the bar, and
+      // it is a thin line in the middle of the height of the bar.
+      expect(rect.left, closeTo(end.bounds.right + 6, 0.01));
+      expect(rect.height, closeTo(14, 0.01));
+      expect(
+        rect.top + rect.height / 2,
+        closeTo(bar.bounds.top + bar.bounds.height / 2, 0.01),
+      );
+    });
+
+    test('a bar that keeps no line of its own draws no line', () async {
+      final bar = plainBar(start: [box(60, 28)])
+        ..bottomBorderColor = const Color(0x00000000);
+      final window = Window(width: 400, height: 300, content: bar);
+      await window.show();
+      window.updateLayout();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      final line = renderer.commands.whereType<DrawRectCommand>().where(
+        (command) => command.rect.height == bar.bottomBorderWidth,
+      );
+      expect(line, isEmpty);
     });
   });
 }

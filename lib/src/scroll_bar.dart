@@ -217,6 +217,18 @@ final class ScrollBar extends TemplatedControl
     affectsPaint: true,
   );
 
+  /// The width of the thumb of the bar across the scrolling direction.
+  ///
+  /// The value holds the width of the thumb in every state of the bar, so the
+  /// thumb may grow under the pointer. A width of zero means that the thumb
+  /// takes the room the bar leaves between its edges.
+  static const thumbThicknessProperty =
+      DuiProperty<ScrollBar, StateValue<double>>(
+        name: 'thumbThickness',
+        defaultValue: StateValue.constant(0.0),
+        affectsPaint: true,
+      );
+
   Orientation _orientation;
   late final DragController _drag;
   double _dragStartValue = 0;
@@ -282,6 +294,20 @@ final class ScrollBar extends TemplatedControl
   StateValue<Color> get thumbColor => getValue(thumbColorProperty);
   set thumbColor(StateValue<Color> value) =>
       setValue(thumbColorProperty, value);
+
+  /// The width of the thumb of the bar across the scrolling direction.
+  StateValue<double> get thumbThickness => getValue(thumbThicknessProperty);
+  set thumbThickness(StateValue<double> value) =>
+      setValue(thumbThicknessProperty, value);
+
+  /// The width of the thumb that fits the state of the bar right now.
+  ///
+  /// A width of zero means that the thumb takes the room the bar leaves
+  /// between its edges.
+  double get resolvedThumbThickness {
+    final value = thumbThickness.resolve(state) ?? 0.0;
+    return value <= 0 ? 0.0 : value;
+  }
 
   /// The color of the track that fits the state of the bar right now.
   Color get resolvedTrackColor =>
@@ -421,21 +447,45 @@ final class ScrollBar extends TemplatedControl
         ? 0.0
         : scrollable * (value - minimum).clamp(0.0, range) / range;
     if (orientation == Orientation.vertical) {
+      final width = _thumbWidth(bounds.width);
       return Rect.fromLTWH(
-        bounds.left + 2,
+        bounds.left + (bounds.width - width) / 2,
         track.top + offset,
-        math.max(0, bounds.width - 4),
+        width,
         thumbLength,
       );
     }
+    final height = _thumbWidth(bounds.height);
     return Rect.fromLTWH(
       // A horizontal bar of a right to left tree starts at its right
       // edge, so the thumb moves to the left with the growing value.
       isRightToLeft ? track.right - thumbLength - offset : track.left + offset,
-      bounds.top + 2,
+      bounds.top + (bounds.height - height) / 2,
       thumbLength,
-      math.max(0, bounds.height - 4),
+      height,
     );
+  }
+
+  /// The width of the thumb across the scrolling direction.
+  ///
+  /// The width that the theme names wins, and the thumb stands in the middle
+  /// of the bar. A theme that names no width gets the thumb that leaves two
+  /// pixels on each side of the bar.
+  double _thumbWidth(double room) {
+    final width = resolvedThumbThickness;
+    if (width > 0) return math.min(width, room);
+    return math.max(0, room - 4);
+  }
+
+  /// The radius of the corners of the thumb.
+  ///
+  /// The radius never exceeds the half of the smaller side of the thumb, so a
+  /// radius of a thousand makes the thumb a capsule.
+  double _thumbRadius(Rect thumb) {
+    final radius = thumbRadius;
+    if (radius <= 0) return 0;
+    final limit = math.min(thumb.width, thumb.height) / 2;
+    return math.min(radius, limit);
   }
 
   double _thumbLength(double length) {
@@ -470,7 +520,7 @@ final class ScrollBar extends TemplatedControl
     context.drawRect(bounds, Paint(resolvedTrackColor));
     final thumb = thumbRect;
     if (thumb.width > 0 && thumb.height > 0) {
-      final radius = thumbRadius;
+      final radius = _thumbRadius(thumb);
       final paint = controlBodyPaint(
         resolvedLook,
         resolvedThumbColor,

@@ -1084,13 +1084,27 @@ List<Style<dynamic>> _styles(TactilePalette palette) => [
   ),
   Style<ScrollBar>(
     setters: [
+      // The bar of a scrollable area floats over the canvas: its track is
+      // invisible, and its thumb is a thin capsule of the color of the text of
+      // the theme, so it does not look like a black stripe at the edge of the
+      // canvas.
       DuiSetter(
         ScrollBar.trackColorProperty,
-        StateValue.constant(palette.track),
+        StateValue.constant(Color(0x00000000)),
       ),
       DuiSetter(
         ScrollBar.thumbColorProperty,
-        StateValue(normal: palette.thumb, hovered: palette.mutedText),
+        StateValue(
+          normal: palette.text.withAlpha(0x38),
+          hovered: palette.text.withAlpha(0x61),
+        ),
+      ),
+      // The thumb of the bar is a capsule: the radius is cut off by the half
+      // of its width, so the radius of a thousand is enough.
+      DuiSetter(ScrollBar.thumbRadiusProperty, 999.0),
+      DuiSetter(
+        ScrollBar.thumbThicknessProperty,
+        StateValue(normal: 6.0, hovered: 8.0),
       ),
       DuiSetter(
         ScrollBar.arrowColorProperty,
@@ -1589,6 +1603,12 @@ List<Style<dynamic>> _styles(TactilePalette palette) => [
       // the base surface, and a hairline tells it from the canvas under it.
       DuiSetter(HeaderBar.backgroundProperty, palette.surfaceBase),
       DuiSetter(HeaderBar.bottomBorderColorProperty, palette.hairlineDivider),
+      // The tools of the bar and the buttons of the window are two groups of
+      // buttons, so a thin line tells them from each other.
+      DuiSetter(
+        HeaderBar.controlsDividerColorProperty,
+        palette.hairlineDivider,
+      ),
       DuiSetter(HeaderBar.heightProperty, _headerBarHeight),
       DuiSetter(HeaderBar.horizontalPaddingProperty, 10.0),
       DuiSetter(HeaderBar.itemSpacingProperty, 6.0),

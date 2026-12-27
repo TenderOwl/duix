@@ -467,6 +467,18 @@ void main() {
       expect(button.resolvedBorderColor, const Color(0x0F000000));
       expect(button.resolvedBorderBottomColor, const Color(0x0F000000));
     });
+
+    test('gives the scroll bar of a canvas the look of a capsule', () {
+      final bar = ScrollBar(minimum: 0, maximum: 50, viewportSize: 50);
+      Window(content: bar).theme = tactileLightTheme;
+
+      // The track of the bar is invisible, and the thumb is a thin capsule of
+      // the color of the text of the theme.
+      expect(bar.resolvedTrackColor.alpha, 0);
+      expect(bar.resolvedThumbColor, const Color(0x381C1E21));
+      expect(bar.thumbRadius, 999);
+      expect(bar.resolvedThumbThickness, 6);
+    });
   });
 
   group('the chrome of an application', () {

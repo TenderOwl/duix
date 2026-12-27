@@ -250,10 +250,20 @@ a document of many megabytes opens at once. The document scrolls inside the
 control: `verticalScrollBar` is the bar that the control shows when the text
 does not fit, the thumb of the bar is dragged with the pointer, a click on the
 track scrolls by one page, and the press on the bar leaves the caret and the
-selection of the text alone. The document holds the text, the
+selection of the text alone. The room of `padding` keeps the text of the
+document away from the edges of the control, and the scroll bar of the control
+stands at the edge of the control itself. The document holds the text, the
 named styles, the named anchors, the blocks and the objects inside the text;
 [editor.md](editor.md) describes the model of a document, the file of a
 document and the import and the export of the formats of the world.
+
+```dart
+final view = TextView(
+  fontSize: 14,
+  fontFamily: 'Consolas',
+  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+);
+```
 
 The formats of the world live next to the control: `DocumentFormat` for the
 file of the toolkit, `MarkdownCodec` for Markdown, `HtmlCodec` for HTML and
@@ -1017,6 +1027,26 @@ of them stand at one end of the bar — at the lower end of a vertical one and a
 the right end of a horizontal one — and a click on an arrow scrolls the bar by
 one line (`lineStep`).
 
+The thumb of the bar is drawn by the theme: `thumbColor` names its color in
+every state of the bar, `thumbRadius` names the radius of its corners and
+`thumbThickness` names its width across the scrolling direction, so the thumb
+may grow under the pointer. The thumb stands in the middle of the bar, so a
+thumb of six pixels keeps three pixels of the bar on both sides of it. The
+radius of the corners never exceeds the half of the smaller side of the thumb,
+so a radius of a thousand makes the thumb a capsule. The track of the bar is
+painted by `trackColor`, and a track of no color is no track at all.
+
+```dart
+final bar = ScrollBar()
+  ..thumbColor = StateValue(
+    normal: const Color(0x38000000),
+    hovered: const Color(0x61000000),
+  )
+  ..thumbRadius = 999
+  ..thumbThickness = const StateValue<double>(normal: 6, hovered: 8)
+  ..trackColor = StateValue.constant(const Color(0x00000000));
+```
+
 ## Overlays and toasts
 
 | Widget | What it is |
@@ -1490,6 +1520,29 @@ window without a room around them, and a room of `controlsGap` keeps them away
 from the widgets of the end of the bar. A press of a button of the window calls
 `window.minimize()`, `window.maximize()`, `window.restore()` or
 `window.close()`.
+
+The bar keeps a hairline under itself: the line takes the last row of the bar
+and runs from its left edge to its right edge, so it tells the bar from the
+strip of the tabs under it. The thickness of the line is `bottomBorderWidth` and
+its color is `bottomBorderColor`, and `showBottomBorder` turns the line off. A
+menu that opens over the bar hides the part of the line under it.
+
+A thin line may tell the widgets of the end of the bar from the buttons of the
+window, so the two groups of buttons do not read as one row: the line stands
+`controlsDividerOffset` pixels away from the last widget of the bar, it is
+`controlsDividerHeight` pixels long and it is as thick as a hairline. The color
+of the line is `controlsDividerColor`, and a line of no color is no line at all.
+
+```dart
+final bar = HeaderBar(
+  end: [Button(content: Label(text: 'Save'))],
+)
+  ..bottomBorderColor = const Color(0x14000000)
+  ..bottomBorderWidth = 1
+  ..controlsDividerColor = const Color(0x14000000)
+  ..controlsDividerOffset = 6
+  ..controlsDividerHeight = 14;
+```
 
 The bar tells the window which parts of itself the pointer takes the window
 with: the empty room between the widgets of the bar is a region of the drag, so

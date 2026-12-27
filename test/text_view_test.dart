@@ -369,6 +369,34 @@ void main() {
         reason: 'the scroll of the text must not paint the whole window again',
       );
     });
+    test('the padding keeps the text away from the edges', () {
+      final view = TextView(document: _documentOf(['one']), fontSize: 10)
+        ..padding = const EdgeInsets.symmetric(horizontal: 18, vertical: 14);
+      final window = Window(width: 200, height: 200, content: view);
+      window.updateLayout();
+
+      // The document stands away from the edges of the control by the room of
+      // its padding.
+      expect(view.contentPart.bounds.left, closeTo(18, 0.01));
+      expect(view.contentPart.bounds.top, closeTo(14, 0.01));
+      expect(
+        view.contentPart.bounds.right,
+        closeTo(view.bounds.right - 18, 0.01),
+      );
+      expect(
+        view.contentPart.bounds.bottom,
+        closeTo(view.bounds.bottom - 14, 0.01),
+      );
+    });
+
+    test('a control without a padding keeps the text at the edge', () {
+      final view = TextView(document: _documentOf(['one']), fontSize: 10);
+      final window = Window(width: 200, height: 200, content: view);
+      window.updateLayout();
+
+      expect(view.contentPart.bounds.left, closeTo(0, 0.01));
+      expect(view.contentPart.bounds.top, closeTo(0, 0.01));
+    });
   });
 
   group('The wrap of the lines of the text', () {
