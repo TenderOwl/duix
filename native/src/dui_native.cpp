@@ -10,7 +10,6 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
-#include <dwmapi.h>
 #include <shobjidl.h>
 #elif defined(__linux__)
 #include <gtk/gtk.h>
@@ -409,6 +408,14 @@ struct DuiWindow {
   // the window. A window that keeps the frame of the system has the corners
   // of the system, so the radius belongs to a window without that frame.
   double corner_radius = 0;
+  // Whether the window keeps the frame of the system.
+  bool bordered = true;
+  // The size of the window and the radius of its corners the last time the
+  // system was told about them, so the region of the window is built again
+  // only when something of it changed.
+  int region_width = 0;
+  int region_height = 0;
+  int region_radius = 0;
 };
 
 struct DuiHost {
@@ -1887,31 +1894,57 @@ bool window_is_maximized(SDL_Window* window) {
   return (SDL_GetWindowFlags(window) & SDL_WINDOW_MAXIMIZED) != 0;
 }
 
-// Tells the system of Windows 11 how the corners of the window look.
+// Cuts the corners of the window.
 //
-// The system rounds the corners of a window itself, so the corners of the
-// window without a frame of the system are cut by the system and the desktop
-// shows through them. A window that takes the whole screen of the display
-// keeps the corners of the system.
-int32_t apply_corner_preference(DuiWindow* window) {
+// A window without the frame of the system has no frame of its own, so the
+// corners of it are cut by the region of the window: the system shows only
+// the parts of the window that the region names, and the desktop shows
+// through the corners. The region follows the size of the window, so it is
+// built again when the window changes its size.
+int32_t apply_corner_region(DuiWindow* window) {
 #if defined(_WIN32)
+  if (!window->window) return 1;
   void* handle = platform_window_handle(window->window);
   if (handle == nullptr) return 1;
-  const bool rounded =
-      window->corner_radius > 0 && !window_is_maximized(window->window);
-  const DWM_WINDOW_CORNER_PREFERENCE preference =
-      rounded ? DWMWCP_ROUND : DWMWCP_DONOTROUND;
-  const HRESULT result = DwmSetWindowAttribute(
-      static_cast<HWND>(handle),
-      DWMWA_WINDOW_CORNER_PREFERENCE,
-      &preference,
-      sizeof(preference));
-  if (FAILED(result)) {
-    set_error("Couldn't round the corners of the window.");
+  const int width = window->pixel_width;
+  const int height = window->pixel_height;
+  if (width <= 0 || height <= 0) return 1;
+  // A window with the frame of the system has the corners of the system, and
+  // a window that takes the whole screen of the display keeps them too.
+  const bool rounded = !window->bordered && window->corner_radius > 0 &&
+      !window_is_maximized(window->window);
+  const double scale = window->content_scale > 0 ? window->content_scale : 1.0;
+  const int radius = rounded
+      ? std::max(
+          1,
+          static_cast<int>(std::lround(window->corner_radius * scale)))
+      : 0;
+  if (window->region_width == width && window->region_height == height &&
+      window->region_radius == radius) {
+    return 1;
+  }
+  window->region_width = width;
+  window->region_height = height;
+  window->region_radius = radius;
+  auto* hwnd = static_cast<HWND>(handle);
+  if (radius <= 0) {
+    // The window shows all of itself again.
+    SetWindowRgn(hwnd, nullptr, TRUE);
+    return 1;
+  }
+  HRGN region = CreateRoundRectRgn(
+      0, 0, width + 1, height + 1, radius * 2, radius * 2);
+  if (region == nullptr) return 1;
+  if (!SetWindowRgn(hwnd, region, TRUE)) {
+    DeleteObject(region);
+    set_error("Couldn't cut the corners of the window.");
     return 0;
   }
-#endif
+  // The system owns the region now, so it is not deleted here.
   return 1;
+#else
+  return 1;
+#endif
 }
 
 // The state of the accessibility bridge of the window.
@@ -3401,7 +3434,10 @@ int32_t dui_window_set_bordered(DuiWindow* window, int32_t bordered) {
     set_sdl_error();
     return 0;
   }
-  return 1;
+  window->bordered = bordered != 0;
+  // A window with the frame of the system has the corners of the system, so
+  // the corners of the window are cut only while the frame is gone.
+  return apply_corner_region(window);
 }
 
 int32_t dui_window_set_drag_regions(
@@ -3485,7 +3521,7 @@ int32_t dui_window_maximize(DuiWindow* window) {
   }
   // A window that takes the whole screen of the display keeps the corners of
   // the system, so the rounding of the corners goes away with it.
-  apply_corner_preference(window);
+  apply_corner_region(window);
   return 1;
 }
 
@@ -3501,7 +3537,7 @@ int32_t dui_window_restore(DuiWindow* window) {
     return 0;
   }
   // The window takes its own size again, so its corners are round again.
-  apply_corner_preference(window);
+  apply_corner_region(window);
   return 1;
 }
 
@@ -3756,6 +3792,9 @@ SdlScope lock;
   // of the display under the window brings a new size of its pixels.
   window->content_width = window->pixel_width / static_cast<double>(scale);
   window->content_height = window->pixel_height / static_cast<double>(scale);
+  // The region of the window follows its size, so the corners of the window
+  // are cut again after a change of the size.
+  apply_corner_region(window);
   // The answer tells the caller that the frame paints the whole window: the
   // number 1 means that the frame paints the region that the caller named.
   return whole ? 2 : 1;
@@ -3978,7 +4017,7 @@ int32_t dui_window_set_corner_radius(DuiWindow* window, double radius) {
     return 0;
   }
   window->corner_radius = radius;
-  return apply_corner_preference(window);
+  return apply_corner_region(window);
 }
 
 int32_t dui_window_push_transform(
