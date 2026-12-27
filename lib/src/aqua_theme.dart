@@ -5,6 +5,7 @@ import 'combo_box.dart';
 import 'css.dart';
 import 'control_look.dart';
 import 'data_grid.dart';
+import 'dialog.dart';
 import 'geometry.dart';
 import 'group_box.dart';
 import 'hyperlink.dart';
@@ -16,12 +17,14 @@ import 'menu_bar.dart';
 import 'progress_bar.dart';
 import 'radio_button.dart';
 import 'rich_text.dart';
+import 'scale.dart';
 import 'scroll_bar.dart';
 import 'selectable_label.dart';
 import 'separator.dart';
 import 'slider.dart';
 import 'state_value.dart';
 import 'styles.dart';
+import 'surface.dart';
 import 'switch.dart';
 import 'tab_control.dart';
 import 'text_area.dart';
@@ -80,6 +83,10 @@ final aquaLightTheme = Theme(
           Window.backgroundProperty,
           StateValue.constant(Color(0xFFECECEC)),
         ),
+        // A window without the frame of the system rounds its corners, and the
+        // corners are curves of their own, so the window looks soft.
+        DuiSetter(Window.cornerRadiusProperty, Radii.r12),
+        DuiSetter(Window.cornerSmoothingProperty, CornerSmoothing.squircle),
       ],
     ),
     Style<Control>(
@@ -321,7 +328,8 @@ final aquaLightTheme = Theme(
           StateValue.constant(Color(0xFFB4B4B4)),
         ),
         DuiSetter(Menu.borderWidthProperty, 1.0),
-        DuiSetter(Menu.cornerRadiusProperty, 5.0),
+        DuiSetter(Menu.cornerRadiusProperty, Radii.r12),
+        DuiSetter(Menu.cornerSmoothingProperty, CornerSmoothing.squircle),
         DuiSetter(
           Menu.lookProperty,
           StateValue.constant(
@@ -335,6 +343,20 @@ final aquaLightTheme = Theme(
             ),
           ),
         ),
+      ],
+    ),
+    // The card and the dialog are large shapes, so their corners are curves
+    // of their own.
+    Style<Surface>(
+      setters: [
+        DuiSetter(Surface.cornerRadiusProperty, Radii.r12),
+        DuiSetter(Surface.cornerSmoothingProperty, CornerSmoothing.squircle),
+      ],
+    ),
+    Style<Dialog>(
+      setters: [
+        DuiSetter(Dialog.cornerRadiusProperty, Radii.r12),
+        DuiSetter(Dialog.cornerSmoothingProperty, CornerSmoothing.squircle),
       ],
     ),
     Style<MenuItem>(
@@ -701,6 +723,10 @@ final aquaDarkTheme = Theme(
           Window.backgroundProperty,
           StateValue.constant(Color(0xFF1E1E1E)),
         ),
+        // A window without the frame of the system rounds its corners, and the
+        // corners are curves of their own, so the window looks soft.
+        DuiSetter(Window.cornerRadiusProperty, Radii.r12),
+        DuiSetter(Window.cornerSmoothingProperty, CornerSmoothing.squircle),
       ],
     ),
     Style<Control>(
@@ -942,7 +968,8 @@ final aquaDarkTheme = Theme(
           StateValue.constant(Color(0xFF55555A)),
         ),
         DuiSetter(Menu.borderWidthProperty, 1.0),
-        DuiSetter(Menu.cornerRadiusProperty, 5.0),
+        DuiSetter(Menu.cornerRadiusProperty, Radii.r12),
+        DuiSetter(Menu.cornerSmoothingProperty, CornerSmoothing.squircle),
         DuiSetter(
           Menu.lookProperty,
           StateValue.constant(
@@ -956,6 +983,20 @@ final aquaDarkTheme = Theme(
             ),
           ),
         ),
+      ],
+    ),
+    // The card and the dialog are large shapes, so their corners are curves
+    // of their own.
+    Style<Surface>(
+      setters: [
+        DuiSetter(Surface.cornerRadiusProperty, Radii.r12),
+        DuiSetter(Surface.cornerSmoothingProperty, CornerSmoothing.squircle),
+      ],
+    ),
+    Style<Dialog>(
+      setters: [
+        DuiSetter(Dialog.cornerRadiusProperty, Radii.r12),
+        DuiSetter(Dialog.cornerSmoothingProperty, CornerSmoothing.squircle),
       ],
     ),
     Style<MenuItem>(

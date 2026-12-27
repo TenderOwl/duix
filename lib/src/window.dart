@@ -73,6 +73,14 @@ abstract interface class WindowFrameHandler {
   /// system cuts them and the desktop shows through them.
   void setWindowCornerRadius(Window window, double radius);
 
+  /// The smoothing of the corners of the window.
+  ///
+  /// A window without the frame of the system draws its corners by itself,
+  /// so the smoothing tells how much of a corner is a curve of its own: zero
+  /// is a quarter of a circle, and one is a corner that is made of curves
+  /// alone.
+  void setWindowCornerSmoothing(Window window, double smoothing);
+
   /// Hides the window in the taskbar of the system.
   void minimizeWindow(Window window);
 
@@ -151,6 +159,24 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   /// system has the corners of the system, so the radius does nothing there.
   static const cornerRadiusProperty = DuiProperty<Window, double>(
     name: 'cornerRadius',
+    defaultValue: 0,
+    affectsPaint: true,
+  );
+
+  /// The smoothing of the corners of the window.
+  ///
+  /// A corner with a radius is a quarter of a circle, and the bend of the
+  /// curve jumps at the place where the curve meets the side of the window.
+  /// A bigger smoothing makes the corner a curve that goes on without a break
+  /// in its bend, the way the squircle of Figma does it, so the corner of the
+  /// window looks softer.
+  ///
+  /// The value is a number from zero to one: zero keeps the quarter of a
+  /// circle, and one makes the corner a curve that is made of curves alone.
+  /// The smoothing of a small corner is little: the curve of a corner of a few
+  /// pixels is the same with and without it.
+  static const cornerSmoothingProperty = DuiProperty<Window, double>(
+    name: 'cornerSmoothing',
     defaultValue: 0,
     affectsPaint: true,
   );
@@ -278,6 +304,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     // The corners of the window belong to the frame of the system, so the
     // rounding of them comes or goes with it.
     frameHandler?.setWindowCornerRadius(this, resolvedCornerRadius);
+    frameHandler?.setWindowCornerSmoothing(this, resolvedCornerSmoothing);
   }
 
   /// The radius of the corners of the window.
@@ -297,6 +324,28 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     if (hasSystemFrame) return 0;
     if (isMaximized) return 0;
     return cornerRadius;
+  }
+
+  /// The smoothing of the corners of the window.
+  double get cornerSmoothing => getValue(cornerSmoothingProperty);
+  set cornerSmoothing(double value) {
+    if (cornerSmoothing == value) return;
+    // The host hears about the smoothing of the corners through the change of
+    // the property, so the theme and the program reach it the same way.
+    setValue(cornerSmoothingProperty, value);
+  }
+
+  /// The smoothing of the corners that the window really has.
+  ///
+  /// A window with the frame of the system has the corners of the system, and
+  /// a window that takes the whole screen of the display keeps them as well.
+  /// The smoothing of a window without a radius of its own is nothing, for a
+  /// corner that is not there cannot be smooth.
+  double get resolvedCornerSmoothing {
+    if (hasSystemFrame) return 0;
+    if (isMaximized) return 0;
+    if (resolvedCornerRadius <= 0) return 0;
+    return cornerSmoothing.clamp(0.0, 1.0);
   }
 
   /// Whether the window draws into a buffer that keeps the alpha of every
@@ -982,6 +1031,12 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
       // The theme may give the window its corners, so the host hears about
       // the rounding of them as well.
       frameHandler?.setWindowCornerRadius(this, resolvedCornerRadius);
+      frameHandler?.setWindowCornerSmoothing(this, resolvedCornerSmoothing);
+    }
+    if (identical(property, cornerSmoothingProperty)) {
+      // The frame of the window paints the background of the window, so the
+      // host hears about the smoothing of the corners as well.
+      frameHandler?.setWindowCornerSmoothing(this, resolvedCornerSmoothing);
     }
     super.onDuiPropertyChanged(property, oldValue, newValue);
   }
@@ -1529,15 +1584,27 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
       updateLayout();
       final size = logicalSize;
       final radius = resolvedCornerRadius;
+      final smoothing = resolvedCornerSmoothing;
       if (radius > 0) {
         // The corners of the window are round, so the drawing of the window is
         // cut to the rounded shape: the fill of the button that closes the
-        // window follows the rounding of the corner.
-        context.pushClipRRect(
-          Rect.fromLTWH(0, 0, size.width, size.height),
-          radius,
-          radius,
-        );
+        // window follows the rounding of the corner. The cut of a smooth
+        // corner follows the same shape as the line of the window, so no gap
+        // shows between them.
+        if (smoothing > 0) {
+          context.pushClipSquircle(
+            Rect.fromLTWH(0, 0, size.width, size.height),
+            radius,
+            radius,
+            smoothing,
+          );
+        } else {
+          context.pushClipRRect(
+            Rect.fromLTWH(0, 0, size.width, size.height),
+            radius,
+            radius,
+          );
+        }
       }
       try {
         _scheduler.paint(() {
@@ -1545,7 +1612,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
           overlay.render(context);
           tooltipLayer.render(context);
           dialogLayer.render(context);
-          _drawBorder(context, size, radius);
+          _drawBorder(context, size, radius, smoothing);
         });
       } finally {
         if (radius > 0) context.popClip();
@@ -1559,8 +1626,15 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   ///
   /// The line is drawn over everything the window shows, so it stands over the
   /// button that closes the window as well, and it follows the rounding of
-  /// the corners of the window.
-  void _drawBorder(DrawingContext context, Size size, double radius) {
+  /// the corners of the window. The line of a smooth corner is made of the
+  /// same curve as the cut of the corner, so the line keeps the same distance
+  /// to the edge of the window all the way round.
+  void _drawBorder(
+    DrawingContext context,
+    Size size,
+    double radius,
+    double smoothing,
+  ) {
     // A window with the frame of the system has the border of the system, so
     // the line of the theme is only for the window without it.
     if (hasSystemFrame) return;
@@ -1578,12 +1652,12 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
       size.height - width,
     );
     final round = math.max(0.0, radius - inset);
-    context.drawRoundedRect(
-      rect,
-      round,
-      round,
-      Paint(color, strokeWidth: width),
-    );
+    final paint = Paint(color, strokeWidth: width);
+    if (smoothing > 0) {
+      context.drawSquircleRect(rect, round, round, smoothing, paint);
+    } else {
+      context.drawRoundedRect(rect, round, round, paint);
+    }
   }
 
   /// The control under the position.

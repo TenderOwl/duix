@@ -143,6 +143,20 @@ void main() {
     });
   }
 
+  test('the light theme gives the large shapes soft corners', () {
+    final window = Window(content: Label(text: 'Themed'))
+      ..theme = aquaLightTheme;
+    final card = Surface(content: Label(text: 'Card'))..theme = aquaLightTheme;
+    final dialog = MessageBox(title: 'Save?')..theme = aquaLightTheme;
+    final menu = Menu(items: [MenuItem(text: 'Open')])..theme = aquaLightTheme;
+
+    expect(window.cornerRadius, Radii.r12);
+    expect(window.cornerSmoothing, CornerSmoothing.squircle);
+    expect(card.cornerSmoothing, CornerSmoothing.squircle);
+    expect(dialog.cornerSmoothing, CornerSmoothing.squircle);
+    expect(menu.cornerSmoothing, CornerSmoothing.squircle);
+  });
+
   test('the light theme paints the background of the window', () async {
     final window = Window(content: Label(text: 'Themed'))
       ..theme = aquaLightTheme;
@@ -240,6 +254,7 @@ Future<List<int>> _colorsOf(UIElement control, Theme theme) async {
 int? _colorOf(DrawCommand command) {
   if (command is DrawRectCommand) return command.paint.color.value;
   if (command is DrawRoundedRectCommand) return command.paint.color.value;
+  if (command is DrawSquircleRectCommand) return command.paint.color.value;
   if (command is DrawLineCommand) return command.paint.color.value;
   if (command is DrawPathCommand) return command.paint.color.value;
   if (command is DrawImageCommand) return command.paint.color.value;

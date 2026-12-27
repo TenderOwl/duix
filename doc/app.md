@@ -136,6 +136,14 @@ so it stands over the button that closes the window as well. A window that
 takes the whole screen of the display keeps the corners of the system, so the
 radius does nothing there.
 
+`cornerSmoothing` says how much of a corner is a curve of its own. The value
+is a number from zero to one: zero keeps the quarter of a circle, and one
+makes the corner a curve that is made of curves alone. A number of 0.6 gives
+the squircle of Figma and of Apple, where the curve of the corner goes on
+without a break in its bend, so the corner looks softer. The smoothing of the
+window is a number of the same kind, and the line around the window and the
+cut of its drawing are made of the same curve, so no gap shows between them.
+
 The system of the window has to know that the window keeps the alpha of its
 pixels when the window is made, so a window that loses the frame of the system
 after it was shown keeps the frame of the system.

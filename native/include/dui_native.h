@@ -505,6 +505,15 @@ DUI_API int32_t dui_window_is_maximized(const DuiWindow* window);
  * keeps the corners of the system, and a window that takes the whole screen of
  * the display keeps them as well. */
 DUI_API int32_t dui_window_set_corner_radius(DuiWindow* window, double radius);
+/* The smoothing of the corners of the window, from zero to one. A window
+ * without the frame of the system draws the corners of itself, and the
+ * smoothing tells how much of them is a curve of its own: zero is a quarter
+ * of a circle, and one is a corner that is made of curves alone. The frame
+ * paints the background of the window, so the next frame follows the new
+ * smoothing of the corners. */
+DUI_API int32_t dui_window_set_corner_smoothing(
+    DuiWindow* window,
+    double smoothing);
 /* The platform the library runs on: 1 is macOS, 2 is Windows, 3 is the rest. */
 DUI_API int32_t dui_platform(void);
 /* Whether the window is on the screen. A window is created hidden and is
@@ -612,6 +621,19 @@ DUI_API int32_t dui_window_push_clip_rrect(
     double height,
     double radius_x,
     double radius_y);
+/* The clip with the corners of a squircle: the drawing that follows stays
+ * inside the shape whose corners are curves of their own. The smoothing is a
+ * number from zero to one: zero cuts the corners with a quarter of a circle,
+ * and one cuts them with a curve that is made of curves alone. */
+DUI_API int32_t dui_window_push_clip_squircle(
+    DuiWindow* window,
+    double x,
+    double y,
+    double width,
+    double height,
+    double radius_x,
+    double radius_y,
+    double smoothing);
 DUI_API int32_t dui_window_pop_clip(DuiWindow* window);
 /* The change of the drawing of the window. The numbers stand the way
  * they stand in Skia: a point goes through the matrix as
@@ -642,6 +664,19 @@ DUI_API void dui_draw_rounded_rect(
     double height,
     double radius_x,
     double radius_y,
+    const DuiPaint* paint);
+/* Draws a rectangle whose corners are curves of their own. The smoothing is a
+ * number from zero to one: zero cuts the corners with a quarter of a circle,
+ * and one cuts them with a curve that is made of curves alone. */
+DUI_API void dui_draw_squircle_rect(
+    DuiWindow* window,
+    double x,
+    double y,
+    double width,
+    double height,
+    double radius_x,
+    double radius_y,
+    double smoothing,
     const DuiPaint* paint);
 /* Draws a straight line. A stroke width of zero draws a hairline. */
 DUI_API void dui_draw_line(

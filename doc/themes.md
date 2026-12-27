@@ -395,6 +395,41 @@ that has no radius of its own.
 The framed elements that pass their radius on are `Border`, `Surface` and
 `Card`, `Dialog`, `Toast`, `TooltipCard`, `GroupBox`, `Menu` and `ListBox`.
 
+## The smoothing of the corners
+
+A corner with a radius is a quarter of a circle, and the bend of the curve
+jumps at the place where the curve meets the side of the element. The eye sees
+that jump as a small break on a large radius. A bigger smoothing makes the
+corner a curve that goes on without a break in its bend, the way the squircle
+of Figma does it, so a large shape looks softer and more whole.
+
+The smoothing is a number from zero to one, and the toolkit keeps the steps
+of it in `CornerSmoothing`:
+
+| Value | What it is |
+|---|---|
+| `CornerSmoothing.none` | The corners are a quarter of a circle. |
+| `CornerSmoothing.squircle` | The corners are curves of their own: the standard of Figma and of Apple. |
+
+A theme gives the smoothing to the large shapes — the window, the card, the
+popup and the dialog — with the property `cornerSmoothing` of every one of
+them, and the small controls keep the plain round corner: a corner of a few
+pixels is the same with and without the smoothing, and the small controls of a
+program stand inside the large ones, where the gap of two round corners is
+easier to keep even than the gap of two smooth ones.
+
+```dart
+Style<Surface>(
+  setters: [
+    DuiSetter(Surface.cornerRadiusProperty, Radii.r12),
+    DuiSetter(Surface.cornerSmoothingProperty, CornerSmoothing.squircle),
+  ],
+);
+```
+
+The body of a shape, the line around it and the shine on it are made of the
+same curve, so no gap shows between them in the corners.
+
 ## The ring of the focus
 
 The ring of the focus says where the keyboard is. A theme says how it looks
@@ -888,13 +923,15 @@ button that closes the window takes the red of the system: `#C42B1C` under the
 pointer and `#B22417` while the pointer holds it down, and its cross turns
 white.
 
-A window without the frame of the system rounds its corners by 9 pixels, and a
+A window without the frame of the system rounds its corners by 12 pixels, and
+the corners of it are curves of their own, so the window looks soft. A
 hairline around it tells it from the desktop under it:
 
 ```dart
 Style<Window>(
   setters: [
-    DuiSetter(Window.cornerRadiusProperty, 9.0),
+    DuiSetter(Window.cornerRadiusProperty, Radii.r12),
+    DuiSetter(Window.cornerSmoothingProperty, CornerSmoothing.squircle),
     DuiSetter(Window.borderColorProperty, const Color(0x26000000)),
   ],
 );

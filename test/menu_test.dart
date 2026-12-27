@@ -174,11 +174,14 @@ void main() {
 
       window.renderFrame(renderer);
 
-      final rounded = renderer.commands
-          .whereType<DrawRoundedRectCommand>()
+      // The corners of the menu of the theme are curves of their own, so the
+      // body of it and the line around it are squircle.
+      final squircle = renderer.commands
+          .whereType<DrawSquircleRectCommand>()
           .toList();
-      expect(rounded.first.paint.color.value, 0xFFFFFFFF);
-      expect(rounded.last.paint.strokeWidth, 1.0);
+      expect(squircle.first.paint.color.value, 0xFFFFFFFF);
+      expect(squircle.last.paint.strokeWidth, 1.0);
+      expect(squircle.first.smoothing, CornerSmoothing.squircle);
       final rects = renderer.commands.whereType<DrawRectCommand>().toList();
       expect(
         rects.any((command) => command.paint.color.value == 0x4D3B7DD8),

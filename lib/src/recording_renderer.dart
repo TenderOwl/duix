@@ -34,6 +34,28 @@ final class DrawRoundedRectCommand extends DrawCommand {
   double get strokeWidth => paint.strokeWidth;
 }
 
+final class DrawSquircleRectCommand extends DrawCommand {
+  const DrawSquircleRectCommand(
+    this.rect,
+    this.radiusX,
+    this.radiusY,
+    this.smoothing,
+    this.paint,
+  );
+
+  final Rect rect;
+  final double radiusX;
+  final double radiusY;
+
+  /// The smoothing of the corners, from zero to one.
+  final double smoothing;
+
+  final Paint paint;
+
+  /// The width of the stroke, zero when the shape is filled.
+  double get strokeWidth => paint.strokeWidth;
+}
+
 final class DrawLineCommand extends DrawCommand {
   const DrawLineCommand(this.from, this.to, this.paint);
 
@@ -92,6 +114,23 @@ final class PushClipRRectCommand extends DrawCommand {
   final Rect rect;
   final double radiusX;
   final double radiusY;
+}
+
+/// The drawing was cut to the squircle.
+final class PushClipSquircleCommand extends DrawCommand {
+  const PushClipSquircleCommand(
+    this.rect,
+    this.radiusX,
+    this.radiusY,
+    this.smoothing,
+  );
+
+  final Rect rect;
+  final double radiusX;
+  final double radiusY;
+
+  /// The smoothing of the corners, from zero to one.
+  final double smoothing;
 }
 
 final class PopClipCommand extends DrawCommand {
@@ -154,6 +193,16 @@ final class RecordingDrawingContext implements DrawingContext {
   }
 
   @override
+  void pushClipSquircle(
+    Rect rect,
+    double radiusX,
+    double radiusY,
+    double smoothing,
+  ) {
+    commands.add(PushClipSquircleCommand(rect, radiusX, radiusY, smoothing));
+  }
+
+  @override
   void popClip() {
     commands.add(const PopClipCommand());
   }
@@ -195,6 +244,25 @@ final class RecordingDrawingContext implements DrawingContext {
         _mapRect(rect),
         radiusX,
         radiusY,
+        fadedPaint(paint, _alpha),
+      ),
+    );
+  }
+
+  @override
+  void drawSquircleRect(
+    Rect rect,
+    double radiusX,
+    double radiusY,
+    double smoothing,
+    Paint paint,
+  ) {
+    commands.add(
+      DrawSquircleRectCommand(
+        _mapRect(rect),
+        radiusX,
+        radiusY,
+        smoothing,
         fadedPaint(paint, _alpha),
       ),
     );

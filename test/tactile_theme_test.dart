@@ -34,6 +34,40 @@ void _expectOnGrid(String name, Object value) {
 
 void main() {
   group('the Tactile theme', () {
+    test('gives the large shapes soft corners', () {
+      final window = Window(content: Label(text: 'Themed'))
+        ..theme = tactileLightTheme;
+      final card = Surface(content: Label(text: 'Card'))
+        ..theme = tactileLightTheme;
+      final dialog = MessageBox(title: 'Save?')..theme = tactileLightTheme;
+      final menu = Menu(items: [MenuItem(text: 'Open')])
+        ..theme = tactileLightTheme;
+      final toast = Toast(title: 'Saved')..theme = tactileLightTheme;
+
+      // The corners of the large shapes are curves of their own.
+      expect(window.cornerRadius, Radii.r12);
+      expect(window.cornerSmoothing, CornerSmoothing.squircle);
+      expect(card.cornerSmoothing, CornerSmoothing.squircle);
+      expect(dialog.cornerSmoothing, CornerSmoothing.squircle);
+      expect(menu.cornerSmoothing, CornerSmoothing.squircle);
+      expect(toast.cornerSmoothing, CornerSmoothing.squircle);
+    });
+
+    test('leaves the small controls with plain round corners', () async {
+      final button = Button(content: Label(text: 'Go'))
+        ..theme = tactileLightTheme;
+      final window = Window(width: 200, height: 120, content: button);
+      await window.show();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      // A corner of a few pixels is the same with and without the smoothing,
+      // so the small controls keep the plain round corner.
+      expect(renderer.commands.whereType<DrawSquircleRectCommand>(), isEmpty);
+      expect(renderer.commands.whereType<DrawRoundedRectCommand>(), isNotEmpty);
+    });
+
     test('holds the grid of four pixels as its scale', () {
       expect(tactileLightTheme.allScale, isNotNull);
       expect(tactileDarkTheme.allScale, isNotNull);

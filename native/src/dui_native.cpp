@@ -1,6 +1,7 @@
 #include "dui_native.h"
 
 #include "dui_gpu.h"
+#include "dui_squircle.h"
 #include "uia_windows.h"
 
 #include <SDL3/SDL.h>
@@ -70,6 +71,17 @@
 // with the draw call, so a paragraph starts with this color and is built again
 // when the text changes its color.
 constexpr SkColor kDefaultTextColor = 0xFF000000;
+
+// The shape of a figure that the toolkit draws.
+//
+// A plain rectangle has square corners, a rounded rectangle cuts its corners
+// with a quarter of a circle, and a squircle cuts them with a curve whose
+// curvature grows from nothing at the edge to the curvature of the circle.
+enum class DuiShapeKind {
+  kRect = 0,
+  kRounded = 1,
+  kSquircle = 2,
+};
 
 // The layout of the options of a text is a part of the ABI: the Dart side
 // writes the same structure, and the test of the contract checks its size.
@@ -206,6 +218,8 @@ struct DuiShapeKey {
   double frac_y = 0;
   double radius_x = 0;
   double radius_y = 0;
+  // The smoothing of the corners of a squircle.
+  double smoothing = 0;
   uint32_t rgba = 0;
   double stroke_width = 0;
   double opacity = 1;
@@ -230,6 +244,7 @@ struct DuiShapeKey {
       width == other.width && height == other.height &&
       frac_x == other.frac_x && frac_y == other.frac_y &&
       radius_x == other.radius_x && radius_y == other.radius_y &&
+      smoothing == other.smoothing &&
       rgba == other.rgba && stroke_width == other.stroke_width &&
       opacity == other.opacity && blend_mode == other.blend_mode &&
       shadow_rgba == other.shadow_rgba &&
@@ -265,6 +280,7 @@ struct DuiShapeKeyHash {
     add(std::hash<double>()(key.frac_y));
     add(std::hash<double>()(key.radius_x));
     add(std::hash<double>()(key.radius_y));
+    add(std::hash<double>()(key.smoothing));
     add(static_cast<size_t>(key.rgba));
     add(std::hash<double>()(key.stroke_width));
     add(std::hash<double>()(key.opacity));
@@ -408,6 +424,11 @@ struct DuiWindow {
   // the window. A window that keeps the frame of the system has the corners
   // of the system, so the radius belongs to a window without that frame.
   double corner_radius = 0;
+  // The smoothing of the corners of the window, in the units of the content of
+  // the window. A window without the frame of the system draws its own corners,
+  // and the smoothing says how much of them is a curve of its own: zero is a
+  // quarter of a circle, and one is a corner that is made of curves alone.
+  double corner_smoothing = 0;
   // Whether the window keeps the frame of the system.
   bool bordered = true;
   // Whether the window draws into a buffer that keeps the alpha of every
@@ -1931,6 +1952,16 @@ void paint_background(DuiWindow* window, SkCanvas* canvas, double scale) {
   }
   const float radius = static_cast<float>(
       std::max(1.0, std::round(window->corner_radius * scale)));
+  if (window->corner_smoothing > 0) {
+    // The corners of the window are curves of their own, so the background of
+    // the window is drawn with the same curve that the corners of the frame
+    // have.
+    SkPath path;
+    dui::squircle_path(
+        &path, bounds, radius, radius, window->corner_smoothing);
+    canvas->drawPath(path, paint);
+    return;
+  }
   const SkRRect shape = SkRRect::MakeRectXY(bounds, radius, radius);
   canvas->drawRRect(shape, paint);
 }
@@ -2008,7 +2039,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 31; }
+uint32_t dui_abi_version(void) { return 32; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -4013,6 +4044,35 @@ int32_t dui_window_push_clip_rrect(
   return 1;
 }
 
+int32_t dui_window_push_clip_squircle(
+    DuiWindow* window,
+    double x,
+    double y,
+    double width,
+    double height,
+    double radius_x,
+    double radius_y,
+    double smoothing) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->frame_active || !window->surface ||
+      !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(width) ||
+      !std::isfinite(height) || !std::isfinite(radius_x) ||
+      !std::isfinite(radius_y) || !std::isfinite(smoothing) || width < 0 ||
+      height < 0 || radius_x < 0 || radius_y < 0 || smoothing < 0 ||
+      smoothing > 1) {
+    set_error("Invalid clip rectangle arguments or no active frame.");
+    return 0;
+  }
+  auto* canvas = window->surface->getCanvas();
+  canvas->save();
+  const SkRect rect = SkRect::MakeXYWH(x, y, width, height);
+  SkPath path;
+  dui::squircle_path(&path, rect, radius_x, radius_y, smoothing);
+  canvas->clipPath(path, SkClipOp::kIntersect, true);
+  return 1;
+}
+
 int32_t dui_window_set_corner_radius(DuiWindow* window, double radius) {
   SdlScope lock;
   clear_error();
@@ -4023,6 +4083,20 @@ int32_t dui_window_set_corner_radius(DuiWindow* window, double radius) {
   window->corner_radius = radius;
   // The frame paints the background of the window, so the next frame follows
   // the new radius of the corners.
+  return 1;
+}
+
+int32_t dui_window_set_corner_smoothing(DuiWindow* window, double smoothing) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->window || !std::isfinite(smoothing) || smoothing < 0 ||
+      smoothing > 1) {
+    set_error("Invalid window or smoothing of the corners.");
+    return 0;
+  }
+  window->corner_smoothing = smoothing;
+  // The frame paints the background of the window, so the next frame follows
+  // the new smoothing of the corners.
   return 1;
 }
 
@@ -4691,12 +4765,13 @@ double shape_margin(const DuiPaint* paint) {
 DuiShapeKey make_shape_key(
     const DuiPaint* paint,
     const SkRect& rect,
+    DuiShapeKind kind,
     double radius_x,
     double radius_y,
-    bool rounded,
+    double smoothing,
     double scale) {
   DuiShapeKey key;
-  key.kind = rounded ? 1 : 0;
+  key.kind = static_cast<int32_t>(kind);
   key.scale = static_cast<int32_t>(std::lround(scale * 1000));
   // The drawing of a shape does not depend on the place of the shape, so the
   // key holds the size of the shape and the part of its place that decides the
@@ -4709,6 +4784,7 @@ DuiShapeKey make_shape_key(
   key.frac_y = top_device - std::floor(top_device);
   key.radius_x = radius_x;
   key.radius_y = radius_y;
+  key.smoothing = smoothing;
   if (paint != nullptr) {
     key.rgba = paint->rgba;
     key.stroke_width = paint->stroke_width;
@@ -4767,9 +4843,10 @@ sk_sp<SkImage> render_shape_image(
     const SkImageInfo& base_info,
     const DuiPaint* paint,
     const SkRect& rect,
+    DuiShapeKind kind,
     double radius_x,
     double radius_y,
-    bool rounded,
+    double smoothing,
     double scale,
     double margin,
     double frac_x,
@@ -4811,8 +4888,16 @@ sk_sp<SkImage> render_shape_image(
       shape,
       radius_x,
       radius_y,
-      [shape, radius_x, radius_y, rounded](SkCanvas* target, const SkPaint& v) {
-        if (rounded) {
+      [shape, kind, radius_x, radius_y, smoothing](
+          SkCanvas* target, const SkPaint& v) {
+        if (kind == DuiShapeKind::kSquircle) {
+          SkPath path;
+          dui::squircle_path(
+              &path, shape, radius_x, radius_y, smoothing);
+          target->drawPath(path, v);
+          return;
+        }
+        if (kind == DuiShapeKind::kRounded) {
           const auto rrect = SkRRect::MakeRectXY(
             shape,
             static_cast<SkScalar>(radius_x),
@@ -5072,18 +5157,25 @@ void draw_rect_with_effects(
     DuiWindow* window,
     const DuiPaint* paint,
     const SkRect& rect,
+    DuiShapeKind kind,
     double radius_x,
     double radius_y,
-    bool rounded) {
+    double smoothing) {
   // A rectangle without corners that carries a translucent colour is blended
   // on the pixels of the window.
-  if ((!rounded || (radius_x <= 0 && radius_y <= 0)) &&
+  if (kind == DuiShapeKind::kRect &&
       fill_translucent_rect(canvas, window, paint, rect)) {
     return;
   }
-  const auto draw_shape = [rect, radius_x, radius_y, rounded](
+  const auto draw_shape = [rect, kind, radius_x, radius_y, smoothing](
                                SkCanvas* target, const SkPaint& value) {
-    if (rounded) {
+    if (kind == DuiShapeKind::kSquircle) {
+      SkPath path;
+      dui::squircle_path(&path, rect, radius_x, radius_y, smoothing);
+      target->drawPath(path, value);
+      return;
+    }
+    if (kind == DuiShapeKind::kRounded) {
       const auto rrect = SkRRect::MakeRectXY(
         rect,
         static_cast<SkScalar>(radius_x),
@@ -5125,7 +5217,7 @@ void draw_rect_with_effects(
   const auto scale = window->content_scale;
   const auto margin = shape_margin(paint);
   const auto key = make_shape_key(
-    &opaque, rect, radius_x, radius_y, rounded, scale);
+    &opaque, rect, kind, radius_x, radius_y, smoothing, scale);
   // The budget of the cache grows with the window, because the drawing of a
   // shape that covers the whole window is as big as the window itself.
   auto& cache = window->shape_cache;
@@ -5155,9 +5247,10 @@ void draw_rect_with_effects(
       window->surface->imageInfo(),
       &opaque,
       rect,
+      kind,
       radius_x,
       radius_y,
-      rounded,
+      smoothing,
       scale,
       margin,
       key.frac_x,
@@ -5232,9 +5325,10 @@ void dui_draw_rect(
       window,
       paint,
       rect,
+      DuiShapeKind::kRect,
       0,
       0,
-      false);
+      0);
 }
 
 void dui_draw_rounded_rect(
@@ -5254,9 +5348,34 @@ void dui_draw_rounded_rect(
       window,
       paint,
       rect,
+      DuiShapeKind::kRounded,
       radius_x,
       radius_y,
-      true);
+      0);
+}
+
+void dui_draw_squircle_rect(
+    DuiWindow* window,
+    double x,
+    double y,
+    double width,
+    double height,
+    double radius_x,
+    double radius_y,
+    double smoothing,
+    const DuiPaint* paint) {
+  SdlScope lock;
+  if (!window || !window->frame_active) return;
+  const auto rect = SkRect::MakeXYWH(x, y, width, height);
+  draw_rect_with_effects(
+      window->surface->getCanvas(),
+      window,
+      paint,
+      rect,
+      DuiShapeKind::kSquircle,
+      radius_x,
+      radius_y,
+      smoothing);
 }
 
 void dui_draw_line(

@@ -332,6 +332,18 @@ void main() {
           throwsA(isA<StateError>()),
         );
 
+        // The smoothing of the corners is a number from zero to one.
+        bindings.setCornerSmoothing(window, 0.6);
+        bindings.setCornerSmoothing(window, 0);
+        expect(
+          () => bindings.setCornerSmoothing(window, -0.1),
+          throwsA(isA<StateError>()),
+        );
+        expect(
+          () => bindings.setCornerSmoothing(window, 1.1),
+          throwsA(isA<StateError>()),
+        );
+
         expect(bindings.windowSetBordered(nullptr, 0), 0);
         expect(bindings.lastError, contains('Invalid window'));
         expect(bindings.windowStartDrag(nullptr), 0);
@@ -422,6 +434,83 @@ void main() {
     }
   });
 
+  test('the corners of a squircle differ from the corners of a circle', () {
+    final host = bindings.hostCreate();
+    expect(host, isNot(nullptr), reason: bindings.lastError);
+    if (host == nullptr) return;
+    var window = nullptr.cast<DuiWindowOpaque>();
+    try {
+      const size = 24;
+      final round = calloc<Uint32>(size * size);
+      final smooth = calloc<Uint32>(size * size);
+      try {
+        using((arena) {
+          window = bindings.windowCreate(
+            host,
+            'Squircle'.toNativeUtf8(allocator: arena),
+            160,
+            80,
+            1,
+          );
+          expect(window, isNot(nullptr), reason: bindings.lastError);
+          if (window == nullptr) return;
+
+          // The window has no frame of the system, so the corners of it are
+          // drawn by the frame of the window itself.
+          expect(bindings.windowSetBordered(window, 0), 1);
+          bindings.setCornerRadius(window, 24);
+          bindings.windowSetBackground(window, 0xFF204080);
+
+          // The corners are a quarter of a circle at first.
+          expect(
+            bindings.windowBeginFrame(window),
+            1,
+            reason: bindings.lastError,
+          );
+          expect(bindings.windowPresent(window), 1, reason: bindings.lastError);
+          expect(
+            bindings.windowReadPixels(window, 0, 0, size, size, round),
+            1,
+            reason: bindings.lastError,
+          );
+
+          // The corners are curves of their own afterwards.
+          bindings.setCornerSmoothing(window, 0.6);
+          expect(
+            bindings.windowBeginFrame(window),
+            1,
+            reason: bindings.lastError,
+          );
+          expect(bindings.windowPresent(window), 1, reason: bindings.lastError);
+          expect(
+            bindings.windowReadPixels(window, 0, 0, size, size, smooth),
+            1,
+            reason: bindings.lastError,
+          );
+
+          // The two shapes stand apart, and the edge of the smooth corner is
+          // smooth as well: some of its pixels hold a part of the background.
+          var different = 0;
+          var partial = 0;
+          for (var index = 0; index < size * size; index++) {
+            final roundAlpha = (round[index] >> 24) & 0xFF;
+            final smoothAlpha = (smooth[index] >> 24) & 0xFF;
+            if (roundAlpha != smoothAlpha) different++;
+            if (smoothAlpha > 0 && smoothAlpha < 255) partial++;
+          }
+          expect(different, greaterThan(0));
+          expect(partial, greaterThan(0));
+        });
+      } finally {
+        calloc.free(round);
+        calloc.free(smooth);
+      }
+    } finally {
+      bindings.windowDestroy(host, window);
+      bindings.hostDestroy(host);
+    }
+  });
+
   test('null frame and metrics arguments return errors', () {
     expect(bindings.windowBeginFrame(nullptr), 0);
     expect(bindings.lastError, isNotEmpty);
@@ -438,6 +527,10 @@ void main() {
     expect(() => bindings.popClip(nullptr), throwsA(isA<StateError>()));
     expect(
       () => bindings.pushClipRRect(nullptr, 0, 0, 10, 10, 4, 4),
+      throwsA(isA<StateError>()),
+    );
+    expect(
+      () => bindings.pushClipSquircle(nullptr, 0, 0, 10, 10, 4, 4, 0.6),
       throwsA(isA<StateError>()),
     );
     expect(bindings.windowPresent(nullptr), 0);

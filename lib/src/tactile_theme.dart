@@ -833,8 +833,10 @@ List<Style<dynamic>> _styles(TactilePalette palette) => [
         StateValue.constant(palette.surfaceBase),
       ),
       // A window without the frame of the system rounds its corners, and a
-      // hairline tells it from the desktop under it.
-      DuiSetter(Window.cornerRadiusProperty, 9.0),
+      // hairline tells it from the desktop under it. The corners are curves of
+      // their own, so the window looks soft and whole.
+      DuiSetter(Window.cornerRadiusProperty, Radii.r12),
+      DuiSetter(Window.cornerSmoothingProperty, CornerSmoothing.squircle),
       DuiSetter(Window.borderColorProperty, const Color(0x26000000)),
     ],
   ),
@@ -1290,6 +1292,7 @@ List<Style<dynamic>> _styles(TactilePalette palette) => [
       ),
       DuiSetter(Surface.borderWidthProperty, 1.0),
       DuiSetter(Surface.cornerRadiusProperty, Radii.r12),
+      DuiSetter(Surface.cornerSmoothingProperty, CornerSmoothing.squircle),
       DuiSetter(Surface.paddingProperty, const EdgeInsets.all(Spacing.s16)),
     ],
   ),
@@ -1339,6 +1342,7 @@ List<Style<dynamic>> _styles(TactilePalette palette) => [
       ),
       DuiSetter(Dialog.borderWidthProperty, 1.0),
       DuiSetter(Dialog.cornerRadiusProperty, Radii.r12),
+      DuiSetter(Dialog.cornerSmoothingProperty, CornerSmoothing.squircle),
       DuiSetter(Dialog.paddingProperty, const EdgeInsets.all(Spacing.s24)),
       DuiSetter(Dialog.gapProperty, Spacing.s12),
       DuiSetter(
@@ -1353,6 +1357,7 @@ List<Style<dynamic>> _styles(TactilePalette palette) => [
       DuiSetter(Toast.borderColorProperty, palette.border),
       DuiSetter(Toast.borderWidthProperty, 1.0),
       DuiSetter(Toast.cornerRadiusProperty, Radii.r12),
+      DuiSetter(Toast.cornerSmoothingProperty, CornerSmoothing.squircle),
       DuiSetter(Toast.paddingProperty, const EdgeInsets.all(Spacing.s12)),
       DuiSetter(
         Toast.lookProperty,
@@ -1493,6 +1498,7 @@ List<Style<dynamic>> _styles(TactilePalette palette) => [
       ),
       DuiSetter(Menu.borderWidthProperty, 1.0),
       DuiSetter(Menu.cornerRadiusProperty, Radii.r12),
+      DuiSetter(Menu.cornerSmoothingProperty, CornerSmoothing.squircle),
       DuiSetter(Menu.lookProperty, StateValue.constant(_popoverLook(palette))),
     ],
   ),

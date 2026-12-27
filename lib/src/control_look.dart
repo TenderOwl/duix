@@ -183,14 +183,26 @@ void paintControlBody(
   double radiusX = 0,
   double radiusY = 0,
   double frameWidth = 0,
+  double smoothing = 0,
 }) {
   final paint = controlBodyPaint(look, fill, bounds: bounds);
   if (radiusX > 0 || radiusY > 0) {
-    context.drawRoundedRect(bounds, radiusX, radiusY, paint);
+    if (smoothing > 0) {
+      context.drawSquircleRect(bounds, radiusX, radiusY, smoothing, paint);
+    } else {
+      context.drawRoundedRect(bounds, radiusX, radiusY, paint);
+    }
   } else {
     context.drawRect(bounds, paint);
   }
-  paintControlGloss(context, bounds, look, radiusX: radiusX, radiusY: radiusY);
+  paintControlGloss(
+    context,
+    bounds,
+    look,
+    radiusX: radiusX,
+    radiusY: radiusY,
+    smoothing: smoothing,
+  );
   paintControlHighlight(
     context,
     bounds,
@@ -217,6 +229,7 @@ void paintControlFrame(
   double borderWidth = 0,
   double radiusX = 0,
   double radiusY = 0,
+  double smoothing = 0,
 }) {
   paintControlBody(
     context,
@@ -226,6 +239,7 @@ void paintControlFrame(
     radiusX: radiusX,
     radiusY: radiusY,
     frameWidth: borderWidth,
+    smoothing: smoothing,
   );
   final color = borderColor;
   if (color == null || borderWidth <= 0) return;
@@ -237,6 +251,7 @@ void paintControlFrame(
     width: borderWidth,
     radiusX: radiusX,
     radiusY: radiusY,
+    smoothing: smoothing,
   );
 }
 
@@ -261,6 +276,7 @@ void paintControlBorder(
   required double width,
   double radiusX = 0,
   double radiusY = 0,
+  double smoothing = 0,
 }) {
   if (width <= 0) return;
   final inset = width / 2;
@@ -285,7 +301,11 @@ void paintControlBorder(
           ),
   );
   if (rx > 0 || ry > 0) {
-    context.drawRoundedRect(rect, rx, ry, paint);
+    if (smoothing > 0) {
+      context.drawSquircleRect(rect, rx, ry, smoothing, paint);
+    } else {
+      context.drawRoundedRect(rect, rx, ry, paint);
+    }
   } else {
     context.drawRect(rect, paint);
   }
@@ -372,12 +392,18 @@ void paintControlGloss(
   ControlLook look, {
   double radiusX = 0,
   double radiusY = 0,
+  double smoothing = 0,
 }) {
   if (!look.hasGloss) return;
   final rect = controlGlossRect(bounds);
   final radius = math.min(radiusY, rect.height / 2);
   final shine = math.min(radiusX, radius);
-  context.drawRoundedRect(rect, shine, radius, controlGlossPaint(look, rect));
+  final paint = controlGlossPaint(look, rect);
+  if (smoothing > 0) {
+    context.drawSquircleRect(rect, shine, radius, smoothing, paint);
+  } else {
+    context.drawRoundedRect(rect, shine, radius, paint);
+  }
 }
 
 /// Paints the ball of a control.

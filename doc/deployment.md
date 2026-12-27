@@ -220,7 +220,7 @@ dependencies to install. The import table is checked by the packaging script.
 
 - A process holds one native host: SDL has a single global event queue, and
   the host owns every window of the application.
-- The native ABI is version 31. A change of the ABI means a new build of the
+- The native ABI is version 32. A change of the ABI means a new build of the
   library for every platform, so the version of the ABI grows only when the
   boundary between the Dart part and the native part really changes. Since ABI
   14 the pointer events carry the state of the modifier keys, so a program can
@@ -247,7 +247,13 @@ dependencies to install. The import table is checked by the packaging script.
   and the host may ask the system for the family of it, and since ABI 30 the
   drawing of a window may be cut to a rounded rectangle, and since ABI 31 a
   window may keep the alpha of every pixel of its frame, so the corners of the
-  window are cut by the alpha of the frame and are smooth.
+  window are cut by the alpha of the frame and are smooth, and since ABI 32 a
+  shape may be drawn and cut with the corners of a squircle, so the corners of
+  a window, of a card, of a popup and of a dialog are curves of their own.
+- A shape with the corners of a squircle takes a little more of the edge than
+  the radius names: the corner reaches (1 + smoothing) radii along every side
+  of the shape, so the smoothing of a small shape is reduced when two corners
+  would meet each other.
 - A window that keeps the alpha of every pixel of its frame has no shadow of the
   system: Windows and macOS take the shadow away from such a window, because
   the system blends the pixels of the window with the desktop under it. The

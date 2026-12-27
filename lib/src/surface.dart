@@ -28,6 +28,9 @@ class Surface extends ContentControl with ControlLookMixin<Surface> {
   /// The radius of the corners of a surface that rests.
   static const defaultCornerRadius = 12.0;
 
+  /// The smoothing of the corners of a surface that rests.
+  static const defaultCornerSmoothing = 0.0;
+
   /// The color of the frame of a surface that rests.
   static const defaultBorderColor = StateValue.constant(Color(0x1F000000));
 
@@ -64,6 +67,22 @@ class Surface extends ContentControl with ControlLookMixin<Surface> {
   static const cornerRadiusProperty = DuiProperty<Surface, double>(
     name: 'cornerRadius',
     defaultValue: defaultCornerRadius,
+    affectsPaint: true,
+  );
+
+  /// The smoothing of the corners of the surface.
+  ///
+  /// A corner with a radius is a quarter of a circle, and the bend of the
+  /// curve jumps at the place where the curve meets the side of the surface.
+  /// A bigger smoothing makes the corner a curve that goes on without a break
+  /// in its bend, the way the squircle of Figma does it, so a surface of a
+  /// large radius looks softer.
+  ///
+  /// The value is a number from zero to one: zero keeps the quarter of a
+  /// circle, and one makes the corner a curve that is made of curves alone.
+  static const cornerSmoothingProperty = DuiProperty<Surface, double>(
+    name: 'cornerSmoothing',
+    defaultValue: defaultCornerSmoothing,
     affectsPaint: true,
   );
 
@@ -116,6 +135,19 @@ class Surface extends ContentControl with ControlLookMixin<Surface> {
   /// The radius of the corners of the surface that is concentric with the
   /// surface it stands in.
   double get resolvedCornerRadius => resolveCornerRadius(cornerRadiusProperty);
+
+  /// The smoothing of the corners of the surface.
+  double get cornerSmoothing => getValue(cornerSmoothingProperty);
+  set cornerSmoothing(double value) => setValue(cornerSmoothingProperty, value);
+
+  /// The smoothing of the corners that the surface really has.
+  ///
+  /// The smoothing of a surface without a radius of its own is nothing, for a
+  /// corner that is not there cannot be smooth.
+  double get resolvedCornerSmoothing {
+    if (resolvedCornerRadius <= 0) return 0;
+    return cornerSmoothing.clamp(0.0, 1.0);
+  }
 
   @override
   EdgeInsets get contentInsets => padding;
@@ -173,6 +205,7 @@ class Surface extends ContentControl with ControlLookMixin<Surface> {
       borderWidth: borderWidth,
       radiusX: radius,
       radiusY: radius,
+      smoothing: resolvedCornerSmoothing,
     );
     super.renderContentCore(context);
   }

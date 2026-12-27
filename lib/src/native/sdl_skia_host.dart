@@ -389,6 +389,10 @@ final class SdlSkiaHost
       // window hears about the radius of them even before its first frame.
       final radius = window.resolvedCornerRadius;
       if (radius > 0) bindings.setCornerRadius(pointer, radius);
+      // The frame paints the background of the window, so it hears about the
+      // smoothing of the corners as well.
+      final smoothing = window.resolvedCornerSmoothing;
+      if (smoothing > 0) bindings.setCornerSmoothing(pointer, smoothing);
       if (window.resizeBorder > 0) {
         bindings.windowSetResizeBorder(pointer, window.resizeBorder);
       }
@@ -482,6 +486,13 @@ final class SdlSkiaHost
     final session = _sessions[window];
     if (session == null || !session.open) return;
     bindings.setCornerRadius(session.pointer, radius);
+  }
+
+  @override
+  void setWindowCornerSmoothing(Window window, double smoothing) {
+    final session = _sessions[window];
+    if (session == null || !session.open) return;
+    bindings.setCornerSmoothing(session.pointer, smoothing);
   }
 
   @override
@@ -1189,6 +1200,25 @@ final class NativeDrawingContext implements NativeTextDrawingContext {
   }
 
   @override
+  void pushClipSquircle(
+    Rect rect,
+    double radiusX,
+    double radiusY,
+    double smoothing,
+  ) {
+    bindings.pushClipSquircle(
+      window,
+      rect.left,
+      rect.top,
+      rect.width,
+      rect.height,
+      radiusX,
+      radiusY,
+      smoothing,
+    );
+  }
+
+  @override
   void popClip() => bindings.popClip(window);
 
   @override
@@ -1244,6 +1274,33 @@ final class NativeDrawingContext implements NativeTextDrawingContext {
         rect.height,
         radiusX,
         radiusY,
+        nativePaint,
+      );
+    } finally {
+      calloc.free(nativePaint);
+    }
+  }
+
+  @override
+  void drawSquircleRect(
+    Rect rect,
+    double radiusX,
+    double radiusY,
+    double smoothing,
+    Paint paint,
+  ) {
+    final nativePaint = calloc<DuiPaintStruct>();
+    try {
+      _fillPaint(nativePaint.ref, paint);
+      bindings.drawSquircleRect(
+        window,
+        rect.left,
+        rect.top,
+        rect.width,
+        rect.height,
+        radiusX,
+        radiusY,
+        smoothing,
         nativePaint,
       );
     } finally {

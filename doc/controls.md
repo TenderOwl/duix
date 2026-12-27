@@ -1115,6 +1115,12 @@ default, and above it when there is no room below.
 content (`padding`). The theme paints the surface, so a program that wants
 another look sets the values itself.
 
+The large shapes — the surface and the card, the dialog, the menu, the toast
+and the hint — hold a `cornerSmoothing` as well. It says how much of a corner
+is a curve of its own: zero keeps the quarter of a circle, and 0.6 gives the
+squircle of Figma and of Apple, where the curve of the corner goes on without
+a break in its bend. The small controls keep the plain round corner.
+
 `Card` is a surface that stands above the content: it casts a shadow under
 itself. The shadow comes with the card, and a theme that paints a shadow of its
 own wins.

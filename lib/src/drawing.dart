@@ -16,6 +16,22 @@ abstract interface class DrawingContext {
   /// drawing that stands outside of the rounded shape is not seen.
   void pushClipRRect(Rect rect, double radiusX, double radiusY);
 
+  /// Cuts the drawing that follows to the rectangle whose corners are curves
+  /// of their own.
+  ///
+  /// The corners of the rectangle are cut the way the squircle of Figma cuts
+  /// them: the curve of a corner goes on without a break in its bend, so the
+  /// corner looks softer than the quarter of a circle of [pushClipRRect].
+  /// The [smoothing] is a number from zero to one: zero cuts the corners with
+  /// a quarter of a circle, and one cuts them with a curve that is made of
+  /// curves alone.
+  void pushClipSquircle(
+    Rect rect,
+    double radiusX,
+    double radiusY,
+    double smoothing,
+  );
+
   void popClip();
 
   /// Makes the drawing that follows fainter.
@@ -41,6 +57,21 @@ abstract interface class DrawingContext {
 
   void drawRect(Rect rect, Paint paint);
   void drawRoundedRect(Rect rect, double radiusX, double radiusY, Paint paint);
+
+  /// Draws the rectangle whose corners are curves of their own.
+  ///
+  /// The shape is the squircle of Figma: the curve of a corner goes on
+  /// without a break in its bend, so the corner looks softer than the quarter
+  /// of a circle of [drawRoundedRect]. The [smoothing] is a number from zero
+  /// to one: zero draws the corners with a quarter of a circle, and one draws
+  /// them with a curve that is made of curves alone.
+  void drawSquircleRect(
+    Rect rect,
+    double radiusX,
+    double radiusY,
+    double smoothing,
+    Paint paint,
+  );
 
   /// Draws a straight line from [from] to [to].
   void drawLine(Point from, Point to, Paint paint);

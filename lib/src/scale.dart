@@ -116,6 +116,30 @@ abstract final class Radii {
   }
 }
 
+/// The smoothing of the corners of a design system.
+///
+/// A corner with a radius is a quarter of a circle, and the bend of the curve
+/// jumps at the place where the curve meets the side of the element. A bigger
+/// smoothing makes the corner a curve that goes on without a break in its
+/// bend, the way the squircle of Figma does it, so the element looks softer
+/// and more whole.
+///
+/// The smoothing is a number from zero to one: zero keeps the quarter of a
+/// circle, and one makes the corner a curve that is made of curves alone.
+/// The smoothing of a small corner is little: the curve of a corner of a few
+/// pixels is the same with and without it, so the small controls of a design
+/// system keep the plain round corner.
+abstract final class CornerSmoothing {
+  /// The corners of a quarter of a circle.
+  static const double none = 0;
+
+  /// The corners of a squircle: the standard of Figma and of Apple.
+  static const double squircle = 0.6;
+
+  /// Every step of the smoothing, from the plain corner to the squircle.
+  static const List<double> values = <double>[none, squircle];
+}
+
 /// The scale a theme limits its values by.
 ///
 /// A theme that holds a scale keeps the interface whole without a designer:

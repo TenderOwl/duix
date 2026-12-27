@@ -684,6 +684,19 @@ typedef _WindowPushClipRRectNative =
     );
 typedef _WindowSetCornerRadiusNative =
     Int32 Function(Pointer<DuiWindowOpaque>, Double);
+typedef _WindowPushClipSquircleNative =
+    Int32 Function(
+      Pointer<DuiWindowOpaque>,
+      Double,
+      Double,
+      Double,
+      Double,
+      Double,
+      Double,
+      Double,
+    );
+typedef _WindowSetCornerSmoothingNative =
+    Int32 Function(Pointer<DuiWindowOpaque>, Double);
 typedef _WindowPushTransformNative =
     Int32 Function(
       Pointer<DuiWindowOpaque>,
@@ -706,6 +719,18 @@ typedef _DrawRectNative =
 typedef _DrawRoundedRectNative =
     Void Function(
       Pointer<DuiWindowOpaque>,
+      Double,
+      Double,
+      Double,
+      Double,
+      Double,
+      Double,
+      Pointer<DuiPaintStruct>,
+    );
+typedef _DrawSquircleRectNative =
+    Void Function(
+      Pointer<DuiWindowOpaque>,
+      Double,
       Double,
       Double,
       Double,
@@ -969,6 +994,19 @@ typedef _WindowPushClipRRectDart =
     );
 typedef _WindowSetCornerRadiusDart =
     int Function(Pointer<DuiWindowOpaque>, double);
+typedef _WindowPushClipSquircleDart =
+    int Function(
+      Pointer<DuiWindowOpaque>,
+      double,
+      double,
+      double,
+      double,
+      double,
+      double,
+      double,
+    );
+typedef _WindowSetCornerSmoothingDart =
+    int Function(Pointer<DuiWindowOpaque>, double);
 typedef _WindowPushTransformDart =
     int Function(
       Pointer<DuiWindowOpaque>,
@@ -991,6 +1029,18 @@ typedef _DrawRectDart =
 typedef _DrawRoundedRectDart =
     void Function(
       Pointer<DuiWindowOpaque>,
+      double,
+      double,
+      double,
+      double,
+      double,
+      double,
+      Pointer<DuiPaintStruct>,
+    );
+typedef _DrawSquircleRectDart =
+    void Function(
+      Pointer<DuiWindowOpaque>,
+      double,
       double,
       double,
       double,
@@ -1334,11 +1384,21 @@ final class NativeBindings {
           .lookupFunction<_WindowPushClipRRectNative, _WindowPushClipRRectDart>(
             'dui_window_push_clip_rrect',
           ),
+      _windowPushClipSquircle = library
+          .lookupFunction<
+            _WindowPushClipSquircleNative,
+            _WindowPushClipSquircleDart
+          >('dui_window_push_clip_squircle'),
       windowSetCornerRadius = library
           .lookupFunction<
             _WindowSetCornerRadiusNative,
             _WindowSetCornerRadiusDart
           >('dui_window_set_corner_radius'),
+      windowSetCornerSmoothing = library
+          .lookupFunction<
+            _WindowSetCornerSmoothingNative,
+            _WindowSetCornerSmoothingDart
+          >('dui_window_set_corner_smoothing'),
       _windowPopClip = library.lookupFunction<_FrameNative, _FrameDart>(
         'dui_window_pop_clip',
       ),
@@ -1355,6 +1415,10 @@ final class NativeBindings {
       drawRoundedRect = library
           .lookupFunction<_DrawRoundedRectNative, _DrawRoundedRectDart>(
             'dui_draw_rounded_rect',
+          ),
+      drawSquircleRect = library
+          .lookupFunction<_DrawSquircleRectNative, _DrawSquircleRectDart>(
+            'dui_draw_squircle_rect',
           ),
       drawLine = library.lookupFunction<_DrawLineNative, _DrawLineDart>(
         'dui_draw_line',
@@ -1455,7 +1519,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 31;
+  static const int expectedAbiVersion = 32;
 
   final _AbiVersionDart abiVersion;
 
@@ -1530,12 +1594,15 @@ final class NativeBindings {
   final _WindowSetCacheEnabledDart windowSetCacheEnabled;
   final _WindowPushClipDart _windowPushClip;
   final _WindowPushClipRRectDart _windowPushClipRRect;
+  final _WindowPushClipSquircleDart _windowPushClipSquircle;
   final _WindowSetCornerRadiusDart windowSetCornerRadius;
+  final _WindowSetCornerSmoothingDart windowSetCornerSmoothing;
   final _FrameDart _windowPopClip;
   final _WindowPushTransformDart _windowPushTransform;
   final _FrameDart _windowPopTransform;
   final _DrawRectDart drawRect;
   final _DrawRoundedRectDart drawRoundedRect;
+  final _DrawSquircleRectDart drawSquircleRect;
   final _DrawLineDart drawLine;
   final _DrawPathDart _drawPath;
   final _ImageCreateFromPngDart _imageCreateFromPng;
@@ -1732,10 +1799,45 @@ final class NativeBindings {
     }
   }
 
+  /// Cuts the drawing that follows to the squircle.
+  void pushClipSquircle(
+    Pointer<DuiWindowOpaque> window,
+    double x,
+    double y,
+    double width,
+    double height,
+    double radiusX,
+    double radiusY,
+    double smoothing,
+  ) {
+    if (_windowPushClipSquircle(
+          window,
+          x,
+          y,
+          width,
+          height,
+          radiusX,
+          radiusY,
+          smoothing,
+        ) ==
+        0) {
+      throw StateError('Could not push native clip: $lastError');
+    }
+  }
+
   /// Rounds the corners of the window of the system.
   void setCornerRadius(Pointer<DuiWindowOpaque> window, double radius) {
     if (windowSetCornerRadius(window, radius) == 0) {
       throw StateError('Could not set the corners of the window: $lastError');
+    }
+  }
+
+  /// Sets the smoothing of the corners of the window.
+  void setCornerSmoothing(Pointer<DuiWindowOpaque> window, double smoothing) {
+    if (windowSetCornerSmoothing(window, smoothing) == 0) {
+      throw StateError(
+        'Could not set the smoothing of the corners of the window: $lastError',
+      );
     }
   }
 
