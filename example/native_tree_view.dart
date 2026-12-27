@@ -73,7 +73,7 @@ Future<void> main(List<String> args) async {
           ),
         ],
       ),
-    )..theme = blueprintTheme(isDark: false);
+    );
 
     if (smoke) {
       await host.showWindow(window);
