@@ -123,6 +123,15 @@ border of the system, so `resizeBorder` names the width of the border that
 resizes the window, and the empty room of the title bar becomes a region of the
 drag (`window.dragRegions`).
 
+Such a window may round its corners: `cornerRadius` names the radius of them,
+the drawing of the window is cut to the rounded shape, and the system of
+Windows 11 cuts the corners of the window itself, so the desktop shows through
+them. The line around the window is `borderColor` with the width of
+`borderWidth`, and it is drawn over everything the window shows, so it stands
+over the button that closes the window as well. A window that takes the whole
+screen of the display keeps the corners of the system, so the radius does
+nothing there.
+
 ```dart
 final window = Window(
   title: 'Notes',

@@ -1478,8 +1478,11 @@ The bar draws the buttons of the window itself when the window has no frame of
 the system. macOS keeps three round lights at the left of the bar, and the rest
 of the systems keep three flat buttons at the right of it. The side follows the
 system the program runs on — `window.platform` — and `controlsPlacement` names
-the side itself: `auto`, `left`, `right` or `none`. A press of a button of the
-window calls `window.minimize()`, `window.maximize()`, `window.restore()` or
+the side itself: `auto`, `left`, `right` or `none`. The flat buttons take the
+whole height of the bar and stand at its edge, so they touch the frame of the
+window without a room around them, and a room of `controlsGap` keeps them away
+from the widgets of the end of the bar. A press of a button of the window calls
+`window.minimize()`, `window.maximize()`, `window.restore()` or
 `window.close()`.
 
 The bar tells the window which parts of itself the pointer takes the window
@@ -1499,9 +1502,14 @@ final window = Window(
   ..resizeBorder = 6;
 ```
 
-The look of the bar comes from the theme: `height` (42), `horizontalPadding`
-(10), `itemSpacing` (6), `sectionGap` (12), `controlHeight` (28), `background`,
-`bottomBorderColor` and `showBottomBorder`.
+The look of the bar comes from the theme: `height` (36), `horizontalPadding`
+(10), `itemSpacing` (6), `sectionGap` (12), `controlHeight` (28),
+`background`, `bottomBorderColor` and `showBottomBorder`. The buttons of the
+window have a look of their own: `controlsHeight` (36), `controlsButtonWidth`
+(46), `controlsGap` (8), `controlsIconSize` (10), `controlsIconWidth` (1.2),
+`controlsIconColor`, `controlsHoverFill`, `controlsPressedFill`,
+`controlsCloseHoverFill`, `controlsClosePressedFill` and
+`controlsCloseIconColor`.
 
 ## The shape of the pointer
 

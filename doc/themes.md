@@ -860,7 +860,7 @@ corner of the window.
 
 The title bar of the window is a chrome too, and the theme paints it on the
 base surface with a hairline under it. The bar of the theme of Tactile keeps a
-height of 40 pixels, 10 pixels of room at both of its ends, 6 pixels between the
+height of 36 pixels, 10 pixels of room at both of its ends, 6 pixels between the
 widgets of one slot, 12 pixels between the slots and 28 pixels of height for
 the widgets that stand in it:
 
@@ -869,11 +869,33 @@ Style<HeaderBar>(
   setters: [
     DuiSetter(HeaderBar.backgroundProperty, palette.surfaceBase),
     DuiSetter(HeaderBar.bottomBorderColorProperty, palette.hairlineDivider),
-    DuiSetter(HeaderBar.heightProperty, 40.0),
+    DuiSetter(HeaderBar.heightProperty, 36.0),
     DuiSetter(HeaderBar.horizontalPaddingProperty, 10.0),
     DuiSetter(HeaderBar.itemSpacingProperty, 6.0),
     DuiSetter(HeaderBar.sectionGapProperty, 12.0),
     DuiSetter(HeaderBar.controlHeightProperty, 28.0),
+  ],
+);
+```
+
+The buttons of the window have a look of their own: they take the whole height
+of the bar and stand at its edge, so they touch the frame of the window without
+a room around them. The icon of a button is ten pixels wide and its line is 1.2
+pixels thick, and the icon of a button that rests keeps the color of the text
+of the theme. A button of the window under the pointer takes the black of the
+theme at six percent (the white at eight percent in the dark theme), and the
+button that closes the window takes the red of the system: `#C42B1C` under the
+pointer and `#B22417` while the pointer holds it down, and its cross turns
+white.
+
+A window without the frame of the system rounds its corners by 9 pixels, and a
+hairline around it tells it from the desktop under it:
+
+```dart
+Style<Window>(
+  setters: [
+    DuiSetter(Window.cornerRadiusProperty, 9.0),
+    DuiSetter(Window.borderColorProperty, const Color(0x26000000)),
   ],
 );
 ```
