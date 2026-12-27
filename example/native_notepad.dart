@@ -298,7 +298,7 @@ final class _Notepad {
     );
     _status = StatusBar(text: 'Ln 1, Col 1')..trailing = _statusRight;
     _menu = _buildMenu();
-    _titleLabel = Label(text: 'Notepad');
+    _titleLabel = Label(text: 'Notepad', ellipsize: Ellipsize.end);
     // The title bar of the window holds the titles of the menus, the name of
     // the document that stands in front and the tools of the text, and the
     // buttons of the window stand at its right edge.

@@ -489,6 +489,11 @@ DUI_API int32_t dui_window_maximize(DuiWindow* window);
 DUI_API int32_t dui_window_restore(DuiWindow* window);
 /* Whether the window takes the whole screen of the display it stands on. */
 DUI_API int32_t dui_window_is_maximized(const DuiWindow* window);
+/* The radius of the corners of the window, in the units of the content of the
+ * window. A radius above zero rounds the corners of the window: the system of
+ * Windows 11 cuts them, so the desktop shows through them. A window that takes
+ * the whole screen of the display keeps the corners of the system. */
+DUI_API int32_t dui_window_set_corner_radius(DuiWindow* window, double radius);
 /* The platform the library runs on: 1 is macOS, 2 is Windows, 3 is the rest. */
 DUI_API int32_t dui_platform(void);
 /* Whether the window is on the screen. A window is created hidden and is
@@ -584,6 +589,18 @@ DUI_API int32_t dui_window_push_clip_rect(
     double y,
     double width,
     double height);
+/* The clip with round corners: the drawing that follows stays inside the
+ * rounded rectangle. The numbers stand in the units of the content of the
+ * window, and the radii of the corners are the half of the sides they belong
+ * to at most. */
+DUI_API int32_t dui_window_push_clip_rrect(
+    DuiWindow* window,
+    double x,
+    double y,
+    double width,
+    double height,
+    double radius_x,
+    double radius_y);
 DUI_API int32_t dui_window_pop_clip(DuiWindow* window);
 /* The change of the drawing of the window. The numbers stand the way
  * they stand in Skia: a point goes through the matrix as

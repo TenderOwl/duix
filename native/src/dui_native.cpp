@@ -10,6 +10,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <dwmapi.h>
 #include <shobjidl.h>
 #elif defined(__linux__)
 #include <gtk/gtk.h>
@@ -404,6 +405,10 @@ struct DuiWindow {
   // frame of the system has no border of its own, so the program names the
   // width of the border that resizes it.
   double resize_border = 0;
+  // The radius of the corners of the window, in the units of the content of
+  // the window. A window that keeps the frame of the system has the corners
+  // of the system, so the radius belongs to a window without that frame.
+  double corner_radius = 0;
 };
 
 struct DuiHost {
@@ -1877,6 +1882,38 @@ void* platform_window_handle(SDL_Window* window) {
 }
 #endif
 
+// Whether the window takes the whole screen of the display it stands on.
+bool window_is_maximized(SDL_Window* window) {
+  return (SDL_GetWindowFlags(window) & SDL_WINDOW_MAXIMIZED) != 0;
+}
+
+// Tells the system of Windows 11 how the corners of the window look.
+//
+// The system rounds the corners of a window itself, so the corners of the
+// window without a frame of the system are cut by the system and the desktop
+// shows through them. A window that takes the whole screen of the display
+// keeps the corners of the system.
+int32_t apply_corner_preference(DuiWindow* window) {
+#if defined(_WIN32)
+  void* handle = platform_window_handle(window->window);
+  if (handle == nullptr) return 1;
+  const bool rounded =
+      window->corner_radius > 0 && !window_is_maximized(window->window);
+  const DWM_WINDOW_CORNER_PREFERENCE preference =
+      rounded ? DWMWCP_ROUND : DWMWCP_DONOTROUND;
+  const HRESULT result = DwmSetWindowAttribute(
+      static_cast<HWND>(handle),
+      DWMWA_WINDOW_CORNER_PREFERENCE,
+      &preference,
+      sizeof(preference));
+  if (FAILED(result)) {
+    set_error("Couldn't round the corners of the window.");
+    return 0;
+  }
+#endif
+  return 1;
+}
+
 // The state of the accessibility bridge of the window.
 DuiUiaSnapshot accessibility_snapshot(DuiWindow* window) {
   DuiUiaSnapshot snapshot;
@@ -1950,7 +1987,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 29; }
+uint32_t dui_abi_version(void) { return 30; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -3446,6 +3483,9 @@ int32_t dui_window_maximize(DuiWindow* window) {
     set_sdl_error();
     return 0;
   }
+  // A window that takes the whole screen of the display keeps the corners of
+  // the system, so the rounding of the corners goes away with it.
+  apply_corner_preference(window);
   return 1;
 }
 
@@ -3460,6 +3500,8 @@ int32_t dui_window_restore(DuiWindow* window) {
     set_sdl_error();
     return 0;
   }
+  // The window takes its own size again, so its corners are round again.
+  apply_corner_preference(window);
   return 1;
 }
 
@@ -3895,6 +3937,48 @@ int32_t dui_window_pop_clip(DuiWindow* window) {
   }
   window->surface->getCanvas()->restore();
   return 1;
+}
+
+int32_t dui_window_push_clip_rrect(
+    DuiWindow* window,
+    double x,
+    double y,
+    double width,
+    double height,
+    double radius_x,
+    double radius_y) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->frame_active || !window->surface ||
+      !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(width) ||
+      !std::isfinite(height) || !std::isfinite(radius_x) ||
+      !std::isfinite(radius_y) || width < 0 || height < 0 || radius_x < 0 ||
+      radius_y < 0) {
+    set_error("Invalid clip rectangle arguments or no active frame.");
+    return 0;
+  }
+  auto* canvas = window->surface->getCanvas();
+  canvas->save();
+  const SkRect rect = SkRect::MakeXYWH(x, y, width, height);
+  // The radius of a corner cannot be greater than the half of the side it
+  // belongs to, or the corners of the shape would meet each other.
+  const SkRRect rrect = SkRRect::MakeRectXY(
+      rect,
+      std::min(radius_x, width / 2),
+      std::min(radius_y, height / 2));
+  canvas->clipRRect(rrect, SkClipOp::kIntersect, true);
+  return 1;
+}
+
+int32_t dui_window_set_corner_radius(DuiWindow* window, double radius) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->window || !std::isfinite(radius) || radius < 0) {
+    set_error("Invalid window or radius of the corners.");
+    return 0;
+  }
+  window->corner_radius = radius;
+  return apply_corner_preference(window);
 }
 
 int32_t dui_window_push_transform(

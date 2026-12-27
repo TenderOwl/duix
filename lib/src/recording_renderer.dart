@@ -85,6 +85,15 @@ final class PushClipRectCommand extends DrawCommand {
   final Rect rect;
 }
 
+/// The drawing was cut to the rounded rectangle.
+final class PushClipRRectCommand extends DrawCommand {
+  const PushClipRRectCommand(this.rect, this.radiusX, this.radiusY);
+
+  final Rect rect;
+  final double radiusX;
+  final double radiusY;
+}
+
 final class PopClipCommand extends DrawCommand {
   const PopClipCommand();
 }
@@ -137,6 +146,11 @@ final class RecordingDrawingContext implements DrawingContext {
   @override
   void pushClipRect(Rect rect) {
     commands.add(PushClipRectCommand(rect));
+  }
+
+  @override
+  void pushClipRRect(Rect rect, double radiusX, double radiusY) {
+    commands.add(PushClipRRectCommand(rect, radiusX, radiusY));
   }
 
   @override

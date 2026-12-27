@@ -670,6 +670,18 @@ typedef _WindowGetPositionNative =
 typedef _FrameNative = Int32 Function(Pointer<DuiWindowOpaque>);
 typedef _WindowPushClipNative =
     Int32 Function(Pointer<DuiWindowOpaque>, Double, Double, Double, Double);
+typedef _WindowPushClipRRectNative =
+    Int32 Function(
+      Pointer<DuiWindowOpaque>,
+      Double,
+      Double,
+      Double,
+      Double,
+      Double,
+      Double,
+    );
+typedef _WindowSetCornerRadiusNative =
+    Int32 Function(Pointer<DuiWindowOpaque>, Double);
 typedef _WindowPushTransformNative =
     Int32 Function(
       Pointer<DuiWindowOpaque>,
@@ -941,6 +953,18 @@ typedef _HostSetGpuEnabledDart = int Function(Pointer<DuiHostOpaque>, int);
 typedef _FrameDart = int Function(Pointer<DuiWindowOpaque>);
 typedef _WindowPushClipDart =
     int Function(Pointer<DuiWindowOpaque>, double, double, double, double);
+typedef _WindowPushClipRRectDart =
+    int Function(
+      Pointer<DuiWindowOpaque>,
+      double,
+      double,
+      double,
+      double,
+      double,
+      double,
+    );
+typedef _WindowSetCornerRadiusDart =
+    int Function(Pointer<DuiWindowOpaque>, double);
 typedef _WindowPushTransformDart =
     int Function(
       Pointer<DuiWindowOpaque>,
@@ -1302,6 +1326,15 @@ final class NativeBindings {
           .lookupFunction<_WindowPushClipNative, _WindowPushClipDart>(
             'dui_window_push_clip_rect',
           ),
+      _windowPushClipRRect = library
+          .lookupFunction<_WindowPushClipRRectNative, _WindowPushClipRRectDart>(
+            'dui_window_push_clip_rrect',
+          ),
+      windowSetCornerRadius = library
+          .lookupFunction<
+            _WindowSetCornerRadiusNative,
+            _WindowSetCornerRadiusDart
+          >('dui_window_set_corner_radius'),
       _windowPopClip = library.lookupFunction<_FrameNative, _FrameDart>(
         'dui_window_pop_clip',
       ),
@@ -1418,7 +1451,7 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 29;
+  static const int expectedAbiVersion = 30;
 
   final _AbiVersionDart abiVersion;
 
@@ -1492,6 +1525,8 @@ final class NativeBindings {
   final _WindowReadPixelsDart windowReadPixels;
   final _WindowSetCacheEnabledDart windowSetCacheEnabled;
   final _WindowPushClipDart _windowPushClip;
+  final _WindowPushClipRRectDart _windowPushClipRRect;
+  final _WindowSetCornerRadiusDart windowSetCornerRadius;
   final _FrameDart _windowPopClip;
   final _WindowPushTransformDart _windowPushTransform;
   final _FrameDart _windowPopTransform;
@@ -1638,6 +1673,29 @@ final class NativeBindings {
   ) {
     if (_windowPushClip(window, x, y, width, height) == 0) {
       throw StateError('Could not push native clip: $lastError');
+    }
+  }
+
+  /// Cuts the drawing that follows to the rounded rectangle.
+  void pushClipRRect(
+    Pointer<DuiWindowOpaque> window,
+    double x,
+    double y,
+    double width,
+    double height,
+    double radiusX,
+    double radiusY,
+  ) {
+    if (_windowPushClipRRect(window, x, y, width, height, radiusX, radiusY) ==
+        0) {
+      throw StateError('Could not push native clip: $lastError');
+    }
+  }
+
+  /// Rounds the corners of the window of the system.
+  void setCornerRadius(Pointer<DuiWindowOpaque> window, double radius) {
+    if (windowSetCornerRadius(window, radius) == 0) {
+      throw StateError('Could not set the corners of the window: $lastError');
     }
   }
 

@@ -128,7 +128,8 @@ set_target_properties(dui_paragraph_smoke PROPERTIES
 if(WIN32)
   # UI Automation serves the semantics tree of the windows to the assistive
   # technologies of the system, so the helpers of the subsystem are needed.
-  target_link_libraries(dui_native PRIVATE ole32 UIAutomationCore)
+  # The desktop window manager rounds the corners of the windows of Windows 11.
+  target_link_libraries(dui_native PRIVATE ole32 UIAutomationCore dwmapi)
 elseif(APPLE)
   enable_language(OBJCXX)
   target_sources(dui_native PRIVATE src/file_dialog_macos.mm)

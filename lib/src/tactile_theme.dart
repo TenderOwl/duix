@@ -178,6 +178,10 @@ final class TactilePalette {
     required this.thumbShadow,
     required this.hairlineDivider,
     required this.popoverShadow,
+    required this.windowControlHover,
+    required this.windowControlPressed,
+    required this.windowControlCloseHover,
+    required this.windowControlClosePressed,
   });
 
   /// The background of a window.
@@ -345,6 +349,26 @@ final class TactilePalette {
   /// and light: it lifts the popover without dirtying the canvas under it.
   final Color popoverShadow;
 
+  /// The fill of a button of the window under the pointer.
+  ///
+  /// The button of the window stands at the edge of the window, so its fill
+  /// is the black of the theme at six percent: it is there, but it does not
+  /// shout.
+  final Color windowControlHover;
+
+  /// The fill of a button of the window that the pointer holds down.
+  final Color windowControlPressed;
+
+  /// The fill of the button that closes the window under the pointer.
+  ///
+  /// The red is the red of the system of Windows: it is the color of the
+  /// button that closes the window everywhere on the system.
+  final Color windowControlCloseHover;
+
+  /// The fill of the button that closes the window that the pointer holds
+  /// down.
+  final Color windowControlClosePressed;
+
   /// The palette of the light theme.
   static const light = TactilePalette(
     surfaceBase: Color(0xFFF3F4F6),
@@ -400,6 +424,12 @@ final class TactilePalette {
     // the shadow of a popover at 12 percent.
     hairlineDivider: Color(0x14000000),
     popoverShadow: Color(0x1F000000),
+    // The button of the window takes the black of the theme at six percent
+    // under the pointer and at ten percent while the pointer holds it down.
+    windowControlHover: Color(0x0F000000),
+    windowControlPressed: Color(0x1A000000),
+    windowControlCloseHover: Color(0xFFC42B1C),
+    windowControlClosePressed: Color(0xFFB22417),
   );
 
   /// The palette of the dark theme.
@@ -451,6 +481,13 @@ final class TactilePalette {
     // the shadow of a popover at 25 percent.
     hairlineDivider: Color(0x14FFFFFF),
     popoverShadow: Color(0x40000000),
+    // The button of the window takes the white of the theme at eight percent
+    // under the pointer and at twelve percent while the pointer holds it
+    // down.
+    windowControlHover: Color(0x14FFFFFF),
+    windowControlPressed: Color(0x1FFFFFFF),
+    windowControlCloseHover: Color(0xFFC42B1C),
+    windowControlClosePressed: Color(0xFFB22417),
   );
 }
 
@@ -482,10 +519,10 @@ Theme tactileTheme({required bool isDark}) =>
 const double _captionSize = 11.5;
 
 /// The height of the strip of the tabs.
-const double _tabBarHeight = 34;
+const double _tabBarHeight = 30;
 
 /// The height of the title bar of the window.
-const double _headerBarHeight = 40;
+const double _headerBarHeight = 36;
 
 /// The side of a button of a toolbar.
 const double _toolbarButtonSize = 26;
@@ -795,6 +832,10 @@ List<Style<dynamic>> _styles(TactilePalette palette) => [
         Window.backgroundProperty,
         StateValue.constant(palette.surfaceBase),
       ),
+      // A window without the frame of the system rounds its corners, and a
+      // hairline tells it from the desktop under it.
+      DuiSetter(Window.cornerRadiusProperty, 9.0),
+      DuiSetter(Window.borderColorProperty, const Color(0x26000000)),
     ],
   ),
   Style<Control>(
@@ -1547,6 +1588,34 @@ List<Style<dynamic>> _styles(TactilePalette palette) => [
       DuiSetter(HeaderBar.itemSpacingProperty, 6.0),
       DuiSetter(HeaderBar.sectionGapProperty, 12.0),
       DuiSetter(HeaderBar.controlHeightProperty, 28.0),
+      // The buttons of the window take the whole height of the bar and stand
+      // at its edge, so they touch the frame of the window.
+      DuiSetter(HeaderBar.controlsHeightProperty, _headerBarHeight),
+      DuiSetter(HeaderBar.controlsButtonWidthProperty, 46.0),
+      DuiSetter(HeaderBar.controlsGapProperty, 8.0),
+      DuiSetter(HeaderBar.controlsIconSizeProperty, 10.0),
+      DuiSetter(HeaderBar.controlsIconWidthProperty, 1.2),
+      DuiSetter(HeaderBar.controlsIconColorProperty, palette.text),
+      DuiSetter(
+        HeaderBar.controlsHoverFillProperty,
+        palette.windowControlHover,
+      ),
+      DuiSetter(
+        HeaderBar.controlsPressedFillProperty,
+        palette.windowControlPressed,
+      ),
+      DuiSetter(
+        HeaderBar.controlsCloseHoverFillProperty,
+        palette.windowControlCloseHover,
+      ),
+      DuiSetter(
+        HeaderBar.controlsClosePressedFillProperty,
+        palette.windowControlClosePressed,
+      ),
+      DuiSetter(
+        HeaderBar.controlsCloseIconColorProperty,
+        const Color(0xFFFFFFFF),
+      ),
     ],
   ),
   Style<TabButton>(

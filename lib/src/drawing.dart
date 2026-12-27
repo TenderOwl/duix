@@ -9,6 +9,13 @@ import 'transform.dart';
 /// fills the shape, a paint with one strokes its outline.
 abstract interface class DrawingContext {
   void pushClipRect(Rect rect);
+
+  /// Cuts the drawing that follows to the rounded rectangle.
+  ///
+  /// The corners of the rectangle are rounded by the radii of them, so the
+  /// drawing that stands outside of the rounded shape is not seen.
+  void pushClipRRect(Rect rect, double radiusX, double radiusY);
+
   void popClip();
 
   /// Makes the drawing that follows fainter.

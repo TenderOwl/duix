@@ -466,6 +466,13 @@ final class SdlSkiaHost
   }
 
   @override
+  void setWindowCornerRadius(Window window, double radius) {
+    final session = _sessions[window];
+    if (session == null || !session.open) return;
+    bindings.setCornerRadius(session.pointer, radius);
+  }
+
+  @override
   void minimizeWindow(Window window) {
     final session = _sessions[window];
     if (session == null || !session.open) return;
@@ -1154,6 +1161,19 @@ final class NativeDrawingContext implements NativeTextDrawingContext {
   @override
   void pushClipRect(Rect rect) {
     bindings.pushClipRect(window, rect.left, rect.top, rect.width, rect.height);
+  }
+
+  @override
+  void pushClipRRect(Rect rect, double radiusX, double radiusY) {
+    bindings.pushClipRRect(
+      window,
+      rect.left,
+      rect.top,
+      rect.width,
+      rect.height,
+      radiusX,
+      radiusY,
+    );
   }
 
   @override

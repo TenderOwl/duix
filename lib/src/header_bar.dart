@@ -68,7 +68,7 @@ final class HeaderBar extends Panel {
   }
 
   /// The height of the bar.
-  static const defaultHeight = 42.0;
+  static const defaultHeight = 36.0;
 
   /// The room between the edge of the bar and the first and the last widget.
   static const defaultHorizontalPadding = 10.0;
@@ -81,6 +81,22 @@ final class HeaderBar extends Panel {
 
   /// The height of the widgets that stand in the bar.
   static const defaultControlHeight = 28.0;
+
+  /// The height of the buttons of the window.
+  static const defaultControlsHeight = 36.0;
+
+  /// The width of one button of the window.
+  static const defaultControlsButtonWidth = 46.0;
+
+  /// The room between the widgets of the end of the bar and the buttons of the
+  /// window.
+  static const defaultControlsGap = 8.0;
+
+  /// The side of the icon of a button of the window.
+  static const defaultControlsIconSize = 10.0;
+
+  /// The thickness of the line of the icon of a button of the window.
+  static const defaultControlsIconWidth = 1.2;
 
   /// The height of the bar.
   static const heightProperty = DuiProperty<HeaderBar, double>(
@@ -144,6 +160,92 @@ final class HeaderBar extends Panel {
     affectsPaint: true,
   );
 
+  /// The height of the buttons of the window.
+  ///
+  /// The buttons take the whole height of the bar, so they stand at the edge
+  /// of it without a room above them.
+  static const controlsHeightProperty = DuiProperty<HeaderBar, double>(
+    name: 'controlsHeight',
+    defaultValue: defaultControlsHeight,
+    affectsMeasure: true,
+  );
+
+  /// The width of one button of the window.
+  static const controlsButtonWidthProperty = DuiProperty<HeaderBar, double>(
+    name: 'controlsButtonWidth',
+    defaultValue: defaultControlsButtonWidth,
+    affectsMeasure: true,
+  );
+
+  /// The room between the widgets of the end of the bar and the buttons of the
+  /// window.
+  ///
+  /// The room keeps the fill of a button of the window from touching the
+  /// widget that stands before it.
+  static const controlsGapProperty = DuiProperty<HeaderBar, double>(
+    name: 'controlsGap',
+    defaultValue: defaultControlsGap,
+    affectsMeasure: true,
+  );
+
+  /// The side of the icon of a button of the window.
+  static const controlsIconSizeProperty = DuiProperty<HeaderBar, double>(
+    name: 'controlsIconSize',
+    defaultValue: defaultControlsIconSize,
+    affectsMeasure: true,
+  );
+
+  /// The thickness of the line of the icon of a button of the window.
+  static const controlsIconWidthProperty = DuiProperty<HeaderBar, double>(
+    name: 'controlsIconWidth',
+    defaultValue: defaultControlsIconWidth,
+    affectsMeasure: true,
+  );
+
+  /// The color of the icon of a button of the window.
+  static const controlsIconColorProperty = DuiProperty<HeaderBar, Color>(
+    name: 'controlsIconColor',
+    defaultValue: Color(0xFF1A1A1A),
+    affectsPaint: true,
+  );
+
+  /// The fill of a button of the window under the pointer.
+  static const controlsHoverFillProperty = DuiProperty<HeaderBar, Color>(
+    name: 'controlsHoverFill',
+    defaultValue: Color(0x0F000000),
+    affectsPaint: true,
+  );
+
+  /// The fill of a button of the window that the pointer holds down.
+  static const controlsPressedFillProperty = DuiProperty<HeaderBar, Color>(
+    name: 'controlsPressedFill',
+    defaultValue: Color(0x1A000000),
+    affectsPaint: true,
+  );
+
+  /// The fill of the button that closes the window under the pointer.
+  static const controlsCloseHoverFillProperty = DuiProperty<HeaderBar, Color>(
+    name: 'controlsCloseHoverFill',
+    defaultValue: Color(0xFFC42B1C),
+    affectsPaint: true,
+  );
+
+  /// The fill of the button that closes the window that the pointer holds
+  /// down.
+  static const controlsClosePressedFillProperty = DuiProperty<HeaderBar, Color>(
+    name: 'controlsClosePressedFill',
+    defaultValue: Color(0xFFB22417),
+    affectsPaint: true,
+  );
+
+  /// The color of the icon of the button that closes the window under the
+  /// pointer.
+  static const controlsCloseIconColorProperty = DuiProperty<HeaderBar, Color>(
+    name: 'controlsCloseIconColor',
+    defaultValue: Color(0xFFFFFFFF),
+    affectsPaint: true,
+  );
+
   /// The height of the bar.
   double get height => getValue(heightProperty);
   set height(double value) => setValue(heightProperty, value);
@@ -177,6 +279,63 @@ final class HeaderBar extends Panel {
   /// Whether the bar draws the line under itself.
   bool get showBottomBorder => getValue(showBottomBorderProperty);
   set showBottomBorder(bool value) => setValue(showBottomBorderProperty, value);
+
+  /// The height of the buttons of the window.
+  double get controlsHeight => getValue(controlsHeightProperty);
+  set controlsHeight(double value) => setValue(controlsHeightProperty, value);
+
+  /// The width of one button of the window.
+  double get controlsButtonWidth => getValue(controlsButtonWidthProperty);
+  set controlsButtonWidth(double value) =>
+      setValue(controlsButtonWidthProperty, value);
+
+  /// The room between the widgets of the end of the bar and the buttons of the
+  /// window.
+  double get controlsGap => getValue(controlsGapProperty);
+  set controlsGap(double value) => setValue(controlsGapProperty, value);
+
+  /// The side of the icon of a button of the window.
+  double get controlsIconSize => getValue(controlsIconSizeProperty);
+  set controlsIconSize(double value) =>
+      setValue(controlsIconSizeProperty, value);
+
+  /// The thickness of the line of the icon of a button of the window.
+  double get controlsIconWidth => getValue(controlsIconWidthProperty);
+  set controlsIconWidth(double value) =>
+      setValue(controlsIconWidthProperty, value);
+
+  /// The color of the icon of a button of the window.
+  Color get controlsIconColor => getValue(controlsIconColorProperty);
+  set controlsIconColor(Color value) =>
+      setValue(controlsIconColorProperty, value);
+
+  /// The fill of a button of the window under the pointer.
+  Color get controlsHoverFill => getValue(controlsHoverFillProperty);
+  set controlsHoverFill(Color value) =>
+      setValue(controlsHoverFillProperty, value);
+
+  /// The fill of a button of the window that the pointer holds down.
+  Color get controlsPressedFill => getValue(controlsPressedFillProperty);
+  set controlsPressedFill(Color value) =>
+      setValue(controlsPressedFillProperty, value);
+
+  /// The fill of the button that closes the window under the pointer.
+  Color get controlsCloseHoverFill => getValue(controlsCloseHoverFillProperty);
+  set controlsCloseHoverFill(Color value) =>
+      setValue(controlsCloseHoverFillProperty, value);
+
+  /// The fill of the button that closes the window that the pointer holds
+  /// down.
+  Color get controlsClosePressedFill =>
+      getValue(controlsClosePressedFillProperty);
+  set controlsClosePressedFill(Color value) =>
+      setValue(controlsClosePressedFillProperty, value);
+
+  /// The color of the icon of the button that closes the window under the
+  /// pointer.
+  Color get controlsCloseIconColor => getValue(controlsCloseIconColorProperty);
+  set controlsCloseIconColor(Color value) =>
+      setValue(controlsCloseIconColorProperty, value);
 
   final List<UIElement> _start = <UIElement>[];
   final List<UIElement> _end = <UIElement>[];
@@ -257,16 +416,26 @@ final class HeaderBar extends Panel {
     final barHeight = finalRect.height;
     final childrenHeight = controlHeight.clamp(0.0, barHeight);
 
+    // The buttons of the window stand at the edge of the bar: they take the
+    // whole height of it and touch its right edge (or its left edge on
+    // macOS), so no room is left around them.
+    final controlsHeight = this.controlsHeight.clamp(0.0, barHeight);
+    final controlsWidth = showsControls
+        ? _controls.measure(Size(double.infinity, controlsHeight)).width
+        : 0.0;
+
     var left = finalRect.left + padding;
     var right = finalRect.right - padding;
 
-    // The buttons of the window stand at the edge of the bar that the system
-    // keeps them at.
-    final controlsWidth = showsControls
-        ? _controls.measure(Size(double.infinity, barHeight)).width
-        : 0.0;
-    if (showsControls && areControlsOnLeft) {
-      left += controlsWidth;
+    if (showsControls) {
+      // The buttons of the window stand at the edge of the bar, so the room
+      // of the bar ends where the block of them begins, and only the room
+      // of the theme keeps the widgets of the bar away from them.
+      if (areControlsOnLeft) {
+        left = finalRect.left + controlsWidth + controlsGap;
+      } else {
+        right = finalRect.right - controlsWidth - controlsGap;
+      }
     }
 
     // The slot at the start of the bar stands at the edge of it.
@@ -276,9 +445,7 @@ final class HeaderBar extends Panel {
     _arrangeSlot(_start, startLeft, childrenHeight, barHeight, finalRect.top);
 
     // The slot at the end of the bar stands at the other edge of it.
-    final endRight =
-        right - (showsControls && !areControlsOnLeft ? controlsWidth : 0);
-    final endLeft = endRight - endWidth;
+    final endLeft = right - endWidth;
     _arrangeSlot(_end, endLeft, childrenHeight, barHeight, finalRect.top);
 
     // The widget of the middle stands in the middle of the window, as long as
@@ -323,15 +490,10 @@ final class HeaderBar extends Panel {
 
     if (showsControls) {
       final place = areControlsOnLeft
-          ? finalRect.left + padding
-          : finalRect.right - padding - controlsWidth;
+          ? finalRect.left
+          : finalRect.right - controlsWidth;
       _controls.arrange(
-        Rect.fromLTWH(
-          place,
-          finalRect.top + (barHeight - childrenHeight) / 2,
-          controlsWidth,
-          childrenHeight,
-        ),
+        Rect.fromLTWH(place, finalRect.top, controlsWidth, controlsHeight),
       );
     }
 
@@ -455,18 +617,15 @@ final class HeaderBar extends Panel {
 ///
 /// The buttons look the way the system of the program looks: macOS keeps three
 /// round lights on the left of the bar, and the rest of the systems keep
-/// three flat buttons on the right of it.
+/// three flat buttons on the right of it. The flat buttons take the whole
+/// height of the bar and stand at its edge, so they touch the frame of the
+/// window without a room around them.
 final class _WindowControls extends UIElement {
   _WindowControls(this._bar);
 
   final HeaderBar _bar;
   int _hovered = -1;
-
-  /// The side of a button of the window.
-  static const double _buttonWidth = 36;
-
-  /// The height of a button of the window.
-  static const double _buttonHeight = 28;
+  int _pressed = -1;
 
   /// The side of a light of the window of macOS.
   static const double _lightSize = 12;
@@ -489,7 +648,9 @@ final class _WindowControls extends UIElement {
       final width = _lightMargin * 2 + _lightSize * 3 + _lightGap * 2;
       return Size(width, _lightSize);
     }
-    return Size(_buttonWidth * 3, _buttonHeight);
+    // The flat buttons take the whole height of the bar and stand at its edge,
+    // so the block of them touches the frame of the window.
+    return Size(_bar.controlsButtonWidth * 3, _bar.controlsHeight);
   }
 
   @override
@@ -568,24 +729,44 @@ final class _WindowControls extends UIElement {
   }
 
   /// The three flat buttons of the window of the rest of the systems.
+  ///
+  /// The buttons take the whole height of the bar and stand at its edge, so
+  /// the fill under the pointer reaches the frame of the window. The icon of
+  /// a button is ten pixels wide, and its lines lie on half a pixel, so they
+  /// cover whole pixels of the screen and stay sharp.
   void _renderButtons(DrawingContext context) {
     final rect = bounds;
-    final top = rect.top + (rect.height - _buttonHeight) / 2;
+    final width = _bar.controlsButtonWidth;
+    final iconSize = _bar.controlsIconSize;
+    final half = iconSize / 2;
     var left = rect.left;
     for (var index = 0; index < 3; index++) {
-      final button = Rect.fromLTWH(left, top, _buttonWidth, _buttonHeight);
+      final button = Rect.fromLTWH(left, rect.top, width, rect.height);
       final hovered = index == _hovered;
-      final paint = Paint(
-        hovered && index == 2
-            ? const Color(0xFFE81123)
-            : const Color(0x00000000),
-      );
-      context.drawRect(button, paint);
+      final pressed = index == _pressed;
+      final isClose = index == 2;
+
+      // The button that closes the window takes the red of the system, and the
+      // other two take the fill of the theme.
+      Color? fill;
+      if (pressed) {
+        fill = isClose
+            ? _bar.controlsClosePressedFill
+            : _bar.controlsPressedFill;
+      } else if (hovered) {
+        fill = isClose ? _bar.controlsCloseHoverFill : _bar.controlsHoverFill;
+      }
+      if (fill != null && fill.alpha != 0) {
+        context.drawRect(button, Paint(fill));
+      }
+
+      // The cross of the button that closes the window turns white while the
+      // button is under the pointer.
       final glyph = Paint(
-        hovered && index == 2
-            ? const Color(0xFFFFFFFF)
-            : const Color(0xFFB4B4B4),
-        strokeWidth: 1.1,
+        isClose && (hovered || pressed)
+            ? _bar.controlsCloseIconColor
+            : _bar.controlsIconColor,
+        strokeWidth: _bar.controlsIconWidth,
       );
       final middle = Point(
         button.left + button.width / 2,
@@ -593,31 +774,38 @@ final class _WindowControls extends UIElement {
       );
       switch (index) {
         case 0:
+          // The line that hides the window lies on half a pixel, so it covers
+          // a whole row of pixels of the screen.
           context.drawLine(
-            Point(middle.x - 5, middle.y),
-            Point(middle.x + 5, middle.y),
+            Point(middle.x - half, middle.y + 0.5),
+            Point(middle.x + half, middle.y + 0.5),
             glyph,
           );
         case 1:
-          context.drawRoundedRect(
-            Rect.fromLTWH(middle.x - 5, middle.y - 5, 10, 10),
-            1,
-            1,
+          // The frame of the button that takes the whole screen lies on half
+          // a pixel too, so its sides stay sharp.
+          context.drawRect(
+            Rect.fromLTWH(
+              middle.x - half + 0.5,
+              middle.y - half + 0.5,
+              iconSize - 1,
+              iconSize - 1,
+            ),
             glyph,
           );
         case 2:
           context.drawLine(
-            Point(middle.x - 4.5, middle.y - 4.5),
-            Point(middle.x + 4.5, middle.y + 4.5),
+            Point(middle.x - half + 0.5, middle.y - half + 0.5),
+            Point(middle.x + half - 0.5, middle.y + half - 0.5),
             glyph,
           );
           context.drawLine(
-            Point(middle.x + 4.5, middle.y - 4.5),
-            Point(middle.x - 4.5, middle.y + 4.5),
+            Point(middle.x + half - 0.5, middle.y - half + 0.5),
+            Point(middle.x - half + 0.5, middle.y + half - 0.5),
             glyph,
           );
       }
-      left += _buttonWidth;
+      left += width;
     }
   }
 
@@ -635,7 +823,7 @@ final class _WindowControls extends UIElement {
       }
       return -1;
     }
-    final width = rect.width / 3;
+    final width = _bar.controlsButtonWidth;
     final index = ((position.x - rect.left) / width).floor();
     if (index < 0 || index > 2) return -1;
     return index;
@@ -647,6 +835,7 @@ final class _WindowControls extends UIElement {
     addHandler(UIElement.pointerMove, _pointerMove);
     addHandler(UIElement.pointerLeave, _pointerLeave);
     addHandler(UIElement.pointerDown, _pointerDown);
+    addHandler(UIElement.pointerUp, _pointerUp);
   }
 
   void _pointerMove(Object sender, PointerEventArgs args) {
@@ -657,8 +846,9 @@ final class _WindowControls extends UIElement {
   }
 
   void _pointerLeave(Object sender, PointerEventArgs args) {
-    if (_hovered < 0) return;
+    if (_hovered < 0 && _pressed < 0) return;
     _hovered = -1;
+    _pressed = -1;
     invalidatePaint();
   }
 
@@ -666,9 +856,22 @@ final class _WindowControls extends UIElement {
     if (args.button != PointerButton.primary) return;
     final index = _buttonAt(args.position);
     if (index < 0) return;
+    _pressed = index;
+    invalidatePaint();
+    args.handled = true;
+  }
+
+  void _pointerUp(Object sender, PointerEventArgs args) {
+    if (args.button != PointerButton.primary) return;
+    final pressed = _pressed;
+    _pressed = -1;
+    invalidatePaint();
+    if (pressed < 0) return;
+    // The button acts only when the pointer lets it go over the same button.
+    if (_buttonAt(args.position) != pressed) return;
     final host = window;
     if (host == null) return;
-    switch (index) {
+    switch (pressed) {
       case 0:
         host.minimize();
       case 1:

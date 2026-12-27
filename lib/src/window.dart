@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'button.dart';
@@ -65,6 +66,12 @@ abstract interface class WindowFrameHandler {
 
   /// The width of the border of the window that the user may resize it by.
   void setWindowResizeBorder(Window window, double thickness);
+
+  /// The radius of the corners of the window.
+  ///
+  /// A window without the frame of the system rounds its corners, so the
+  /// system cuts them and the desktop shows through them.
+  void setWindowCornerRadius(Window window, double radius);
 
   /// Hides the window in the taskbar of the system.
   void minimizeWindow(Window window);
@@ -134,6 +141,35 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   static const isModalProperty = DuiProperty<Window, bool>(
     name: 'isModal',
     defaultValue: false,
+  );
+
+  /// The radius of the corners of the window.
+  ///
+  /// A window without the frame of the system may round its corners: the
+  /// drawing of the window is cut to the rounded shape, and the line around
+  /// the window follows the rounding. A window that keeps the frame of the
+  /// system has the corners of the system, so the radius does nothing there.
+  static const cornerRadiusProperty = DuiProperty<Window, double>(
+    name: 'cornerRadius',
+    defaultValue: 0,
+    affectsPaint: true,
+  );
+
+  /// The color of the line around the window.
+  ///
+  /// The line is drawn over everything the window shows, so it stands over
+  /// the button that closes the window as well.
+  static const borderColorProperty = DuiProperty<Window, Color?>(
+    name: 'borderColor',
+    defaultValue: null,
+    affectsPaint: true,
+  );
+
+  /// The width of the line around the window.
+  static const borderWidthProperty = DuiProperty<Window, double>(
+    name: 'borderWidth',
+    defaultValue: 1.0,
+    affectsPaint: true,
   );
 
   /// The state of a window that rests.
@@ -239,7 +275,37 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
     if (_hasSystemFrame == value) return;
     _hasSystemFrame = value;
     frameHandler?.setWindowBordered(this, value);
+    // The corners of the window belong to the frame of the system, so the
+    // rounding of them comes or goes with it.
+    frameHandler?.setWindowCornerRadius(this, resolvedCornerRadius);
   }
+
+  /// The radius of the corners of the window.
+  double get cornerRadius => getValue(cornerRadiusProperty);
+  set cornerRadius(double value) {
+    if (cornerRadius == value) return;
+    // The host hears about the rounding of the corners through the change of
+    // the property, so the theme and the program reach it the same way.
+    setValue(cornerRadiusProperty, value);
+  }
+
+  /// The radius of the corners that the window really has.
+  ///
+  /// A window with the frame of the system has the corners of the system, and
+  /// a window that takes the whole screen of the display keeps them as well.
+  double get resolvedCornerRadius {
+    if (hasSystemFrame) return 0;
+    if (isMaximized) return 0;
+    return cornerRadius;
+  }
+
+  /// The color of the line around the window.
+  Color? get borderColor => getValue(borderColorProperty);
+  set borderColor(Color? value) => setValue(borderColorProperty, value);
+
+  /// The width of the line around the window.
+  double get borderWidth => getValue(borderWidthProperty);
+  set borderWidth(double value) => setValue(borderWidthProperty, value);
 
   /// The regions of the window that the user may drag the window by.
   ///
@@ -898,6 +964,11 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
       notifyPropertyChanged('background', oldValue, newValue);
       return;
     }
+    if (identical(property, cornerRadiusProperty)) {
+      // The theme may give the window its corners, so the host hears about
+      // the rounding of them as well.
+      frameHandler?.setWindowCornerRadius(this, resolvedCornerRadius);
+    }
     super.onDuiPropertyChanged(property, oldValue, newValue);
   }
 
@@ -1442,15 +1513,63 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
         return;
       }
       updateLayout();
-      _scheduler.paint(() {
-        root?.render(context);
-        overlay.render(context);
-        tooltipLayer.render(context);
-        dialogLayer.render(context);
-      });
+      final size = logicalSize;
+      final radius = resolvedCornerRadius;
+      if (radius > 0) {
+        // The corners of the window are round, so the drawing of the window is
+        // cut to the rounded shape: the fill of the button that closes the
+        // window follows the rounding of the corner.
+        context.pushClipRRect(
+          Rect.fromLTWH(0, 0, size.width, size.height),
+          radius,
+          radius,
+        );
+      }
+      try {
+        _scheduler.paint(() {
+          root?.render(context);
+          overlay.render(context);
+          tooltipLayer.render(context);
+          dialogLayer.render(context);
+          _drawBorder(context, size, radius);
+        });
+      } finally {
+        if (radius > 0) context.popClip();
+      }
     } finally {
       _frameDamage = null;
     }
+  }
+
+  /// Draws the line around the window.
+  ///
+  /// The line is drawn over everything the window shows, so it stands over the
+  /// button that closes the window as well, and it follows the rounding of
+  /// the corners of the window.
+  void _drawBorder(DrawingContext context, Size size, double radius) {
+    // A window with the frame of the system has the border of the system, so
+    // the line of the theme is only for the window without it.
+    if (hasSystemFrame) return;
+    final color = borderColor;
+    final width = borderWidth;
+    if (color == null || color.alpha == 0 || width <= 0) return;
+    if (size.width <= 0 || size.height <= 0) return;
+    // The line stands at the edge of the window, and half of its width lies
+    // outside of the shape, so the line is drawn half a pixel inside.
+    final inset = width / 2;
+    final rect = Rect.fromLTWH(
+      inset,
+      inset,
+      size.width - width,
+      size.height - width,
+    );
+    final round = math.max(0.0, radius - inset);
+    context.drawRoundedRect(
+      rect,
+      round,
+      round,
+      Paint(color, strokeWidth: width),
+    );
   }
 
   /// The control under the position.

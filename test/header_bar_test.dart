@@ -104,6 +104,36 @@ void main() {
       expect(end.bounds.right, lessThan(bar.bounds.right));
     });
 
+    test('the buttons of the window touch the frame of the window', () {
+      final bar = HeaderBar();
+      final window = Window(width: 400, height: 300, content: bar);
+      window.updateLayout();
+
+      // The block of the buttons of the window stands at the right edge of the
+      // window and takes the whole height of the bar, so it touches the frame
+      // of the window without a room around it.
+      final controls = bar.children.first;
+      expect(controls.bounds.right, bar.bounds.right);
+      expect(controls.bounds.top, bar.bounds.top);
+      expect(controls.bounds.height, bar.bounds.height);
+      expect(controls.bounds.width, HeaderBar.defaultControlsButtonWidth * 3);
+    });
+
+    test('the room before the buttons of the window keeps its own size', () {
+      final end = box(40, 28);
+      final bar = HeaderBar(end: [end]);
+      final window = Window(width: 400, height: 300, content: bar);
+      window.updateLayout();
+
+      // The widgets of the end of the bar stand a room away from the buttons
+      // of the window, so the fill under the pointer does not touch them.
+      final controls = bar.children.first;
+      expect(
+        controls.bounds.left - end.bounds.right,
+        closeTo(HeaderBar.defaultControlsGap, 0.01),
+      );
+    });
+
     test('the bar may keep no buttons of the window', () {
       final bar = HeaderBar(controlsPlacement: WindowControlsPlacement.none);
       final window = Window(width: 400, height: 300, content: bar);
@@ -117,13 +147,23 @@ void main() {
       final bar = HeaderBar();
       Window(content: bar).theme = tactileLightTheme;
 
-      expect(bar.height, 40);
+      expect(bar.height, 36);
       expect(bar.horizontalPadding, 10);
       expect(bar.itemSpacing, 6);
       expect(bar.sectionGap, 12);
       expect(bar.controlHeight, 28);
       expect(bar.background, const Color(0xFFF3F4F6));
       expect(bar.bottomBorderColor, const Color(0x14000000));
+      expect(bar.controlsHeight, 36);
+      expect(bar.controlsButtonWidth, 46);
+      expect(bar.controlsGap, 8);
+      expect(bar.controlsIconSize, 10);
+      expect(bar.controlsIconWidth, 1.2);
+      expect(bar.controlsIconColor, const Color(0xFF1C1E21));
+      expect(bar.controlsHoverFill, const Color(0x0F000000));
+      expect(bar.controlsPressedFill, const Color(0x1A000000));
+      expect(bar.controlsCloseHoverFill, const Color(0xFFC42B1C));
+      expect(bar.controlsClosePressedFill, const Color(0xFFB22417));
     });
   });
 }

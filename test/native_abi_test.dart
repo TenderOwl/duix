@@ -323,6 +323,15 @@ void main() {
         expect(bindings.windowRestore(window), 1);
         expect(bindings.windowMinimize(window), 1);
 
+        // The corners of the window are round, and a radius that is not a
+        // number is refused.
+        bindings.setCornerRadius(window, 9);
+        bindings.setCornerRadius(window, 0);
+        expect(
+          () => bindings.setCornerRadius(window, -1),
+          throwsA(isA<StateError>()),
+        );
+
         expect(bindings.windowSetBordered(nullptr, 0), 0);
         expect(bindings.lastError, contains('Invalid window'));
         expect(bindings.windowStartDrag(nullptr), 0);
@@ -337,6 +346,10 @@ void main() {
         expect(bindings.lastError, contains('Invalid window'));
         expect(bindings.windowRestore(nullptr), 0);
         expect(bindings.lastError, contains('Invalid window'));
+        expect(
+          () => bindings.setCornerRadius(nullptr, 9),
+          throwsA(isA<StateError>()),
+        );
       });
     } finally {
       bindings.windowDestroy(host, window);
@@ -358,6 +371,10 @@ void main() {
       ),
     );
     expect(() => bindings.popClip(nullptr), throwsA(isA<StateError>()));
+    expect(
+      () => bindings.pushClipRRect(nullptr, 0, 0, 10, 10, 4, 4),
+      throwsA(isA<StateError>()),
+    );
     expect(bindings.windowPresent(nullptr), 0);
     expect(bindings.lastError, contains('No active frame'));
 

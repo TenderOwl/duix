@@ -454,7 +454,7 @@ void main() {
         const Color(0xFF5C6169),
       );
       expect(tactileLightTheme.token(tactileCaptionSizeToken), 11.5);
-      expect(tactileLightTheme.token(tactileTabBarHeightToken), 34);
+      expect(tactileLightTheme.token(tactileTabBarHeightToken), 30);
       expect(tactileLightTheme.token(tactileToolbarButtonSizeToken), 26);
       expect(tactileLightTheme.token(tactileStatusBarHeightToken), 24);
       expect(
@@ -481,7 +481,7 @@ void main() {
 
       expect(bar.background, const Color(0xFFF3F4F6));
       expect(bar.dividerColor, const Color(0x14000000));
-      expect(bar.themeMinHeight, 34);
+      expect(bar.themeMinHeight, 30);
 
       final button = bar.buttons.single;
       expect(button.cornerRadius, 8);
