@@ -933,6 +933,13 @@ percent under the pointer. The thumb is six pixels wide and it grows to eight
 pixels under the pointer, so it keeps three pixels of the room of the bar on
 both sides of it.
 
+The title of a menu that stands out shows a plate, and the plate of the theme
+of Tactile is a rounded one: its radius is six pixels, and it keeps four pixels
+away from the edges of the strip that holds the bar of the menus. The menu of
+the title opens four pixels below the strip, so the plate of the title and the
+menu of it do not touch each other, and the two roundings — six pixels of the
+plate and twelve pixels of the menu — stand beside each other.
+
 The buttons of the window have a look of their own: they take the whole height
 of the bar and stand at its edge, so they touch the frame of the window without
 a room around them. The icon of a button is ten pixels wide and its line is 1.2

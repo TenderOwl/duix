@@ -1562,6 +1562,16 @@ List<Style<dynamic>> _styles(TactilePalette palette) => [
         MenuBarItem.highlightColorProperty,
         StateValue.constant(palette.selection),
       ),
+      // The plate of a title that stands out is a rounded plate, and it keeps
+      // four pixels away from the edges of the strip that holds the bar.
+      DuiSetter(MenuBarItem.highlightCornerRadiusProperty, 6.0),
+      DuiSetter(
+        MenuBarItem.highlightInsetProperty,
+        const EdgeInsets.symmetric(vertical: 4),
+      ),
+      // The menu of a title opens four pixels below the strip, so the plate of
+      // the title and the menu of it do not touch each other.
+      DuiSetter(MenuBarItem.popupGapProperty, 4.0),
     ],
   ),
 

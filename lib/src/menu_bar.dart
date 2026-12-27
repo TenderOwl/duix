@@ -7,6 +7,7 @@ import 'controllers/event_controller.dart';
 import 'drawing.dart';
 import 'events.dart';
 import 'geometry.dart';
+import 'header_bar.dart';
 import 'hotkey.dart';
 import 'menu.dart';
 import 'observable.dart';
@@ -99,6 +100,37 @@ final class MenuBarItem extends TemplatedControl with TextRendering {
         affectsPaint: true,
       );
 
+  /// The radius of the corners of the plate of a title that stands out.
+  ///
+  /// A title that stands out shows a plate, and the radius makes the plate a
+  /// rounded one. A radius of zero keeps the plate a rectangle.
+  static const highlightCornerRadiusProperty = DuiProperty<MenuBarItem, double>(
+    name: 'highlightCornerRadius',
+    defaultValue: 0.0,
+    affectsPaint: true,
+  );
+
+  /// The room around the plate of a title that stands out.
+  ///
+  /// The room is measured from the edges of the strip that holds the bar of
+  /// the menus, so the plate of a title keeps its place in the strip whatever
+  /// the height of the title is.
+  static const highlightInsetProperty = DuiProperty<MenuBarItem, EdgeInsets>(
+    name: 'highlightInset',
+    defaultValue: EdgeInsets.zero,
+    affectsPaint: true,
+  );
+
+  /// The room between the strip that holds the bar and the menu of a title.
+  ///
+  /// The menu of a title opens under the strip that holds the bar, and the
+  /// room keeps the menu from touching the plate of the title.
+  static const popupGapProperty = DuiProperty<MenuBarItem, double>(
+    name: 'popupGap',
+    defaultValue: 0.0,
+    affectsPaint: true,
+  );
+
   /// The hotkey that opens the menu of the title.
   ///
   /// The hotkey belongs to the window of the bar: the title binds it in the
@@ -151,6 +183,21 @@ final class MenuBarItem extends TemplatedControl with TextRendering {
   set highlightColor(StateValue<Color> value) =>
       setValue(highlightColorProperty, value);
 
+  /// The radius of the corners of the plate of a title that stands out.
+  double get highlightCornerRadius =>
+      getValue<double>(highlightCornerRadiusProperty);
+  set highlightCornerRadius(double value) =>
+      setValue(highlightCornerRadiusProperty, value);
+
+  /// The room around the plate of a title that stands out.
+  EdgeInsets get highlightInset => getValue<EdgeInsets>(highlightInsetProperty);
+  set highlightInset(EdgeInsets value) =>
+      setValue(highlightInsetProperty, value);
+
+  /// The room between the strip that holds the bar and the menu of a title.
+  double get popupGap => getValue<double>(popupGapProperty);
+  set popupGap(double value) => setValue(popupGapProperty, value);
+
   /// The color of the background of the title that fits the state of the title
   /// right now.
   Color get resolvedHighlightColor =>
@@ -170,8 +217,19 @@ final class MenuBarItem extends TemplatedControl with TextRendering {
     if (!isEnabled) return;
     if (_isOpen) return;
     if (window == null) return;
-    _popup.showUnder(this);
+    _popup.showUnder(this, area: _popupArea);
     _setOpen(true);
+  }
+
+  /// The area the menu of the title opens for.
+  ///
+  /// The menu opens under the strip that holds the bar of the menus, and the
+  /// room of [popupGap] keeps it from touching the plate of the title. A bar
+  /// that stands in no strip opens its menu under its own titles.
+  Rect get _popupArea {
+    final strip = _strip;
+    final bottom = strip?.bounds.bottom ?? bounds.bottom;
+    return Rect.fromLTWH(bounds.left, bottom, bounds.width, popupGap);
   }
 
   /// Closes the menu of the title.
@@ -290,7 +348,17 @@ final class MenuBarItem extends TemplatedControl with TextRendering {
   @override
   void renderContentCore(DrawingContext context) {
     if (isOpen || isPointerOver) {
-      context.drawRect(bounds, Paint(resolvedHighlightColor));
+      final color = resolvedHighlightColor;
+      if (color.alpha != 0) {
+        final rect = _highlightRect;
+        final radius = highlightCornerRadius;
+        final paint = Paint(color);
+        if (radius > 0) {
+          context.drawRoundedRect(rect, radius, radius, paint);
+        } else {
+          context.drawRect(rect, paint);
+        }
+      }
     }
     final layout = _textLayout();
     if (layout.width <= 0) return;
@@ -302,6 +370,37 @@ final class MenuBarItem extends TemplatedControl with TextRendering {
       ),
       paint: Paint(resolvedColor),
     );
+  }
+
+  /// The place of the plate of the title.
+  ///
+  /// The plate stands against the edges of the strip that holds the bar of
+  /// the menus, and the room of [highlightInset] keeps it away from them.
+  /// A bar that stands in no strip keeps the place of its own titles.
+  Rect get _highlightRect {
+    final inset = highlightInset;
+    final strip = _strip;
+    final top = strip?.bounds.top ?? bounds.top;
+    final bottom = strip?.bounds.bottom ?? bounds.bottom;
+    return Rect.fromLTWH(
+      bounds.left + inset.left,
+      top + inset.top,
+      math.max(0, bounds.width - inset.left - inset.right),
+      math.max(0, bottom - top - inset.top - inset.bottom),
+    );
+  }
+
+  /// The strip that holds the bar of the menus.
+  ///
+  /// The plate of a title and the menu of a title stand against the edges of
+  /// the strip, so the strip tells the title where they stand.
+  HeaderBar? get _strip {
+    var parent = logicalParent;
+    while (parent != null) {
+      if (parent is HeaderBar) return parent;
+      parent = parent.logicalParent;
+    }
+    return null;
   }
 
   TextLayout _textLayout() =>

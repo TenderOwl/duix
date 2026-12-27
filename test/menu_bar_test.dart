@@ -158,6 +158,54 @@ void main() {
       expect(file.isOpen, isFalse);
     });
 
+    test('the plate of a title that stands out is a rounded plate', () async {
+      final (window, header, item) = await _titleInStrip();
+      item.openMenu();
+      window.updateLayout();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      // The plate of the title is a rounded plate, and it keeps four pixels
+      // away from the edges of the strip that holds the bar.
+      final plate = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .where((command) => command.paint.color == const Color(0x2E3584E4))
+          .toList();
+      expect(plate, isNotEmpty);
+      expect(plate.first.radiusX, 6);
+      expect(plate.first.radiusY, 6);
+      expect(plate.first.rect.top, closeTo(header.bounds.top + 4, 0.01));
+      expect(plate.first.rect.bottom, closeTo(header.bounds.bottom - 4, 0.01));
+      expect(plate.first.rect.left, closeTo(item.bounds.left, 0.01));
+    });
+
+    test('the menu of a title opens below the strip of the bar', () async {
+      final (window, header, item) = await _titleInStrip();
+
+      item.openMenu();
+      window.updateLayout();
+
+      // The menu opens four pixels below the strip, so it does not touch the
+      // plate of the title.
+      expect(item.menu.bounds.top, closeTo(header.bounds.bottom + 4, 0.01));
+      expect(item.menu.bounds.left, closeTo(item.bounds.left, 0.01));
+    });
+
+    test(
+      'a bar that stands in no strip opens its menu under its titles',
+      () async {
+        final (window, _, file, _) = await _barInWindow();
+
+        window.dispatchPointerDown(_pointOf(file));
+        window.updateLayout();
+
+        // The bar stands in no title bar of a window, so the menu opens under
+        // the title itself.
+        expect(file.menu.bounds.top, closeTo(file.bounds.bottom, 0.01));
+      },
+    );
+
     test('the tree of the semantics knows the titles', () async {
       final (window, bar, file, _) = await _barInWindow();
 
@@ -309,4 +357,19 @@ void main() {
       expect(runs, 1);
     });
   });
+}
+
+/// The title of a menu in the title bar of a window.
+Future<(Window, HeaderBar, MenuBarItem)> _titleInStrip() async {
+  final view = MenuBarItem(text: 'View');
+  final header = HeaderBar(
+    start: [
+      MenuBar(items: [view]),
+    ],
+  );
+  final window = Window(width: 320, height: 240, content: header)
+    ..theme = tactileLightTheme;
+  await window.show();
+  window.updateLayout();
+  return (window, header, view);
 }

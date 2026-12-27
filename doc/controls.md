@@ -1476,6 +1476,22 @@ A title can hold a hotkey of its own — `Alt+F` opens the menu of the title
 "File". The hotkey of a title belongs to the window of the bar, so the title
 binds it in the registry of the hotkeys of the window while it lives in it.
 
+A title that stands out — the menu of it is open or the pointer is over it —
+shows a plate. The plate is a rectangle by default, and
+`highlightCornerRadius` makes it a rounded one. The room around the plate is
+`highlightInset`, and it is measured from the edges of the strip that holds
+the bar of the menus, so the plate of a title keeps its place in the strip
+whatever the height of the title is. The menu of a title opens under that
+strip, and `popupGap` keeps the room between the plate and the menu, so the
+two shapes do not touch each other.
+
+```dart
+final view = MenuBarItem(text: 'View')
+  ..highlightCornerRadius = 6
+  ..highlightInset = const EdgeInsets.symmetric(vertical: 4)
+  ..popupGap = 4;
+```
+
 The commands of the rows belong to the program, so they are bound in the
 registry of the hotkeys of the application: the hotkeys work in every window of
 the program, and the rows show the hotkeys that really run their commands. The
