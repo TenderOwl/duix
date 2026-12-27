@@ -301,9 +301,16 @@ struct DuiCachedShape {
   std::list<DuiShapeKey>::iterator order;
 };
 
+// A region of a window that the user may drag the window by.
+struct DuiDragRegion {
+  double x = 0;
+  double y = 0;
+  double width = 0;
+  double height = 0;
+};
+
 struct DuiWindow {
   explicit DuiWindow(DuiHost* owner) : host(owner) {}
-
   DuiHost* host = nullptr;
   SDL_Window* window = nullptr;
   SDL_Renderer* renderer = nullptr;
@@ -387,6 +394,16 @@ struct DuiWindow {
   int kept_y = 0;
   int kept_width = 0;
   int kept_height = 0;
+  // The regions of the window that the user may drag the window by. The
+  // regions stand in the units of the content of the window, and the header
+  // bar of the program tells the window which parts of itself the pointer
+  // takes the window with.
+  std::vector<DuiDragRegion> drag_regions;
+  // The width of the border of the window that the user may resize the
+  // window by, in the units of the content of the window. A window without a
+  // frame of the system has no border of its own, so the program names the
+  // width of the border that resizes it.
+  double resize_border = 0;
 };
 
 struct DuiHost {
@@ -1442,6 +1459,57 @@ DuiWindow* find_window(DuiHost* host, SDL_Window* window) {
   return nullptr;
 }
 
+// The hit test of the window of the system.
+//
+// The window asks the system about every point of the pointer that stands
+// over it, and the answer tells the system what to do with the point: move
+// the window, resize it or leave it alone. The regions of the drag and the
+// border of the resize stand in the units of the content of the window, and
+// the point of the system comes in the pixels of the window.
+SDL_HitTestResult SDLCALL window_hit_test(
+    SDL_Window* win,
+    const SDL_Point* area,
+    void* data) {
+  (void)win;
+  auto* window = static_cast<DuiWindow*>(data);
+  if (!window || !window->window || !area) return SDL_HITTEST_NORMAL;
+
+  const double unit = content_to_window_units(window->window, 1.0);
+  if (unit <= 0) return SDL_HITTEST_NORMAL;
+  const double x = area->x / unit;
+  const double y = area->y / unit;
+
+  // The border of the resize lies at the edge of the window and comes first:
+  // the edge of the window resizes it even where the strip of the header bar
+  // stands.
+  const double border = window->resize_border;
+  if (border > 0) {
+    const double width = window->content_width;
+    const double height = window->content_height;
+    const bool left = x < border;
+    const bool right = x > width - border;
+    const bool top = y < border;
+    const bool bottom = y > height - border;
+    if (top && left) return SDL_HITTEST_RESIZE_TOPLEFT;
+    if (top && right) return SDL_HITTEST_RESIZE_TOPRIGHT;
+    if (bottom && left) return SDL_HITTEST_RESIZE_BOTTOMLEFT;
+    if (bottom && right) return SDL_HITTEST_RESIZE_BOTTOMRIGHT;
+    if (top) return SDL_HITTEST_RESIZE_TOP;
+    if (bottom) return SDL_HITTEST_RESIZE_BOTTOM;
+    if (left) return SDL_HITTEST_RESIZE_LEFT;
+    if (right) return SDL_HITTEST_RESIZE_RIGHT;
+  }
+
+  // The regions of the drag move the window, so the pointer takes the window
+  // with it.
+  for (const auto& region : window->drag_regions) {
+    if (x < region.x || x > region.x + region.width) continue;
+    if (y < region.y || y > region.y + region.height) continue;
+    return SDL_HITTEST_DRAGGABLE;
+  }
+  return SDL_HITTEST_NORMAL;
+}
+
 bool SDLCALL live_resize_event_watch(void* user_data, SDL_Event* event) {
   auto* host = static_cast<DuiHost*>(user_data);
   if (!host || !event || !host->live_resize_callback ||
@@ -1882,7 +1950,7 @@ void destroy_window_resources(DuiWindow* window) {
 
 }  // namespace
 
-uint32_t dui_abi_version(void) { return 28; }
+uint32_t dui_abi_version(void) { return 29; }
 
 const char* dui_last_error_message(void) { return last_error.c_str(); }
 
@@ -3283,6 +3351,132 @@ int32_t dui_window_set_title(DuiWindow* window, const char* title_utf8) {
     return 0;
   }
   return 1;
+}
+
+int32_t dui_window_set_bordered(DuiWindow* window, int32_t bordered) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->window) {
+    set_error("Invalid window for the frame of the system.");
+    return 0;
+  }
+  if (!SDL_SetWindowBordered(window->window, bordered != 0)) {
+    set_sdl_error();
+    return 0;
+  }
+  return 1;
+}
+
+int32_t dui_window_set_drag_regions(
+    DuiWindow* window,
+    const double* rects,
+    int32_t count) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->window) {
+    set_error("Invalid window for the regions of the drag.");
+    return 0;
+  }
+  if (count < 0 || (count > 0 && !rects)) {
+    set_error("Invalid regions of the drag.");
+    return 0;
+  }
+  window->drag_regions.clear();
+  window->drag_regions.reserve(static_cast<size_t>(count));
+  for (int32_t index = 0; index < count; index++) {
+    const double* rect = rects + index * 4;
+    if (rect[2] <= 0 || rect[3] <= 0) continue;
+    window->drag_regions.push_back(
+        DuiDragRegion{rect[0], rect[1], rect[2], rect[3]});
+  }
+  return 1;
+}
+
+int32_t dui_window_set_resize_border(DuiWindow* window, double thickness) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->window) {
+    set_error("Invalid window for the border of the resize.");
+    return 0;
+  }
+  if (!std::isfinite(thickness) || thickness < 0) {
+    set_error("Invalid width of the border of the resize.");
+    return 0;
+  }
+  window->resize_border = thickness;
+  return 1;
+}
+
+int32_t dui_window_start_drag(DuiWindow* window) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->window) {
+    set_error("Invalid window for the drag.");
+    return 0;
+  }
+  if (!SDL_SetWindowHitTest(window->window, window_hit_test, window)) {
+    set_sdl_error();
+    return 0;
+  }
+  return 1;
+}
+
+int32_t dui_window_minimize(DuiWindow* window) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->window) {
+    set_error("Invalid window to minimize.");
+    return 0;
+  }
+  if (!SDL_MinimizeWindow(window->window)) {
+    set_sdl_error();
+    return 0;
+  }
+  return 1;
+}
+
+int32_t dui_window_maximize(DuiWindow* window) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->window) {
+    set_error("Invalid window to maximize.");
+    return 0;
+  }
+  if (!SDL_MaximizeWindow(window->window)) {
+    set_sdl_error();
+    return 0;
+  }
+  return 1;
+}
+
+int32_t dui_window_restore(DuiWindow* window) {
+  SdlScope lock;
+  clear_error();
+  if (!window || !window->window) {
+    set_error("Invalid window to restore.");
+    return 0;
+  }
+  if (!SDL_RestoreWindow(window->window)) {
+    set_sdl_error();
+    return 0;
+  }
+  return 1;
+}
+
+int32_t dui_window_is_maximized(const DuiWindow* window) {
+  if (!window || !window->window) return 0;
+  const SDL_WindowFlags flags = SDL_GetWindowFlags(window->window);
+  return (flags & SDL_WINDOW_MAXIMIZED) ? 1 : 0;
+}
+
+int32_t dui_platform(void) {
+#if defined(__APPLE__)
+  return 1;
+#elif defined(_WIN32)
+  return 2;
+#else
+  return 3;
+#endif
 }
 
 int32_t dui_window_start_text_input(DuiWindow* window) {

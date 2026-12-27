@@ -19,6 +19,7 @@ import 'hotkey.dart';
 import 'icon_theme.dart';
 import 'observable.dart';
 import 'popup.dart';
+import 'platform.dart';
 import 'properties.dart';
 import 'scale.dart';
 import 'semantics.dart';
@@ -163,6 +164,39 @@ abstract interface class WindowHost {
     String? defaultName,
     List<FileDialogFilter> filters = const [],
   }) => Future<String?>.value();
+
+  /// Hides the window in the taskbar of the system.
+  void minimize() {}
+
+  /// Takes the whole screen of the display the window stands on.
+  void maximize() {}
+
+  /// Gives the window the size it had before it took the whole screen.
+  void restore() {}
+
+  /// Whether the window takes the whole screen of the display it stands on.
+  bool get isMaximized => false;
+
+  /// Closes the window.
+  ///
+  /// The window asks the program first, so a window that holds changes that
+  /// are not saved may stay.
+  bool close() => true;
+
+  /// The family of the system the program runs on.
+  ///
+  /// The controls of the window take their look from it: the buttons of the
+  /// window stand on the left of the title bar on macOS and on the right on
+  /// Windows.
+  PlatformFamily get platform => PlatformFamily.other;
+
+  /// The regions of the window that the user may drag the window by.
+  ///
+  /// The regions stand in the units of the content of the window, and the
+  /// title bar of the program names the parts of itself that the pointer takes
+  /// the window with.
+  List<Rect> get dragRegions => const [];
+  set dragRegions(List<Rect> value) {}
 }
 
 abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {

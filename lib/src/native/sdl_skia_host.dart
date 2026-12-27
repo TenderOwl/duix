@@ -11,6 +11,7 @@ import '../events.dart';
 import '../geometry.dart';
 import '../path.dart';
 import '../transform.dart';
+import '../platform.dart';
 import '../window.dart';
 import 'accessibility.dart';
 import 'file_reader.dart';
@@ -120,7 +121,8 @@ final class SdlSkiaHost
         NativeHost,
         TextInputHandler,
         ClipboardHandler,
-        FileDialogHandler {
+        FileDialogHandler,
+        WindowFrameHandler {
   SdlSkiaHost._(this.bindings, {required this.diagnosticsEnabled})
     : _host = bindings.hostCreate() {
     if (_host == nullptr) {
@@ -368,6 +370,19 @@ final class SdlSkiaHost
       window.textInputHandler = this;
       window.clipboardHandler = this;
       window.fileDialogHandler = this;
+      window.frameHandler = this;
+      window.platform = _platformFamily();
+      // The window asks the system about every point of the pointer that
+      // stands over it, so the regions of the drag and the border of the
+      // resize work from the first frame.
+      bindings.windowStartDrag(pointer);
+      if (!window.hasSystemFrame) bindings.windowSetBordered(pointer, 0);
+      if (window.resizeBorder > 0) {
+        bindings.windowSetResizeBorder(pointer, window.resizeBorder);
+      }
+      if (window.dragRegions.isNotEmpty) {
+        _pushDragRegions(window, window.dragRegions);
+      }
       window.cursorHandler = (cursor) => _setCursor(window, cursor);
       window.titleHandler = (title) => _setTitle(window, title);
       window.closeHandler = (target) => _closeSessionOf(target);
@@ -396,6 +411,86 @@ final class SdlSkiaHost
     } finally {
       calloc.free(text);
     }
+  }
+
+  /// The family of the system the host runs on.
+  PlatformFamily _platformFamily() => switch (bindings.platform()) {
+    1 => PlatformFamily.macOS,
+    2 => PlatformFamily.windows,
+    _ => PlatformFamily.other,
+  };
+
+  @override
+  void setWindowBordered(Window window, bool bordered) {
+    final session = _sessions[window];
+    if (session == null || !session.open) return;
+    bindings.windowSetBordered(session.pointer, bordered ? 1 : 0);
+  }
+
+  @override
+  void setWindowDragRegions(Window window, List<Rect> regions) {
+    final session = _sessions[window];
+    if (session == null || !session.open) return;
+    _pushDragRegions(window, regions);
+  }
+
+  /// Tells the native part the regions of the window that the user may drag
+  /// the window by.
+  void _pushDragRegions(Window window, List<Rect> regions) {
+    final session = _sessions[window];
+    if (session == null || !session.open) return;
+    if (regions.isEmpty) {
+      bindings.windowSetDragRegions(session.pointer, nullptr, 0);
+      return;
+    }
+    final rects = calloc<Double>(regions.length * 4);
+    try {
+      for (var index = 0; index < regions.length; index++) {
+        final region = regions[index];
+        rects[index * 4] = region.left;
+        rects[index * 4 + 1] = region.top;
+        rects[index * 4 + 2] = region.width;
+        rects[index * 4 + 3] = region.height;
+      }
+      bindings.windowSetDragRegions(session.pointer, rects, regions.length);
+    } finally {
+      calloc.free(rects);
+    }
+  }
+
+  @override
+  void setWindowResizeBorder(Window window, double thickness) {
+    final session = _sessions[window];
+    if (session == null || !session.open) return;
+    bindings.windowSetResizeBorder(session.pointer, thickness);
+  }
+
+  @override
+  void minimizeWindow(Window window) {
+    final session = _sessions[window];
+    if (session == null || !session.open) return;
+    bindings.windowMinimize(session.pointer);
+  }
+
+  @override
+  void maximizeWindow(Window window) {
+    final session = _sessions[window];
+    if (session == null || !session.open) return;
+    bindings.windowMaximize(session.pointer);
+  }
+
+  @override
+  void restoreWindow(Window window) {
+    final session = _sessions[window];
+    if (session == null || !session.open) return;
+    bindings.windowRestore(session.pointer);
+  }
+
+  @override
+  bool isWindowMaximized(Window window) {
+    final session = _sessions[window];
+    if (session == null || !session.open) return false;
+    return bindings.windowIsMaximized(session.pointer) != 0;
   }
 
   @override

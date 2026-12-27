@@ -273,6 +273,77 @@ void main() {
     }
   });
 
+  test('the frame of a window answers the pointer of the system', () {
+    expect(bindings.platform(), inInclusiveRange(1, 3));
+
+    final host = bindings.hostCreate();
+    expect(host, isNot(nullptr), reason: bindings.lastError);
+    if (host == nullptr) return;
+    var window = nullptr.cast<DuiWindowOpaque>();
+    try {
+      using((arena) {
+        window = bindings.windowCreate(
+          host,
+          'Frame'.toNativeUtf8(allocator: arena),
+          160,
+          80,
+        );
+        expect(window, isNot(nullptr), reason: bindings.lastError);
+        if (window == nullptr) return;
+
+        // The frame of the system comes or goes, and the window asks the
+        // system about every point of the pointer that stands over it.
+        expect(bindings.windowSetBordered(window, 0), 1);
+        expect(bindings.windowSetBordered(window, 1), 1);
+        expect(bindings.windowStartDrag(window), 1);
+        expect(bindings.windowSetResizeBorder(window, 6), 1);
+        expect(bindings.windowSetResizeBorder(window, -1), 0);
+        expect(bindings.lastError, contains('Invalid width'));
+
+        // The regions of the drag stand in the units of the content of the
+        // window, and the call replaces the regions of the window.
+        final rects = arena<Double>(8);
+        rects[0] = 0;
+        rects[1] = 0;
+        rects[2] = 120;
+        rects[3] = 40;
+        rects[4] = 40;
+        rects[5] = 40;
+        rects[6] = 0;
+        rects[7] = 0;
+        expect(bindings.windowSetDragRegions(window, rects, 2), 1);
+        expect(bindings.windowSetDragRegions(window, nullptr, 0), 1);
+        expect(bindings.windowSetDragRegions(window, nullptr, 1), 0);
+        expect(bindings.lastError, contains('Invalid regions'));
+
+        // A window that stands takes the whole screen of the display or gives
+        // back the size it had.
+        expect(bindings.windowIsMaximized(window), 0);
+        expect(bindings.windowMaximize(window), 1);
+        expect(bindings.windowRestore(window), 1);
+        expect(bindings.windowMinimize(window), 1);
+
+        expect(bindings.windowSetBordered(nullptr, 0), 0);
+        expect(bindings.lastError, contains('Invalid window'));
+        expect(bindings.windowStartDrag(nullptr), 0);
+        expect(bindings.lastError, contains('Invalid window'));
+        expect(bindings.windowSetResizeBorder(nullptr, 6), 0);
+        expect(bindings.lastError, contains('Invalid window'));
+        expect(bindings.windowSetDragRegions(nullptr, rects, 2), 0);
+        expect(bindings.lastError, contains('Invalid window'));
+        expect(bindings.windowMinimize(nullptr), 0);
+        expect(bindings.lastError, contains('Invalid window'));
+        expect(bindings.windowMaximize(nullptr), 0);
+        expect(bindings.lastError, contains('Invalid window'));
+        expect(bindings.windowRestore(nullptr), 0);
+        expect(bindings.lastError, contains('Invalid window'));
+      });
+    } finally {
+      bindings.windowDestroy(host, window);
+      bindings.hostDestroy(host);
+    }
+  });
+
   test('null frame and metrics arguments return errors', () {
     expect(bindings.windowBeginFrame(nullptr), 0);
     expect(bindings.lastError, isNotEmpty);

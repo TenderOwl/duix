@@ -20,6 +20,7 @@ import 'hotkey.dart';
 import 'icon_theme.dart';
 import 'observable.dart';
 import 'popup.dart';
+import 'platform.dart';
 import 'properties.dart';
 import 'semantics.dart';
 import 'state_value.dart';
@@ -48,6 +49,34 @@ abstract interface class TextInputHandler {
   void startTextInput(Window window);
   void stopTextInput(Window window);
   void setTextInputArea(Window window, Rect area, double cursorX);
+}
+
+/// The handler that takes the frame of the window.
+///
+/// The host of the window sets the handler, and the window tells it every
+/// change of the frame: the frame of the system comes or goes, the regions of
+/// the drag move, the border of the resize changes its width.
+abstract interface class WindowFrameHandler {
+  /// Whether the window keeps the frame of the system.
+  void setWindowBordered(Window window, bool bordered);
+
+  /// The regions of the window that the user may drag the window by.
+  void setWindowDragRegions(Window window, List<Rect> regions);
+
+  /// The width of the border of the window that the user may resize it by.
+  void setWindowResizeBorder(Window window, double thickness);
+
+  /// Hides the window in the taskbar of the system.
+  void minimizeWindow(Window window);
+
+  /// Takes the whole screen of the display the window stands on.
+  void maximizeWindow(Window window);
+
+  /// Gives the window the size it had before it took the whole screen.
+  void restoreWindow(Window window);
+
+  /// Whether the window takes the whole screen of the display it stands on.
+  bool isWindowMaximized(Window window);
 }
 
 final class Window extends PropertyOwner implements WindowHost, CssTarget {
@@ -180,6 +209,88 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   /// title that the program gives it, so the title that the system shows
   /// follows [title] while the window is on the screen.
   void Function(String title)? titleHandler;
+
+  /// The handler that takes the frame of the window.
+  ///
+  /// The host of the window sets the handler, and the window tells it every
+  /// change of the frame: the frame of the system comes or goes, the regions
+  /// of the drag move, the border of the resize changes its width.
+  WindowFrameHandler? frameHandler;
+
+  /// The family of the system the program runs on.
+  ///
+  /// The host of the window names the family, and the controls of the window
+  /// take their look from it: the buttons of the window stand on the left of
+  /// the title bar on macOS and on the right on Windows.
+  @override
+  PlatformFamily platform = PlatformFamily.other;
+
+  bool _hasSystemFrame = true;
+  List<Rect> _dragRegions = const [];
+  double _resizeBorder = 0;
+
+  /// Whether the window keeps the frame of the system.
+  ///
+  /// A window without the frame of the system draws its own title bar, so the
+  /// program draws the buttons of the window and the border that resizes it.
+  /// The frame comes or goes while the window stands.
+  bool get hasSystemFrame => _hasSystemFrame;
+  set hasSystemFrame(bool value) {
+    if (_hasSystemFrame == value) return;
+    _hasSystemFrame = value;
+    frameHandler?.setWindowBordered(this, value);
+  }
+
+  /// The regions of the window that the user may drag the window by.
+  ///
+  /// The regions stand in the units of the content of the window, and the
+  /// title bar of the program names the parts of itself that the pointer takes
+  /// the window with.
+  @override
+  List<Rect> get dragRegions => _dragRegions;
+  @override
+  set dragRegions(List<Rect> value) {
+    if (_dragRegions.length == value.length) {
+      var same = true;
+      for (var index = 0; index < value.length; index++) {
+        if (_dragRegions[index] != value[index]) {
+          same = false;
+          break;
+        }
+      }
+      if (same) return;
+    }
+    _dragRegions = List<Rect>.unmodifiable(value);
+    frameHandler?.setWindowDragRegions(this, _dragRegions);
+  }
+
+  /// The width of the border of the window that the user may resize it by.
+  ///
+  /// The border lies at the edge of the window, and a window without the frame
+  /// of the system has no border of its own, so the program names the width of
+  /// the border that resizes it.
+  double get resizeBorder => _resizeBorder;
+  set resizeBorder(double value) {
+    if (_resizeBorder == value) return;
+    _resizeBorder = value;
+    frameHandler?.setWindowResizeBorder(this, value);
+  }
+
+  /// Hides the window in the taskbar of the system.
+  @override
+  void minimize() => frameHandler?.minimizeWindow(this);
+
+  /// Takes the whole screen of the display the window stands on.
+  @override
+  void maximize() => frameHandler?.maximizeWindow(this);
+
+  /// Gives the window the size it had before it took the whole screen.
+  @override
+  void restore() => frameHandler?.restoreWindow(this);
+
+  /// Whether the window takes the whole screen of the display it stands on.
+  @override
+  bool get isMaximized => frameHandler?.isWindowMaximized(this) ?? false;
 
   /// The shape of the pointer of the mouse right now.
   ///
@@ -895,6 +1006,7 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   /// The method returns whether the window closed: a window that the program
   /// does not let close stays open, and the method returns false. A window
   /// that is closed already stays closed, and the method returns true.
+  @override
   bool close() {
     if (!_isOpen) return true;
     final requested = onCloseRequested;

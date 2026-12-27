@@ -11,6 +11,7 @@ import 'dialog.dart';
 import 'expander.dart';
 import 'geometry.dart';
 import 'group_box.dart';
+import 'header_bar.dart';
 import 'hyperlink.dart';
 import 'image.dart';
 import 'label.dart';
@@ -482,6 +483,9 @@ const double _captionSize = 11.5;
 
 /// The height of the strip of the tabs.
 const double _tabBarHeight = 34;
+
+/// The height of the title bar of the window.
+const double _headerBarHeight = 40;
 
 /// The side of a button of a toolbar.
 const double _toolbarButtonSize = 26;
@@ -1530,6 +1534,19 @@ List<Style<dynamic>> _styles(TactilePalette palette) => [
       DuiSetter(TabBar.backgroundProperty, palette.surfaceBase),
       DuiSetter(TabBar.dividerColorProperty, palette.hairlineDivider),
       DuiSetter(TabBar.minHeightProperty, _tabBarHeight),
+    ],
+  ),
+  Style<HeaderBar>(
+    setters: [
+      // The title bar of the window is the chrome of the window: it stands on
+      // the base surface, and a hairline tells it from the canvas under it.
+      DuiSetter(HeaderBar.backgroundProperty, palette.surfaceBase),
+      DuiSetter(HeaderBar.bottomBorderColorProperty, palette.hairlineDivider),
+      DuiSetter(HeaderBar.heightProperty, _headerBarHeight),
+      DuiSetter(HeaderBar.horizontalPaddingProperty, 10.0),
+      DuiSetter(HeaderBar.itemSpacingProperty, 6.0),
+      DuiSetter(HeaderBar.sectionGapProperty, 12.0),
+      DuiSetter(HeaderBar.controlHeightProperty, 28.0),
     ],
   ),
   Style<TabButton>(

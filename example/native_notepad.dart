@@ -279,17 +279,6 @@ final class _Notepad {
       'text-strikethrough',
       _strikethroughCommand,
     );
-    _formatBar = StackPanel(
-      orientation: Orientation.horizontal,
-      spacing: 4,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      children: [
-        _boldButton,
-        _italicButton,
-        _underlineButton,
-        _strikethroughButton,
-      ],
-    );
     _editorHost = StackPanel(children: [_emptyState, _view]);
     _countLabel = Label(text: '0 characters');
     _typeLabel = Label(text: 'Plain text');
@@ -309,18 +298,23 @@ final class _Notepad {
     );
     _status = StatusBar(text: 'Ln 1, Col 1')..trailing = _statusRight;
     _menu = _buildMenu();
+    _titleLabel = Label(text: 'Notepad');
+    // The title bar of the window holds the titles of the menus, the name of
+    // the document that stands in front and the tools of the text, and the
+    // buttons of the window stand at its right edge.
+    _header = HeaderBar(
+      start: [_menu],
+      center: _titleLabel,
+      end: [_boldButton, _italicButton, _underlineButton, _strikethroughButton],
+    );
     _window = Window(
       title: 'Notepad',
       width: 900,
       height: 640,
       content: StackPanel(
         children: [
+          _header,
           _bar,
-          _menu,
-          // The bar of the menu and the toolbar are two strips of the chrome,
-          // and a hairline tells them apart.
-          Separator(),
-          _formatBar,
           // The toolbar and the canvas of the document are told apart with a
           // hairline: the canvas is the white surface of the window.
           Separator(),
@@ -335,6 +329,12 @@ final class _Notepad {
     // The buttons of the chrome show the glyphs of the set of the icons.
     _window.iconTheme.addAll(phosphorIcons);
     _applyChrome();
+
+    // The window draws its own title bar, so the frame of the system comes
+    // off, and the border of the window resizes it while the frame is gone.
+    _window
+      ..hasSystemFrame = false
+      ..resizeBorder = 6;
 
     // The program asks the user about the changes of the documents before the
     // window goes away.
@@ -382,11 +382,12 @@ final class _Notepad {
 
   late final Window _window;
   late final MenuBar _menu;
+  late final HeaderBar _header;
+  late final Label _titleLabel;
   late final TabBar _bar;
   late final TabView _view;
   late final Button _newButton;
   late final StackPanel _emptyState;
-  late final StackPanel _formatBar;
   late final Button _boldButton;
   late final Button _italicButton;
   late final Button _underlineButton;
@@ -836,13 +837,18 @@ final class _Notepad {
   }
 
   /// Puts the name of the document into the title of the window.
+  ///
+  /// The title of the window goes to the system, and the name of the document
+  /// stands in the title bar that the program draws itself.
   void _updateTitle() {
     final document = _activeDocument;
     if (document == null) {
       _window.title = 'Notepad';
+      _titleLabel.text = 'Notepad';
       return;
     }
     _window.title = '${document.tabTitle} — Notepad';
+    _titleLabel.text = document.name;
   }
 
   /// Puts the state of the document into the strip of the state.

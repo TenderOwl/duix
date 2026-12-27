@@ -464,6 +464,33 @@ DUI_API int32_t dui_window_set_cursor(DuiWindow* window, int32_t shape);
  * screen. The title is UTF-8, as the title of a new window is. The function
  * returns 1 when the title was set. */
 DUI_API int32_t dui_window_set_title(DuiWindow* window, const char* title_utf8);
+/* Whether the window keeps the frame of the system. A window without the frame
+ * draws its own header bar, so the program draws the buttons of the window and
+ * the border that resizes it. The function returns 1 when the frame was set. */
+DUI_API int32_t dui_window_set_bordered(DuiWindow* window, int32_t bordered);
+/* The regions of the window that the user may drag the window by. Every
+ * region is four doubles in the units of the content of the window: the place
+ * of the left edge, the place of the upper edge, the width and the height. The
+ * regions of the window are replaced by the regions of the call. */
+DUI_API int32_t dui_window_set_drag_regions(
+    DuiWindow* window,
+    const double* rects,
+    int32_t count);
+/* The width of the border of the window that the user may resize the window
+ * by, in the units of the content of the window. The border lies at the edge
+ * of the window and comes before the regions of the drag. */
+DUI_API int32_t dui_window_set_resize_border(DuiWindow* window, double thickness);
+/* Lets the system ask the window about every point of the pointer that stands
+ * over it, so the window may be dragged by its regions and resized by its
+ * border. The function returns 1 when the window took the question. */
+DUI_API int32_t dui_window_start_drag(DuiWindow* window);
+DUI_API int32_t dui_window_minimize(DuiWindow* window);
+DUI_API int32_t dui_window_maximize(DuiWindow* window);
+DUI_API int32_t dui_window_restore(DuiWindow* window);
+/* Whether the window takes the whole screen of the display it stands on. */
+DUI_API int32_t dui_window_is_maximized(const DuiWindow* window);
+/* The platform the library runs on: 1 is macOS, 2 is Windows, 3 is the rest. */
+DUI_API int32_t dui_platform(void);
 /* Whether the window is on the screen. A window is created hidden and is
  * shown with its first frame, so a window is never visible without content. */
 DUI_API int32_t dui_window_is_visible(const DuiWindow* window);

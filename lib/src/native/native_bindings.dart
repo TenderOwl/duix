@@ -557,6 +557,7 @@ final class NativeShapeCacheStats {
 }
 
 typedef _AbiVersionNative = Uint32 Function();
+typedef _PlatformNative = Uint32 Function();
 typedef _LastErrorNative = Pointer<Utf8> Function();
 typedef _ClipboardSetNative = Int32 Function(Pointer<Utf8>);
 typedef _ClipboardGetNative = Pointer<Utf8> Function();
@@ -651,6 +652,12 @@ typedef _WindowBackgroundNative =
 typedef _WindowCursorNative = Int32 Function(Pointer<DuiWindowOpaque>, Int32);
 typedef _WindowTitleNative =
     Int32 Function(Pointer<DuiWindowOpaque>, Pointer<Utf8>);
+typedef _WindowBorderedNative = Int32 Function(Pointer<DuiWindowOpaque>, Int32);
+typedef _WindowDragRegionsNative =
+    Int32 Function(Pointer<DuiWindowOpaque>, Pointer<Double>, Int32);
+typedef _WindowResizeBorderNative =
+    Int32 Function(Pointer<DuiWindowOpaque>, Double);
+typedef _WindowStartDragNative = Int32 Function(Pointer<DuiWindowOpaque>);
 typedef _WindowFullscreenNative =
     Int32 Function(Pointer<DuiWindowOpaque>, Int32);
 typedef _HostDisplayCountNative = Int32 Function(Pointer<DuiHostOpaque>);
@@ -805,6 +812,7 @@ typedef _TextLayoutPlaceholderRectsNative =
     );
 
 typedef _AbiVersionDart = int Function();
+typedef _PlatformDart = int Function();
 typedef _LastErrorDart = Pointer<Utf8> Function();
 typedef _ClipboardSetDart = int Function(Pointer<Utf8>);
 typedef _ClipboardGetDart = Pointer<Utf8> Function();
@@ -879,6 +887,12 @@ typedef _WindowBackgroundDart = void Function(Pointer<DuiWindowOpaque>, int);
 typedef _WindowCursorDart = int Function(Pointer<DuiWindowOpaque>, int);
 typedef _WindowTitleDart =
     int Function(Pointer<DuiWindowOpaque>, Pointer<Utf8>);
+typedef _WindowBorderedDart = int Function(Pointer<DuiWindowOpaque>, int);
+typedef _WindowDragRegionsDart =
+    int Function(Pointer<DuiWindowOpaque>, Pointer<Double>, int);
+typedef _WindowResizeBorderDart =
+    int Function(Pointer<DuiWindowOpaque>, double);
+typedef _WindowStartDragDart = int Function(Pointer<DuiWindowOpaque>);
 typedef _WindowFullscreenDart = int Function(Pointer<DuiWindowOpaque>, int);
 typedef _HostDisplayCountDart = int Function(Pointer<DuiHostOpaque>);
 typedef _HostDisplayBoundsDart =
@@ -1063,6 +1077,9 @@ final class NativeBindings {
     : abiVersion = library.lookupFunction<_AbiVersionNative, _AbiVersionDart>(
         'dui_abi_version',
       ),
+      platform = library.lookupFunction<_PlatformNative, _PlatformDart>(
+        'dui_platform',
+      ),
       _lastError = library.lookupFunction<_LastErrorNative, _LastErrorDart>(
         'dui_last_error_message',
       ),
@@ -1195,6 +1212,34 @@ final class NativeBindings {
           .lookupFunction<_WindowTitleNative, _WindowTitleDart>(
             'dui_window_set_title',
           ),
+      windowSetBordered = library
+          .lookupFunction<_WindowBorderedNative, _WindowBorderedDart>(
+            'dui_window_set_bordered',
+          ),
+      windowSetDragRegions = library
+          .lookupFunction<_WindowDragRegionsNative, _WindowDragRegionsDart>(
+            'dui_window_set_drag_regions',
+          ),
+      windowSetResizeBorder = library
+          .lookupFunction<_WindowResizeBorderNative, _WindowResizeBorderDart>(
+            'dui_window_set_resize_border',
+          ),
+      windowStartDrag = library
+          .lookupFunction<_WindowStartDragNative, _WindowStartDragDart>(
+            'dui_window_start_drag',
+          ),
+      windowMinimize = library.lookupFunction<_FrameNative, _FrameDart>(
+        'dui_window_minimize',
+      ),
+      windowMaximize = library.lookupFunction<_FrameNative, _FrameDart>(
+        'dui_window_maximize',
+      ),
+      windowRestore = library.lookupFunction<_FrameNative, _FrameDart>(
+        'dui_window_restore',
+      ),
+      windowIsMaximized = library.lookupFunction<_FrameNative, _FrameDart>(
+        'dui_window_is_maximized',
+      ),
       windowIsVisible = library.lookupFunction<_FrameNative, _FrameDart>(
         'dui_window_is_visible',
       ),
@@ -1373,9 +1418,15 @@ final class NativeBindings {
   ///
   /// The version is stated in one place, so the tools that load the library
   /// and the tests that check it read the same number.
-  static const int expectedAbiVersion = 28;
+  static const int expectedAbiVersion = 29;
 
   final _AbiVersionDart abiVersion;
+
+  /// The platform the library runs on.
+  ///
+  /// The answer is a number of the native part: 1 is macOS, 2 is Windows and
+  /// 3 is the rest of the systems.
+  final _PlatformDart platform;
 
   /// The path the native library was loaded from.
   ///
@@ -1416,6 +1467,14 @@ final class NativeBindings {
   final _WindowBackgroundDart windowSetBackground;
   final _WindowCursorDart windowSetCursor;
   final _WindowTitleDart windowSetTitle;
+  final _WindowBorderedDart windowSetBordered;
+  final _WindowDragRegionsDart windowSetDragRegions;
+  final _WindowResizeBorderDart windowSetResizeBorder;
+  final _WindowStartDragDart windowStartDrag;
+  final _FrameDart windowMinimize;
+  final _FrameDart windowMaximize;
+  final _FrameDart windowRestore;
+  final _FrameDart windowIsMaximized;
   final _FrameDart windowIsVisible;
   final _WindowFullscreenDart windowSetFullscreen;
   final _FrameDart windowIsFullscreen;
