@@ -858,6 +858,29 @@ height, the small font of a caption, a hairline along its top and 12 pixels of
 room at both ends, so the last word of the bar never comes close to the round
 corner of the window.
 
+The title bar of the window is a chrome too, and the theme paints it on the
+base surface with a hairline under it. The bar of the theme of Tactile keeps a
+height of 40 pixels, 10 pixels of room at both of its ends, 6 pixels between the
+widgets of one slot, 12 pixels between the slots and 28 pixels of height for
+the widgets that stand in it:
+
+```dart
+Style<HeaderBar>(
+  setters: [
+    DuiSetter(HeaderBar.backgroundProperty, palette.surfaceBase),
+    DuiSetter(HeaderBar.bottomBorderColorProperty, palette.hairlineDivider),
+    DuiSetter(HeaderBar.heightProperty, 40.0),
+    DuiSetter(HeaderBar.horizontalPaddingProperty, 10.0),
+    DuiSetter(HeaderBar.itemSpacingProperty, 6.0),
+    DuiSetter(HeaderBar.sectionGapProperty, 12.0),
+    DuiSetter(HeaderBar.controlHeightProperty, 28.0),
+  ],
+);
+```
+
+A bar that stands over the tabs of a window keeps no line of its own, because
+the tabs have a line of their own: `HeaderBar.showBottomBorder` says it.
+
 The rows of a menu keep a column of 20 pixels for the mark of their state with a
 gap of 8 pixels while at least one row of the menu shows a mark, so the text of
 every row stands on one line; a menu without such a row keeps no column, and

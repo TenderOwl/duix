@@ -1452,6 +1452,57 @@ application.hotkeys.bind(Hotkey.parse('Ctrl+S'), save);
 await application.run(window);
 ```
 
+## The title bar of the window
+
+| Widget | What it is |
+|---|---|
+| `HeaderBar` | The strip at the top of a window that holds the title of it and the buttons of the window. |
+| `WindowControlsPlacement` | The side of the bar the buttons of the window stand on. |
+
+```dart
+final bar = HeaderBar(
+  start: [menuLabel, searchField],
+  center: Label(text: 'Notes'),
+  end: [Button(content: Label(text: 'Save'))],
+);
+```
+
+The bar holds three slots: `start` at the left edge of it, `end` at the right
+edge of it and `center` in the middle. The widget of the middle stands in the
+middle of the window and not in the middle of the room that is left between the
+two other slots, so the title of the window does not move when the menus at the
+start of the bar grow. When the room between the slots is too small for the
+widget of the middle, it takes the room that is left and cuts its text.
+
+The bar draws the buttons of the window itself when the window has no frame of
+the system. macOS keeps three round lights at the left of the bar, and the rest
+of the systems keep three flat buttons at the right of it. The side follows the
+system the program runs on — `window.platform` — and `controlsPlacement` names
+the side itself: `auto`, `left`, `right` or `none`. A press of a button of the
+window calls `window.minimize()`, `window.maximize()`, `window.restore()` or
+`window.close()`.
+
+The bar tells the window which parts of itself the pointer takes the window
+with: the empty room between the widgets of the bar is a region of the drag, so
+a person drags the window by the bar and not by a button of it. The regions
+stand in `window.dragRegions`, and the native layer hands them to the system.
+
+A window without the frame of the system draws its own title bar, so the frame
+comes off and the border that resizes the window takes its place:
+
+```dart
+final window = Window(
+  title: 'Notes',
+  content: HeaderBar(center: Label(text: 'Notes'), end: [saveButton]),
+)
+  ..hasSystemFrame = false
+  ..resizeBorder = 6;
+```
+
+The look of the bar comes from the theme: `height` (42), `horizontalPadding`
+(10), `itemSpacing` (6), `sectionGap` (12), `controlHeight` (28), `background`,
+`bottomBorderColor` and `showBottomBorder`.
+
 ## The shape of the pointer
 
 | Widget | What it is |

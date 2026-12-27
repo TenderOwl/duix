@@ -115,6 +115,30 @@ window.onCloseRequested = (window) {
 };
 ```
 
+The frame of the window belongs to the system, and the program may take it
+away: `hasSystemFrame = false` leaves the window without the frame of the
+system, and the program draws the title bar of the window itself — `HeaderBar`
+from `doc/controls.md`. A window without the frame of the system keeps no
+border of the system, so `resizeBorder` names the width of the border that
+resizes the window, and the empty room of the title bar becomes a region of the
+drag (`window.dragRegions`).
+
+```dart
+final window = Window(
+  title: 'Notes',
+  content: HeaderBar(center: Label(text: 'Notes'), end: [saveButton]),
+)
+  ..hasSystemFrame = false
+  ..resizeBorder = 6;
+```
+
+The window knows the system it runs on: `window.platform` names the family of
+it — `PlatformFamily.macOS`, `PlatformFamily.windows` or
+`PlatformFamily.other`. The buttons of the window follow it: macOS keeps them
+at the left of the title bar, and the rest of the systems keep them at the
+right. The program may also move the window itself: `window.minimize()`,
+`window.maximize()`, `window.restore()` and `window.isMaximized`.
+
 The window is also the host of the services a program needs: the focus
 manager, the popup layer, the clipboard, the file dialogs and the tree of
 semantics.
