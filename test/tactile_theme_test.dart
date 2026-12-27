@@ -447,7 +447,7 @@ void main() {
       );
       expect(
         tactileLightTheme.token(tactileControlHoverToken),
-        const Color(0x0F111418),
+        const Color(0x0A111418),
       );
       expect(
         tactileLightTheme.token(tactileTextSecondaryToken),

@@ -385,7 +385,9 @@ final class TactilePalette {
     // The contact shadow is the black of the theme at 12 percent.
     contactShadow: Color(0x1F000000),
     selection: Color(0x2E3584E4),
-    hover: Color(0x0F111418),
+    // The row under the pointer takes the black of the theme at four
+    // percent, so the row is barely there.
+    hover: Color(0x0A111418),
     track: Color(0xFFE4E7EC),
     thumb: Color(0xFFB9BFC8),
     thumbFill: Color(0xFFFFFFFF),
@@ -434,7 +436,9 @@ final class TactilePalette {
     contactShadow: Color(0x26000000),
     selection: Color(0x3D5B9BF0),
     selectionMuted: Color(0x14FFFFFF),
-    hover: Color(0x14FFFFFF),
+    // The row under the pointer takes the white of the theme at six percent,
+    // so the row is barely there.
+    hover: Color(0x0FFFFFFF),
     track: Color(0xFF33363C),
     thumb: Color(0xFF4C5058),
     thumbFill: Color(0xFFFFFFFF),
