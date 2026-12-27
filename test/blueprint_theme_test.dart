@@ -257,8 +257,8 @@ void main() {
     final tree = TreeView<String>(nodes: [TreeNode<String>('one')]);
     _blueprintWindow(tree);
 
-    expect(list.resolvedHoverColor, const Color(0x0F111418));
-    expect(tree.resolvedHoverColor, const Color(0x0F111418));
+    expect(list.resolvedHoverColor, const Color(0x0A111418));
+    expect(tree.resolvedHoverColor, const Color(0x0A111418));
   });
 
   test('the dark theme holds the row under the pointer in white', () {

@@ -755,7 +755,7 @@ list-box {
    screen does not show two accents at once. */
 list-view {
   selection-color: rgba(17, 20, 24, 0.08);
-  hover-color: rgba(17, 20, 24, 0.06);
+  hover-color: rgba(17, 20, 24, 0.04);
   row-height: 28px;
 }
 
@@ -765,7 +765,7 @@ list-view:focus {
 
 tree-view {
   selection-color: rgba(17, 20, 24, 0.08);
-  hover-color: rgba(17, 20, 24, 0.06);
+  hover-color: rgba(17, 20, 24, 0.04);
   marker-color: #5f6b7c;
   guide-color: rgba(17, 20, 24, 0.08);
   row-height: 28px;

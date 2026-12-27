@@ -242,6 +242,12 @@ final aquaLightTheme = Theme(
           StateValue(normal: Color(0x14000000), focused: Color(0xFF3B7DD8)),
         ),
         DuiSetter(ListView.rowHeightProperty, 28.0),
+        // The row under the pointer takes a neutral color that is barely
+        // there.
+        DuiSetter(
+          ListView.hoverColorProperty,
+          StateValue.constant(Color(0x0A000000)),
+        ),
       ],
     ),
     Style<ListBox>(
@@ -374,6 +380,10 @@ final aquaLightTheme = Theme(
           StateValue.constant(Color(0x14000000)),
         ),
         DuiSetter(TreeView.rowHeightProperty, 28.0),
+        DuiSetter(
+          TreeView.hoverColorProperty,
+          StateValue.constant(Color(0x0A000000)),
+        ),
       ],
     ),
     Style<CheckBox>(
@@ -853,6 +863,12 @@ final aquaDarkTheme = Theme(
           StateValue(normal: Color(0x14FFFFFF), focused: Color(0xFF8E8E93)),
         ),
         DuiSetter(ListView.rowHeightProperty, 28.0),
+        // The row under the pointer takes a neutral color that is barely
+        // there.
+        DuiSetter(
+          ListView.hoverColorProperty,
+          StateValue.constant(Color(0x0FFFFFFF)),
+        ),
       ],
     ),
     Style<ListBox>(
@@ -985,6 +1001,10 @@ final aquaDarkTheme = Theme(
           StateValue.constant(Color(0x14FFFFFF)),
         ),
         DuiSetter(TreeView.rowHeightProperty, 28.0),
+        DuiSetter(
+          TreeView.hoverColorProperty,
+          StateValue.constant(Color(0x0FFFFFFF)),
+        ),
       ],
     ),
     Style<CheckBox>(
