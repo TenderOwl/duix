@@ -42,8 +42,10 @@ final _cases = <_Case>[
       list.selectionModel.select(0);
       return list;
     },
-    [0x333B7DD8, 0xFF000000],
-    [0x338E8E93, 0xFFFFFFFF],
+    // The list does not hold the focus, so the choice stands back to a
+    // neutral color.
+    [0x14000000, 0xFF000000],
+    [0x14FFFFFF, 0xFFFFFFFF],
   ),
   _Case(
     'the list box',

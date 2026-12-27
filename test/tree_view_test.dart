@@ -255,9 +255,11 @@ void main() {
       window.renderFrame(renderer);
 
       expect(renderer.commands.whereType<DrawPathCommand>(), isNotEmpty);
-      final rects = renderer.commands.whereType<DrawRectCommand>().toList();
+      final plates = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .toList();
       expect(
-        rects.any((command) => command.paint.color.value == 0x333B7DD8),
+        plates.any((command) => command.paint.color.value == 0x14000000),
         isTrue,
         reason: 'The chosen node is marked.',
       );

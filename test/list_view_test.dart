@@ -139,11 +139,16 @@ void main() {
 
       window.renderFrame(renderer);
 
-      final rects = renderer.commands.whereType<DrawRectCommand>().toList();
+      // The list does not hold the focus, so the choice stands back to a
+      // neutral color and the plate of it is rounded.
+      final plates = renderer.commands
+          .whereType<DrawRoundedRectCommand>()
+          .toList();
       expect(
-        rects.map((command) => command.paint.color.value),
-        contains(0x333B7DD8),
+        plates.map((command) => command.paint.color.value),
+        contains(0x14000000),
       );
+      expect(plates.any((command) => command.radiusX > 0), isTrue);
     });
 
     test('the semantics of the list carry the role of a list', () {
@@ -198,9 +203,11 @@ void main() {
       await window.show();
       window.updateLayout();
 
+      // The content of the row stands in the middle of the row, and the row
+      // keeps the room of the plate of it.
       expect(
         box.elementAt(0)!.bounds.top,
-        box.bounds.top + 1 + ListBox.innerGap,
+        box.bounds.top + 1 + ListBox.innerGap + 1,
       );
     });
   });

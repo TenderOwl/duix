@@ -2,6 +2,7 @@ import 'border.dart';
 import 'button.dart';
 import 'checkbox.dart';
 import 'combo_box.dart';
+import 'css.dart';
 import 'control_look.dart';
 import 'data_grid.dart';
 import 'geometry.dart';
@@ -36,6 +37,24 @@ import 'window.dart';
 /// with it, so a custom control looks like the controls of the toolkit.
 const aquaAccentToken = ThemeToken<Color>('aqua.accent');
 
+/// The rules of CSS of the themes of the Aqua style.
+///
+/// The text of a chosen row of a list that holds the focus takes the color
+/// of the text on the accent of the theme, the way the text of a chosen row
+/// takes it in the modern Mac OS X. The choice of a list that does not hold
+/// the focus stands back to a neutral color, and the text of the row keeps
+/// the color of the text of the window.
+const _aquaStylesheet =
+    '''
+.${ListView.selectedCssClass} {
+  color: #ffffff;
+}
+
+.${ListView.selectedCssClass} label {
+  color: #ffffff;
+}
+''';
+
 /// The light theme of the Aqua style — Mac OS X Jaguar.
 ///
 /// The theme paints the whole toolkit the way Mac OS X Jaguar painted it in
@@ -50,9 +69,10 @@ const aquaAccentToken = ThemeToken<Color>('aqua.accent');
 /// The theme paints the colors of the controls. The shapes of the controls
 /// stay with the templates of the toolkit, so a program that wants rounded
 /// corners gives the control a template of its own.
-const aquaLightTheme = Theme(
+final aquaLightTheme = Theme(
   name: 'aqua-light',
   tokens: {aquaAccentToken: Color(0xFF3B7DD8)},
+  css: CssStyleSheet.parse(_aquaStylesheet),
   styles: [
     Style<Window>(
       setters: [
@@ -219,8 +239,9 @@ const aquaLightTheme = Theme(
       setters: [
         DuiSetter(
           ListView.selectionColorProperty,
-          StateValue.constant(Color(0x333B7DD8)),
+          StateValue(normal: Color(0x14000000), focused: Color(0xFF3B7DD8)),
         ),
+        DuiSetter(ListView.rowHeightProperty, 28.0),
       ],
     ),
     Style<ListBox>(
@@ -234,7 +255,11 @@ const aquaLightTheme = Theme(
           StateValue.constant(Color(0xFFC8C8CC)),
         ),
         DuiSetter(ListBox.borderWidthProperty, 1.0),
-        DuiSetter(ListBox.cornerRadiusProperty, 5.0),
+        DuiSetter(ListBox.cornerRadiusProperty, 12.0),
+        DuiSetter(
+          ListBox.separatorColorProperty,
+          StateValue.constant(Color(0xFFC8C8CC)),
+        ),
         DuiSetter(
           ListBox.lookProperty,
           StateValue.constant(
@@ -338,12 +363,17 @@ const aquaLightTheme = Theme(
       setters: [
         DuiSetter(
           TreeView.selectionColorProperty,
-          StateValue.constant(Color(0x333B7DD8)),
+          StateValue(normal: Color(0x14000000), focused: Color(0xFF3B7DD8)),
         ),
         DuiSetter(
           TreeView.markerColorProperty,
-          StateValue.constant(Color(0xFF000000)),
+          StateValue.constant(Color(0x99000000)),
         ),
+        DuiSetter(
+          TreeView.guideColorProperty,
+          StateValue.constant(Color(0x14000000)),
+        ),
+        DuiSetter(TreeView.rowHeightProperty, 28.0),
       ],
     ),
     Style<CheckBox>(
@@ -650,9 +680,10 @@ const aquaLightTheme = Theme(
 /// The shapes of the controls are the shapes of the light theme: the gradient
 /// of the fill, the shine on the body, the halo of the focus and the arrows
 /// of the scroll bar.
-const aquaDarkTheme = Theme(
+final aquaDarkTheme = Theme(
   name: 'aqua-dark',
   tokens: {aquaAccentToken: Color(0xFF8E8E93)},
+  css: CssStyleSheet.parse(_aquaStylesheet),
   styles: [
     Style<Window>(
       setters: [
@@ -819,8 +850,9 @@ const aquaDarkTheme = Theme(
       setters: [
         DuiSetter(
           ListView.selectionColorProperty,
-          StateValue.constant(Color(0x338E8E93)),
+          StateValue(normal: Color(0x14FFFFFF), focused: Color(0xFF8E8E93)),
         ),
+        DuiSetter(ListView.rowHeightProperty, 28.0),
       ],
     ),
     Style<ListBox>(
@@ -834,7 +866,11 @@ const aquaDarkTheme = Theme(
           StateValue.constant(Color(0xFF55555A)),
         ),
         DuiSetter(ListBox.borderWidthProperty, 1.0),
-        DuiSetter(ListBox.cornerRadiusProperty, 5.0),
+        DuiSetter(ListBox.cornerRadiusProperty, 12.0),
+        DuiSetter(
+          ListBox.separatorColorProperty,
+          StateValue.constant(Color(0xFF3D3D3F)),
+        ),
         DuiSetter(
           ListBox.lookProperty,
           StateValue.constant(
@@ -938,12 +974,17 @@ const aquaDarkTheme = Theme(
       setters: [
         DuiSetter(
           TreeView.selectionColorProperty,
-          StateValue.constant(Color(0x338E8E93)),
+          StateValue(normal: Color(0x14FFFFFF), focused: Color(0xFF8E8E93)),
         ),
         DuiSetter(
           TreeView.markerColorProperty,
-          StateValue.constant(Color(0xFFFFFFFF)),
+          StateValue.constant(Color(0x99FFFFFF)),
         ),
+        DuiSetter(
+          TreeView.guideColorProperty,
+          StateValue.constant(Color(0x14FFFFFF)),
+        ),
+        DuiSetter(TreeView.rowHeightProperty, 28.0),
       ],
     ),
     Style<CheckBox>(

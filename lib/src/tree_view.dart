@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
+import 'animation.dart';
 import 'controllers/event_controller.dart';
 import 'drawing.dart';
 import 'events.dart';
+import 'focus_decoration.dart';
 import 'geometry.dart';
 import 'item_pointer.dart';
 import 'item_signals.dart';
@@ -13,8 +15,10 @@ import 'path.dart';
 import 'properties.dart';
 import 'selection_model.dart';
 import 'state_value.dart';
+import 'transform.dart';
 import 'tree_node.dart';
 import 'ui_element.dart';
+import 'widget_state.dart';
 
 /// A tree of the nodes of a choice.
 ///
@@ -66,13 +70,86 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
   }
 
   /// The color of the background of the chosen node.
-  static const defaultSelectionColor = StateValue.constant(Color(0x33007AFF));
+  ///
+  /// The value holds the color of a chosen node in a tree that holds the
+  /// focus and the color of a chosen node in a tree that does not, so the
+  /// focus of the program is seen at once.
+  static const defaultSelectionColor = StateValue(
+    normal: Color(0x14000000),
+    focused: Color(0xFF007AFF),
+  );
 
   /// The color of the marker of a node with children.
   static const defaultMarkerColor = StateValue.constant(Color(0xFF000000));
 
+  /// The color of the guide between the levels of the tree.
+  static const defaultGuideColor = StateValue.constant(Color(0x00000000));
+
   /// The room every level of the tree takes.
-  static const double indentWidth = 16;
+  static const double defaultIndentWidth = 16;
+
+  /// The room every level of the tree takes.
+  static const indentWidthProperty = DuiProperty<TreeView, double>(
+    name: 'indentWidth',
+    defaultValue: defaultIndentWidth,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The least height of a row of the items.
+  ///
+  /// The value is the height every row takes at least: a row that holds more
+  /// than that keeps the height of its content.
+  static const rowHeightProperty = DuiProperty<TreeView, double>(
+    name: 'rowHeight',
+    defaultValue: 0.0,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The room between the edge of a row and the plate of the row.
+  ///
+  /// The plate of a row stands inside the row, so it does not touch the
+  /// edges of the tree and it keeps a gap to the rows around it.
+  static const defaultRowMargin = EdgeInsets.symmetric(
+    horizontal: 4,
+    vertical: 1,
+  );
+
+  /// The room between the edge of a row and the plate of the row.
+  static const rowMarginProperty = DuiProperty<TreeView, EdgeInsets>(
+    name: 'rowMargin',
+    defaultValue: defaultRowMargin,
+    affectsPaint: true,
+  );
+
+  /// The radius of the corners of the plate of a row.
+  static const defaultRowRadius = 6.0;
+
+  /// The radius of the corners of the plate of a row.
+  static const rowRadiusProperty = DuiProperty<TreeView, double>(
+    name: 'rowRadius',
+    defaultValue: defaultRowRadius,
+    affectsPaint: true,
+  );
+
+  /// The room between the edge of a row and the content of the row.
+  ///
+  /// The row of the tree keeps the room of the level of the node on its own,
+  /// so the room only keeps the marker of the node inside the plate of the
+  /// row.
+  static const rowPaddingProperty = DuiProperty<TreeView, EdgeInsets>(
+    name: 'rowPadding',
+    defaultValue: EdgeInsets.symmetric(horizontal: 8),
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The class of a row that is chosen in a tree that holds the focus.
+  ///
+  /// The class names the row for the stylesheet of CSS, so a theme can give
+  /// the text of a chosen row the color of the choice.
+  static const selectedCssClass = 'is-selected';
 
   /// The room the marker of a node takes.
   static const double markerWidth = 16;
@@ -118,6 +195,13 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
     affectsPaint: true,
   );
 
+  /// The color of the guide between the levels of the tree.
+  static const guideColorProperty = DuiProperty<TreeView, StateValue<Color>>(
+    name: 'guideColor',
+    defaultValue: defaultGuideColor,
+    affectsPaint: true,
+  );
+
   /// Whether a single click chooses the node.
   ///
   /// The property is off by default: a node is chosen by the keyboard or by
@@ -131,6 +215,7 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
   ItemTemplate<TreeNode<T>>? _nodeTemplate;
   SelectionModel _selectionModel;
   final _expanded = <TreeNode<T>>{};
+  final _markers = <TreeNode<T>, ValueAnimation>{};
   final _visible = <TreeNode<T>>[];
   final _changedListeners = <ItemsChangedListener>[];
   final _expandedHandlers = <void Function(TreeNode<T> node)>[];
@@ -186,9 +271,9 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
   /// The color of the background of the chosen node that fits the state of the
   /// tree right now.
   Color get resolvedSelectionColor =>
-      selectionColor.resolve(state) ??
-      defaultSelectionColor.resolve(state) ??
-      const Color(0x33007AFF);
+      selectionColor.resolve(selectionState) ??
+      defaultSelectionColor.resolve(selectionState) ??
+      const Color(0x14000000);
 
   /// The color of the marker of a node with children.
   StateValue<Color> get markerColor =>
@@ -201,6 +286,48 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
       markerColor.resolve(state) ??
       defaultMarkerColor.resolve(state) ??
       const Color(0xFF000000);
+
+  /// The color of the guide that fits the state of the tree right now.
+  Color get resolvedGuideColor =>
+      guideColor.resolve(state) ??
+      defaultGuideColor.resolve(state) ??
+      const Color(0x00000000);
+
+  /// The color of the guide between the levels of the tree.
+  StateValue<Color> get guideColor => getValue(guideColorProperty);
+  set guideColor(StateValue<Color> value) =>
+      setValue(guideColorProperty, value);
+
+  /// The room every level of the tree takes.
+  double get indentWidth => getValue(indentWidthProperty);
+  set indentWidth(double value) => setValue(indentWidthProperty, value);
+
+  /// The least height of a row of the items.
+  @override
+  double get rowHeight => getValue(rowHeightProperty);
+  set rowHeight(double value) => setValue(rowHeightProperty, value);
+
+  /// The room between the edge of a row and the plate of the row.
+  @override
+  EdgeInsets get rowMargin => getValue(rowMarginProperty);
+  set rowMargin(EdgeInsets value) => setValue(rowMarginProperty, value);
+
+  /// The radius of the corners of the plate of a row.
+  @override
+  double get rowRadius => getValue(rowRadiusProperty);
+  set rowRadius(double value) => setValue(rowRadiusProperty, value);
+
+  @override
+  EdgeInsets get rowInsets => getValue(rowPaddingProperty);
+
+  /// The state of the tree that the choice of the tree follows.
+  ///
+  /// The choice follows the focus and not the pointer: a tree that holds the
+  /// focus shows the choice in the color of the theme, and a tree that does
+  /// not holds it shows the choice in a neutral color, so two accents do not
+  /// burn on the screen at the same time.
+  WidgetState get selectionState =>
+      WidgetState(enabled: isEnabled, focused: isFocused);
 
   /// Whether a single click chooses the node.
   ///
@@ -219,6 +346,7 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
   void expand(TreeNode<T> node) {
     if (!node.hasChildren || _expanded.contains(node)) return;
     _expanded.add(node);
+    _turnMarker(node, expanded: true);
     emitItemExpanded(node);
     _syncItems();
   }
@@ -227,8 +355,29 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
   void collapse(TreeNode<T> node) {
     if (!_expanded.contains(node)) return;
     _expanded.remove(node);
+    _turnMarker(node, expanded: false);
     emitItemCollapsed(node);
     _syncItems();
+  }
+
+  /// Turns the marker of the node.
+  ///
+  /// The marker of a node that stands open points down, and the marker of a
+  /// node that stands closed points to the right. The marker turns while the
+  /// node opens and closes, so the eye sees the change.
+  void _turnMarker(TreeNode<T> node, {required bool expanded}) {
+    final marker = _markers[node] ??= ValueAnimation(
+      duration: const Duration(milliseconds: 120),
+      onChanged: (_) => invalidatePaint(),
+    );
+    marker.animateTo(expanded ? 0.0 : -90.0);
+  }
+
+  /// The angle of the marker of the node, in degrees.
+  double _markerAngle(TreeNode<T> node) {
+    final marker = _markers[node];
+    if (marker != null) return marker.value;
+    return _expanded.contains(node) ? 0.0 : -90.0;
   }
 
   /// Opens the node when it is closed and closes it when it is open.
@@ -308,8 +457,18 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
   Rect get focusRingBounds {
     final index = _selectionModel.selectedIndex;
     if (index < 0) return bounds;
-    return elementAt(index)?.bounds ?? bounds;
+    final row = rowBoundsAt(index);
+    if (row == null) return bounds;
+    return rowPlate(row);
   }
+
+  /// The ring of the focus follows the rounded corners of the plate of the
+  /// chosen row.
+  @override
+  FocusRingShape get defaultFocusRingShape => FocusRingShape.rounded;
+
+  @override
+  double get focusRingRadius => resolvedRowRadius;
 
   @override
   int get count => _visible.length;
@@ -324,7 +483,11 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
 
   UIElement _rowTemplate(TreeNode<T> node) {
     final template = _nodeTemplate ?? _defaultNodeTemplate;
-    return _TreeRow<T>(node: node, content: template(node));
+    return _TreeRow<T>(
+      node: node,
+      content: template(node),
+      indentWidth: indentWidth,
+    );
   }
 
   static UIElement _defaultNodeTemplate<S>(TreeNode<S> node) =>
@@ -338,6 +501,7 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
       ..clear()
       ..addAll(current);
     itemsSource = current;
+    _updateChosenRows();
     final event = _difference(previous, current);
     if (event != null) {
       for (final listener in List<ItemsChangedListener>.of(_changedListeners)) {
@@ -384,7 +548,32 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
     List<int> added,
     List<int> removed,
   ) {
+    _updateChosenRows();
     invalidatePaint();
+  }
+
+  /// Marks the rows that are chosen in a tree that holds the focus.
+  ///
+  /// The class of the row tells the stylesheet of CSS that the row is
+  /// chosen, so the text of the row takes the color of the choice.
+  void _updateChosenRows() {
+    final chosen = _selectionModel.selectedIndexes.toSet();
+    final focused = isFocused;
+    for (var index = 0; index < containerCount; index++) {
+      final element = elementAt(index);
+      if (element == null) continue;
+      if (focused && chosen.contains(index)) {
+        element.addCssClass(selectedCssClass);
+      } else {
+        element.removeCssClass(selectedCssClass);
+      }
+    }
+  }
+
+  @override
+  void onFocusChanged(bool value) {
+    super.onFocusChanged(value);
+    _updateChosenRows();
   }
 
   /// The tree answers the press on the row.
@@ -477,42 +666,91 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
     paintItemHover(context);
     final color = resolvedSelectionColor;
     for (final index in _selectionModel.selectedIndexes) {
-      final element = elementAt(index);
-      if (element == null) continue;
-      context.drawRect(element.bounds, Paint(color));
+      final row = rowBoundsAt(index);
+      if (row == null) continue;
+      paintRowPlate(context, row, color);
     }
+    _paintGuides(context);
     for (var index = 0; index < containerCount; index++) {
       final element = elementAt(index);
       if (element is! _TreeRow<T>) continue;
       final node = element.node;
       if (!node.hasChildren) continue;
       context.drawPath(
-        _markerPath(element.markerRect, isExpanded(node)),
+        _markerPath(element.markerRect, _markerAngle(node)),
         Paint(resolvedMarkerColor),
       );
     }
     super.renderCore(context);
   }
 
-  /// The path of the marker of a node with children.
-  Path _markerPath(Rect rect, bool isExpanded) {
-    final path = Path();
-    if (isExpanded) {
-      path
-        ..moveTo(Point(rect.left, rect.top + rect.height * 0.2))
-        ..lineTo(
-          Point(rect.left + rect.width / 2, rect.bottom - rect.height * 0.2),
-        )
-        ..lineTo(Point(rect.right, rect.top + rect.height * 0.2));
-    } else {
-      path
-        ..moveTo(Point(rect.left + rect.width * 0.25, rect.top))
-        ..lineTo(
-          Point(rect.left + rect.width * 0.8, rect.top + rect.height / 2),
-        )
-        ..lineTo(Point(rect.left + rect.width * 0.25, rect.bottom));
+  /// Draws the guides between the levels of the tree.
+  ///
+  /// The guide stands under every node that stands open, so the eye follows
+  /// the level of a node to the rows under it. The guide stands over the
+  /// plate of a row and under the text of it.
+  void _paintGuides(DrawingContext context) {
+    final color = resolvedGuideColor;
+    if ((color.value >> 24) == 0) return;
+    for (var index = 0; index < _visible.length; index++) {
+      final node = _visible[index];
+      if (!node.hasChildren || !_expanded.contains(node)) continue;
+      final last = _lastDescendantIndex(index);
+      if (last == null) continue;
+      final upper = rowBoundsAt(index);
+      final lower = rowBoundsAt(last);
+      if (upper == null || lower == null) continue;
+      final x =
+          rowPlate(upper).left + node.depth * indentWidth + markerSize / 2;
+      context.drawLine(
+        Point(x, upper.bottom),
+        Point(x, lower.bottom),
+        Paint(color, strokeWidth: 1),
+      );
     }
-    return path;
+  }
+
+  /// The index of the last row under the node at the index.
+  int? _lastDescendantIndex(int index) {
+    final node = _visible[index];
+    int? last;
+    for (var current = index + 1; current < _visible.length; current++) {
+      if (!_standsUnder(_visible[current], node)) break;
+      last = current;
+    }
+    return last;
+  }
+
+  /// Whether the node stands under the other node.
+  bool _standsUnder(TreeNode<T> node, TreeNode<T> other) {
+    var parent = node.parent;
+    while (parent != null) {
+      if (identical(parent, other)) return true;
+      parent = parent.parent;
+    }
+    return false;
+  }
+
+  /// The path of the marker of a node with children.
+  ///
+  /// The marker is a triangle that points down while the node stands open,
+  /// and it turns to the right while the node stands closed.
+  Path _markerPath(Rect rect, double angle) {
+    final top = rect.top + rect.height * 0.15;
+    final bottom = rect.bottom - rect.height * 0.15;
+    final path = Path()
+      ..moveTo(Point(rect.left, top))
+      ..lineTo(Point(rect.left + rect.width / 2, bottom))
+      ..lineTo(Point(rect.right, top))
+      ..close();
+    if (angle == 0) return path;
+    final center = Point(
+      rect.left + rect.width / 2,
+      rect.top + rect.height / 2,
+    );
+    return path.transformed(
+      Transform(rotation: angle * math.pi / 180).matrixAbout(center),
+    );
   }
 
   @override
@@ -531,15 +769,22 @@ final class TreeView<T> extends ItemsControl<TreeNode<T>>
 /// The row holds the content of the node and stands at the level of the node:
 /// the deeper the node, the farther the row stands from the edge of the tree.
 final class _TreeRow<T> extends Control {
-  _TreeRow({required this.node, required this.content}) {
+  _TreeRow({
+    required this.node,
+    required this.content,
+    required this.indentWidth,
+  }) {
     content.attachToParent(this);
   }
 
   final TreeNode<T> node;
   final UIElement content;
 
+  /// The room every level of the tree takes.
+  final double indentWidth;
+
   /// The room the level of the node takes.
-  double get indent => node.depth * TreeView.indentWidth;
+  double get indent => node.depth * indentWidth;
 
   /// The rectangle the marker of the node takes.
   Rect get markerRect {

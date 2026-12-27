@@ -112,9 +112,26 @@ mixin ItemPointer<T> on ItemsControl<T>, ItemSignals<T> {
     final index = hoverIndex;
     if (index == null) return;
     if (selectionModel.selectedIndexes.contains(index)) return;
-    final element = elementAt(index);
-    if (element == null) return;
-    context.drawRect(element.bounds, Paint(resolvedHoverColor));
+    final row = rowBoundsAt(index);
+    if (row == null) return;
+    paintRowPlate(context, row, resolvedHoverColor);
+  }
+
+  /// Paints the plate of a row.
+  ///
+  /// The plate stands inside the row, so it keeps the margin of the control
+  /// away from the edges of the row, and the corners of it are rounded by
+  /// the radius of the control.
+  void paintRowPlate(DrawingContext context, Rect bounds, Color color) {
+    final plate = rowPlate(bounds);
+    if (plate.width <= 0 || plate.height <= 0) return;
+    final radius = resolvedRowRadius;
+    final paint = Paint(color);
+    if (radius > 0) {
+      context.drawRoundedRect(plate, radius, radius, paint);
+      return;
+    }
+    context.drawRect(plate, paint);
   }
 
   void _pressed(PointerEventArgs args) {

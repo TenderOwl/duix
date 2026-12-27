@@ -954,6 +954,21 @@ final cssTypes = <CssType>[
     },
   ),
   CssType(
+    names: const ['list-view'],
+    matches: (element) => element is ListView,
+    properties: {
+      'selection-color': _cssColor(
+        'selection-color',
+        ListView.selectionColorProperty,
+      ),
+      'hover-color': _cssColor('hover-color', ListView.hoverColorProperty),
+      'row-height': _cssNumber('row-height', ListView.rowHeightProperty),
+      'row-radius': _cssNumber('row-radius', ListView.rowRadiusProperty),
+      'row-margin': _cssInsets('row-margin', ListView.rowMarginProperty),
+      'row-padding': _cssInsets('row-padding', ListView.rowPaddingProperty),
+    },
+  ),
+  CssType(
     names: const ['list-box', 'listbox'],
     matches: (element) => element is ListBox,
     properties: {
@@ -965,17 +980,11 @@ final cssTypes = <CssType>[
         ListBox.cornerRadiusProperty,
       ),
       'look': _cssLook('look', ListBox.lookProperty),
-    },
-  ),
-  CssType(
-    names: const ['list-view'],
-    matches: (element) => element is ListView,
-    properties: {
-      'selection-color': _cssColor(
-        'selection-color',
-        ListView.selectionColorProperty,
+      'separator-color': _cssColor(
+        'separator-color',
+        ListBox.separatorColorProperty,
       ),
-      'hover-color': _cssColor('hover-color', ListView.hoverColorProperty),
+      'row-margin': _cssInsets('row-margin', ListBox.rowMarginProperty),
     },
   ),
   CssType(
@@ -988,6 +997,12 @@ final cssTypes = <CssType>[
       ),
       'hover-color': _cssColor('hover-color', TreeView.hoverColorProperty),
       'marker-color': _cssColor('marker-color', TreeView.markerColorProperty),
+      'guide-color': _cssColor('guide-color', TreeView.guideColorProperty),
+      'row-height': _cssNumber('row-height', TreeView.rowHeightProperty),
+      'row-radius': _cssNumber('row-radius', TreeView.rowRadiusProperty),
+      'row-margin': _cssInsets('row-margin', TreeView.rowMarginProperty),
+      'row-padding': _cssInsets('row-padding', TreeView.rowPaddingProperty),
+      'indent-width': _cssNumber('indent-width', TreeView.indentWidthProperty),
     },
   ),
   CssType(

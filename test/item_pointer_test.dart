@@ -127,12 +127,12 @@ void main() {
   });
 }
 
-/// The rectangles that the list painted with the color of the row under the
+/// The plates that the list painted with the color of the row under the
 /// pointer.
-List<DrawRectCommand> _hoverRects(
+List<DrawRoundedRectCommand> _hoverRects(
   RecordingDrawingContext renderer,
   ListView<String> list,
 ) => renderer.commands
-    .whereType<DrawRectCommand>()
+    .whereType<DrawRoundedRectCommand>()
     .where((command) => command.paint.color == list.resolvedHoverColor)
     .toList();

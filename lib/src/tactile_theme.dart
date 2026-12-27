@@ -168,6 +168,7 @@ final class TactilePalette {
     required this.shadow,
     required this.contactShadow,
     required this.selection,
+    this.selectionMuted = const Color(0x14000000),
     required this.hover,
     required this.track,
     required this.thumb,
@@ -303,6 +304,12 @@ final class TactilePalette {
   /// The fill of the chosen text and of the chosen row.
   final Color selection;
 
+  /// The fill of a chosen row in a list that does not hold the focus.
+  ///
+  /// The choice stands back when the focus of the program stands
+  /// somewhere else, so the screen does not show two accents at once.
+  final Color selectionMuted;
+
   /// The fill of a row and of a flat item under the pointer.
   final Color hover;
 
@@ -426,6 +433,7 @@ final class TactilePalette {
     shadow: Color(0x14000000),
     contactShadow: Color(0x26000000),
     selection: Color(0x3D5B9BF0),
+    selectionMuted: Color(0x14FFFFFF),
     hover: Color(0x14FFFFFF),
     track: Color(0xFF33363C),
     thumb: Color(0xFF4C5058),
@@ -548,6 +556,17 @@ button.${Button.defaultButtonCssClass} icon {
 
 .${UIElement.disabledCssClass} icon {
   color: ${_cssColor(palette.disabledText)};
+}
+
+/* The text of a chosen row of a list that holds the focus. The choice of a
+   list that does not hold the focus stands back to a neutral color, so the
+   text of the row keeps the color of the text of the window. */
+.${ListView.selectedCssClass} {
+  color: ${_cssColor(palette.accent)};
+}
+
+.${ListView.selectedCssClass} label {
+  color: ${_cssColor(palette.accent)};
 }
 ''';
 
@@ -1351,9 +1370,10 @@ List<Style<dynamic>> _styles(TactilePalette palette) => [
     setters: [
       DuiSetter(
         ListView.selectionColorProperty,
-        StateValue.constant(palette.selection),
+        StateValue(normal: palette.selectionMuted, focused: palette.selection),
       ),
       DuiSetter(ListView.hoverColorProperty, _rowFill(palette)),
+      DuiSetter(ListView.rowHeightProperty, 28.0),
     ],
   ),
   Style<ListBox>(
@@ -1367,20 +1387,29 @@ List<Style<dynamic>> _styles(TactilePalette palette) => [
         StateValue.constant(palette.border),
       ),
       DuiSetter(ListBox.borderWidthProperty, 1.0),
-      DuiSetter(ListBox.cornerRadiusProperty, Radii.r8),
+      DuiSetter(ListBox.cornerRadiusProperty, Radii.r12),
+      DuiSetter(
+        ListBox.separatorColorProperty,
+        StateValue.constant(palette.hairlineDivider),
+      ),
     ],
   ),
   Style<TreeView>(
     setters: [
       DuiSetter(
         TreeView.selectionColorProperty,
-        StateValue.constant(palette.selection),
+        StateValue(normal: palette.selectionMuted, focused: palette.selection),
       ),
       DuiSetter(TreeView.hoverColorProperty, _rowFill(palette)),
       DuiSetter(
         TreeView.markerColorProperty,
         StateValue.constant(palette.mutedText),
       ),
+      DuiSetter(
+        TreeView.guideColorProperty,
+        StateValue.constant(palette.hairlineDivider),
+      ),
+      DuiSetter(TreeView.rowHeightProperty, 28.0),
     ],
   ),
   Style<DataGrid<dynamic>>(

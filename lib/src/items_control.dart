@@ -4,6 +4,7 @@ import 'drawing.dart';
 import 'geometry.dart';
 import 'label.dart';
 import 'observable_collection.dart';
+import 'scale.dart';
 import 'scroll_viewer.dart';
 import 'semantics.dart';
 import 'ui_element.dart';
@@ -134,6 +135,66 @@ class ItemsControl<T> extends Control {
   @override
   EdgeInsets get contentInsets => padding;
 
+  /// The least height of a row of the items.
+  ///
+  /// The value is the height every row takes at least: a row that holds more
+  /// than that keeps the height of its content. A control that draws its rows
+  /// as plates of their own answers with the height of the theme.
+  double get rowHeight => 0;
+
+  /// The room between the edge of a row and the plate of the row.
+  ///
+  /// The plate of a row stands inside the row, so it does not touch the
+  /// edges of the control and it keeps a gap to the rows around it.
+  EdgeInsets get rowMargin => EdgeInsets.zero;
+
+  /// The radius of the corners of the plate of a row.
+  double get rowRadius => 0;
+
+  /// The room between the edge of a row and the content of the row.
+  ///
+  /// The content of a row stands inside the plate of the row, so the room
+  /// keeps the content of the row away from the edge of the plate. A control
+  /// that draws its rows in a way of its own answers with the room of its
+  /// own.
+  EdgeInsets get rowInsets => EdgeInsets.zero;
+
+  /// The place of the row of the item at the index.
+  ///
+  /// The row is the place the item takes in the control: the item stands in
+  /// the row and the plate of the row stands around it. The place is null
+  /// when the control has no row for that item.
+  Rect? rowBoundsAt(int index) {
+    for (final container in _containers) {
+      if (container.index == index) return container.rowBounds;
+    }
+    return null;
+  }
+
+  /// The plate of a row: the row without the room that the margin keeps.
+  Rect rowPlate(Rect bounds) => bounds.deflate(rowMargin);
+
+  /// The radius of the corners of the plate of a row.
+  ///
+  /// The plate stands inside the control, so the surface of the control
+  /// leaves the radius of the plate: a card of the radius 12 that keeps the
+  /// rows 4 pixels away from its edge gives the rows the radius 8. A
+  /// control without a surface of its own takes the radius of the surface
+  /// around it, or the radius of its own.
+  double get resolvedRowRadius {
+    final own = rowRadius;
+    final property = cornerRadiusPropertyOf;
+    if (property != null) {
+      final insets = contentInsets;
+      final inset = math.max(
+        math.max(insets.left, insets.top),
+        math.max(insets.right, insets.bottom),
+      );
+      return Radii.concentric(resolveCornerRadius(property), inset);
+    }
+    return ambientCornerRadiusAbove(own) ?? own;
+  }
+
   double get estimatedItemExtent => _estimatedItemExtent;
   set estimatedItemExtent(double value) {
     if (!_virtualizing) {
@@ -166,10 +227,12 @@ class ItemsControl<T> extends Control {
   ///
   /// The place of the item is taken in the coordinates of the window, the same
   /// coordinates a pointer comes in with, so the item is found where it really
-  /// stands.
+  /// stands. The row of the item takes the place, so the room that the
+  /// content of the row keeps from the edges of the row belongs to the row
+  /// too.
   int? indexAt(Point position) {
     for (final container in _containers) {
-      if (container.element.bounds.contains(position)) {
+      if (container.rowBounds.contains(position)) {
         return container.index;
       }
     }
@@ -399,15 +462,17 @@ class ItemsControl<T> extends Control {
   Size measureCore(Size availableSize) {
     final padding = effectivePadding;
     final innerWidth = math.max(0.0, availableSize.width - padding.horizontal);
+    final insets = rowInsets;
+    final contentWidth = math.max(0.0, innerWidth - insets.horizontal);
     if (_virtualizing) {
       _updateVisibleRange(availableHeight: availableSize.height);
       var width = 0.0;
       for (final container in _containers) {
         final size = container.element.measure(
-          Size(innerWidth, double.infinity),
+          Size(contentWidth, double.infinity),
         );
         _updateKnownHeight(container.index, size.height);
-        width = math.max(width, size.width);
+        width = math.max(width, size.width + insets.horizontal);
       }
       return padding.inflateSize(Size(width, _estimatedExtent));
     }
@@ -415,9 +480,11 @@ class ItemsControl<T> extends Control {
     var width = 0.0;
     var height = 0.0;
     for (final container in _containers) {
-      final size = container.element.measure(Size(innerWidth, double.infinity));
-      width = math.max(width, size.width);
-      height += size.height;
+      final size = container.element.measure(
+        Size(contentWidth, double.infinity),
+      );
+      width = math.max(width, size.width + insets.horizontal);
+      height += _rowHeightFor(size.height);
     }
     if (_containers.length > 1) {
       height += spacing * (_containers.length - 1);
@@ -429,17 +496,43 @@ class ItemsControl<T> extends Control {
   void arrangeCore(Rect finalRect) {
     if (_virtualizing) _updateVisibleRange();
     final content = finalRect.deflate(effectivePadding);
+    final insets = rowInsets;
     for (final container in _containers) {
       final top = content.top + _extentBefore(container.index);
       final width = content.width;
-      final height = container.element
-          .measure(Size(math.max(0.0, width), double.infinity))
-          .height;
-      if (_virtualizing) _updateKnownHeight(container.index, height);
-      container.element.arrange(
-        Rect.fromLTWH(content.left, top, math.max(0.0, width), height),
+      final size = container.element.measure(
+        Size(math.max(0.0, width - insets.horizontal), double.infinity),
       );
+      if (_virtualizing) _updateKnownHeight(container.index, size.height);
+      final slot = Rect.fromLTWH(
+        content.left,
+        top,
+        math.max(0.0, width),
+        _rowHeightFor(size.height),
+      );
+      container.rowBounds = slot;
+      container.element.arrange(_contentRect(slot, size.height, insets));
     }
+  }
+
+  /// The height of a row that holds a content of the given height.
+  ///
+  /// The row takes at least the height of the theme, and it takes the room
+  /// the plate of the row keeps around the content.
+  double _rowHeightFor(double contentHeight) =>
+      math.max(rowHeight, contentHeight + rowMargin.vertical);
+
+  /// The place of the content of a row inside the row.
+  ///
+  /// The content stands in the middle of the row, so the row keeps its
+  /// rhythm even when the content of it is smaller than the row.
+  Rect _contentRect(Rect slot, double height, EdgeInsets insets) {
+    return Rect.fromLTWH(
+      slot.left + insets.left,
+      slot.top + (slot.height - height) / 2,
+      math.max(0.0, slot.width - insets.horizontal),
+      height,
+    );
   }
 
   void _updateVisibleRange({double? availableHeight}) {
@@ -530,15 +623,20 @@ class ItemsControl<T> extends Control {
     invalidateMeasure();
   }
 
-  double _heightAt(int index) =>
-      (_knownHeights[index] ?? _estimatedItemExtent) +
-      (index + 1 < _itemsSource.length ? spacing : 0);
+  double _heightAt(int index) {
+    final height = math.max(
+      rowHeight,
+      _knownHeights[index] ?? _estimatedItemExtent,
+    );
+    return height + (index + 1 < _itemsSource.length ? spacing : 0);
+  }
 
   double _extentBefore(int index) {
     if (!_virtualizing) {
       var extent = 0.0;
       for (var current = 0; current < index; current++) {
-        extent += _containers[current].element.desiredSize.height + spacing;
+        final container = _containers[current];
+        extent += _rowHeightFor(container.element.desiredSize.height) + spacing;
       }
       return extent;
     }
@@ -596,4 +694,7 @@ final class _ItemContainer<T> {
   final Object? key;
   int index;
   final UIElement element;
+
+  /// The place the row of the item takes in the control.
+  Rect rowBounds = Rect.zero;
 }

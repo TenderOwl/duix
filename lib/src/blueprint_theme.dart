@@ -746,19 +746,33 @@ list-box {
   background: #ffffff;
   border-color: rgba(17, 20, 24, 0.2);
   border-width: 1px;
-  border-radius: 4px;
+  border-radius: 12px;
+  separator-color: rgba(17, 20, 24, 0.08);
 }
 
-/* The chosen item of a list and the row under the pointer. */
+/* The chosen item of a list and the row under the pointer. The choice of a
+   list that does not hold the focus stands back to a neutral color, so the
+   screen does not show two accents at once. */
 list-view {
-  selection-color: rgba(45, 114, 210, 0.25);
+  selection-color: rgba(17, 20, 24, 0.08);
   hover-color: rgba(17, 20, 24, 0.06);
+  row-height: 28px;
+}
+
+list-view:focus {
+  selection-color: rgba(45, 114, 210, 0.25);
 }
 
 tree-view {
-  selection-color: rgba(45, 114, 210, 0.25);
+  selection-color: rgba(17, 20, 24, 0.08);
   hover-color: rgba(17, 20, 24, 0.06);
   marker-color: #5f6b7c;
+  guide-color: rgba(17, 20, 24, 0.08);
+  row-height: 28px;
+}
+
+tree-view:focus {
+  selection-color: rgba(45, 114, 210, 0.25);
 }
 
 /* The menu: the white body, the thin frame and the shadow under it. */
@@ -1533,19 +1547,33 @@ list-box {
   background: rgba(17, 20, 24, 0.3);
   border-color: rgba(255, 255, 255, 0.2);
   border-width: 1px;
-  border-radius: 4px;
+  border-radius: 12px;
+  separator-color: rgba(255, 255, 255, 0.08);
 }
 
-/* The chosen item of a list and the row under the pointer. */
+/* The chosen item of a list and the row under the pointer. The choice of a
+   list that does not hold the focus stands back to a neutral color, so the
+   screen does not show two accents at once. */
 list-view {
-  selection-color: rgba(140, 187, 255, 0.25);
+  selection-color: rgba(255, 255, 255, 0.08);
   hover-color: rgba(255, 255, 255, 0.06);
+  row-height: 28px;
+}
+
+list-view:focus {
+  selection-color: rgba(140, 187, 255, 0.25);
 }
 
 tree-view {
-  selection-color: rgba(140, 187, 255, 0.25);
+  selection-color: rgba(255, 255, 255, 0.08);
   hover-color: rgba(255, 255, 255, 0.06);
   marker-color: #abb3bf;
+  guide-color: rgba(255, 255, 255, 0.08);
+  row-height: 28px;
+}
+
+tree-view:focus {
+  selection-color: rgba(140, 187, 255, 0.25);
 }
 
 /* The menu: the dark body, the thin frame and the shadow under it. */

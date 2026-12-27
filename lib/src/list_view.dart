@@ -14,6 +14,7 @@ import 'popup.dart';
 import 'selection_model.dart';
 import 'state_value.dart';
 import 'ui_element.dart';
+import 'widget_state.dart';
 
 /// A list of items that a program can choose from.
 ///
@@ -76,7 +77,14 @@ final class ListView<T> extends ItemsControl<T>
   }
 
   /// The color of the background of the chosen items.
-  static const defaultSelectionColor = StateValue.constant(Color(0x33007AFF));
+  ///
+  /// The value holds the color of a chosen item in a list that holds the
+  /// focus and the color of a chosen item in a list that does not, so the
+  /// focus of the program is seen at once.
+  static const defaultSelectionColor = StateValue(
+    normal: Color(0x14000000),
+    focused: Color(0xFF007AFF),
+  );
 
   /// The color of the background of the chosen items.
   ///
@@ -106,6 +114,65 @@ final class ListView<T> extends ItemsControl<T>
   @override
   set hoverColor(StateValue<Color> value) =>
       setValue(hoverColorProperty, value);
+
+  /// The least height of a row of the items.
+  ///
+  /// The value is the height every row takes at least: a row that holds more
+  /// than that keeps the height of its content. A theme that keeps the
+  /// rhythm of the rows sets the height, so the rows of every list of the
+  /// program stand the same way.
+  static const rowHeightProperty = DuiProperty<ListView, double>(
+    name: 'rowHeight',
+    defaultValue: 0.0,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The room between the edge of a row and the plate of the row.
+  ///
+  /// The plate of a row stands inside the row, so it does not touch the
+  /// edges of the list and it keeps a gap to the rows around it.
+  static const defaultRowMargin = EdgeInsets.symmetric(
+    horizontal: 4,
+    vertical: 1,
+  );
+
+  /// The room between the edge of a row and the plate of the row.
+  static const rowMarginProperty = DuiProperty<ListView, EdgeInsets>(
+    name: 'rowMargin',
+    defaultValue: defaultRowMargin,
+    affectsPaint: true,
+  );
+
+  /// The radius of the corners of the plate of a row.
+  static const defaultRowRadius = 6.0;
+
+  /// The radius of the corners of the plate of a row.
+  static const rowRadiusProperty = DuiProperty<ListView, double>(
+    name: 'rowRadius',
+    defaultValue: defaultRowRadius,
+    affectsPaint: true,
+  );
+
+  /// The room between the edge of a row and the content of the row.
+  ///
+  /// The content of a row stands inside the plate of the row, so the room
+  /// keeps the text of the row away from the edge of the plate.
+  static const defaultRowPadding = EdgeInsets.symmetric(horizontal: 12);
+
+  /// The room between the edge of a row and the content of the row.
+  static const rowPaddingProperty = DuiProperty<ListView, EdgeInsets>(
+    name: 'rowPadding',
+    defaultValue: defaultRowPadding,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The class of a row that is chosen in a list that holds the focus.
+  ///
+  /// The class names the row for the stylesheet of CSS, so a theme can give
+  /// the text of a chosen row the color of the choice.
+  static const selectedCssClass = 'is-selected';
 
   /// Whether a single click chooses the item.
   ///
@@ -169,12 +236,43 @@ final class ListView<T> extends ItemsControl<T>
   set activateOnSingleClick(bool value) =>
       setValue(activateOnSingleClickProperty, value);
 
+  /// The least height of a row of the items.
+  @override
+  double get rowHeight => getValue(rowHeightProperty);
+  set rowHeight(double value) => setValue(rowHeightProperty, value);
+
+  /// The room between the edge of a row and the plate of the row.
+  @override
+  EdgeInsets get rowMargin => getValue(rowMarginProperty);
+  set rowMargin(EdgeInsets value) => setValue(rowMarginProperty, value);
+
+  /// The radius of the corners of the plate of a row.
+  @override
+  double get rowRadius => getValue(rowRadiusProperty);
+  set rowRadius(double value) => setValue(rowRadiusProperty, value);
+
+  /// The room between the edge of a row and the content of the row.
+  EdgeInsets get rowPadding => getValue(rowPaddingProperty);
+  set rowPadding(EdgeInsets value) => setValue(rowPaddingProperty, value);
+
+  @override
+  EdgeInsets get rowInsets => rowPadding;
+
+  /// The state of the list that the choice of the list follows.
+  ///
+  /// The choice follows the focus and not the pointer: a list that holds the
+  /// focus shows the choice in the color of the theme, and a list that does
+  /// not holds it shows the choice in a neutral color, so two accents do not
+  /// burn on the screen at the same time.
+  WidgetState get selectionState =>
+      WidgetState(enabled: isEnabled, focused: isFocused);
+
   /// The color of the background of the chosen items that fits the state of
   /// the list right now.
   Color get resolvedSelectionColor =>
-      selectionColor.resolve(state) ??
-      defaultSelectionColor.resolve(state) ??
-      const Color(0x33007AFF);
+      selectionColor.resolve(selectionState) ??
+      defaultSelectionColor.resolve(selectionState) ??
+      const Color(0x14000000);
 
   /// The item that is chosen now.
   T? get selectedItem {
@@ -221,6 +319,7 @@ final class ListView<T> extends ItemsControl<T>
   /// Shows the items the list has now.
   void _syncItems() {
     itemsSource = _visibleItems();
+    _updateChosenRows();
   }
 
   List<T> _visibleItems() {
@@ -240,7 +339,32 @@ final class ListView<T> extends ItemsControl<T>
     List<int> added,
     List<int> removed,
   ) {
+    _updateChosenRows();
     invalidatePaint();
+  }
+
+  /// Marks the rows that are chosen in a list that holds the focus.
+  ///
+  /// The class of the row tells the stylesheet of CSS that the row is
+  /// chosen, so the text of the row takes the color of the choice.
+  void _updateChosenRows() {
+    final chosen = _selectionModel.selectedIndexes.toSet();
+    final focused = isFocused;
+    for (var index = 0; index < containerCount; index++) {
+      final element = elementAt(index);
+      if (element == null) continue;
+      if (focused && chosen.contains(index)) {
+        element.addCssClass(selectedCssClass);
+      } else {
+        element.removeCssClass(selectedCssClass);
+      }
+    }
+  }
+
+  @override
+  void onFocusChanged(bool value) {
+    super.onFocusChanged(value);
+    _updateChosenRows();
   }
 
   void _keyDown(Object sender, KeyEventArgs args) {
@@ -278,8 +402,18 @@ final class ListView<T> extends ItemsControl<T>
   Rect get focusRingBounds {
     final index = _selectionModel.selectedIndex;
     if (index < 0) return bounds;
-    return elementAt(index)?.bounds ?? bounds;
+    final row = rowBoundsAt(index);
+    if (row == null) return bounds;
+    return rowPlate(row);
   }
+
+  /// The ring of the focus follows the rounded corners of the plate of the
+  /// chosen row.
+  @override
+  FocusRingShape get defaultFocusRingShape => FocusRingShape.rounded;
+
+  @override
+  double get focusRingRadius => resolvedRowRadius;
 
   /// The list takes the focus, so a program can walk the items with the
   /// keyboard.
@@ -300,9 +434,9 @@ final class ListView<T> extends ItemsControl<T>
     paintItemHover(context);
     final color = resolvedSelectionColor;
     for (final index in _selectionModel.selectedIndexes) {
-      final element = elementAt(index);
-      if (element == null) continue;
-      context.drawRect(element.bounds, Paint(color));
+      final row = rowBoundsAt(index);
+      if (row == null) continue;
+      paintRowPlate(context, row, color);
     }
     super.renderCore(context);
     if (showsFocusRing) {
@@ -343,8 +477,50 @@ final class ListBox<T> extends ListView<T>
   /// The space between the frame of the box and the items.
   ///
   /// The items of the box do not lie on the line of the frame, so the text
-  /// stands a little away from it.
-  static const double innerGap = 4;
+  /// stands a little away from it. The room keeps the corners of the box and
+  /// the corners of the plate of a row concentric with one another.
+  static const double innerGap = 3;
+
+  /// The room between the edge of a row and the plate of the row.
+  ///
+  /// The frame of the box keeps the room of the rows already, so the plate of
+  /// a row stands at the edge of the content of the box and the corners of
+  /// the plate stay concentric with the corners of the box.
+  static const defaultRowMargin = EdgeInsets.symmetric(vertical: 1);
+
+  /// The room between the edge of a row and the plate of the row.
+  static const rowMarginProperty = DuiProperty<ListBox, EdgeInsets>(
+    name: 'rowMargin',
+    defaultValue: defaultRowMargin,
+    affectsPaint: true,
+  );
+
+  @override
+  EdgeInsets get rowMargin => getValue(rowMarginProperty);
+  @override
+  set rowMargin(EdgeInsets value) => setValue(rowMarginProperty, value);
+
+  /// The color of the line between the rows of the box.
+  ///
+  /// The value holds the color in every state of the box, so a theme can
+  /// tell how the line looks under the pointer.
+  static const defaultSeparatorColor = StateValue.constant(Color(0x00000000));
+
+  /// The color of the line between the rows of the box.
+  static const separatorColorProperty = DuiProperty<ListBox, StateValue<Color>>(
+    name: 'separatorColor',
+    defaultValue: defaultSeparatorColor,
+    affectsPaint: true,
+  );
+
+  /// The room between the edge of the content of the box and the line
+  /// between the rows.
+  static const double separatorInset = 12;
+
+  /// The color of the line between the rows of the box.
+  StateValue<Color> get separatorColor => getValue(separatorColorProperty);
+  set separatorColor(StateValue<Color> value) =>
+      setValue(separatorColorProperty, value);
 
   /// The color of the background of the box.
   static const defaultBackgroundColor = StateValue.constant(Color(0xFFFFFFFF));
@@ -469,8 +645,39 @@ final class ListBox<T> extends ListView<T>
       radiusX: radius,
       radiusY: radius,
     );
+    _paintSeparators(context);
     super.renderCore(context);
   }
+
+  /// Draws the lines between the rows of the box.
+  ///
+  /// The line stands between two rows and keeps the room of the inset from
+  /// the edges of the content of the box. A line that stands under a row
+  /// that stands out — a chosen row or a row under the pointer — is left
+  /// away, so the row keeps the shape of its own.
+  void _paintSeparators(DrawingContext context) {
+    final color = separatorColor.resolve(state);
+    if (color == null || (color.value >> 24) == 0) return;
+    for (var index = 0; index + 1 < containerCount; index++) {
+      final upper = rowBoundsAt(index);
+      final lower = rowBoundsAt(index + 1);
+      if (upper == null || lower == null) continue;
+      if (_standsOut(index) || _standsOut(index + 1)) continue;
+      final left = upper.left + separatorInset;
+      final right = upper.right - separatorInset;
+      if (right <= left) continue;
+      final y = (upper.bottom + lower.top) / 2;
+      context.drawLine(
+        Point(left, y),
+        Point(right, y),
+        Paint(color, strokeWidth: 1),
+      );
+    }
+  }
+
+  /// Whether the row at the index stands out.
+  bool _standsOut(int index) =>
+      selectionModel.selectedIndexes.contains(index) || hoverIndex == index;
 
   /// The look of the frame of the list box.
   ///
