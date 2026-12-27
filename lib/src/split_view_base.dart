@@ -42,6 +42,21 @@ abstract class SplitViewBase extends Control {
   /// The color of the line of the border.
   static const Color defaultHandleColor = Color(0x1F000000);
 
+  /// The width of the band around the line that takes the pointer.
+  ///
+  /// The line of the border is thin, so a band of a few pixels around it
+  /// takes the pointer: the band is wider than the line and it is centered on
+  /// it.
+  static const double defaultHandleWidth = 6;
+
+  /// The color of the line of the border under the pointer.
+  ///
+  /// A color of no color keeps the line as it is under the pointer as well.
+  static const Color defaultHandleHoverColor = Color(0x00000000);
+
+  /// The time the pointer rests over the line before the line stands out.
+  static const Duration defaultHandleHoverDelay = Duration(milliseconds: 120);
+
   /// The color of the shadow under a panel that stands over the other part.
   static const Color defaultShadowColor = Color(0x33000000);
 
@@ -55,6 +70,29 @@ abstract class SplitViewBase extends Control {
         defaultValue: StateValue.constant(defaultHandleColor),
         affectsPaint: true,
       );
+
+  /// The width of the band around the line of the border that takes the
+  /// pointer.
+  static const handleWidthProperty = DuiProperty<SplitViewBase, double>(
+    name: 'handleWidth',
+    defaultValue: defaultHandleWidth,
+    affectsMeasure: true,
+  );
+
+  /// The color of the line of the border under the pointer.
+  static const handleHoverColorProperty = DuiProperty<SplitViewBase, Color>(
+    name: 'handleHoverColor',
+    defaultValue: defaultHandleHoverColor,
+    affectsPaint: true,
+  );
+
+  /// The time the pointer rests over the line of the border before the line
+  /// stands out.
+  static const handleHoverDelayProperty = DuiProperty<SplitViewBase, Duration>(
+    name: 'handleHoverDelay',
+    defaultValue: defaultHandleHoverDelay,
+    affectsPaint: true,
+  );
 
   /// The color of the shadow under a panel that stands over the other part.
   static const shadowColorProperty = DuiProperty<SplitViewBase, Color>(
@@ -165,6 +203,31 @@ abstract class SplitViewBase extends Control {
   set handleColor(StateValue<Color> value) =>
       setValue(handleColorProperty, value);
 
+  /// The width of the band around the line of the border that takes the
+  /// pointer.
+  ///
+  /// The line of the border is thin, so a band of a few pixels around it takes
+  /// the pointer. The band is centered on the line, so half of it stands on
+  /// the one part and half on the other.
+  double get handleWidth => getValue(handleWidthProperty);
+  set handleWidth(double value) => setValue(handleWidthProperty, value);
+
+  /// The color of the line of the border under the pointer.
+  ///
+  /// The line stands out under the pointer, but only after the pointer has
+  /// rested over it for a while: the line of a border that changes the width
+  /// should not blink every time the pointer passes over it on its way
+  /// somewhere else.
+  Color get handleHoverColor => getValue(handleHoverColorProperty);
+  set handleHoverColor(Color value) =>
+      setValue(handleHoverColorProperty, value);
+
+  /// The time the pointer rests over the line of the border before the line
+  /// stands out.
+  Duration get handleHoverDelay => getValue(handleHoverDelayProperty);
+  set handleHoverDelay(Duration value) =>
+      setValue(handleHoverDelayProperty, value);
+
   /// The color of the shadow under a panel that stands over the other part.
   Color get shadowColor => getValue(shadowColorProperty);
   set shadowColor(Color value) => setValue(shadowColorProperty, value);
@@ -205,6 +268,12 @@ abstract class SplitViewBase extends Control {
 
   /// The area of the other part right now.
   Rect get otherRect => isFloating ? _area : _otherRect(_area, _effectiveWidth);
+
+  /// The border between the two parts.
+  ///
+  /// The border is a line that takes the pointer, and a program may read the
+  /// state of it: the line stands out under the pointer that rests over it.
+  SplitHandle get handle => _handle;
 
   @override
   bool get isFocusable => false;
@@ -258,6 +327,10 @@ abstract class SplitViewBase extends Control {
 
     otherPane?.arrange(_otherRect(finalRect, width));
     sizedPane?.arrange(_sizedRect(finalRect, width));
+    // The band around the line of the border is as wide as the theme says.
+    _handle
+      ..width = handleWidth
+      ..height = handleWidth;
     _handle.arrange(_handleRect(finalRect, width));
   }
 
@@ -279,6 +352,8 @@ abstract class SplitViewBase extends Control {
     sizedPane?.render(context);
     otherPane?.render(context);
     _handle.color = _resolvedHandleColor;
+    _handle.hoverColor = handleHoverColor;
+    _handle.hoverDelay = handleHoverDelay;
     _handle.render(context);
   }
 
@@ -352,7 +427,7 @@ abstract class SplitViewBase extends Control {
   }
 
   Rect _handleRect(Rect area, double width) {
-    final band = SplitHandle.defaultWidth;
+    final band = handleWidth;
     final sized = _sizedRect(area, width);
     final center = isRightToLeft
         ? (firstPaneHasTheWidth ? sized.left : sized.right)

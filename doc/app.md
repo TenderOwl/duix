@@ -231,6 +231,38 @@ final list = ListView<String>(
 );
 ```
 
+A window of a program that shows two parts — a sidebar and a page — is built
+of a `NavigationSplitView` and two bars of their own. The bar over the sidebar
+keeps the fill of the sidebar and the bar over the page keeps the fill of the
+canvas, and a button that moves from one bar to the other comes back with the
+sidebar:
+
+```dart
+final split = NavigationSplitView(
+  sidebar: sidebarColumn,
+  content: contentColumn,
+  sidebarWidth: 230,
+  minSidebarWidth: 180,
+  maxSidebarWidth: 320,
+);
+
+void toggleSidebar() {
+  if (split.collapsed) {
+    split.collapsed = false;
+    sidebarBar.start = [menuButton, searchField];
+    contentBar.start = [title];
+  } else {
+    split.collapsed = true;
+    sidebarBar.start = [searchField];
+    contentBar.start = [menuButton, title];
+  }
+}
+```
+
+The `example/split_showcase.dart` program is a whole screen of this shape: a
+sidebar with a tree, two bars of their own, cards with settings and the palette
+of the commands over the content.
+
 `doc/usage.md` describes the properties, the bindings, the events and the
 models of the library in detail.
 

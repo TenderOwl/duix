@@ -863,6 +863,38 @@ The tokens of the theme are `tactileAccentToken`,
 `tactileSurfaceInteractiveToken`, `tactileBorderToken`, `tactileTextToken`,
 `tactileMutedTextToken` and `tactileShadowToken`.
 
+### The layers of the dark theme
+
+The dark theme is the hard one: a shadow is not seen on a dark canvas, so the
+depth of the layers is built with the lightness of the color and not with a
+shadow. The palette is computed in the OKLCH color space, so the gray of the
+theme takes the hue of the accent with a chroma of 0.012 and the layers stand
+a step away from each other by their lightness:
+
+| Layer | Lightness | What it is |
+|---|---|---|
+| The sidebar | 0.15 | The deepest layer of the window: the glass of the sidebar. |
+| The canvas | 0.18 | The surface the program works on. |
+| The card | 0.215 | The group of the settings and the popups. |
+| The control | 0.255 | The buttons and the fields that stand above the card. |
+
+A card of the dark theme has a line of the white with the opacity 0.08 around
+it and a highlight of the white with the opacity 0.14 along its upper edge, so
+the card reads as a surface that catches the light. The rows inside a card
+are told from each other by a line of the white with the opacity 0.06, which
+stays quiet.
+
+The hue of the accent is a number from 0 to 360, and 255 is the default. A
+theme of another hue is built from the same rules:
+
+```dart
+final theme = tactileThemeWithHue(isDark: true, hue: 28);
+final palette = TactilePalette.darkForHue(28);
+```
+
+The sidebar has a token of its own — `tactileSidebarToken` — so a program may
+paint the bar over the sidebar with the fill of the theme.
+
 ### The chrome of an application
 
 A window of a desktop stands on two surfaces: the **chrome** — the strip of the

@@ -412,9 +412,11 @@ final class HeaderBar extends Panel {
 
   /// The widgets at the start of the bar.
   List<UIElement> get start => List<UIElement>.unmodifiable(_start);
+  set start(List<UIElement> value) => _setSlot(_start, value);
 
   /// The widgets at the end of the bar.
   List<UIElement> get end => List<UIElement>.unmodifiable(_end);
+  set end(List<UIElement> value) => _setSlot(_end, value);
 
   /// The widget in the middle of the bar.
   UIElement? get center => _center;
@@ -459,6 +461,51 @@ final class HeaderBar extends Panel {
   void onChildrenChanged() {
     super.onChildrenChanged();
     invalidateMeasure();
+  }
+
+  /// Puts the widgets of a slot in place of the old ones.
+  ///
+  /// The widgets that leave the slot leave the bar with it, and the widgets
+  /// that come into the slot come into the bar with it. A program that moves
+  /// a widget from one bar to another takes it out of the first bar and puts
+  /// it into the second one.
+  void _setSlot(List<UIElement> slot, List<UIElement> value) {
+    if (identical(slot, value)) return;
+    // A widget that comes into the slot may come from another bar, and then it
+    // leaves the bar that holds it now. The widget leaves its old place
+    // before it comes into the new one, so it never belongs to two parents at
+    // the same time.
+    for (final child in value) {
+      final parent = child.logicalParent;
+      if (parent == null) continue;
+      if (identical(parent, this)) {
+        // The widget is in another slot of this bar.
+        _forget(child);
+        children.remove(child);
+      } else {
+        if (parent is HeaderBar) parent._forget(child);
+        parent.removeChild(child);
+      }
+    }
+    for (final child in slot.toList()) {
+      children.remove(child);
+    }
+    slot
+      ..clear()
+      ..addAll(value);
+    for (final child in slot) {
+      children.add(child);
+    }
+    invalidateMeasure();
+  }
+
+  /// Takes a widget out of the slots of the bar.
+  ///
+  /// The widget leaves the bar, so the slots of the bar do not keep it.
+  void _forget(UIElement child) {
+    _start.remove(child);
+    _end.remove(child);
+    if (identical(_center, child)) _center = null;
   }
 
   @override

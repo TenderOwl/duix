@@ -1324,8 +1324,28 @@ hears about a pane that took another size through
 `NavigationSplitView` follows `AdwNavigationSplitView` of libadwaita: the
 sidebar stands at the start of the window and the content takes the rest of it.
 The border between them can be dragged, so the width of the sidebar follows
-the pointer. It holds `sidebarWidth` (240), `minSidebarWidth` (180),
+the pointer. It holds `sidebarWidth` (230), `minSidebarWidth` (180),
 `maxSidebarWidth` (320), `minContentWidth` (360) and `breakpoint` (400).
+
+The border between the parts of a split view is a handle of its own. The room
+that takes the pointer around it is wider than the line itself: `handleWidth`
+(6) is the width of that room, so the pointer takes the border when it rests
+within three pixels of the line. The line is `handleColor`, and the pointer
+that rests on it turns into the arrow that resizes the parts. The line takes
+the color of `handleHoverColor` after the pointer has rested on it for
+`handleHoverDelay` (120 milliseconds), so the line does not flash when the
+pointer passes it by.
+
+```dart
+final split = NavigationSplitView(
+  sidebar: sidebar,
+  content: content,
+)
+  ..handleWidth = 6
+  ..handleColor = const Color(0x14FFFFFF)
+  ..handleHoverColor = const Color(0x99589CF0)
+  ..handleHoverDelay = const Duration(milliseconds: 120);
+```
 
 A narrow window has no room for two parts: the sidebar steps over the content
 and stands above it as a panel, and the content takes the whole width. The
@@ -1442,6 +1462,54 @@ The press of the keys goes first to the element that holds the focus, so a
 field of the window takes the press of the copy before the hotkey of the window
 sees it.
 
+## The palette of the commands
+
+| Widget | What it is |
+|---|---|
+| `CommandPalette` | An overlay that runs the commands of the program by their names. |
+| `CommandPaletteItem` | A command of the palette with its title, its category and its hotkey. |
+
+```dart
+final palette = CommandPalette(
+  items: [
+    CommandPaletteItem(
+      title: 'Save the document',
+      category: 'File',
+      hotkey: Hotkey.parse('Ctrl+S'),
+      command: save,
+    ),
+    CommandPaletteItem(
+      title: 'Change the theme',
+      category: 'View',
+      command: changeTheme,
+    ),
+  ],
+);
+
+final window = Window(content: Overlay(child: page)..addOverlay(palette));
+window.hotkeys.bind(
+  Hotkey.parse('Ctrl+K'),
+  CallbackCommand(name: 'palette', onExecute: () => palette.open()),
+);
+```
+
+`CommandPalette` stands over the content of the window: the room around it is
+dimmed with `scrimColor`, and the card of the palette stands in the middle of
+it. The palette is closed at the start, and `open()`, `close()` and `isOpen`
+tell it what to do; a press outside of the card closes it, and the Escape key
+closes it too.
+
+The field at the top of the card takes the name of a command. The palette keeps
+the items whose title matches the name of the field: the letters of the name
+have to stand in the title in the same order, so `save` finds "Save the
+document". The item that stands first is chosen, the arrow keys move the
+choice down and up, and the Return key runs the command of the chosen item.
+`setItems()` puts another list of commands into the palette.
+
+The card of the palette is `width` (560) wide and takes at most
+`maxListHeight` (320) of the height of the list of the commands, and it stands
+`topMargin` (72) below the top edge of the window.
+
 ## The menu bar of the program
 
 | Widget | What it is |
@@ -1525,6 +1593,16 @@ middle of the window and not in the middle of the room that is left between the
 two other slots, so the title of the window does not move when the menus at the
 start of the bar grow. When the room between the slots is too small for the
 widget of the middle, it takes the room that is left and cuts its text.
+
+The slots are read and written: a program may put another widget into a slot
+of the bar at any time. A widget that moves from one bar to another leaves the
+first bar with it, so a program may move a button of the sidebar into the bar
+over the content:
+
+```dart
+sidebarBar.start = [searchField];
+contentBar.start = [menuButton, title];
+```
 
 The bar draws the buttons of the window itself when the window has no frame of
 the system. macOS keeps three round lights at the left of the bar, and the rest

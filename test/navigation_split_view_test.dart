@@ -14,10 +14,10 @@ void main() {
         window.updateLayout();
 
         expect(sidebar.bounds.left, closeTo(0, 0.001));
-        expect(sidebar.bounds.width, closeTo(240, 0.001));
+        expect(sidebar.bounds.width, closeTo(230, 0.001));
         expect(sidebar.bounds.height, closeTo(400, 0.001));
-        expect(content.bounds.left, closeTo(240, 0.001));
-        expect(content.bounds.width, closeTo(360, 0.001));
+        expect(content.bounds.left, closeTo(230, 0.001));
+        expect(content.bounds.width, closeTo(370, 0.001));
         expect(content.bounds.height, closeTo(400, 0.001));
       },
     );
@@ -34,9 +34,9 @@ void main() {
         window.updateLayout();
 
         expect(sidebar.bounds.right, closeTo(600, 0.001));
-        expect(sidebar.bounds.width, closeTo(240, 0.001));
-        expect(content.bounds.right, closeTo(360, 0.001));
-        expect(content.bounds.width, closeTo(360, 0.001));
+        expect(sidebar.bounds.width, closeTo(230, 0.001));
+        expect(content.bounds.right, closeTo(370, 0.001));
+        expect(content.bounds.width, closeTo(370, 0.001));
       },
     );
 
@@ -49,7 +49,7 @@ void main() {
       window.updateLayout();
 
       // The border stands at the end of the sidebar.
-      window.dispatchPointerDown(Point(240, 200));
+      window.dispatchPointerDown(Point(230, 200));
       window.dispatchPointerMove(Point(280, 200));
       window.dispatchPointerUp(Point(280, 200));
       window.updateLayout();
@@ -72,7 +72,7 @@ void main() {
         await window.show();
         window.updateLayout();
 
-        window.dispatchPointerDown(Point(240, 200));
+        window.dispatchPointerDown(Point(230, 200));
         window.dispatchPointerMove(Point(600, 200));
         window.dispatchPointerUp(Point(600, 200));
         window.updateLayout();
@@ -152,7 +152,7 @@ void main() {
       expect(split.isSidebarShown, isTrue);
       // The panel stands at the start of the window over the content.
       expect(sidebar.bounds.left, closeTo(0, 0.001));
-      expect(sidebar.bounds.width, closeTo(240, 0.001));
+      expect(sidebar.bounds.width, closeTo(230, 0.001));
       // The content keeps the whole window.
       expect(content.bounds.width, closeTo(320, 0.001));
     });
@@ -211,8 +211,8 @@ void main() {
         window.updateLayout();
 
         expect(split.isCollapsed, isFalse);
-        expect(sidebar.bounds.width, closeTo(240, 0.001));
-        expect(content.bounds.left, closeTo(240, 0.001));
+        expect(sidebar.bounds.width, closeTo(230, 0.001));
+        expect(content.bounds.left, closeTo(230, 0.001));
       },
     );
 
@@ -281,8 +281,61 @@ void main() {
       window.updateLayout();
 
       expect(split.sidebar, same(second));
-      expect(second.bounds.width, closeTo(240, 0.001));
+      expect(second.bounds.width, closeTo(230, 0.001));
       expect(first.logicalParent, isNull);
+    });
+  });
+
+  group('the border of a split view', () {
+    test('takes the pointer in a narrow band around the line', () async {
+      final split = NavigationSplitView(
+        sidebar: Label(text: 'menu'),
+        content: Label(text: 'content'),
+      );
+      final window = Window(width: 900, height: 400, content: split)
+        ..theme = tactileDarkTheme;
+      await window.show();
+      window.updateLayout();
+
+      // The band is six pixels wide and it stands on the line: three pixels
+      // on the one side and three on the other.
+      expect(split.handleWidth, 6);
+      expect(split.handle.bounds.width, closeTo(6, 0.001));
+      expect(split.handle.bounds.left, closeTo(227, 0.001));
+
+      // The line of the border is a hairline of the theme.
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+      expect(split.handle.color, const Color(0x14FFFFFF));
+    });
+
+    test('stands out under a pointer that rests over it', () async {
+      final split = NavigationSplitView(
+        sidebar: Label(text: 'menu'),
+        content: Label(text: 'content'),
+      );
+      final window = Window(width: 900, height: 400, content: split)
+        ..theme = tactileDarkTheme;
+      await window.show();
+      window.updateLayout();
+
+      // The line stands out with the accent of the theme, but only after the
+      // pointer has rested over it for a moment: a pointer that passes over
+      // the border on its way somewhere else leaves no trace.
+      expect(split.handleHoverColor, const Color(0x99589CF0));
+      expect(split.handleHoverDelay, const Duration(milliseconds: 120));
+
+      window.dispatchPointerMove(const Point(230, 200));
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      expect(split.handle.isHighlighted, isFalse);
+
+      await Future<void>.delayed(const Duration(milliseconds: 140));
+      expect(split.handle.isHighlighted, isTrue);
+
+      // The pointer leaves the line, and the line goes back to its own color
+      // at once.
+      window.dispatchPointerMove(const Point(100, 200));
+      expect(split.handle.isHighlighted, isFalse);
     });
   });
 }

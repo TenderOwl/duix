@@ -1,4 +1,5 @@
 import 'package:duix/dui.dart';
+import 'package:duix/icons.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -100,6 +101,61 @@ void main() {
       final bounds = shape.path.bounds;
       expect(bounds?.left, closeTo(1, 0.001));
       expect(bounds?.right, closeTo(9, 0.001));
+    });
+
+    test('an arc with radii that are too small stays a path', () {
+      // The radii of the arc are smaller than the distance between its ends,
+      // so they have to grow until they reach them. The rounding of the
+      // numbers can leave the arc without a single point, and then the icon
+      // of it stays empty.
+      final picture = parseSvg(
+        '<svg viewBox="0 0 256 256">'
+        '<path d="M58.34,69.66A8,8,0,0,0,69.66,58.34"/>'
+        '</svg>',
+      );
+
+      final path = picture.shapes.single.path;
+      final curves = path.commands.where(
+        (command) => command.type == PathCommandType.cubic,
+      );
+      expect(curves, isNotEmpty);
+      for (final command in path.commands) {
+        for (final value in [
+          command.x1,
+          command.y1,
+          command.x2,
+          command.y2,
+          command.x3,
+          command.y3,
+        ]) {
+          expect(value.isFinite, isTrue, reason: 'a point of the path');
+        }
+      }
+    });
+
+    test('every icon of the set is a path of numbers', () {
+      // An icon whose path holds a value that is not a number cannot be drawn,
+      // and the button that shows it shows an empty plate.
+      for (final name in phosphorIcons.keys) {
+        final picture = parseSvg(
+          phosphorIcons[name]!,
+          color: const Color(0xFFFFFFFF),
+        );
+        for (final shape in picture.shapes) {
+          for (final command in shape.path.commands) {
+            for (final value in [
+              command.x1,
+              command.y1,
+              command.x2,
+              command.y2,
+              command.x3,
+              command.y3,
+            ]) {
+              expect(value.isFinite, isTrue, reason: 'the icon $name');
+            }
+          }
+        }
+      }
     });
 
     test('the transform of a group moves its shapes', () {

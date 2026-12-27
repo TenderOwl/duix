@@ -43,44 +43,52 @@ final class OverlayAlignment {
 /// top.
 final class Overlay extends Panel {
   Overlay({UIElement? child, Iterable<UIElement> overlays = const []}) {
-    if (child != null) children.add(child);
+    if (child != null) this.child = child;
     for (final overlay in overlays) {
       addOverlay(overlay);
     }
   }
 
   final _alignments = <UIElement, OverlayAlignment>{};
+  UIElement? _child;
 
   /// The child that stands under the overlays.
   ///
-  /// The main child is the first child of the overlay. It takes the whole
-  /// area of the overlay.
-  UIElement? get child => children.isEmpty ? null : children.first;
+  /// The main child takes the whole area of the overlay, and the overlays
+  /// stand above it. The main child is kept apart from the overlays, so a
+  /// program may put the overlays in place before it puts the main child.
+  UIElement? get child => _child;
 
   /// Replaces the main child of the overlay.
   ///
   /// The child that was the main one leaves the overlay, and the new one
-  /// stands under the overlays.
+  /// stands under the overlays that are already there.
   set child(UIElement? value) {
-    final current = child;
-    if (identical(current, value)) return;
+    if (identical(_child, value)) return;
+    final current = _child;
     if (value != null) {
       if (value.logicalParent != null) {
         throw StateError('The child already belongs to another parent.');
       }
-      if (current == null) {
-        children.insert(0, value);
-      } else {
-        children[0] = value;
-      }
+      _child = value;
+      // The main child stands under the overlays, so it takes the first
+      // place among the children.
+      children.insert(0, value);
+      if (current != null) children.remove(current);
       return;
     }
-    if (current != null) children.removeAt(0);
+    _child = null;
+    if (current != null) children.remove(current);
   }
 
   /// The children that stand above the main child.
-  List<UIElement> get overlays =>
-      children.length > 1 ? children.sublist(1) : const <UIElement>[];
+  List<UIElement> get overlays {
+    final child = _child;
+    if (child == null) return List<UIElement>.unmodifiable(children);
+    return List<UIElement>.unmodifiable(
+      children.where((element) => !identical(element, child)),
+    );
+  }
 
   /// Adds a child above the main child.
   ///
@@ -92,6 +100,9 @@ final class Overlay extends Panel {
     HorizontalAlignment horizontal = HorizontalAlignment.start,
     VerticalAlignment vertical = VerticalAlignment.top,
   }) {
+    if (identical(child, _child)) {
+      throw StateError('The main child cannot stand above itself.');
+    }
     children.add(child);
     _alignments[child] = OverlayAlignment(
       horizontal: horizontal,
@@ -108,6 +119,9 @@ final class Overlay extends Panel {
 
   /// Removes an overlay child.
   void removeOverlay(UIElement child) {
+    if (identical(child, _child)) {
+      throw StateError('The main child cannot be taken away as an overlay.');
+    }
     final index = children.indexOf(child);
     if (index < 0) return;
     _alignments.remove(child);
@@ -117,6 +131,7 @@ final class Overlay extends Panel {
   @override
   void removeChild(UIElement child) {
     _alignments.remove(child);
+    if (identical(child, _child)) _child = null;
     super.removeChild(child);
   }
 

@@ -170,7 +170,7 @@ void main() {
       // away from the edges of the strip that holds the bar.
       final plate = renderer.commands
           .whereType<DrawRoundedRectCommand>()
-          .where((command) => command.paint.color == const Color(0x2E3584E4))
+          .where((command) => command.paint.color == const Color(0x2E3484E4))
           .toList();
       expect(plate, isNotEmpty);
       expect(plate.first.radiusX, 6);

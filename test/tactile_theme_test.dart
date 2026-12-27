@@ -79,7 +79,7 @@ void main() {
     test('gives the program its three surfaces as tokens', () {
       expect(
         tactileLightTheme.token(tactileSurfaceBaseToken),
-        const Color(0xFFF3F4F6),
+        const Color(0xFFF1F4F8),
       );
       expect(
         tactileLightTheme.token(tactileSurfaceElevatedToken),
@@ -91,19 +91,19 @@ void main() {
       );
       expect(
         tactileDarkTheme.token(tactileSurfaceBaseToken),
-        const Color(0xFF1B1C1F),
+        const Color(0xFF0E1217),
       );
       expect(
         tactileDarkTheme.token(tactileSurfaceElevatedToken),
-        const Color(0xFF24262A),
+        const Color(0xFF161A1F),
       );
       expect(
         tactileDarkTheme.token(tactileSurfaceInteractiveToken),
-        const Color(0xFF2C2F34),
+        const Color(0xFF1E2329),
       );
       expect(
         tactileLightTheme.token(tactileAccentToken),
-        const Color(0xFF3584E4),
+        const Color(0xFF3484E4),
       );
     });
 
@@ -129,11 +129,11 @@ void main() {
       final card = Surface(content: StackPanel(children: [button, field, box]));
       final window = Window(content: card)..theme = tactileLightTheme;
 
-      expect(window.resolvedBackground, const Color(0xFFF3F4F6));
+      expect(window.resolvedBackground, const Color(0xFFF1F4F8));
       expect(card.resolvedBackground, const Color(0xFFFFFFFF));
       expect(button.resolvedBackground, const Color(0xFFFFFFFF));
       expect(field.resolvedBackground, const Color(0xFFFFFFFF));
-      expect(box.resolvedBoxCheckedFillColor, const Color(0xFF3584E4));
+      expect(box.resolvedBoxCheckedFillColor, const Color(0xFF3484E4));
     });
 
     test('takes the dark surfaces in the dark theme', () {
@@ -141,9 +141,9 @@ void main() {
       final card = Surface(content: button);
       final window = Window(content: card)..theme = tactileDarkTheme;
 
-      expect(window.resolvedBackground, const Color(0xFF1B1C1F));
-      expect(card.resolvedBackground, const Color(0xFF24262A));
-      expect(button.resolvedBackground, const Color(0xFF2C2F34));
+      expect(window.resolvedBackground, const Color(0xFF0E1217));
+      expect(card.resolvedBackground, const Color(0xFF161A1F));
+      expect(button.resolvedBackground, const Color(0xFF1E2329));
     });
 
     test('keeps every spacing of the theme on the grid', () {
@@ -276,7 +276,7 @@ void main() {
       expect(button.focusRingWidth, 3);
       expect(button.focusRingOffset, 2.5);
       expect(button.focusRingKeyboardOnly, isTrue);
-      expect(button.resolvedFocusRingColor, const Color(0x473584E4));
+      expect(button.resolvedFocusRingColor, const Color(0x473484E4));
       expect(button.paintReach, greaterThanOrEqualTo(4));
     });
 
@@ -295,11 +295,11 @@ void main() {
       final look = button.resolvedLook;
       // The top is Oklch(0.62, 0.21, 250) and the bottom is
       // Oklch(0.55, 0.21, 250).
-      expect(look.gradientTop, const Color(0xFF0087FD));
-      expect(look.gradientBottom, const Color(0xFF0070E5));
+      expect(look.gradientTop, const Color(0xFF1186FE));
+      expect(look.gradientBottom, const Color(0xFF0071E4));
       expect(look.highlightWidth, 1);
       expect(look.highlightColor, const Color(0x59FFFFFF));
-      expect(button.resolvedBorderColor, const Color(0xFF0058BF));
+      expect(button.resolvedBorderColor, const Color(0xFF005ABE));
       // The default button rests: the theme takes the pulse away.
       expect(button.resolvedPulseStrength, 0);
       expect(button.pulsePhase, 0);
@@ -333,7 +333,7 @@ void main() {
       Window(content: button).theme = tactileLightTheme;
 
       expect(button.hasCssClass(Button.defaultButtonCssClass), isFalse);
-      expect(label.resolvedColor, const Color(0xFFA0A5AD));
+      expect(label.resolvedColor, const Color(0xFF9FA5AD));
     });
 
     test('gives the text of a control out of use the muted color', () {
@@ -345,7 +345,7 @@ void main() {
           tactileLightTheme;
 
       expect(button.hasCssClass(UIElement.disabledCssClass), isTrue);
-      expect(label.resolvedColor, const Color(0xFFA0A5AD));
+      expect(label.resolvedColor, const Color(0xFF9FA5AD));
       expect(enabled.resolvedColor, const Color(0xFF1C1E21));
     });
 
@@ -420,7 +420,7 @@ void main() {
       // to a step away from it, and the shadow under the button is small and
       // close.
       expect(look.gradientTop, const Color(0xFFFFFFFF));
-      expect(look.gradientBottom, const Color(0xFFF7F8FA));
+      expect(look.gradientBottom, const Color(0xFFF5F8FC));
       expect(look.shadowColor, const Color(0x1F000000));
       expect(look.shadowBlur, 1.5);
       expect(look.shadowOffsetY, 1);
@@ -436,8 +436,8 @@ void main() {
       // percent, and the lower edge of the default button is a darker blue.
       expect(button.resolvedBorderColor, const Color(0xFFDFE2E7));
       expect(button.resolvedBorderBottomColor, const Color(0x24000000));
-      expect(accent.resolvedBorderColor, const Color(0xFF0058BF));
-      expect(accent.resolvedBorderBottomColor, const Color(0xFF00479C));
+      expect(accent.resolvedBorderColor, const Color(0xFF005ABE));
+      expect(accent.resolvedBorderBottomColor, const Color(0xFF00499B));
     });
 
     test('gives the thumb of a slider a line and a close shadow', () {
@@ -485,7 +485,7 @@ void main() {
     test('names the tokens of the strips of a window', () {
       expect(
         tactileLightTheme.token(tactileCanvasBaseToken),
-        const Color(0xFFF3F4F6),
+        const Color(0xFFF1F4F8),
       );
       expect(
         tactileLightTheme.token(tactileHairlineDividerToken),
@@ -497,7 +497,7 @@ void main() {
       );
       expect(
         tactileLightTheme.token(tactileTextSecondaryToken),
-        const Color(0xFF5C6169),
+        const Color(0xFF5B6169),
       );
       expect(tactileLightTheme.token(tactileCaptionSizeToken), 11.5);
       expect(tactileLightTheme.token(tactileTabBarHeightToken), 30);
@@ -525,7 +525,7 @@ void main() {
       Window(content: StackPanel(children: [bar, view])).theme =
           tactileLightTheme;
 
-      expect(bar.background, const Color(0xFFF3F4F6));
+      expect(bar.background, const Color(0xFFF1F4F8));
       expect(bar.dividerColor, const Color(0x14000000));
       expect(bar.themeMinHeight, 30);
 
@@ -605,7 +605,7 @@ void main() {
       final bar = StatusBar(text: 'Ln 1, Col 1');
       Window(content: bar).theme = tactileLightTheme;
 
-      expect(bar.background, const Color(0xFFF3F4F6));
+      expect(bar.background, const Color(0xFFF1F4F8));
       expect(bar.themeMinHeight, 24);
       expect(bar.fontSize, 11.5);
       expect(bar.borderColor, const Color(0x14000000));
@@ -621,6 +621,70 @@ void main() {
       Window(content: separator).theme = tactileLightTheme;
 
       expect(separator.color.normal, const Color(0x14000000));
+    });
+  });
+
+  group('the theme of a hue of the accent', () {
+    test('paints the accent and the layers of gray with the hue', () {
+      final blue = TactilePalette.darkForHue(255);
+      final gold = TactilePalette.darkForHue(90);
+
+      // The accent takes the hue, and the layers of gray carry the tint of
+      // it: the canvas of the content is a gray of a step away from the
+      // white, and it takes the hue of the accent with it.
+      expect(gold.accent, isNot(blue.accent));
+      expect(gold.surfaceBase, isNot(blue.surfaceBase));
+      // The gold of the hue of 90 stands closer to the red than the blue of
+      // the hue of 255 does.
+      expect(gold.surfaceBase.red, greaterThan(blue.surfaceBase.red));
+      expect(gold.surfaceBase.blue, lessThan(blue.surfaceBase.blue));
+    });
+
+    test('keeps the steps of the lightness of the dark theme', () {
+      final palette = TactilePalette.darkForHue(90);
+
+      // The sidebar is the deepest layer, the canvas comes above it, the card
+      // above the canvas and the control above the card.
+      final layers = <Color>[
+        palette.sidebar,
+        palette.surfaceBase,
+        palette.surfaceElevated,
+        palette.surfaceInteractive,
+      ];
+      for (var index = 1; index < layers.length; index++) {
+        expect(
+          layers[index].red,
+          greaterThan(layers[index - 1].red),
+          reason: 'the layer $index stands above the layer ${index - 1}',
+        );
+      }
+    });
+
+    test('repaints the controls that are already there', () {
+      final button = Button(content: Label(text: 'Buy'));
+      final window = Window(content: button)..theme = tactileDarkTheme;
+      final before = button.resolvedBackground;
+
+      window.theme = tactileThemeWithHue(isDark: true, hue: 90);
+
+      // The tree of the controls stands the same, but the theme paints it
+      // with the new hue.
+      expect(button.resolvedBackground, isNot(before));
+      expect(
+        window.theme!.token(tactileAccentToken),
+        TactilePalette.darkForHue(90).accent,
+      );
+    });
+
+    test('names the color of the sidebar of a window', () {
+      expect(
+        tactileDarkTheme.token(tactileSidebarToken),
+        const Color(0xFF080C11),
+      );
+      expect(
+        tactileLightTheme.token(tactileSidebarToken),
+        const Color(0xFFE8EBEF),
+      );
     });
   });
 }

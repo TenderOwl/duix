@@ -40,7 +40,7 @@ final class NavigationSplitView extends SplitViewBase {
   }
 
   /// The width of the sidebar.
-  static const double defaultSidebarWidth = 240;
+  static const double defaultSidebarWidth = 230;
 
   /// The smallest width of the sidebar.
   static const double defaultMinSidebarWidth = 180;

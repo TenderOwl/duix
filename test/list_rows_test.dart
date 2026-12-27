@@ -67,7 +67,7 @@ void main() {
       // theme.
       list.focus();
       expect(list.isFocused, isTrue);
-      expect(list.resolvedSelectionColor, const Color(0x2E3584E4));
+      expect(list.resolvedSelectionColor, const Color(0x2E3484E4));
 
       // The focus stands somewhere else, so the choice stands back to a
       // neutral color.
@@ -98,7 +98,7 @@ void main() {
         isFalse,
       );
       final texts = renderer.commands.whereType<DrawTextCommand>().toList();
-      expect(texts.first.color, const Color(0xFF3584E4));
+      expect(texts.first.color, const Color(0xFF3484E4));
       expect(texts.last.color, const Color(0xFF1C1E21));
     });
   });

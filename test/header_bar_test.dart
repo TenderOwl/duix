@@ -45,6 +45,35 @@ void main() {
       );
     });
 
+    test('a widget moves from one bar to another', () {
+      final button = box(30, 28);
+      final first = plainBar(start: [button]);
+      final second = plainBar();
+      final window = Window(
+        width: 400,
+        height: 300,
+        content: StackPanel(children: [first, second]),
+      );
+      window.updateLayout();
+
+      // The widget comes into the second bar while the first bar still holds
+      // it, so it has to leave the first bar with all its rights.
+      second.start = [button];
+      window.updateLayout();
+
+      expect(first.start, isEmpty);
+      expect(second.start, [button]);
+      expect(button.logicalParent, same(second));
+
+      // And it can go back the same way.
+      first.start = [button];
+      window.updateLayout();
+
+      expect(second.start, isEmpty);
+      expect(first.start, [button]);
+      expect(button.logicalParent, same(first));
+    });
+
     test('the widget of the middle stands in the middle of the window', () {
       final start = box(120, 28);
       final center = box(80, 28);
@@ -152,7 +181,7 @@ void main() {
       expect(bar.itemSpacing, 6);
       expect(bar.sectionGap, 12);
       expect(bar.controlHeight, 28);
-      expect(bar.background, const Color(0xFFF3F4F6));
+      expect(bar.background, const Color(0xFFF1F4F8));
       expect(bar.bottomBorderColor, const Color(0x14000000));
       expect(bar.bottomBorderWidth, 1);
       expect(bar.controlsDividerColor, const Color(0x14000000));

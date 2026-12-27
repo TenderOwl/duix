@@ -114,6 +114,22 @@ final class ElementChildrenList extends ListBase<UIElement> {
     return element;
   }
 
+  /// Takes an element out of the list.
+  ///
+  /// The list of the children is a list of elements that belong to the panel,
+  /// so the element that leaves the list has to leave the panel with it. The
+  /// list of the library moves the last element of the list into the place of
+  /// the element that leaves, and that element still belongs to the panel, so
+  /// the move is refused. The element is taken out by its place instead.
+  @override
+  bool remove(Object? element) {
+    if (element is! UIElement) return false;
+    final index = _items.indexOf(element);
+    if (index < 0) return false;
+    removeAt(index);
+    return true;
+  }
+
   @override
   void clear() {
     for (final element in _items) {

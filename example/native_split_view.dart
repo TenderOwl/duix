@@ -93,15 +93,15 @@ Future<void> main(List<String> args) async {
       await host.showWindow(window);
       window.updateLayout();
 
-      if (sidebar.bounds.left != 0 || sidebar.bounds.width != 240) {
+      if (sidebar.bounds.left != 0 || sidebar.bounds.width != 230) {
         throw StateError('The sidebar did not take its place in the window.');
       }
-      if (content.bounds.left != 240) {
+      if (content.bounds.left != 230) {
         throw StateError('The content did not take the room of the sidebar.');
       }
 
       // The border between the sidebar and the content follows the pointer.
-      window.dispatchPointerDown(Point(240, 300));
+      window.dispatchPointerDown(Point(230, 300));
       window.dispatchPointerMove(Point(300, 300));
       window.dispatchPointerUp(Point(300, 300));
       window.updateLayout();

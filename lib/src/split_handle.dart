@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'controllers/drag_controller.dart';
 import 'cursor.dart';
 import 'drawing.dart';
+import 'events.dart';
 import 'geometry.dart';
 import 'ui_element.dart';
 
@@ -10,6 +13,11 @@ import 'ui_element.dart';
 /// border can be caught with the pointer even when the line itself is thin.
 /// The handle follows the pointer while the button is held and tells the
 /// owner of the split view how far the pointer went.
+///
+/// The line stands out under the pointer, but only after the pointer has
+/// rested over it for a while: the line of a border that changes the width
+/// should not blink every time the pointer passes over it on its way
+/// somewhere else.
 ///
 /// The handle is not focusable: the keyboard belongs to the parts that it
 /// divides.
@@ -24,6 +32,8 @@ final class SplitHandle extends Control {
     _applyCursor();
     _drag = DragController()..addDragListener(_dragged);
     addController(_drag);
+    addHandler(UIElement.pointerEnter, _pointerEnter);
+    addHandler(UIElement.pointerLeave, _pointerLeave);
   }
 
   /// The width of the band around the line that takes the pointer.
@@ -71,6 +81,23 @@ final class SplitHandle extends Control {
   /// The color of the line.
   Color color = const Color(0x1F000000);
 
+  /// The color of the line under the pointer.
+  ///
+  /// A color of no color keeps the line as it is under the pointer as well.
+  Color hoverColor = const Color(0x00000000);
+
+  /// The time the pointer rests over the line before the line stands out.
+  Duration hoverDelay = defaultHoverDelay;
+
+  /// The time the pointer rests over the line before the line stands out.
+  static const Duration defaultHoverDelay = Duration(milliseconds: 120);
+
+  /// Whether the line stands out under the pointer.
+  bool get isHighlighted => _isHighlighted;
+
+  bool _isHighlighted = false;
+  Timer? _hoverTimer;
+
   late final DragController _drag;
 
   @override
@@ -90,12 +117,16 @@ final class SplitHandle extends Control {
   void renderCore(DrawingContext context) {
     final rect = bounds;
     if (rect.width <= 0 || rect.height <= 0) return;
+    final paint = Paint(
+      _isHighlighted ? hoverColor : color,
+      strokeWidth: thickness,
+    );
     if (_orientation == Orientation.vertical) {
       final center = rect.left + rect.width / 2;
       context.drawLine(
         Point(center, rect.top),
         Point(center, rect.bottom),
-        Paint(color, strokeWidth: thickness),
+        paint,
       );
       return;
     }
@@ -103,8 +134,43 @@ final class SplitHandle extends Control {
     context.drawLine(
       Point(rect.left, center),
       Point(rect.right, center),
-      Paint(color, strokeWidth: thickness),
+      paint,
     );
+  }
+
+  /// The pointer came over the line.
+  ///
+  /// The line stands out only after the pointer has rested over it for a
+  /// while, so a pointer that passes over the border on its way somewhere
+  /// else leaves no trace.
+  void _pointerEnter(Object sender, PointerEventArgs args) {
+    _hoverTimer?.cancel();
+    _hoverTimer = Timer(hoverDelay, () {
+      _hoverTimer = null;
+      if (_isHighlighted) return;
+      _isHighlighted = true;
+      invalidatePaint();
+    });
+  }
+
+  /// The pointer left the line.
+  ///
+  /// The line goes back to its own color at once: the pointer is not over it
+  /// anymore, and a line that waits before it fades away would keep a trace
+  /// of the pointer that is gone.
+  void _pointerLeave(Object sender, PointerEventArgs args) {
+    _hoverTimer?.cancel();
+    _hoverTimer = null;
+    if (!_isHighlighted) return;
+    _isHighlighted = false;
+    invalidatePaint();
+  }
+
+  @override
+  void onUnmounted() {
+    _hoverTimer?.cancel();
+    _hoverTimer = null;
+    super.onUnmounted();
   }
 
   void _dragged(DragEventArgs args) => onDragged(args);

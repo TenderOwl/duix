@@ -81,7 +81,7 @@ void main() {
       await window.show();
       window.updateLayout();
 
-      expect(split.sidebarWidth, closeTo(240, 0.001));
+      expect(split.sidebarWidth, closeTo(230, 0.001));
 
       // The window becomes narrow, so the breakpoint is applied.
       window.resize(380, 400);
@@ -92,7 +92,7 @@ void main() {
       // breakpoint was applied comes back.
       window.resize(600, 400);
       window.updateLayout();
-      expect(split.sidebarWidth, closeTo(240, 0.001));
+      expect(split.sidebarWidth, closeTo(230, 0.001));
     });
 
     test(
@@ -200,7 +200,7 @@ void main() {
       window.updateLayout();
 
       // The view is not in the tree any more, so the breakpoint is not applied.
-      expect(split.sidebarWidth, closeTo(240, 0.001));
+      expect(split.sidebarWidth, closeTo(230, 0.001));
     });
 
     test('the height of the window is a condition too', () async {
@@ -226,7 +226,7 @@ void main() {
       final window = Window(width: 600, height: 400, content: view);
       await window.show();
       window.updateLayout();
-      expect(split.sidebarWidth, closeTo(240, 0.001));
+      expect(split.sidebarWidth, closeTo(230, 0.001));
 
       window.resize(600, 250);
       window.updateLayout();
@@ -287,7 +287,7 @@ void main() {
         // comes back.
         window.resize(600, 400);
         window.updateLayout();
-        expect(split.sidebarWidth, closeTo(240, 0.001));
+        expect(split.sidebarWidth, closeTo(230, 0.001));
       },
     );
 
@@ -319,7 +319,7 @@ void main() {
       // came back.
       view.breakpoints = const [];
       window.updateLayout();
-      expect(split.sidebarWidth, closeTo(240, 0.001));
+      expect(split.sidebarWidth, closeTo(230, 0.001));
     });
   });
 }

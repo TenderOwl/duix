@@ -1190,7 +1190,11 @@ final class _PathBuilder {
     final denominator = rx2 * y1 * y1 + ry2 * x1 * x1;
     var factor = 0.0;
     if (denominator > 0) {
-      factor = math.sqrt(numerator / denominator);
+      // The radii grow until they reach the ends of the arc, and then the
+      // numerator is zero. The rounding of the numbers can make it a little
+      // less than zero, and a root of a negative number is not a number: the
+      // arc would be a path of nothing, and the picture would stay empty.
+      factor = math.sqrt(math.max(0.0, numerator / denominator));
     }
     if (largeArc == sweep) factor = -factor;
     final cx1 = factor * radiusX * y1 / radiusY;
