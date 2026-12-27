@@ -264,6 +264,61 @@ The text of a combo box follows the theme as well: the placeholder takes the
 color of `ComboBox.colorProperty`, so it takes the color of the theme and the
 color of the state of the field instead of a color of its own.
 
+## The rows of a list
+
+The rows of a list and of a tree are plates: the chosen row and the row under
+the pointer stand on a plate that keeps away from the edges of the list, and
+the corners of the plate are rounded. A theme tells how the plate looks with
+four values:
+
+| Value | What it is |
+|---|---|
+| `rowHeight` | The least height of a row. |
+| `rowMargin` | The room between the edge of a row and the plate of the row. |
+| `rowRadius` | The radius of the corners of the plate of the row. |
+| `rowPadding` | The room between the plate of the row and the content of the row. |
+
+The radius of the plate follows the rule of the concentric radius: a list box
+of the radius 12 that keeps its rows 4 pixels away from its edge gives the
+rows the radius 8. A theme that wants a radius of its own sets it, and the
+value of the theme wins over the concentric one.
+
+The three states of a row are told apart by three colors:
+
+- the row under the pointer takes `hoverColor`, a neutral color that is
+  barely there;
+- the chosen row of a list that holds the focus takes the `focused` branch of
+  `selectionColor`, the accent of the theme;
+- the chosen row of a list that does not hold the focus takes the resting
+  branch of `selectionColor`, a neutral gray, so the screen does not show two
+  accents at once.
+
+The text of the chosen row of a list that holds the focus takes the color of
+the choice with a rule of CSS. The row of a list holds the class
+`ListView.selectedCssClass`, so the rule reaches the text of the row:
+
+```css
+.is-selected {
+  color: #3584e4;
+}
+
+.is-selected label {
+  color: #3584e4;
+}
+```
+
+The first rule reaches the text of a row that is a text itself, the second one
+reaches the text that stands inside the row, as the row of a tree does.
+
+A list box draws a line between its rows with `ListBox.separatorColorProperty`.
+The line keeps `ListBox.separatorInset` pixels from the edges of the content of
+the box, and it is left away under a row that stands out.
+
+A tree draws a guide under every node that stands open with
+`TreeView.guideColorProperty`. The guide stands under the marker of the node
+and follows it down to the last row under it. The marker of a node turns a
+quarter of a circle while the node opens and closes.
+
 ## The order of the styles
 
 The styles of a theme are applied in the order they come: a style that comes
