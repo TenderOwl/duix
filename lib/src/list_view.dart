@@ -187,6 +187,9 @@ final class ListView<T> extends ItemsControl<T>
   FilterModel<T>? _filterModel;
   SelectionModel _selectionModel;
 
+  /// The rows that hold the class of a chosen row right now.
+  final _chosenRows = <UIElement>[];
+
   /// The model with the items of the list.
   ListModel<T>? get model => _model;
   set model(ListModel<T>? value) {
@@ -346,19 +349,25 @@ final class ListView<T> extends ItemsControl<T>
   /// Marks the rows that are chosen in a list that holds the focus.
   ///
   /// The class of the row tells the stylesheet of CSS that the row is
-  /// chosen, so the text of the row takes the color of the choice.
+  /// chosen, so the text of the row takes the color of the choice. The rows
+  /// that stood out before and stand out no more lose the class.
   void _updateChosenRows() {
-    final chosen = _selectionModel.selectedIndexes.toSet();
-    final focused = isFocused;
-    for (var index = 0; index < containerCount; index++) {
+    final chosen = isFocused
+        ? _selectionModel.selectedIndexes.toSet()
+        : const <int>{};
+    final marked = <UIElement>[];
+    for (final index in chosen) {
       final element = elementAt(index);
       if (element == null) continue;
-      if (focused && chosen.contains(index)) {
-        element.addCssClass(selectedCssClass);
-      } else {
-        element.removeCssClass(selectedCssClass);
-      }
+      element.addCssClass(selectedCssClass);
+      marked.add(element);
     }
+    for (final element in _chosenRows) {
+      if (!marked.contains(element)) element.removeCssClass(selectedCssClass);
+    }
+    _chosenRows
+      ..clear()
+      ..addAll(marked);
   }
 
   @override
