@@ -327,6 +327,53 @@ void main() {
       expect(label.resolvedColor, const Color(0xFFFFFFFF));
     });
 
+    test('the text of the default button stands out on its fill', () {
+      // The white text of the theme is weak on a bright fill, so the fill of
+      // the default button of the dark theme stands a step deeper than the
+      // accent of the theme, and the white stands out on it for every hue.
+      for (var hue = 0.0; hue < 360.0; hue += 15.0) {
+        final palette = TactilePalette.darkForHue(hue);
+        expect(
+          contrastRatio(palette.defaultButtonTop, palette.onAccent),
+          greaterThanOrEqualTo(3.0),
+          reason: 'the text on the top of the button at the hue $hue',
+        );
+        expect(
+          contrastRatio(palette.defaultButtonBottom, palette.onAccent),
+          greaterThanOrEqualTo(3.0),
+          reason: 'the text on the bottom of the button at the hue $hue',
+        );
+      }
+    });
+
+    test('the text of the default button takes the color that stands out', () {
+      // The white of the theme is weak on the bright accent of a turquoise
+      // hue, so the text of the button takes the near black of the theme.
+      final palette = TactilePalette.lightForHue(180);
+
+      expect(palette.onAccent, isNot(const Color(0xFFFFFFFF)));
+      expect(
+        contrastRatio(palette.defaultButtonTop, palette.onAccent),
+        greaterThan(
+          contrastRatio(palette.defaultButtonTop, const Color(0xFFFFFFFF)),
+        ),
+      );
+    });
+
+    test(
+      'a button that keeps no plate takes a soft fill under the pointer',
+      () {
+        final button = Button(icon: 'sun', variant: ButtonVariant.minimal);
+        final window = Window(width: 200, height: 100, content: button)
+          ..theme = tactileDarkTheme;
+        window.updateLayout();
+
+        expect(button.hasCssClass(ButtonVariant.minimal.cssClass!), isTrue);
+        expect(button.resolvedBackground.value, 0x00000000);
+        expect(button.borderWidth, 0);
+      },
+    );
+
     test('keeps the text of the theme on a default button out of use', () {
       final label = Label(text: 'OK');
       final button = Button(content: label, isDefault: true)..isEnabled = false;
@@ -489,7 +536,7 @@ void main() {
       );
       expect(
         tactileLightTheme.token(tactileHairlineDividerToken),
-        const Color(0x14000000),
+        const Color(0x1F000000),
       );
       expect(
         tactileLightTheme.token(tactileControlHoverToken),
@@ -511,7 +558,7 @@ void main() {
       expect(tactileLightTheme.token(tactilePopoverShadowOffsetYToken), 8);
       expect(
         tactileDarkTheme.token(tactileHairlineDividerToken),
-        const Color(0x14FFFFFF),
+        const Color(0x1FFFFFFF),
       );
       expect(
         tactileDarkTheme.token(tactilePopoverShadowColorToken),
@@ -526,14 +573,14 @@ void main() {
           tactileLightTheme;
 
       expect(bar.background, const Color(0xFFF1F4F8));
-      expect(bar.dividerColor, const Color(0x14000000));
+      expect(bar.dividerColor, const Color(0x1F000000));
       expect(bar.themeMinHeight, 30);
 
       final button = bar.buttons.single;
       expect(button.cornerRadius, 8);
       expect(button.bottomCornerRadius, 0);
       expect(button.selectedFill.normal, const Color(0xFFFFFFFF));
-      expect(button.borderColor.normal, const Color(0x14000000));
+      expect(button.borderColor.normal, const Color(0x1F000000));
       expect(button.borderWidth, 1);
       // A tab that is attached to the canvas needs no line of the accent.
       expect(button.underlineWidth, 0);
@@ -592,7 +639,7 @@ void main() {
       expect(item.separatorInset, 10);
       expect(item.hotkeyGap, 24);
       expect(menu.borderWidth, 1);
-      expect(menu.resolvedBorderColor, const Color(0x14000000));
+      expect(menu.resolvedBorderColor, const Color(0x1F000000));
       // The shadow of a popover is wide and light, so it does not dirty the
       // white canvas under it.
       final look = menu.resolvedLook;
@@ -608,7 +655,7 @@ void main() {
       expect(bar.background, const Color(0xFFF1F4F8));
       expect(bar.themeMinHeight, 24);
       expect(bar.fontSize, 11.5);
-      expect(bar.borderColor, const Color(0x14000000));
+      expect(bar.borderColor, const Color(0x1F000000));
       expect(bar.borderWidth, 1);
       // The message and the part at the end of the bar keep 12 pixels from
       // the edges of the window.
@@ -620,7 +667,7 @@ void main() {
       final separator = Separator();
       Window(content: separator).theme = tactileLightTheme;
 
-      expect(separator.color.normal, const Color(0x14000000));
+      expect(separator.color.normal, const Color(0x1F000000));
     });
   });
 

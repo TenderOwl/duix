@@ -262,7 +262,9 @@ slider. The palette holds the two colors as `thumbBorder` and `thumbShadow`.
 
 The text of a combo box follows the theme as well: the placeholder takes the
 color of `ComboBox.colorProperty`, so it takes the color of the theme and the
-color of the state of the field instead of a color of its own.
+color of the state of the field instead of a color of its own. The item that
+shows the choice is a child of the field itself, so it takes the theme of the
+window as well, and it changes its color when the theme of the window changes.
 
 ## The rows of a list
 
@@ -895,6 +897,26 @@ final palette = TactilePalette.darkForHue(28);
 The sidebar has a token of its own — `tactileSidebarToken` — so a program may
 paint the bar over the sidebar with the fill of the theme.
 
+The text on the accent of the theme is not a color of its own: the palette
+computes it. A hue of 180 gives a light turquoise, and the white text on it
+reads softly, so the palette measures the contrast of the white and of the
+near-black against the fill of the button and keeps the one that stands out.
+The fill of the default button of the dark theme keeps its lightness below 0.56,
+so the white text on it stands out for every hue of the accent.
+
+The contrast of two colors is the ratio of their relative luminance, and the
+toolkit measures it by the formula of WCAG. Both helpers live in
+`lib/src/color_space.dart` and both are exported by the package:
+
+```dart
+final luminance = relativeLuminance(palette.accent);
+final ratio = contrastRatio(palette.accent, palette.onAccent);
+```
+
+The palette of the theme keeps the text of the accent only when it stands out:
+the share of the text of the button of the accent is 3.0, and the color that
+stands out better of the white and of the near-black wins.
+
 ### The chrome of an application
 
 A window of a desktop stands on two surfaces: the **chrome** — the strip of the
@@ -906,7 +928,7 @@ metrics and the colors of its strips from the theme it runs with:
 | Token | What it names | Light |
 |---|---|---|
 | `tactileCanvasBaseToken` | The base surface of the chrome: the strip of the tabs, the bar of the menu and the bar of the state. | `0xFFF3F4F6` |
-| `tactileHairlineDividerToken` | The line that tells the chrome from the canvas of the document. | `0x14000000` |
+| `tactileHairlineDividerToken` | The line that tells the chrome from the canvas of the document. | `0x1F000000` |
 | `tactileControlHoverToken` | The fill of a control of the chrome under the pointer. | `0x0F111418` |
 | `tactileTextSecondaryToken` | The text of the chrome that stands back from the main text. | `0xFF5C6169` |
 | `tactileCaptionSizeToken` | The size of the font of the captions of the chrome. | `11.5` |
@@ -924,6 +946,12 @@ canvas read as one piece of the window — and the bar of the state keeps its
 height, the small font of a caption, a hairline along its top and 12 pixels of
 room at both ends, so the last word of the bar never comes close to the round
 corner of the window.
+
+The hairline of the chrome is the black of the theme at 12 percent in the light
+theme and the white of the theme at 12 percent in the dark one. A line that is
+so thin has to be seen at all, and 12 percent is the share of the line around
+the shapes of the theme of Adwaita, so the strips of the window read as strips
+and not as a part of the canvas under them.
 
 The title bar of the window is a chrome too, and the theme paints it on the
 base surface with a hairline under it. The bar of the theme of Tactile keeps a

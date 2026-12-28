@@ -42,6 +42,12 @@ const double _headerHeight = 40;
 /// The width of the sidebar of the window.
 const double _sidebarWidth = 230;
 
+/// The width of the controls that stand at the right of a row of a card.
+///
+/// The controls of one card are of the same width, so their left edges stand
+/// in one line and the card reads as a table of the settings.
+const double _controlWidth = 240;
+
 /// The hue of the accent that the window starts with.
 const double _defaultHue = 255;
 
@@ -145,7 +151,15 @@ final class _Showcase {
 
   /// Builds the sidebar of the window.
   void _buildSidebar() {
-    _toggleButton = Button(icon: 'list', iconSize: 15, onClick: _toggleSidebar);
+    // The button of the sidebar is a sign, not a plate: it keeps neither the
+    // fill nor the frame of the theme, and it takes a soft fill under the
+    // pointer.
+    _toggleButton = Button(
+      icon: 'list',
+      iconSize: 15,
+      variant: ButtonVariant.minimal,
+      onClick: _toggleSidebar,
+    );
     _searchField = SearchField(fontSize: 13)
       ..minWidth = 120
       ..expandsHorizontally = true;
@@ -224,7 +238,15 @@ final class _Showcase {
     tree.expandAll();
 
     _themeLabel = Label(text: 'tactile-dark', fontSize: 12);
-    _themeButton = Button(icon: 'sun', iconSize: 14, onClick: _toggleTheme);
+    // The button of the theme is a sign as well: it keeps neither the fill
+    // nor the frame of the theme, so it does not weigh down the corner of the
+    // sidebar.
+    _themeButton = Button(
+      icon: 'sun',
+      iconSize: 14,
+      variant: ButtonVariant.minimal,
+      onClick: _toggleTheme,
+    );
 
     _sidebarColumn = StackPanel(
       children: [
@@ -232,11 +254,14 @@ final class _Showcase {
         // The tree takes the room that is left over, and the foot of the
         // sidebar stands at the bottom of it.
         tree,
+        // The line above the foot of the sidebar and the line above the foot
+        // of the content stand at the same height, so they read as one line
+        // under the whole window.
         Separator(),
         StackPanel(
           orientation: Orientation.horizontal,
           spacing: 8,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           children: [_themeLabel..expandsHorizontally = true, _themeButton],
         ),
       ],
@@ -294,17 +319,20 @@ final class _Showcase {
     _darkSwitch = Switch(isChecked: true, onChanged: _setDark);
     _compactSwitch = Switch(isChecked: false, onChanged: _setCompact);
     _titleField = TextBox(text: 'Tactile Inspector', fontSize: 13)
-      ..minWidth = 180
-      ..expandsHorizontally = true;
-    _cornerStyle = ComboBox<String>(
-      model: ListModel<String>(const [
-        'Squircle (0.6)',
-        'Rounded (0.2)',
-        'Sharp (0.0)',
-      ]),
-      itemTemplate: (item) => Label(text: item, fontSize: 13),
-      placeholder: 'Corner style',
-    )..minWidth = 160;
+      ..minWidth = _controlWidth
+      ..maxWidth = _controlWidth;
+    _cornerStyle =
+        ComboBox<String>(
+            model: ListModel<String>(const [
+              'Squircle (0.6)',
+              'Rounded (0.2)',
+              'Sharp (0.0)',
+            ]),
+            itemTemplate: (item) => Label(text: item, fontSize: 13),
+            placeholder: 'Corner style',
+          )
+          ..minWidth = _controlWidth
+          ..maxWidth = _controlWidth;
     // The style of the corners stands chosen from the start.
     _cornerStyle.selectionModel.select(0);
 
@@ -343,6 +371,8 @@ final class _Showcase {
             _group('Window & Surface', _surfaceCard),
           ],
         )..expandsVertically = true,
+        // The line above the foot of the content stands at the same height as
+        // the line above the foot of the sidebar.
         Separator(),
         StackPanel(
           orientation: Orientation.horizontal,

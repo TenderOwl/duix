@@ -263,6 +263,43 @@ The `example/split_showcase.dart` program is a whole screen of this shape: a
 sidebar with a tree, two bars of their own, cards with settings and the palette
 of the commands over the content.
 
+The foot of the sidebar and the foot of the content stand under one hairline of
+the theme, so the line runs across the whole window and the bottom of it reads
+as one strip. The two feet keep the same padding, so their lines stand at the
+same height:
+
+```dart
+// The foot of the sidebar.
+StackPanel(
+  orientation: Orientation.horizontal,
+  spacing: 8,
+  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+  children: [themeLabel..expandsHorizontally = true, themeButton],
+);
+
+// The foot of the content.
+StackPanel(
+  orientation: Orientation.horizontal,
+  spacing: 12,
+  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+  children: [cancelButton, spacer, applyButton],
+);
+```
+
+The controls at the end of a row of a card are of one width, so their left
+edges stand in one line and the card reads as a table of the settings:
+
+```dart
+const double controlWidth = 240;
+
+titleField
+  ..minWidth = controlWidth
+  ..maxWidth = controlWidth;
+cornerStyle
+  ..minWidth = controlWidth
+  ..maxWidth = controlWidth;
+```
+
 `doc/usage.md` describes the properties, the bindings, the events and the
 models of the library in detail.
 

@@ -184,7 +184,12 @@ here, and the content then stands in the middle of the button.
 The variant of a button says how the theme paints its body: `variant` is
 `ButtonVariant.solid` (the default), `ButtonVariant.outline` or
 `ButtonVariant.minimal`. The variant is a class of CSS, so the theme decides
-how it looks. A button with `isDefault` is the default button of its window:
+how it looks. A button of the minimal variant is a sign and not a plate: the
+theme of Tactile gives it no fill, no line and no shadow, and it takes a soft
+fill under the pointer. The body of a button is painted by the look of the
+theme, and a look may hold a gradient — a button that keeps no fill keeps no
+gradient either, so the toolkit takes the gradient away from the look of every
+variant that is not solid. A button with `isDefault` is the default button of its window:
 it pulses the way the
 default button of Mac OS X pulses, and the Return key takes it even when the
 focus stands somewhere else. The color of the default button is

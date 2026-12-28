@@ -182,9 +182,9 @@ void main() {
       expect(bar.sectionGap, 12);
       expect(bar.controlHeight, 28);
       expect(bar.background, const Color(0xFFF1F4F8));
-      expect(bar.bottomBorderColor, const Color(0x14000000));
+      expect(bar.bottomBorderColor, const Color(0x1F000000));
       expect(bar.bottomBorderWidth, 1);
-      expect(bar.controlsDividerColor, const Color(0x14000000));
+      expect(bar.controlsDividerColor, const Color(0x1F000000));
       expect(bar.controlsDividerOffset, 6);
       expect(bar.controlsDividerHeight, 14);
       expect(bar.controlsHeight, 36);

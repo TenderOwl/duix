@@ -62,6 +62,32 @@ void main() {
       expect(command.color, const Color(0xFFECEEF1));
     });
 
+    test('the chosen item takes the color of the theme', () async {
+      final model = ListModel<String>(['Squircle (0.6)']);
+      final combo = ComboBox<String>(
+        model: model,
+        itemTemplate: (item) => Label(text: item, fontSize: 13),
+      );
+      // The item is chosen before the combo box knows the theme of its
+      // window, so the label of it is built without a theme.
+      combo.selectionModel.select(0);
+      final window = Window(
+        width: 240,
+        height: 200,
+        content: StackPanel(children: [combo]),
+      )..theme = tactileDarkTheme;
+      await window.show();
+      window.updateLayout();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      final command = renderer.commands.whereType<DrawTextCommand>().firstWhere(
+        (command) => command.text == 'Squircle (0.6)',
+      );
+      expect(command.color, const Color(0xFFECEEF1));
+    });
+
     test('the placeholder follows the color of the field', () async {
       final combo = ComboBox<String>(placeholder: 'Choose');
       final window = Window(

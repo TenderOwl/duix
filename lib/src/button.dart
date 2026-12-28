@@ -499,11 +499,15 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   /// color, or the look that the theme gave to the default button with
   /// [defaultButtonLook]. A button of another variant has no fill of its own,
   /// so it keeps the look of the theme.
+  ///
+  /// A button of another variant keeps no gradient either: the body of a
+  /// button without a gradient is painted with the color of the button, and
+  /// the theme decides what that color is.
   @override
   ControlLook get resolvedLook {
     final base = super.resolvedLook;
+    if (variant != ButtonVariant.solid) return base.withoutGradient();
     if (!isDefault || !state.enabled) return base;
-    if (variant != ButtonVariant.solid) return base;
     final own = defaultButtonLook?.resolve(state);
     if (own == null) return base.withColor(resolvedBackground);
     return _pulsed(own);

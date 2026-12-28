@@ -2,6 +2,7 @@ import 'auto_complete_box.dart';
 import 'badge.dart';
 import 'border.dart';
 import 'button.dart';
+import 'button_variant.dart';
 import 'checkbox.dart';
 import 'color_space.dart';
 import 'combo_box.dart';
@@ -416,72 +417,81 @@ final class TactilePalette {
   /// stands at the lightness of 0.967, the card above it at 1 and the line
   /// around them at 0.912. The tint is small, so the light theme stays a
   /// light theme when the accent changes its hue.
-  static TactilePalette lightForHue(double hue) => TactilePalette(
-    surfaceBase: oklch(0.967, 0.006, hue),
-    // The sidebar is a step deeper than the canvas of the content, so the
-    // line between them reads softly.
-    sidebar: oklch(0.939, 0.006, hue),
-    surfaceElevated: const Color(0xFFFFFFFF),
-    surfaceInteractive: const Color(0xFFFFFFFF),
-    interactiveTop: const Color(0xFFFFFFFF),
-    interactiveBottom: oklch(0.979, 0.006, hue),
-    interactiveHovered: oklch(0.982, 0.006, hue),
-    interactivePressed: oklch(0.949, 0.006, hue),
-    border: oklch(0.912, 0.007, hue),
-    borderStrong: oklch(0.841, 0.012, hue),
-    // The lower edge of a control is the black of the theme at 14 percent: it
-    // is the edge that meets the surface, so it reads as the shadow under it.
-    borderBottom: const Color(0x24000000),
-    cardBorder: const Color(0x0F000000),
-    // A white card on a light canvas needs no light along its top edge.
-    cardHighlight: const Color(0x00000000),
-    text: oklch(0.234, 0.006, hue),
-    mutedText: oklch(0.491, 0.014, hue),
-    disabledText: oklch(0.720, 0.013, hue),
-    // A control that cannot be used has no volume: the fill is the black of
-    // the theme at 3 percent and the line around it at 6 percent.
-    disabledFill: const Color(0x08000000),
-    disabledBorder: const Color(0x0F000000),
-    accent: oklch(0.614, 0.164, hue),
-    accentHovered: oklch(0.656, 0.147, hue),
-    accentPressed: oklch(0.548, 0.158, hue),
-    accentDisabled: oklch(0.819, 0.065, hue),
-    onAccent: const Color(0xFFFFFFFF),
-    // The default button is the accent of the theme at full strength: the top
-    // is Oklch(0.629, 0.201, 250), the bottom is Oklch(0.562, 0.197, 250).
-    defaultButtonTop: oklch(0.629, 0.201, hue),
-    defaultButtonBottom: oklch(0.562, 0.197, hue),
-    defaultButtonHovered: oklch(0.658, 0.189, hue),
-    defaultButtonPressed: oklch(0.513, 0.186, hue),
-    defaultButtonBorder: oklch(0.482, 0.177, hue),
-    defaultButtonBorderBottom: oklch(0.416, 0.152, hue),
-    defaultButtonHighlight: const Color(0x59FFFFFF),
-    focusRing: oklch(0.614, 0.164, hue).withAlpha(0x47),
-    shadow: const Color(0x14000000),
-    // The contact shadow is the black of the theme at 12 percent.
-    contactShadow: const Color(0x1F000000),
-    selection: oklch(0.614, 0.164, hue).withAlpha(0x2E),
-    // The row under the pointer takes the black of the theme at four
-    // percent, so the row is barely there.
-    hover: const Color(0x0A111418),
-    track: oklch(0.927, 0.007, hue),
-    thumb: oklch(0.803, 0.014, hue),
-    thumbFill: const Color(0xFFFFFFFF),
-    // The thumb of a slider is white on a white card: the line around it is
-    // the black of the theme at 18 percent and its shadow at 14 percent.
-    thumbBorder: const Color(0x2E000000),
-    thumbShadow: const Color(0x24000000),
-    // The hairline of the chrome is the black of the theme at 8 percent, and
-    // the shadow of a popover at 12 percent.
-    hairlineDivider: const Color(0x14000000),
-    popoverShadow: const Color(0x1F000000),
-    // The button of the window takes the black of the theme at six percent
-    // under the pointer and at ten percent while the pointer holds it down.
-    windowControlHover: const Color(0x0F000000),
-    windowControlPressed: const Color(0x1A000000),
-    windowControlCloseHover: const Color(0xFFC42B1C),
-    windowControlClosePressed: const Color(0xFFB22417),
-  );
+  static TactilePalette lightForHue(double hue) {
+    // The fill of the default button is a gradient, and the text on it has to
+    // stand out on both of its ends.
+    final top = oklch(0.629, 0.201, hue);
+    final bottom = oklch(0.562, 0.197, hue);
+    return TactilePalette(
+      surfaceBase: oklch(0.967, 0.006, hue),
+      // The sidebar is a step deeper than the canvas of the content, so the
+      // line between them reads softly.
+      sidebar: oklch(0.939, 0.006, hue),
+      surfaceElevated: const Color(0xFFFFFFFF),
+      surfaceInteractive: const Color(0xFFFFFFFF),
+      interactiveTop: const Color(0xFFFFFFFF),
+      interactiveBottom: oklch(0.979, 0.006, hue),
+      interactiveHovered: oklch(0.982, 0.006, hue),
+      interactivePressed: oklch(0.949, 0.006, hue),
+      border: oklch(0.912, 0.007, hue),
+      borderStrong: oklch(0.841, 0.012, hue),
+      // The lower edge of a control is the black of the theme at 14 percent: it
+      // is the edge that meets the surface, so it reads as the shadow under it.
+      borderBottom: const Color(0x24000000),
+      cardBorder: const Color(0x0F000000),
+      // A white card on a light canvas needs no light along its top edge.
+      cardHighlight: const Color(0x00000000),
+      text: oklch(0.234, 0.006, hue),
+      mutedText: oklch(0.491, 0.014, hue),
+      disabledText: oklch(0.720, 0.013, hue),
+      // A control that cannot be used has no volume: the fill is the black of
+      // the theme at 3 percent and the line around it at 6 percent.
+      disabledFill: const Color(0x08000000),
+      disabledBorder: const Color(0x0F000000),
+      accent: oklch(0.614, 0.164, hue),
+      accentHovered: oklch(0.656, 0.147, hue),
+      accentPressed: oklch(0.548, 0.158, hue),
+      accentDisabled: oklch(0.819, 0.065, hue),
+      // The text on the accent of the theme takes the color that stands out on
+      // the fill of the default button: the white of the theme is weak on a
+      // bright accent, so the text takes the near black of the theme there.
+      onAccent: _onAccentFor(top, bottom, hue),
+      // The default button is the accent of the theme at full strength: the top
+      // is Oklch(0.629, 0.201, 250), the bottom is Oklch(0.562, 0.197, 250).
+      defaultButtonTop: top,
+      defaultButtonBottom: bottom,
+      defaultButtonHovered: oklch(0.658, 0.189, hue),
+      defaultButtonPressed: oklch(0.513, 0.186, hue),
+      defaultButtonBorder: oklch(0.482, 0.177, hue),
+      defaultButtonBorderBottom: oklch(0.416, 0.152, hue),
+      defaultButtonHighlight: const Color(0x59FFFFFF),
+      focusRing: oklch(0.614, 0.164, hue).withAlpha(0x47),
+      shadow: const Color(0x14000000),
+      // The contact shadow is the black of the theme at 12 percent.
+      contactShadow: const Color(0x1F000000),
+      selection: oklch(0.614, 0.164, hue).withAlpha(0x2E),
+      // The row under the pointer takes the black of the theme at four
+      // percent, so the row is barely there.
+      hover: const Color(0x0A111418),
+      track: oklch(0.927, 0.007, hue),
+      thumb: oklch(0.803, 0.014, hue),
+      thumbFill: const Color(0xFFFFFFFF),
+      // The thumb of a slider is white on a white card: the line around it is
+      // the black of the theme at 18 percent and its shadow at 14 percent.
+      thumbBorder: const Color(0x2E000000),
+      thumbShadow: const Color(0x24000000),
+      // The hairline of the chrome is the black of the theme at 12 percent, and
+      // the shadow of a popover at 12 percent.
+      hairlineDivider: const Color(0x1F000000),
+      popoverShadow: const Color(0x1F000000),
+      // The button of the window takes the black of the theme at six percent
+      // under the pointer and at ten percent while the pointer holds it down.
+      windowControlHover: const Color(0x0F000000),
+      windowControlPressed: const Color(0x1A000000),
+      windowControlCloseHover: const Color(0xFFC42B1C),
+      windowControlClosePressed: const Color(0xFFB22417),
+    );
+  }
 
   /// The palette of the dark theme for the given hue of the accent.
   ///
@@ -491,71 +501,80 @@ final class TactilePalette {
   /// the card above it at 0.215 and the control above that at 0.254. The
   /// shadow of a card is not seen on a dark canvas, so the steps of the
   /// lightness carry the depth of the layers.
-  static TactilePalette darkForHue(double hue) => TactilePalette(
-    // The layers of the dark theme are steps of lightness in Oklch: the
-    // canvas of the content is Oklch(0.180, 0.012, 250), the card above it
-    // is Oklch(0.215, 0.012, 250) and the control above that is
-    // Oklch(0.254, 0.014, 250). The sidebar is the deepest layer of them
-    // all: Oklch(0.152, 0.012, 250).
-    surfaceBase: oklch(0.180, 0.012, hue),
-    sidebar: oklch(0.152, 0.012, hue),
-    surfaceElevated: oklch(0.215, 0.012, hue),
-    surfaceInteractive: oklch(0.254, 0.014, hue),
-    interactiveTop: oklch(0.275, 0.014, hue),
-    interactiveBottom: oklch(0.254, 0.014, hue),
-    interactiveHovered: oklch(0.291, 0.014, hue),
-    interactivePressed: oklch(0.229, 0.012, hue),
-    border: oklch(0.303, 0.011, hue),
-    borderStrong: oklch(0.382, 0.013, hue),
-    borderBottom: oklch(0.203, 0.012, hue),
-    cardBorder: const Color(0x14FFFFFF),
-    // The card of the dark theme has no shadow to lift it, so a thin line of
-    // white along its top edge tells the eye that it stands above the canvas.
-    cardHighlight: const Color(0x24FFFFFF),
-    text: oklch(0.948, 0.005, hue),
-    mutedText: oklch(0.739, 0.015, hue),
-    disabledText: oklch(0.547, 0.016, hue),
-    disabledFill: const Color(0x0AFFFFFF),
-    disabledBorder: const Color(0x14FFFFFF),
-    accent: oklch(0.685, 0.143, hue),
-    accentHovered: oklch(0.724, 0.125, hue),
-    accentPressed: oklch(0.616, 0.147, hue),
-    accentDisabled: oklch(0.469, 0.076, hue),
-    onAccent: const Color(0xFFFFFFFF),
-    defaultButtonTop: oklch(0.724, 0.125, hue),
-    defaultButtonBottom: oklch(0.641, 0.148, hue),
-    defaultButtonHovered: oklch(0.759, 0.111, hue),
-    defaultButtonPressed: oklch(0.599, 0.151, hue),
-    defaultButtonBorder: oklch(0.552, 0.155, hue),
-    defaultButtonBorderBottom: oklch(0.482, 0.134, hue),
-    defaultButtonHighlight: const Color(0x40FFFFFF),
-    focusRing: oklch(0.685, 0.143, hue).withAlpha(0x47),
-    shadow: const Color(0x14000000),
-    contactShadow: const Color(0x26000000),
-    selection: oklch(0.685, 0.143, hue).withAlpha(0x3D),
-    selectionMuted: const Color(0x14FFFFFF),
-    // The row under the pointer takes the white of the theme at six percent,
-    // so the row is barely there.
-    hover: const Color(0x0FFFFFFF),
-    track: oklch(0.287, 0.013, hue),
-    thumb: oklch(0.382, 0.013, hue),
-    thumbFill: const Color(0xFFFFFFFF),
-    // The thumb of a slider stands on a dark card, so its line is the black of
-    // the theme at 15 percent and its shadow at 25 percent.
-    thumbBorder: const Color(0x26000000),
-    thumbShadow: const Color(0x40000000),
-    // The hairline of the chrome is the white of the theme at 8 percent, and
-    // the shadow of a popover at 25 percent.
-    hairlineDivider: const Color(0x14FFFFFF),
-    popoverShadow: const Color(0x40000000),
-    // The button of the window takes the white of the theme at eight percent
-    // under the pointer and at twelve percent while the pointer holds it
-    // down.
-    windowControlHover: const Color(0x14FFFFFF),
-    windowControlPressed: const Color(0x1FFFFFFF),
-    windowControlCloseHover: const Color(0xFFC42B1C),
-    windowControlClosePressed: const Color(0xFFB22417),
-  );
+  static TactilePalette darkForHue(double hue) {
+    // The default button of the dark theme stands a step deeper than the
+    // accent of the theme: the white text on a bright fill is hard to read,
+    // and the accent of a turquoise or a yellow hue is bright.
+    final top = oklch(0.560, 0.148, hue);
+    final bottom = oklch(0.500, 0.148, hue);
+    return TactilePalette(
+      // The layers of the dark theme are steps of lightness in Oklch: the
+      // canvas of the content is Oklch(0.180, 0.012, 250), the card above it
+      // is Oklch(0.215, 0.012, 250) and the control above that is
+      // Oklch(0.254, 0.014, 250). The sidebar is the deepest layer of them
+      // all: Oklch(0.152, 0.012, 250).
+      surfaceBase: oklch(0.180, 0.012, hue),
+      sidebar: oklch(0.152, 0.012, hue),
+      surfaceElevated: oklch(0.215, 0.012, hue),
+      surfaceInteractive: oklch(0.254, 0.014, hue),
+      interactiveTop: oklch(0.275, 0.014, hue),
+      interactiveBottom: oklch(0.254, 0.014, hue),
+      interactiveHovered: oklch(0.291, 0.014, hue),
+      interactivePressed: oklch(0.229, 0.012, hue),
+      border: oklch(0.303, 0.011, hue),
+      borderStrong: oklch(0.382, 0.013, hue),
+      borderBottom: oklch(0.203, 0.012, hue),
+      cardBorder: const Color(0x14FFFFFF),
+      // The card of the dark theme has no shadow to lift it, so a thin line of
+      // white along its top edge tells the eye that it stands above the canvas.
+      cardHighlight: const Color(0x24FFFFFF),
+      text: oklch(0.948, 0.005, hue),
+      mutedText: oklch(0.739, 0.015, hue),
+      disabledText: oklch(0.547, 0.016, hue),
+      disabledFill: const Color(0x0AFFFFFF),
+      disabledBorder: const Color(0x14FFFFFF),
+      accent: oklch(0.685, 0.143, hue),
+      accentHovered: oklch(0.724, 0.125, hue),
+      accentPressed: oklch(0.616, 0.147, hue),
+      accentDisabled: oklch(0.469, 0.076, hue),
+      // The text on the accent of the theme takes the color that stands out on
+      // the fill of the default button.
+      onAccent: _onAccentFor(top, bottom, hue),
+      defaultButtonTop: top,
+      defaultButtonBottom: bottom,
+      defaultButtonHovered: oklch(0.585, 0.155, hue),
+      defaultButtonPressed: oklch(0.455, 0.151, hue),
+      defaultButtonBorder: oklch(0.515, 0.155, hue),
+      defaultButtonBorderBottom: oklch(0.430, 0.140, hue),
+      defaultButtonHighlight: const Color(0x40FFFFFF),
+      focusRing: oklch(0.685, 0.143, hue).withAlpha(0x47),
+      shadow: const Color(0x14000000),
+      contactShadow: const Color(0x26000000),
+      selection: oklch(0.685, 0.143, hue).withAlpha(0x3D),
+      selectionMuted: const Color(0x14FFFFFF),
+      // The row under the pointer takes the white of the theme at six percent,
+      // so the row is barely there.
+      hover: const Color(0x0FFFFFFF),
+      track: oklch(0.287, 0.013, hue),
+      thumb: oklch(0.382, 0.013, hue),
+      thumbFill: const Color(0xFFFFFFFF),
+      // The thumb of a slider stands on a dark card, so its line is the black of
+      // the theme at 15 percent and its shadow at 25 percent.
+      thumbBorder: const Color(0x26000000),
+      thumbShadow: const Color(0x40000000),
+      // The hairline of the chrome is the white of the theme at 12 percent, and
+      // the shadow of a popover at 25 percent.
+      hairlineDivider: const Color(0x1FFFFFFF),
+      popoverShadow: const Color(0x40000000),
+      // The button of the window takes the white of the theme at eight percent
+      // under the pointer and at twelve percent while the pointer holds it
+      // down.
+      windowControlHover: const Color(0x14FFFFFF),
+      windowControlPressed: const Color(0x1FFFFFFF),
+      windowControlCloseHover: const Color(0xFFC42B1C),
+      windowControlClosePressed: const Color(0xFFB22417),
+    );
+  }
 }
 
 /// The light theme of the Tactile style.
@@ -686,6 +705,27 @@ button.${Button.defaultButtonCssClass} icon {
   color: ${_cssColor(palette.disabledText)};
 }
 
+/* A button that keeps neither the fill nor the frame of the theme: it takes
+   a soft fill under the pointer, so it stands beside the other buttons
+   without a plate of its own. */
+button.${ButtonVariant.minimal.cssClass} {
+  background: transparent;
+  border-width: 0px;
+  look: shadow(transparent, 0, 0, 0);
+}
+
+button.${ButtonVariant.minimal.cssClass}:hover {
+  background: ${_cssColor(palette.hover)};
+}
+
+button.${ButtonVariant.minimal.cssClass}:active {
+  background: ${_cssColor(_hoverStrong(palette))};
+}
+
+button.${ButtonVariant.minimal.cssClass}:disabled {
+  background: transparent;
+}
+
 /* The text of a chosen row of a list that holds the focus. The choice of a
    list that does not hold the focus stands back to a neutral color, so the
    text of the row keeps the color of the text of the window. */
@@ -709,6 +749,42 @@ String _cssColor(Color color) {
   final blue = value & 0xFF;
   final share = (alpha / 255).toStringAsFixed(3);
   return 'rgba($red, $green, $blue, $share)';
+}
+
+/// The fill of a control under the pointer that holds it down.
+///
+/// The fill under the pointer is doubled, so the control that is held down
+/// stands out from the one that is only pointed at.
+Color _hoverStrong(TactilePalette palette) {
+  final alpha = (palette.hover.value >> 24) & 0xFF;
+  return palette.hover.withAlpha(alpha * 2);
+}
+
+/// The least contrast of the text of the default button and the fill under it.
+///
+/// The white text of the theme is hard to read on a bright fill, so the text
+/// takes the near black of the theme when the white does not stand out.
+const double _minTextContrast = 3.0;
+
+/// The color of the text that stands on the fill of the default button.
+///
+/// The fill of the button is a gradient, so the text has to stand out on both
+/// of its ends. The white text of the theme is weak on a bright fill — the
+/// turquoise and the yellow of a hue — so the text takes the near black of
+/// the theme when the white does not stand out on the fill of the button.
+Color _onAccentFor(Color top, Color bottom, double hue) {
+  const white = Color(0xFFFFFFFF);
+  final dark = oklch(0.15, 0.02, hue);
+  final onWhite = _worstContrast(top, bottom, white);
+  if (onWhite >= _minTextContrast) return white;
+  return _worstContrast(top, bottom, dark) > onWhite ? dark : white;
+}
+
+/// The least contrast of a color and the two ends of a fill.
+double _worstContrast(Color top, Color bottom, Color color) {
+  final a = contrastRatio(top, color);
+  final b = contrastRatio(bottom, color);
+  return a < b ? a : b;
 }
 
 /// The look of a surface that stands above the content: a card, a dialog and a

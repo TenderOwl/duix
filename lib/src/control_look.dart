@@ -152,6 +152,21 @@ final class ControlLook {
     highlightColor: highlightColor,
   );
 
+  /// The look without the gradient of the fill.
+  ///
+  /// The body of a control without a gradient is painted with the color of the
+  /// control, so a control that keeps no fill of its own paints nothing.
+  ControlLook withoutGradient() => ControlLook(
+    gloss: gloss,
+    glossColor: glossColor,
+    shadowColor: shadowColor,
+    shadowBlur: shadowBlur,
+    shadowOffsetX: shadowOffsetX,
+    shadowOffsetY: shadowOffsetY,
+    highlightWidth: highlightWidth,
+    highlightColor: highlightColor,
+  );
+
   /// The shadow under the body.
   ///
   /// The shadow is the silhouette of the body, blurred and shifted.

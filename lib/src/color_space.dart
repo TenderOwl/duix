@@ -94,3 +94,41 @@ int _channel(double value) {
       : 1.055 * math.pow(value, 1 / 2.4).toDouble() - 0.055;
   return (encoded * 255).round().clamp(0, 255);
 }
+
+/// The light of a color.
+///
+/// The value tells how much light the color sends back to the eye: zero is
+/// the black of the screen and one is the white of it. The number is the one
+/// of the WCAG, so a theme may tell the contrast of its own colors with it.
+///
+/// The alpha of the color does not count: the color is read as if it were
+/// opaque, so the number of a color with a transparency is the number of the
+/// color under it.
+double relativeLuminance(Color color) {
+  final value = color.value;
+  double channel(int shift) {
+    final c = ((value >> shift) & 0xFF) / 255.0;
+    return c <= 0.03928
+        ? c / 12.92
+        : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+  }
+
+  return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0);
+}
+
+/// The contrast of two colors.
+///
+/// The number tells how far the two colors stand from each other: one is the
+/// same color, and twenty-one is the black of the screen against the white of
+/// it. The text of a theme is read against the fill under it, so a theme may
+/// pick the color of its text with the number.
+///
+/// The alpha of the colors does not count: the colors are read as if they
+/// were opaque.
+double contrastRatio(Color first, Color second) {
+  final a = relativeLuminance(first);
+  final b = relativeLuminance(second);
+  final lighter = a > b ? a : b;
+  final darker = a > b ? b : a;
+  return (lighter + 0.05) / (darker + 0.05);
+}

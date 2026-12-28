@@ -306,7 +306,7 @@ void main() {
       // The line of the border is a hairline of the theme.
       final renderer = RecordingDrawingContext();
       window.renderFrame(renderer);
-      expect(split.handle.color, const Color(0x14FFFFFF));
+      expect(split.handle.color, const Color(0x1FFFFFFF));
     });
 
     test('stands out under a pointer that rests over it', () async {

@@ -337,6 +337,18 @@ final class ComboBox<T> extends TemplatedControl
   /// The element that shows the chosen item.
   UIElement? get displayElement => _displayElement;
 
+  /// The children of the combo box.
+  ///
+  /// The element that shows the chosen item belongs to the combo box, so it
+  /// stands among its children: the theme of the window reaches it, and the
+  /// text of the chosen item takes the color of the theme with the rest of
+  /// the tree.
+  @override
+  Iterable<UIElement> get logicalChildren => [
+    ...super.logicalChildren,
+    if (_displayElement != null) _displayElement!,
+  ];
+
   /// Whether the list of the items is open.
   bool get isDropDownOpen => _isOpen;
 
