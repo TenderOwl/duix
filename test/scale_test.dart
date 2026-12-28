@@ -75,9 +75,9 @@ void main() {
         content: Label(text: 'Body'),
       );
       Window(content: dialog).theme = _scaledTheme;
-      dialog.gap = 10;
+      dialog.actionsGap = 10;
 
-      expect(() => dialog.gap, throwsA(isA<AssertionError>()));
+      expect(() => dialog.actionsGap, throwsA(isA<AssertionError>()));
     });
 
     test('leaves the properties that no scale measures alone', () {

@@ -161,6 +161,7 @@ final class TactilePalette {
     required this.cardHighlight,
     required this.text,
     required this.mutedText,
+    required this.destructive,
     required this.disabledText,
     required this.disabledFill,
     required this.disabledBorder,
@@ -258,6 +259,14 @@ final class TactilePalette {
 
   /// The color of the text that stands back from the main text.
   final Color mutedText;
+
+  /// The color of the text of an action that throws the work away.
+  ///
+  /// The color of the destructive actions is the red of the theme. A button
+  /// that throws the work away is not painted red: only its text takes the
+  /// color, so the refusal of the program is readable and the dialog keeps
+  /// the calm of the theme.
+  final Color destructive;
 
   /// The color of the text of a control that cannot be used.
   final Color disabledText;
@@ -443,6 +452,9 @@ final class TactilePalette {
       cardHighlight: const Color(0x00000000),
       text: oklch(0.234, 0.006, hue),
       mutedText: oklch(0.491, 0.014, hue),
+      // The red of the destructive actions: it is dark enough to be read on
+      // the white of the theme.
+      destructive: oklch(0.500, 0.190, 27),
       disabledText: oklch(0.720, 0.013, hue),
       // A control that cannot be used has no volume: the fill is the black of
       // the theme at 3 percent and the line around it at 6 percent.
@@ -530,6 +542,9 @@ final class TactilePalette {
       cardHighlight: const Color(0x24FFFFFF),
       text: oklch(0.948, 0.005, hue),
       mutedText: oklch(0.739, 0.015, hue),
+      // The red of the destructive actions: it is light enough to be read on
+      // the dark surface of the theme.
+      destructive: oklch(0.720, 0.150, 27),
       disabledText: oklch(0.547, 0.016, hue),
       disabledFill: const Color(0x0AFFFFFF),
       disabledBorder: const Color(0x14FFFFFF),
@@ -724,6 +739,15 @@ button.${ButtonVariant.minimal.cssClass}:active {
 
 button.${ButtonVariant.minimal.cssClass}:disabled {
   background: transparent;
+}
+
+/* The text and the icon of a button that throws the work away. */
+button.${Button.destructiveCssClass} label {
+  color: ${_cssColor(palette.destructive)};
+}
+
+button.${Button.destructiveCssClass} icon {
+  color: ${_cssColor(palette.destructive)};
 }
 
 /* The text of a chosen row of a list that holds the focus. The choice of a
@@ -1539,7 +1563,13 @@ List<Style<dynamic>> _styles(TactilePalette palette) => [
       DuiSetter(Dialog.cornerRadiusProperty, Radii.r12),
       DuiSetter(Dialog.cornerSmoothingProperty, CornerSmoothing.squircle),
       DuiSetter(Dialog.paddingProperty, const EdgeInsets.all(Spacing.s24)),
-      DuiSetter(Dialog.gapProperty, Spacing.s12),
+      DuiSetter(Dialog.titleFontSizeProperty, 16.0),
+      DuiSetter(Dialog.titleFontWeightProperty, 600),
+      // The title stands over the text that it names, and the buttons of the
+      // answer are a group of their own.
+      DuiSetter(Dialog.titleGapProperty, Spacing.s8),
+      DuiSetter(Dialog.actionsGapProperty, Spacing.s24),
+      DuiSetter(Dialog.groupGapProperty, Spacing.s24),
       DuiSetter(
         Dialog.lookProperty,
         StateValue.constant(_elevatedLook(palette)),

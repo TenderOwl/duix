@@ -953,6 +953,13 @@ so thin has to be seen at all, and 12 percent is the share of the line around
 the shapes of the theme of Adwaita, so the strips of the window read as strips
 and not as a part of the canvas under them.
 
+The palette holds the color of the destructive actions as `destructive`: it is
+the red of the theme, dark enough to be read on the white of the light theme
+and light enough to be read on the dark surface of the dark one. A button that
+throws the work away keeps the body of a button of the theme and takes the
+color only in its text, so the refusal of the program is readable and the
+dialog keeps the calm of the theme.
+
 The title bar of the window is a chrome too, and the theme paints it on the
 base surface with a hairline under it. The bar of the theme of Tactile keeps a
 height of 36 pixels, 10 pixels of room at both of its ends, 6 pixels between the
@@ -985,6 +992,28 @@ buttons of the window: the tools of the bar and the buttons of the window are
 two groups of buttons, and the line tells them from each other. The line is
 `controlsDividerOffset` pixels away from the last widget of the bar, it is
 `controlsDividerHeight` pixels long, and it takes the hairline of the theme.
+
+A dialog is a surface that stands above the content, so the theme paints it on
+the elevated surface with a line around it and a shadow under it. The title of
+the dialog is bigger than the text of it and half bold, and the room between
+the parts of the dialog keeps the title near the text that it names and keeps
+the buttons of the answer apart from the text:
+
+```dart
+Style<Dialog>(
+  setters: [
+    DuiSetter(Dialog.backgroundProperty, StateValue.constant(palette.surfaceElevated)),
+    DuiSetter(Dialog.borderColorProperty, StateValue.constant(palette.border)),
+    DuiSetter(Dialog.cornerRadiusProperty, Radii.r12),
+    DuiSetter(Dialog.paddingProperty, const EdgeInsets.all(Spacing.s24)),
+    DuiSetter(Dialog.titleFontSizeProperty, 16.0),
+    DuiSetter(Dialog.titleFontWeightProperty, 600),
+    DuiSetter(Dialog.titleGapProperty, Spacing.s8),
+    DuiSetter(Dialog.actionsGapProperty, Spacing.s24),
+    DuiSetter(Dialog.groupGapProperty, Spacing.s24),
+  ],
+);
+```
 
 The scroll bar of the canvas of a document is a chrome too, but it floats over
 the canvas: its track is invisible, and its thumb is a thin capsule of the

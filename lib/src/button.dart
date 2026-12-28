@@ -227,6 +227,13 @@ final class Button extends ContentControl with ControlLookMixin<Button> {
   /// a disabled default button keeps the color of the theme.
   static const defaultButtonCssClass = 'default-button';
 
+  /// The class of CSS of a button that refuses the action of the program.
+  ///
+  /// The class tells the theme that the button throws the work away, so the
+  /// theme may paint the text and the icon of it in the color of the
+  /// destructive actions.
+  static const destructiveCssClass = 'destructive';
+
   /// The background of the default button.
   ///
   /// The value holds the background of the default button in every state of

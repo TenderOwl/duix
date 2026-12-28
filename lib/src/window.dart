@@ -1665,13 +1665,35 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   /// The dialog of the window is above everything else and the overlay of the
   /// window is above its content, so they are checked first.
   UIElement? _hitTest(Point position) {
-    // A dialog is modal: it takes the clicks that fall outside of it, and the
-    // content under the dialog does not react to them.
-    final dialogTarget = dialogLayer.hitTest(position);
-    if (dialogTarget != null) return dialogTarget;
+    if (dialogLayer.isOpen) {
+      // A dialog is modal: it takes the clicks that fall outside of it, and
+      // the content under the dialog does not react to them. The buttons of
+      // the window are the exception: a user has to be able to close the
+      // window that holds the dialog.
+      final dialogTarget = dialogLayer.hitTest(position);
+      if (dialogTarget != null && !identical(dialogTarget, dialogLayer)) {
+        return dialogTarget;
+      }
+      final live = _content?.hitTest(position);
+      if (live != null && _isLiveUnderModal(live)) return live;
+      return dialogLayer;
+    }
     final overlayTarget = overlay.hitTest(position);
     if (overlayTarget != null) return overlayTarget;
     return _content?.hitTest(position);
+  }
+
+  /// Whether the element stays alive under a modal dialog.
+  ///
+  /// The answer of an element says for the element itself and for everything
+  /// that stands inside it, so the search walks up the tree of the element.
+  static bool _isLiveUnderModal(UIElement element) {
+    UIElement? current = element;
+    while (current != null) {
+      if (current.isLiveUnderModal) return true;
+      current = current.logicalParent;
+    }
+    return false;
   }
 }
 

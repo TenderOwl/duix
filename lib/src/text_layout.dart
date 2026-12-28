@@ -127,6 +127,13 @@ final class TextLayoutOptions {
   /// The weight of a text that is not bold.
   static const int normalFontWeight = 400;
 
+  /// The weight of a text that is half bold.
+  ///
+  /// The weight of 600 is the weight of the title of a dialog and of the
+  /// caption of a window: the text stands out of the text around it without
+  /// the weight of a bold text, which is a shout.
+  static const int semiBoldFontWeight = 600;
+
   /// The weight of a text that is bold.
   static const int boldFontWeight = 700;
 

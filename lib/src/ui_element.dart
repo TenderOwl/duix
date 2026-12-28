@@ -548,6 +548,17 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
     notifyPropertyChanged('isVisible', oldValue, value);
   }
 
+  /// Whether the element stays alive under a modal dialog.
+  ///
+  /// A modal dialog takes the clicks that fall outside of it, so the content
+  /// under the dialog does not react to them. The buttons of the window are
+  /// the exception: a user has to be able to close the window that holds the
+  /// dialog, so they stay alive under it.
+  ///
+  /// The answer of the element says for the element itself and for everything
+  /// that stands inside it.
+  bool get isLiveUnderModal => false;
+
   bool _expandsHorizontally = false;
   bool _expandsVertically = false;
 

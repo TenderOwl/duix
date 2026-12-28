@@ -771,6 +771,13 @@ final class _WindowControls extends UIElement {
   int _hovered = -1;
   int _pressed = -1;
 
+  /// The buttons of the window stay alive under a modal dialog.
+  ///
+  /// A user has to be able to close the window that holds the dialog, so the
+  /// buttons of the window take the clicks that the dialog does not.
+  @override
+  bool get isLiveUnderModal => true;
+
   /// The side of a light of the window of macOS.
   static const double _lightSize = 12;
 

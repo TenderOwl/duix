@@ -1198,9 +1198,47 @@ content, the content under it does not react to the clicks, and the Escape key
 closes it. The dialog holds a title, a body and the buttons of the answer, and
 `show()` gives a `Future` of the answer (`DialogResult`).
 
+The dialog keeps the shape of a desktop. The title is the name of the question,
+so it is bigger than the text of it and half bold: the size of the font is
+`titleFontSize` (16 pixels) and the weight of it is `titleFontWeight` (600).
+The title stands over the text that it names, so the room between them is
+short: `titleGap` is 8 pixels. The buttons of the answer are a group of their
+own, so the room between them and the body of the dialog is `actionsGap` (24
+pixels).
+
+The buttons of the answer stand in two groups. The answer of the program stands
+at the end of the row of the buttons, and the last button of it stands at the
+very end of the row, so the eye finds it last. The buttons that stand apart
+from the answer stand at the start of the row, and the room between the groups
+is `groupGap` (24 pixels). The way out of a dialog belongs to the second group:
+
+```dart
+final dialog = Dialog(title: 'Save the file?');
+dialog.buttons.add(saveButton);
+dialog.leadingButtons.add(cancelButton);
+```
+
 `MessageBox` is the ready-made dialog of a question: it holds the text of the
 question and the buttons of the answers, and every button closes the dialog with
-its own result.
+its own result. The box keeps the order of a desktop by itself:
+
+- the answer `cancel` stands apart from the answers, at the start of the row;
+- the answer `yes` and the answer `ok` are the affirmative ones, so they stand
+  at the very end of the row and they are the default button of the dialog —
+  the Return key of the keyboard takes them;
+- the answer `no` throws the work away, so it holds the class of CSS
+  `destructive` and the theme paints its text in the color of the destructive
+  actions.
+
+```dart
+final answer = await window.showDialog(
+  MessageBox(
+    title: 'Notepad',
+    message: 'Do you want to save the changes to Untitled?',
+    buttons: const [DialogResult.yes, DialogResult.no, DialogResult.cancel],
+  ),
+);
+```
 
 The dialog stands in the layer of the window that holds the open dialog
 (`Window.dialogLayer`), and it is a separate layer from the popup of the window
@@ -1208,6 +1246,14 @@ The dialog stands in the layer of the window that holds the open dialog
 because the three of them behave differently: the popup closes itself when a
 click falls outside of it, the hint takes no clicks at all, and the dialog takes
 the clicks that fall outside of it and gives them to nobody.
+
+The veil over the content of the window is the black at a quarter of its
+strength (`DialogLayer.defaultDimColor`), and it covers the whole window: the
+bar of the title of the window stands under it as well. The buttons of the
+window are the exception: a user has to be able to close the window that holds
+the dialog, so they take the clicks that the dialog does not. An element that
+has to stay alive under a modal dialog answers `true` to
+`UIElement.isLiveUnderModal`.
 
 The layers are not a part of the tree of the content, so they cannot inherit
 the theme of that tree: they take the theme of the window, and the theme of the

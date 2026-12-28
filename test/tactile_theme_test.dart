@@ -203,7 +203,18 @@ void main() {
         grid.getValue(DataGrid.cellPaddingProperty),
       );
       _expectOnGrid('Dialog.padding', dialog.getValue(Dialog.paddingProperty));
-      _expectOnGrid('Dialog.gap', dialog.getValue(Dialog.gapProperty));
+      _expectOnGrid(
+        'Dialog.titleGap',
+        dialog.getValue(Dialog.titleGapProperty),
+      );
+      _expectOnGrid(
+        'Dialog.actionsGap',
+        dialog.getValue(Dialog.actionsGapProperty),
+      );
+      _expectOnGrid(
+        'Dialog.groupGap',
+        dialog.getValue(Dialog.groupGapProperty),
+      );
       _expectOnGrid(
         'GroupBox.padding',
         group.getValue(GroupBox.paddingProperty),

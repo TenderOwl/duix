@@ -60,7 +60,11 @@ final class DialogLayer extends Control {
   }
 
   /// The color of the veil over the content of the window.
-  static const defaultDimColor = Color(0x33000000);
+  ///
+  /// The veil is the black of the theme at a quarter of its strength: it has
+  /// to tell the user that the content under the dialog waits for the answer,
+  /// and a veil that is weaker than that does not say it.
+  static const defaultDimColor = Color(0x40000000);
 
   UIElement? _content;
   Control? _focusBeforeOpen;
@@ -184,7 +188,12 @@ final class DialogLayer extends Control {
 final class Dialog extends Control with ControlLookMixin<Dialog> {
   Dialog({String title = '', UIElement? content}) {
     setValue(titleProperty, title);
-    _titleLabel = Label(text: title)..addCssClass('title');
+    // The title of a dialog is the name of the question, so it stands out of
+    // the text of it: it is bigger and half bold.
+    _titleLabel = Label(text: title)
+      ..fontSize = titleFontSize
+      ..fontWeight = titleFontWeight
+      ..addCssClass('title');
     _content = content;
     content?.attachToParent(this);
     // The dialog keeps the keyboard inside itself, so the Tab walks through
@@ -198,6 +207,12 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
 
   /// The size of the font of the title of a dialog.
   static const defaultTitleFontSize = 16.0;
+
+  /// The weight of the font of the title of a dialog.
+  ///
+  /// The weight of 600 is the weight of a title: the text stands out of the
+  /// text around it without the weight of a bold text, which is a shout.
+  static const defaultTitleFontWeight = 600;
 
   /// The fill of a dialog.
   static const defaultBackground = StateValue.constant(Color(0xFFFFFFFF));
@@ -217,11 +232,26 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
   /// The room around the parts of a dialog.
   static const defaultPadding = EdgeInsets.all(16);
 
-  /// The room between the parts of a dialog.
-  static const defaultGap = 12.0;
+  /// The room between the title of a dialog and its body.
+  ///
+  /// The title and the body of a dialog tell one thing, so the room between
+  /// them is short: the title stands over the text that it names.
+  static const defaultTitleGap = 8.0;
+
+  /// The room between the body of a dialog and the buttons of the answer.
+  ///
+  /// The buttons of the answer are a group of their own, and the room tells
+  /// them from the body of the dialog.
+  static const defaultActionsGap = 24.0;
 
   /// The room between the buttons of a dialog.
   static const defaultButtonGap = 8.0;
+
+  /// The room between the groups of the buttons of a dialog.
+  ///
+  /// The buttons that stand apart from the answer keep their own place, and
+  /// the room between them and the answer tells the groups from each other.
+  static const defaultGroupGap = 24.0;
 
   /// The title of the dialog.
   static const titleProperty = DuiProperty<Dialog, String>(
@@ -237,6 +267,38 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
     defaultValue: defaultTitleFontSize,
     affectsMeasure: true,
     affectsPaint: true,
+  );
+
+  /// The weight of the font of the title of the dialog.
+  static const titleFontWeightProperty = DuiProperty<Dialog, int>(
+    name: 'titleFontWeight',
+    defaultValue: defaultTitleFontWeight,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The room between the title of the dialog and its body.
+  static const titleGapProperty = DuiProperty<Dialog, double>(
+    name: 'titleGap',
+    defaultValue: defaultTitleGap,
+    affectsMeasure: true,
+    scale: ScaleKind.spacing,
+  );
+
+  /// The room between the body of the dialog and the buttons of the answer.
+  static const actionsGapProperty = DuiProperty<Dialog, double>(
+    name: 'actionsGap',
+    defaultValue: defaultActionsGap,
+    affectsMeasure: true,
+    scale: ScaleKind.spacing,
+  );
+
+  /// The room between the groups of the buttons of the dialog.
+  static const groupGapProperty = DuiProperty<Dialog, double>(
+    name: 'groupGap',
+    defaultValue: defaultGroupGap,
+    affectsMeasure: true,
+    scale: ScaleKind.spacing,
   );
 
   /// The fill of the dialog.
@@ -292,14 +354,6 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
     scale: ScaleKind.spacing,
   );
 
-  /// The room between the parts of the dialog.
-  static const gapProperty = DuiProperty<Dialog, double>(
-    name: 'gap',
-    defaultValue: defaultGap,
-    affectsMeasure: true,
-    scale: ScaleKind.spacing,
-  );
-
   /// The look of the body of the dialog.
   static const lookProperty = DuiProperty<Dialog, StateValue<ControlLook>>(
     name: 'look',
@@ -310,6 +364,7 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
   late final Label _titleLabel;
   UIElement? _content;
   late final _buttons = _DialogButtons(this);
+  late final _leadingButtons = _DialogButtons(this);
   Completer<DialogResult>? _completer;
   DialogLayer? _layer;
   DialogResult? _result;
@@ -333,6 +388,40 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
   set titleFontSize(double value) {
     if (titleFontSize == value) return;
     setValue(titleFontSizeProperty, value);
+    _titleLabel.fontSize = value;
+    invalidateMeasure();
+  }
+
+  /// The weight of the font of the title of the dialog.
+  int get titleFontWeight => getValue(titleFontWeightProperty);
+  set titleFontWeight(int value) {
+    if (titleFontWeight == value) return;
+    setValue(titleFontWeightProperty, value);
+    _titleLabel.fontWeight = value;
+    invalidateMeasure();
+  }
+
+  /// The room between the title of the dialog and its body.
+  double get titleGap => getValue(titleGapProperty);
+  set titleGap(double value) {
+    if (titleGap == value) return;
+    setValue(titleGapProperty, value);
+    invalidateMeasure();
+  }
+
+  /// The room between the body of the dialog and the buttons of the answer.
+  double get actionsGap => getValue(actionsGapProperty);
+  set actionsGap(double value) {
+    if (actionsGap == value) return;
+    setValue(actionsGapProperty, value);
+    invalidateMeasure();
+  }
+
+  /// The room between the groups of the buttons of the dialog.
+  double get groupGap => getValue(groupGapProperty);
+  set groupGap(double value) {
+    if (groupGap == value) return;
+    setValue(groupGapProperty, value);
     invalidateMeasure();
   }
 
@@ -394,14 +483,6 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
   EdgeInsets get padding => getValue(paddingProperty);
   set padding(EdgeInsets value) => setValue(paddingProperty, value);
 
-  /// The room between the parts of the dialog.
-  double get gap => getValue(gapProperty);
-  set gap(double value) {
-    if (gap == value) return;
-    setValue(gapProperty, value);
-    invalidateMeasure();
-  }
-
   /// The body of the dialog.
   UIElement? get content => _content;
   set content(UIElement? value) {
@@ -420,8 +501,25 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
     invalidateMeasure();
   }
 
+  /// The label of the title of the dialog.
+  ///
+  /// The label is a part of the dialog, so a program may read the text of the
+  /// title and the size of its font from it.
+  Label get titleLabel => _titleLabel;
+
   /// The buttons of the answer at the end of the dialog.
+  ///
+  /// The buttons stand at the end of the row of the buttons, and the last of
+  /// them stands at the very end of it: the answer of the program is the one
+  /// that the eye finds last and the Return key of the keyboard takes.
   List<Button> get buttons => _buttons;
+
+  /// The buttons that stand apart from the answer.
+  ///
+  /// The buttons of this group stand at the start of the row of the buttons,
+  /// and the room between the groups tells them from the answer. A dialog of a
+  /// question keeps the way out of it away from the answers of the question.
+  List<Button> get leadingButtons => _leadingButtons;
 
   /// The answer of the closed dialog.
   DialogResult? get result => _result;
@@ -479,6 +577,7 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
   Iterable<UIElement> get logicalChildren => [
     if (title.isNotEmpty) _titleLabel,
     if (_content != null) _content!,
+    ..._leadingButtons,
     ..._buttons,
   ];
 
@@ -491,6 +590,12 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
     for (final button in List<Button>.of(_buttons)) {
       if (identical(button, child)) {
         _buttons.remove(button);
+        return;
+      }
+    }
+    for (final button in List<Button>.of(_leadingButtons)) {
+      if (identical(button, child)) {
+        _leadingButtons.remove(button);
         return;
       }
     }
@@ -513,16 +618,16 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
     final buttonsSize = _measureButtons(inner);
     final hasTitle = title.isNotEmpty;
     final hasContent = _content != null;
-    final hasButtons = _buttons.isNotEmpty;
+    final hasButtons = _buttons.isNotEmpty || _leadingButtons.isNotEmpty;
     final width = math.max(
       titleSize.width,
       math.max(contentSize.width, buttonsSize.width),
     );
     var height = 0.0;
     if (hasTitle) height += titleSize.height;
-    if (hasContent) height += contentSize.height + (hasTitle ? gap : 0);
+    if (hasContent) height += contentSize.height + (hasTitle ? titleGap : 0);
     if (hasButtons) {
-      height += buttonsSize.height + (hasTitle || hasContent ? gap : 0);
+      height += buttonsSize.height + (hasTitle || hasContent ? actionsGap : 0);
     }
     return Size(padding.horizontal + width, padding.vertical + height);
   }
@@ -536,16 +641,28 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
       _titleLabel.arrange(
         Rect.fromLTWH(inner.left, top, inner.width, titleSize.height),
       );
-      top += titleSize.height + gap;
+      top += titleSize.height + titleGap;
     }
     final content = _content;
     if (content != null) {
       final size = content.desiredSize;
       content.arrange(Rect.fromLTWH(inner.left, top, inner.width, size.height));
-      top += size.height + gap;
+      top += size.height + actionsGap;
     }
-    // The buttons stand at the end of the dialog.
-    var cursor = isRightToLeft ? inner.left : inner.right;
+    // The buttons that stand apart from the answer stand at the start of the
+    // row, and the answer stands at its end.
+    var cursor = isRightToLeft ? inner.right : inner.left;
+    for (final button in _leadingButtons) {
+      final size = button.desiredSize;
+      final left = isRightToLeft ? cursor - size.width : cursor;
+      button.arrange(Rect.fromLTWH(left, top, size.width, size.height));
+      cursor = isRightToLeft
+          ? cursor - size.width - defaultButtonGap
+          : cursor + size.width + defaultButtonGap;
+    }
+    // The buttons of the answer stand at the end of the row, and the last of
+    // them stands at the very end of it.
+    cursor = isRightToLeft ? inner.left : inner.right;
     for (final button in _buttons.reversed) {
       final size = button.desiredSize;
       final left = isRightToLeft ? cursor : cursor - size.width;
@@ -572,6 +689,9 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
     );
     if (title.isNotEmpty) _titleLabel.render(context);
     _content?.render(context);
+    for (final button in _leadingButtons) {
+      button.render(context);
+    }
     for (final button in _buttons) {
       button.render(context);
     }
@@ -592,12 +712,18 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
   Size _measureButtons(Size room) {
     var width = 0.0;
     var height = 0.0;
-    for (final button in _buttons) {
+    final all = [..._leadingButtons, ..._buttons];
+    for (final button in all) {
       final size = button.measure(room);
       width += size.width;
       height = math.max(height, size.height);
     }
-    if (_buttons.length > 1) width += defaultButtonGap * (_buttons.length - 1);
+    if (all.length > 1) width += defaultButtonGap * (all.length - 1);
+    // The groups of the buttons keep a bigger room between them than the
+    // buttons of one group keep from each other.
+    if (_leadingButtons.isNotEmpty && _buttons.isNotEmpty) {
+      width += groupGap - defaultButtonGap;
+    }
     return Size(width, height);
   }
 
@@ -614,6 +740,10 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
 /// The message box is the dialog of the questions of the program: it holds the
 /// text of the question and the answers, and every answer is a button that
 /// closes the dialog with its own result.
+///
+/// The buttons of the box stand in the order of a desktop: the way out of the
+/// dialog stands at the start of the row, and the answer of the program stands
+/// at its end and is the default button of the dialog.
 final class MessageBox extends Dialog {
   MessageBox({
     super.title = '',
@@ -622,14 +752,47 @@ final class MessageBox extends Dialog {
   }) {
     _message = Label(text: message);
     content = _message;
+    final answers = <Button>[];
+    Button? affirmative;
     for (final result in buttons) {
-      this.buttons.add(
-        Button(
-          content: Label(text: result.label),
-          onClick: () => close(result),
-        ),
+      final button = Button(
+        content: Label(text: result.label),
+        onClick: () => close(result),
       );
+      if (result == DialogResult.cancel) {
+        // The way out of the dialog stands apart from the answers of the
+        // question, so it stands at the start of the row of the buttons.
+        leadingButtons.add(button);
+        continue;
+      }
+      if (result == DialogResult.no) {
+        // The refusal of the program throws the work away, so the text of the
+        // button takes the color of the destructive actions of the theme.
+        button.addCssClass(Button.destructiveCssClass);
+      }
+      answers.add(button);
+      if (result == DialogResult.yes || result == DialogResult.ok) {
+        affirmative = button;
+      }
     }
+    // The affirmative answer is the default button of the dialog: the Return
+    // key of the keyboard takes it, and it stands at the very end of the row
+    // of the buttons. A dialog without an affirmative answer takes the first
+    // answer that does not throw the work away as its default one.
+    var defaultButton = affirmative;
+    if (defaultButton == null) {
+      for (final button in answers) {
+        if (button.hasCssClass(Button.destructiveCssClass)) continue;
+        defaultButton = button;
+        break;
+      }
+    }
+    if (defaultButton != null) {
+      defaultButton.isDefault = true;
+      answers.remove(defaultButton);
+      answers.add(defaultButton);
+    }
+    this.buttons.addAll(answers);
   }
 
   /// The text of a message box that says nothing.
@@ -640,6 +803,9 @@ final class MessageBox extends Dialog {
   /// The text of the question.
   String get message => _message.text;
   set message(String value) => _message.text = value;
+
+  /// The label of the text of the question.
+  Label get messageLabel => _message;
 }
 
 /// The buttons of the answer of a dialog.

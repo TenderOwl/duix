@@ -77,7 +77,8 @@ void main() {
       final answer = window.showDialog(dialog);
       window.updateLayout();
 
-      final button = dialog.buttons.last;
+      // The way out of the dialog stands apart from the answers.
+      final button = dialog.leadingButtons.single;
       final point = Point(
         button.bounds.left + button.bounds.width / 2,
         button.bounds.top + button.bounds.height / 2,
@@ -146,6 +147,116 @@ void main() {
       expect(dialog.buttons.length, 2);
       expect(dialog.message, 'The file is not saved yet.');
       expect(dialog.title, 'Save the file?');
+    });
+
+    test('the answers of the question stand in one row', () async {
+      final (window, _) = await _windowWithContent();
+      final dialog = MessageBox(
+        title: 'Save the file?',
+        message: 'The file is not saved yet.',
+        buttons: const [DialogResult.yes, DialogResult.no, DialogResult.cancel],
+      );
+      window.showDialog(dialog);
+      window.updateLayout();
+
+      // The way out of the dialog stands at the start of the row, and the
+      // answers of the question stand at its end.
+      expect(dialog.leadingButtons.length, 1);
+      expect(dialog.buttons.length, 2);
+      final wayOut = dialog.leadingButtons.single;
+      final answer = dialog.buttons.first;
+      expect(wayOut.bounds.right, lessThan(answer.bounds.left));
+      // The room between the groups of the buttons is bigger than the room
+      // between the buttons of one group.
+      final gap = answer.bounds.left - wayOut.bounds.right;
+      expect(gap, greaterThan(dialog.groupGap - dialog.groupGap / 2));
+    });
+
+    test(
+      'the affirmative answer is the default button of the dialog',
+      () async {
+        final (window, _) = await _windowWithContent();
+        final dialog = MessageBox(
+          title: 'Save the file?',
+          buttons: const [
+            DialogResult.yes,
+            DialogResult.no,
+            DialogResult.cancel,
+          ],
+        );
+        window.showDialog(dialog);
+        window.updateLayout();
+
+        // The answer that saves stands at the very end of the row and is the
+        // default button, so the Return key of the keyboard takes it.
+        final last = dialog.buttons.last;
+        expect(last.isDefault, isTrue);
+        expect(
+          last.bounds.right,
+          greaterThan(dialog.buttons.first.bounds.right),
+        );
+        // The refusal that throws the work away is a destructive action.
+        expect(
+          dialog.buttons.first.hasCssClass(Button.destructiveCssClass),
+          isTrue,
+        );
+      },
+    );
+
+    test('the title of the dialog stands out of the text of it', () async {
+      final (window, _) = await _windowWithContent();
+      final dialog = MessageBox(
+        title: 'Notepad',
+        message: 'Do you want to save the changes to Untitled?',
+      );
+      window.showDialog(dialog);
+      window.updateLayout();
+
+      final title = dialog.titleLabel;
+      expect(title.fontSize, 16);
+      expect(title.fontWeight, 600);
+      expect(title.fontSize, greaterThan(dialog.messageLabel.fontSize));
+      // The title stands over the text that it names, and the buttons of the
+      // answer are a group of their own.
+      final body = dialog.messageLabel;
+      expect(body.bounds.top - title.bounds.bottom, dialog.titleGap);
+      final buttons = dialog.buttons.first;
+      expect(buttons.bounds.top - body.bounds.bottom, dialog.actionsGap);
+    });
+
+    test('the veil over the window is the black at a quarter', () async {
+      final (window, _) = await _windowWithContent();
+      final dialog = MessageBox(title: 'Save the file?');
+      window.showDialog(dialog);
+      window.updateLayout();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      final veil = renderer.commands
+          .whereType<DrawRectCommand>()
+          .where((command) => command.rect.width == 300)
+          .map((command) => command.paint.color)
+          .toList();
+      expect(veil, contains(const Color(0x40000000)));
+    });
+
+    test('the buttons of the window stay alive under the dialog', () async {
+      final bar = HeaderBar();
+      final window = Window(width: 300, height: 200, content: bar);
+      await window.show();
+      window.updateLayout();
+      final dialog = MessageBox(title: 'Save the file?');
+      window.showDialog(dialog);
+      window.updateLayout();
+
+      // The button that closes the window stands at the right edge of the bar.
+      final width = bar.controlsButtonWidth;
+      final point = Point(bar.bounds.right - width / 2, bar.bounds.top + 10);
+      window.dispatchPointerDown(point);
+      window.dispatchPointerUp(point);
+
+      expect(window.isOpen, isFalse);
     });
 
     test('the dialog follows the theme of the window', () async {
