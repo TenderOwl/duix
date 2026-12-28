@@ -1255,6 +1255,59 @@ the dialog, so they take the clicks that the dialog does not. An element that
 has to stay alive under a modal dialog answers `true` to
 `UIElement.isLiveUnderModal`.
 
+### The dialog and the sheet
+
+A dialog changes its shape with the window it stands in, the way the dialog of
+Adwaita does it. While the window has room for the dialog, it stands in the
+middle of the window as a card. When the window is too narrow or too low for
+it, the dialog becomes a **sheet** at the bottom of the window.
+
+The layer of the window (`DialogLayer`) decides the shape by two rules:
+
+- the window is narrower than the width that the dialog wants plus
+  `DialogLayer.dialogMargin` (32 pixels) — the dialog needs room on both sides
+  of it;
+- the window is lower than the height of the dialog plus
+  `DialogLayer.dialogVerticalMargin` (64 pixels) — the dialog needs room above
+  and below it.
+
+The width that the dialog wants is the width of its text, and it never falls
+below `minWidth` (320 pixels) and never rises above `maxWidth` (440 pixels).
+So the threshold of the width is 352 pixels for a short question and 472 pixels
+for a long one.
+
+A sheet stands at the bottom of the window and takes the whole width of it:
+
+- only its upper corners are round (`sheetCornerRadius`, 16 pixels), and the
+  lower ones follow the edge of the window;
+- a handle stands in the middle of the upper edge: a capsule of 36 × 4 pixels
+  in the color `handleColor`, so the user sees that the sheet can be dragged
+  away;
+- the shadow under it falls up (`offsetY` −6, blur 24), because the light of
+  the window comes from above, and a light line runs along the upper edge;
+- its buttons stand in a stack, and every button of the stack takes the whole
+  width of the sheet, when the sheet is narrower than
+  `stackedButtonsWidth` (360 pixels). A wider sheet keeps its buttons in one
+  row.
+
+A program that wants one shape in every window names it:
+
+```dart
+final dialog = MessageBox(title: 'Save the file?')
+  ..presentation = DialogPresentation.bottomSheet;
+```
+
+`DialogPresentation.auto` is the default: the layer of the window decides.
+
+The handle of a sheet takes the sheet for a drag. A press near the handle
+(the place is `sheetGrabPadding`, 10 pixels, wider than the handle itself)
+moves the sheet down under the hand of the user. The sheet comes back to its
+place when the hand lets it go before the sheet has travelled far enough. A
+sheet that has travelled `sheetDismissDistance` (64 pixels) or a quarter of
+its height — whichever of the two is the longer — goes out of the window, and
+the dialog closes without an answer (`DialogResult.close`). The way back and
+the way out take `sheetAnimationDuration` (180 milliseconds).
+
 The layers are not a part of the tree of the content, so they cannot inherit
 the theme of that tree: they take the theme of the window, and the theme of the
 root of the content when the window has none of its own. A dialog, a popup and

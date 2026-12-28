@@ -1570,6 +1570,12 @@ List<Style<dynamic>> _styles(TactilePalette palette) => [
       DuiSetter(Dialog.titleGapProperty, Spacing.s8),
       DuiSetter(Dialog.actionsGapProperty, Spacing.s24),
       DuiSetter(Dialog.groupGapProperty, Spacing.s24),
+      // A sheet stands at the bottom of the window: only its upper corners
+      // are round, the handle above them tells the user that the sheet can be
+      // dragged away, and the shadow under it falls up.
+      DuiSetter(Dialog.sheetCornerRadiusProperty, 16.0),
+      DuiSetter(Dialog.handleColorProperty, palette.mutedText.withAlpha(0x59)),
+      DuiSetter(Dialog.sheetShadowColorProperty, palette.popoverShadow),
       DuiSetter(
         Dialog.lookProperty,
         StateValue.constant(_elevatedLook(palette)),

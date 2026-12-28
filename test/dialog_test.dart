@@ -26,9 +26,15 @@ final class _Counter extends Control {
 }
 
 /// The window with the content that counts the presses.
-Future<(Window, _Counter)> _windowWithContent() async {
+///
+/// The window is wide and high enough for a dialog to stand in the middle of
+/// it: a smaller window holds a sheet at its bottom.
+Future<(Window, _Counter)> _windowWithContent({
+  double width = 800,
+  double height = 600,
+}) async {
   final counter = _Counter(const Size(300, 200));
-  final window = Window(width: 300, height: 200, content: counter);
+  final window = Window(width: width, height: height, content: counter);
   await window.show();
   window.updateLayout();
   return (window, counter);
@@ -48,8 +54,9 @@ void main() {
 
       expect(dialog.isOpen, isTrue);
       expect(window.dialogLayer.isOpen, isTrue);
-      expect(dialog.bounds.left + dialog.bounds.width / 2, closeTo(150, 0.001));
-      expect(dialog.bounds.top + dialog.bounds.height / 2, closeTo(100, 0.001));
+      expect(dialog.presentation, DialogPresentation.dialog);
+      expect(dialog.bounds.left + dialog.bounds.width / 2, closeTo(400, 0.001));
+      expect(dialog.bounds.top + dialog.bounds.height / 2, closeTo(300, 0.001));
     });
 
     test(
@@ -134,7 +141,7 @@ void main() {
           .whereType<DrawRectCommand>()
           .map((command) => command.rect)
           .toList();
-      expect(rectangles, contains(const Rect.fromLTWH(0, 0, 300, 200)));
+      expect(rectangles, contains(const Rect.fromLTWH(0, 0, 800, 600)));
     });
 
     test('the message box holds the buttons of the answers', () async {
@@ -235,7 +242,7 @@ void main() {
 
       final veil = renderer.commands
           .whereType<DrawRectCommand>()
-          .where((command) => command.rect.width == 300)
+          .where((command) => command.rect.width == 800)
           .map((command) => command.paint.color)
           .toList();
       expect(veil, contains(const Color(0x40000000)));
@@ -243,7 +250,7 @@ void main() {
 
     test('the buttons of the window stay alive under the dialog', () async {
       final bar = HeaderBar();
-      final window = Window(width: 300, height: 200, content: bar);
+      final window = Window(width: 800, height: 600, content: bar);
       await window.show();
       window.updateLayout();
       final dialog = MessageBox(title: 'Save the file?');
@@ -257,6 +264,227 @@ void main() {
       window.dispatchPointerUp(point);
 
       expect(window.isOpen, isFalse);
+    });
+
+    test('a narrow window holds a sheet at the bottom', () async {
+      final (window, _) = await _windowWithContent(width: 340, height: 600);
+      final dialog = MessageBox(
+        title: 'Save the file?',
+        message: 'The file is not saved yet.',
+      );
+
+      window.showDialog(dialog);
+      window.updateLayout();
+
+      // The window is too narrow for the dialog, so the dialog becomes a sheet
+      // at the bottom of the window and takes the whole width of it.
+      expect(dialog.presentation, DialogPresentation.bottomSheet);
+      expect(dialog.bounds.left, 0);
+      expect(dialog.bounds.width, 340);
+      expect(dialog.bounds.bottom, 600);
+    });
+
+    test('a low window holds a sheet at the bottom', () async {
+      final (window, _) = await _windowWithContent(width: 800, height: 150);
+      final dialog = MessageBox(
+        title: 'Save the file?',
+        message: 'The file is not saved yet.',
+      );
+
+      window.showDialog(dialog);
+      window.updateLayout();
+
+      // The window is too low for the dialog, so the dialog becomes a sheet at
+      // the bottom of it.
+      expect(dialog.presentation, DialogPresentation.bottomSheet);
+      expect(dialog.bounds.bottom, 150);
+    });
+
+    test('the buttons of a narrow sheet stand in a stack', () async {
+      final (window, _) = await _windowWithContent(width: 340, height: 600);
+      final dialog = MessageBox(
+        title: 'Save the file?',
+        buttons: const [DialogResult.yes, DialogResult.no, DialogResult.cancel],
+      );
+
+      window.showDialog(dialog);
+      window.updateLayout();
+
+      // The sheet is narrow, so its buttons stand one under another and every
+      // one of them takes the whole width of the sheet.
+      final buttons = [...dialog.leadingButtons, ...dialog.buttons];
+      expect(buttons.length, 3);
+      for (final button in buttons) {
+        expect(button.bounds.width, 340 - dialog.padding.horizontal);
+      }
+      for (var index = 1; index < buttons.length; index++) {
+        expect(
+          buttons[index].bounds.top,
+          greaterThan(buttons[index - 1].bounds.bottom),
+        );
+      }
+    });
+
+    test('the buttons of a wide sheet stand in a row', () async {
+      final (window, _) = await _windowWithContent(width: 800, height: 150);
+      final dialog = MessageBox(
+        title: 'Save the file?',
+        buttons: const [DialogResult.yes, DialogResult.no, DialogResult.cancel],
+      );
+
+      window.showDialog(dialog);
+      window.updateLayout();
+
+      expect(dialog.presentation, DialogPresentation.bottomSheet);
+      final buttons = [...dialog.leadingButtons, ...dialog.buttons];
+      // The buttons stand in one row, so they share the same upper edge.
+      for (final button in buttons) {
+        expect(button.bounds.top, buttons.first.bounds.top);
+      }
+    });
+
+    test('a program may name the shape of the dialog', () async {
+      final (window, _) = await _windowWithContent(width: 800, height: 600);
+      final dialog = MessageBox(title: 'Save the file?')
+        ..presentation = DialogPresentation.bottomSheet;
+
+      window.showDialog(dialog);
+      window.updateLayout();
+
+      // The window has room for the dialog, but the program asked for a sheet.
+      expect(dialog.presentation, DialogPresentation.bottomSheet);
+      expect(dialog.bounds.bottom, 600);
+    });
+
+    test('the handle of a sheet takes the sheet for a drag', () async {
+      final (window, _) = await _windowWithContent(width: 340, height: 600);
+      final dialog = MessageBox(title: 'Save the file?');
+
+      window.showDialog(dialog);
+      window.updateLayout();
+
+      final handle = dialog.handleRect;
+      final start = Point(
+        handle.left + handle.width / 2,
+        handle.top + handle.height / 2,
+      );
+      window.dispatchPointerDown(start);
+      window.dispatchPointerMove(Point(start.x, start.y + 40));
+
+      // The sheet follows the hand of the user.
+      expect(dialog.isSheetDragging, isTrue);
+      expect(dialog.sheetDragOffset, closeTo(40, 0.001));
+
+      window.dispatchPointerUp(Point(start.x, start.y + 40));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+
+    test('a sheet that has not travelled far comes back', () async {
+      final (window, _) = await _windowWithContent(width: 340, height: 600);
+      final dialog = MessageBox(title: 'Save the file?');
+
+      window.showDialog(dialog);
+      window.updateLayout();
+
+      final handle = dialog.handleRect;
+      final start = Point(
+        handle.left + handle.width / 2,
+        handle.top + handle.height / 2,
+      );
+      window.dispatchPointerDown(start);
+      window.dispatchPointerMove(Point(start.x, start.y + 30));
+      window.dispatchPointerUp(Point(start.x, start.y + 30));
+
+      // The sheet has not travelled far enough to go away, so it comes back
+      // to its place.
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(dialog.sheetDragOffset, closeTo(0, 0.001));
+      expect(dialog.isOpen, isTrue);
+    });
+
+    test('a sheet that has travelled far goes away', () async {
+      final (window, _) = await _windowWithContent(width: 340, height: 600);
+      final dialog = MessageBox(title: 'Save the file?');
+
+      window.showDialog(dialog);
+      window.updateLayout();
+
+      final handle = dialog.handleRect;
+      final start = Point(
+        handle.left + handle.width / 2,
+        handle.top + handle.height / 2,
+      );
+      window.dispatchPointerDown(start);
+      window.dispatchPointerMove(Point(start.x, start.y + 140));
+      window.dispatchPointerUp(Point(start.x, start.y + 140));
+
+      // The sheet has travelled far enough, so it goes out of the window and
+      // the dialog closes without an answer.
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(dialog.isOpen, isFalse);
+      expect(dialog.result, DialogResult.close);
+    });
+
+    test('the sheet is drawn lower while it is dragged', () async {
+      final (window, _) = await _windowWithContent(width: 340, height: 600);
+      final dialog = MessageBox(title: 'Save the file?');
+
+      window.showDialog(dialog);
+      window.updateLayout();
+
+      final before = RecordingDrawingContext();
+      window.renderFrame(before);
+      final paths = before.commands.whereType<DrawPathCommand>().toList();
+      expect(paths, isNotEmpty);
+
+      final handle = dialog.handleRect;
+      final start = Point(
+        handle.left + handle.width / 2,
+        handle.top + handle.height / 2,
+      );
+      window.dispatchPointerDown(start);
+      window.dispatchPointerMove(Point(start.x, start.y + 40));
+
+      final after = RecordingDrawingContext();
+      window.renderFrame(after);
+      final dragged = after.commands.whereType<DrawPathCommand>().toList();
+      expect(dragged, isNotEmpty);
+
+      // The sheet is drawn lower, by the way the hand of the user has
+      // travelled.
+      expect(
+        dragged.last.path.bounds!.top,
+        closeTo(paths.last.path.bounds!.top + 40, 0.001),
+      );
+      expect(
+        dragged.last.path.bounds!.bottom,
+        closeTo(paths.last.path.bounds!.bottom + 40, 0.001),
+      );
+
+      window.dispatchPointerUp(Point(start.x, start.y + 40));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+
+    test('a press on a button of a sheet does not drag the sheet', () async {
+      final (window, _) = await _windowWithContent(width: 340, height: 600);
+      final dialog = MessageBox(title: 'Save the file?');
+
+      window.showDialog(dialog);
+      window.updateLayout();
+
+      final button = dialog.buttons.first;
+      final press = Point(
+        button.bounds.left + button.bounds.width / 2,
+        button.bounds.top + button.bounds.height / 2,
+      );
+      window.dispatchPointerDown(press);
+      window.dispatchPointerMove(Point(press.x, press.y + 60));
+
+      // The press belongs to the button, and not to the sheet.
+      expect(dialog.isSheetDragging, isFalse);
+      expect(dialog.sheetDragOffset, 0);
+
+      window.dispatchPointerUp(press);
     });
 
     test('the dialog follows the theme of the window', () async {

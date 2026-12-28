@@ -91,6 +91,30 @@ void main() {
       final dialog = MessageBox(title: 'Save the file?');
       dialog.cornerRadius = 12;
       dialog.cornerSmoothing = 0.6;
+      // The window has room for the card of the dialog, so the dialog stands
+      // in the middle of it.
+      final window = Window(width: 800, height: 600, content: Label(text: 'T'));
+      await window.show();
+      window.showDialog(dialog);
+      window.updateLayout();
+
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+
+      expect(dialog.presentation, DialogPresentation.dialog);
+      final squircle = renderer.commands
+          .whereType<DrawSquircleRectCommand>()
+          .toList();
+      expect(squircle, isNotEmpty);
+      expect(squircle.first.smoothing, 0.6);
+    });
+
+    test('the sheet of a narrow window paints a path of its own', () async {
+      final dialog = MessageBox(title: 'Save the file?');
+      dialog.cornerRadius = 12;
+      dialog.cornerSmoothing = 0.6;
+      // The window is too narrow for the card, so the dialog becomes a sheet
+      // at the bottom of it.
       final window = Window(width: 300, height: 200, content: Label(text: 'T'));
       await window.show();
       window.showDialog(dialog);
@@ -99,11 +123,11 @@ void main() {
       final renderer = RecordingDrawingContext();
       window.renderFrame(renderer);
 
-      final squircle = renderer.commands
-          .whereType<DrawSquircleRectCommand>()
-          .toList();
-      expect(squircle, isNotEmpty);
-      expect(squircle.first.smoothing, 0.6);
+      expect(dialog.presentation, DialogPresentation.bottomSheet);
+      // The body of a sheet is a path with round upper corners, so the
+      // squircle of the card is not painted.
+      expect(renderer.commands.whereType<DrawPathCommand>(), isNotEmpty);
+      expect(renderer.commands.whereType<DrawSquircleRectCommand>(), isEmpty);
     });
 
     test('the menu paints a squircle', () async {

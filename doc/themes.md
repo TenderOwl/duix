@@ -1011,9 +1011,17 @@ Style<Dialog>(
     DuiSetter(Dialog.titleGapProperty, Spacing.s8),
     DuiSetter(Dialog.actionsGapProperty, Spacing.s24),
     DuiSetter(Dialog.groupGapProperty, Spacing.s24),
+    DuiSetter(Dialog.sheetCornerRadiusProperty, 16.0),
+    DuiSetter(Dialog.handleColorProperty, palette.mutedText.withAlpha(0x59)),
+    DuiSetter(Dialog.sheetShadowColorProperty, palette.popoverShadow),
   ],
 );
 ```
+
+A sheet of a dialog stands at the bottom of the window, so the theme paints it
+in its own way: only its upper corners are round, the handle above them takes
+the muted color of the theme at 35 percent, and the shadow under it falls up
+and takes the shadow of a popup.
 
 The scroll bar of the canvas of a document is a chrome too, but it floats over
 the canvas: its track is invisible, and its thumb is a thin capsule of the
