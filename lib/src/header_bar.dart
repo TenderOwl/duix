@@ -551,15 +551,35 @@ final class HeaderBar extends Panel {
       }
     }
 
-    // The slot at the start of the bar stands at the edge of it.
-    final startWidth = _widthOf(_start);
+    // The slot at the end of the bar stands at the other edge of it, and it
+    // keeps the room it needs: the widgets of the start of the bar give way
+    // to it when the bar is too narrow for both.
     final endWidth = _widthOf(_end);
     final startLeft = left;
-    _arrangeSlot(_start, startLeft, childrenHeight, barHeight, finalRect.top);
+    final endRoom = math.max(0.0, right - left);
+    final endWidthInBar = math.min(endWidth, endRoom);
+    final endLeft = right - endWidthInBar;
+    _arrangeSlot(
+      _end,
+      endLeft,
+      childrenHeight,
+      barHeight,
+      finalRect.top,
+      endWidthInBar,
+    );
 
-    // The slot at the end of the bar stands at the other edge of it.
-    final endLeft = right - endWidth;
-    _arrangeSlot(_end, endLeft, childrenHeight, barHeight, finalRect.top);
+    // The slot at the start of the bar stands at the edge of it and takes the
+    // room that is left of the slot at the end, so the slots never stand on
+    // each other.
+    final startRoom = math.max(0.0, endLeft - gap - startLeft);
+    final startUsed = _arrangeSlot(
+      _start,
+      startLeft,
+      childrenHeight,
+      barHeight,
+      finalRect.top,
+      startRoom,
+    );
 
     // The thin line that tells the widgets of the bar from the buttons of the
     // window stands in the room between them: it keeps the room the theme
@@ -567,14 +587,14 @@ final class HeaderBar extends Panel {
     _dividerX = showsControls
         ? (areControlsOnLeft
               ? startLeft - controlsDividerOffset - 1
-              : endLeft + endWidth + controlsDividerOffset)
+              : endLeft + endWidthInBar + controlsDividerOffset)
         : null;
 
     // The widget of the middle stands in the middle of the window, as long as
     // the room between the slots is wide enough for it.
     final center = _center;
     if (center != null) {
-      final corridorLeft = startLeft + startWidth + gap;
+      final corridorLeft = startLeft + startUsed + gap;
       final corridorRight = endLeft - gap;
       final room = corridorRight - corridorLeft;
       if (room > 0) {
@@ -691,26 +711,35 @@ final class HeaderBar extends Panel {
   }
 
   /// Places the widgets of the slot at the given place.
-  void _arrangeSlot(
+  ///
+  /// The widgets of the slot take the room that is left of them, and the last
+  /// of them that does not fit takes the room that is left of the others. The
+  /// width of the slot that the widgets took is given back, so the widget of
+  /// the middle of the bar knows where the room of it begins.
+  double _arrangeSlot(
     List<UIElement> slot,
     double left,
     double childrenHeight,
     double barHeight,
     double top,
+    double room,
   ) {
     var place = left;
     for (final child in slot) {
       final size = child.measure(Size(double.infinity, childrenHeight));
+      final rest = room - (place - left);
+      final width = rest <= 0 ? 0.0 : (size.width <= rest ? size.width : rest);
       child.arrange(
         Rect.fromLTWH(
           place,
           top + (barHeight - childrenHeight) / 2,
-          size.width,
+          width,
           childrenHeight,
         ),
       );
-      place += size.width + itemSpacing;
+      place += width + itemSpacing;
     }
+    return math.max(0.0, place - left - (slot.isEmpty ? 0 : itemSpacing));
   }
 
   /// Tells the window which parts of the bar the pointer takes the window

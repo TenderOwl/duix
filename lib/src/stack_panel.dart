@@ -115,36 +115,44 @@ final class StackPanel extends Panel {
       if (!child.isVisible) continue;
       final size = child.desiredSize;
       final extra = _expands(child) ? share : 0.0;
+      // The room that is left along the axis of the panel: a child that does
+      // not fit takes the room that is left, and the children after it take
+      // none, so the content of the panel never leaves the panel.
+      final rest = horizontal
+          ? (reversed ? offset - content.left : content.right - offset)
+          : content.bottom - offset;
+      final wanted = (horizontal ? size.width : size.height) + extra;
+      final take = rest <= 0 ? 0.0 : (wanted <= rest ? wanted : rest);
       if (!horizontal) {
         child.arrange(
           Rect.fromLTWH(
             content.left,
-            offset,
+            math.min(offset, content.bottom),
             content.width,
-            size.height + extra,
+            take,
           ),
         );
-        offset += size.height + extra + spacing;
+        offset += take > 0 ? take + spacing : 0;
       } else if (reversed) {
         child.arrange(
           Rect.fromLTWH(
-            offset - size.width - extra,
+            math.max(offset, content.left) - take,
             content.top,
-            size.width + extra,
+            take,
             content.height,
           ),
         );
-        offset -= size.width + extra + spacing;
+        offset -= take > 0 ? take + spacing : 0;
       } else {
         child.arrange(
           Rect.fromLTWH(
-            offset,
+            math.min(offset, content.right),
             content.top,
-            size.width + extra,
+            take,
             content.height,
           ),
         );
-        offset += size.width + extra + spacing;
+        offset += take > 0 ? take + spacing : 0;
       }
     }
   }

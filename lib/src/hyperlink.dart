@@ -178,7 +178,12 @@ final class Hyperlink extends TemplatedControl with TextRendering {
   void renderContentCore(DrawingContext context) {
     final layout = _layoutFor(bounds.width);
     final color = resolvedColor;
-    layout.draw(context, Point(bounds.left, bounds.top), paint: Paint(color));
+    drawTextInside(
+      context,
+      layout,
+      position: Point(bounds.left, bounds.top),
+      paint: Paint(color),
+    );
     if (!isUnderlined) return;
     // The line stands a little below the baseline of the text, the way a
     // underline of a text stands.

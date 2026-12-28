@@ -282,11 +282,11 @@ final class _Notepad {
       _strikethroughCommand,
     );
     _editorHost = StackPanel(children: [_emptyState, _view]);
-    _countLabel = Label(text: '0 characters');
-    _typeLabel = Label(text: 'Plain text');
-    _zoomLabel = Label(text: '100%');
-    _lineEndingLabel = Label(text: 'LF');
-    _encodingLabel = Label(text: 'UTF-8');
+    _countLabel = Label(text: '0 characters', ellipsize: Ellipsize.end);
+    _typeLabel = Label(text: 'Plain text', ellipsize: Ellipsize.end);
+    _zoomLabel = Label(text: '100%', ellipsize: Ellipsize.end);
+    _lineEndingLabel = Label(text: 'LF', ellipsize: Ellipsize.end);
+    _encodingLabel = Label(text: 'UTF-8', ellipsize: Ellipsize.end);
     _statusRight = StackPanel(
       orientation: Orientation.horizontal,
       spacing: 16,

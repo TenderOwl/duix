@@ -90,6 +90,48 @@ void main() {
     expect(message.position.x, bar.bounds.left + 12);
   });
 
+  test('the message of the bar is cut when it does not fit', () async {
+    final bar = StatusBar(text: 'Ln 1, Col 1');
+    final zoom = Label(text: '100%');
+    bar.trailing = zoom;
+    final window = Window(width: 120, height: 100, content: bar);
+    await window.show();
+    window.updateLayout();
+    final renderer = RecordingDrawingContext();
+
+    window.renderFrame(renderer);
+
+    // The room for the message is a few pixels, so the message is one line
+    // with an ellipsis in place of the part it lost, and it never stands over
+    // the part at the end of the bar.
+    final message = renderer.commands
+        .whereType<DrawTextCommand>()
+        .map((command) => command.text)
+        .firstWhere((text) => text.contains('…'));
+    expect(message.length, lessThan('Ln 1, Col 1'.length));
+  });
+
+  test('the part at the end of the bar stays inside the bar', () async {
+    final bar = StatusBar(text: 'Ln 1, Col 1');
+    final trailing = StackPanel(
+      orientation: Orientation.horizontal,
+      spacing: 16,
+      children: [
+        Label(text: '9 characters'),
+        Label(text: 'UTF-8'),
+      ],
+    );
+    bar.trailing = trailing;
+    final window = Window(width: 120, height: 100, content: bar);
+    await window.show();
+    window.updateLayout();
+
+    // The part at the end of the bar has no room of its own, so it takes the
+    // room of the bar and nothing stands outside of it.
+    expect(trailing.bounds.left, greaterThanOrEqualTo(bar.bounds.left));
+    expect(trailing.bounds.right, lessThanOrEqualTo(bar.bounds.right));
+  });
+
   test('the part at the end of the bar belongs to the bar', () {
     final bar = StatusBar();
     final zoom = Label(text: '100%');

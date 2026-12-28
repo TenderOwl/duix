@@ -165,9 +165,12 @@ final class Label extends TemplatedControl with TextRendering {
       maxWidth: bounds.width,
       alignment: alignment,
     );
-    layout.draw(
+    // The text of a label never leaves the label: the text that does not fit
+    // is cut by the edge of it.
+    drawTextInside(
       context,
-      Point(bounds.left, bounds.top),
+      layout,
+      position: Point(bounds.left, bounds.top),
       paint: Paint(resolvedColor),
     );
   }

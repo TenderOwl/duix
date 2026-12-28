@@ -482,9 +482,10 @@ final class TooltipCard extends Control
       maxWidth: bounds.width - padding.horizontal,
     );
     if (layout.width <= 0) return;
-    layout.draw(
+    drawTextInside(
       context,
-      Point(bounds.left + padding.left, bounds.top + padding.top),
+      layout,
+      position: Point(bounds.left + padding.left, bounds.top + padding.top),
       paint: Paint(resolvedColor),
     );
   }

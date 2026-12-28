@@ -66,6 +66,50 @@ void main() {
       expect(file.bounds.left, lessThan(edit.bounds.left));
     });
 
+    test('the text of a title never leaves the title', () async {
+      final file = MenuBarItem(
+        text: 'Format',
+        menu: Menu(items: []),
+      );
+      final box = _FixedBox(file, const Size(40, 26));
+      final window = Window(width: 200, height: 100, content: box);
+      await window.show();
+      window.updateLayout();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      // The title does not fit the room of it, so the text is cut with an
+      // ellipsis in place of the part it lost, and it never runs over the
+      // titles around it.
+      final text = renderer.commands
+          .whereType<DrawTextCommand>()
+          .map((command) => command.text)
+          .firstWhere((text) => text.contains('…'));
+      expect(text.length, lessThan('Format'.length));
+    });
+
+    test('the bar cuts the titles that do not fit', () async {
+      final file = MenuBarItem(text: 'File');
+      final edit = MenuBarItem(text: 'Edit');
+      final bar = MenuBar(items: [file, edit]);
+      final window = Window(width: 90, height: 240, content: bar);
+      await window.show();
+      window.updateLayout();
+      final renderer = RecordingDrawingContext();
+
+      window.renderFrame(renderer);
+
+      // The bar has no room for both titles, so the last of them takes the
+      // room that is left and its text is cut with an ellipsis.
+      expect(edit.bounds.right, lessThanOrEqualTo(bar.bounds.right));
+      final text = renderer.commands
+          .whereType<DrawTextCommand>()
+          .map((command) => command.text)
+          .firstWhere((text) => text.contains('…'));
+      expect(text.length, lessThan('Edit'.length));
+    });
+
     test('a press on a title opens its menu under the title', () async {
       final (window, bar, file, _) = await _barInWindow();
 
@@ -372,4 +416,30 @@ Future<(Window, HeaderBar, MenuBarItem)> _titleInStrip() async {
   await window.show();
   window.updateLayout();
   return (window, header, view);
+}
+
+/// A control that holds its child in a box of its own.
+final class _FixedBox extends Control {
+  _FixedBox(this.child, this.size);
+
+  final UIElement child;
+  final Size size;
+
+  @override
+  Iterable<UIElement> get logicalChildren => [child];
+
+  @override
+  Size measureCore(Size availableSize) => size;
+
+  @override
+  void arrangeCore(Rect finalRect) {
+    child.arrange(
+      Rect.fromLTWH(finalRect.left, finalRect.top, size.width, size.height),
+    );
+  }
+
+  @override
+  void renderCore(DrawingContext context) {
+    child.render(context);
+  }
 }

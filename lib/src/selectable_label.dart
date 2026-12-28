@@ -267,7 +267,12 @@ final class SelectableLabel extends TemplatedControl with TextRendering {
       }
     }
 
-    layout.draw(context, origin, paint: Paint(resolvedColor));
+    drawTextInside(
+      context,
+      layout,
+      position: origin,
+      paint: Paint(resolvedColor),
+    );
   }
 
   @override

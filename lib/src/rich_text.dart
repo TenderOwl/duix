@@ -151,9 +151,10 @@ final class RichText extends TemplatedControl with TextRendering {
   @override
   void renderContentCore(DrawingContext context) {
     final layout = _layoutFor(bounds.width);
-    layout.draw(
+    drawTextInside(
       context,
-      Point(bounds.left, bounds.top),
+      layout,
+      position: Point(bounds.left, bounds.top),
       paint: Paint(resolvedColor),
     );
   }

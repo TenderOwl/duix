@@ -147,6 +147,55 @@ void main() {
 
     expect(factory.options.last.fontFamily, 'Menlo');
   });
+
+  test('the text of a label never leaves the label', () async {
+    final text = Label(text: 'aaaa', fontSize: 10);
+    final box = _FixedBox(text, const Size(12, 13));
+    final window = Window(width: 200, height: 100, content: box);
+    await window.show();
+    window.updateLayout();
+    final renderer = RecordingDrawingContext();
+
+    window.renderFrame(renderer);
+
+    // The text does not fit in the label, so it takes two lines, and the
+    // second one stands under the label. The text is cut by the edge of the
+    // label, so it never runs over the content around it.
+    final lines = renderer.commands.whereType<DrawTextCommand>();
+    expect(lines.length, 2);
+    final clip = renderer.commands
+        .whereType<PushClipRectCommand>()
+        .map((command) => command.rect)
+        .firstWhere((rect) => rect == text.bounds);
+    expect(clip, text.bounds);
+    expect(clip.height, 13);
+  });
+}
+
+/// A control that holds its child in a box of its own.
+final class _FixedBox extends Control {
+  _FixedBox(this.child, this.size);
+
+  final UIElement child;
+  final Size size;
+
+  @override
+  Iterable<UIElement> get logicalChildren => [child];
+
+  @override
+  Size measureCore(Size availableSize) => size;
+
+  @override
+  void arrangeCore(Rect finalRect) {
+    child.arrange(
+      Rect.fromLTWH(finalRect.left, finalRect.top, size.width, size.height),
+    );
+  }
+
+  @override
+  void renderCore(DrawingContext context) {
+    child.render(context);
+  }
 }
 
 final class _RecordingTextLayoutFactory implements TextLayoutFactory {

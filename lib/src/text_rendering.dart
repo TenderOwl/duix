@@ -1,3 +1,4 @@
+import 'drawing.dart';
 import 'ellipsize.dart';
 import 'geometry.dart';
 import 'headless_text_layout.dart';
@@ -110,6 +111,38 @@ mixin TextRendering on UIElement {
       cache.dispose();
     }
     _namedLayouts.clear();
+  }
+
+  /// Draws a text inside the bounds of the control.
+  ///
+  /// The text of a control never leaves the bounds of the control: the part
+  /// of the text that does not fit is cut by the edge of the control. A text
+  /// that names an ellipsis is cut with the ellipsis in place of the part it
+  /// lost, and a text that names none is cut by the edge.
+  ///
+  /// The area of the cut is the bounds of the control, or the given one when
+  /// the text stands in a part of them. A text that fits the area is drawn as
+  /// it is, and only a text that does not fit is cut.
+  void drawTextInside(
+    DrawingContext context,
+    TextLayout layout, {
+    required Point position,
+    Rect? clip,
+    Paint paint = const Paint(Color(0xFF000000)),
+  }) {
+    if (layout.width <= 0 || layout.height <= 0) return;
+    final area = clip ?? bounds;
+    if (area.width <= 0 || area.height <= 0) return;
+    if (layout.height <= area.height && layout.width <= area.width) {
+      layout.draw(context, position, paint: paint);
+      return;
+    }
+    context.pushClipRect(area);
+    try {
+      layout.draw(context, position, paint: paint);
+    } finally {
+      context.popClip();
+    }
   }
 
   /// The share of the size of the font that the height of a capital letter

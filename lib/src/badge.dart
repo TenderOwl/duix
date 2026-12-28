@@ -210,9 +210,10 @@ final class Badge extends Control with ControlLookMixin<Badge>, TextRendering {
       maxWidth: double.infinity,
     );
     if (layout.width <= 0) return;
-    layout.draw(
+    drawTextInside(
       context,
-      Point(
+      layout,
+      position: Point(
         bounds.left + (bounds.width - layout.width) / 2,
         opticalTextTop(bounds, layout, fontSize),
       ),
@@ -495,9 +496,10 @@ final class Chip extends Control with ControlLookMixin<Chip>, TextRendering {
       maxWidth: double.infinity,
     );
     if (layout.width > 0) {
-      layout.draw(
+      drawTextInside(
         context,
-        Point(
+        layout,
+        position: Point(
           bounds.left + padding.left,
           bounds.top + (bounds.height - layout.height) / 2,
         ),

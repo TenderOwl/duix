@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'control_look.dart';
 import 'drawing.dart';
+import 'ellipsize.dart';
 import 'geometry.dart';
 import 'properties.dart';
 import 'state_value.dart';
@@ -364,11 +367,15 @@ final class StatusBar extends TemplatedControl
     final trailing = _trailing;
     if (trailing != null) {
       final size = trailing.desiredSize;
+      // The part at the end of the bar takes the room that the bar has, so it
+      // never stands outside of it.
+      final room = math.max(0.0, finalRect.width - padding.horizontal);
+      final width = math.min(size.width, room);
       trailing.arrange(
         Rect.fromLTWH(
-          finalRect.right - padding.right - size.width,
+          finalRect.right - padding.right - width,
           finalRect.top + (finalRect.height - size.height) / 2,
-          size.width,
+          width,
           size.height,
         ),
       );
@@ -399,27 +406,37 @@ final class StatusBar extends TemplatedControl
         bounds.left + padding.left + (iconWidth > 0 ? iconWidth + iconGap : 0);
     // The part at the end of the bar keeps its room, so the message of the bar
     // does not run into it.
-    final layout = _textLayout(
-      bounds.width -
-          padding.horizontal -
-          (iconWidth > 0 ? iconWidth + iconGap : 0) -
-          trailingWidth -
-          (trailingWidth > 0 ? iconGap : 0),
-    );
+    final room =
+        bounds.width -
+        padding.horizontal -
+        (iconWidth > 0 ? iconWidth + iconGap : 0) -
+        trailingWidth -
+        (trailingWidth > 0 ? iconGap : 0);
+    // A bar without room for the message keeps the message to itself: there
+    // is no place for it, and a text that does not fit must not run over the
+    // bar.
+    if (room <= 0) return;
+    final layout = _textLayout(room);
     if (layout.width <= 0) return;
-    layout.draw(
+    drawTextInside(
       context,
-      Point(left, bounds.top + (bounds.height - layout.height) / 2),
+      layout,
+      position: Point(left, bounds.top + (bounds.height - layout.height) / 2),
+      clip: Rect.fromLTWH(left, bounds.top, room, bounds.height),
       paint: Paint(resolvedColor),
     );
   }
 
   /// The layout of the message of the bar.
+  ///
+  /// The message of the bar is one line, so the text that does not fit the
+  /// room of the bar is cut with an ellipsis in place of the part it lost.
   TextLayout _textLayout(double width) => textLayout(
     text: _text,
     fontSize: fontSize,
     fontFamily: fontFamily,
     maxWidth: width > 0 ? width : double.infinity,
+    ellipsize: Ellipsize.end,
   );
 
   /// The width of the message of the bar.

@@ -45,6 +45,23 @@ void main() {
       );
     });
 
+    test('the widgets of the bar never stand on each other', () async {
+      final start = box(200, 28);
+      final end = box(120, 28);
+      final bar = plainBar(start: [start], end: [end]);
+      final window = Window(width: 300, height: 300, content: bar);
+      await window.show();
+      window.updateLayout();
+
+      // The bar is too narrow for both slots, so the slot at the start gives
+      // way to the slot at the end, and the widgets never stand on each other.
+      expect(start.bounds.right, lessThanOrEqualTo(end.bounds.left));
+      expect(
+        end.bounds.right,
+        bar.bounds.right - HeaderBar.defaultHorizontalPadding,
+      );
+    });
+
     test('a widget moves from one bar to another', () {
       final button = box(30, 28);
       final first = plainBar(start: [button]);

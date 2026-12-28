@@ -147,6 +147,17 @@ text, in its middle or at its end. The cut text stands on one line, so a long
 text does not grow the control. The value is inherited: a button that names a
 mode cuts the text of its label, and a label with a mode of its own keeps it.
 
+The text of a control never leaves the control. A text that does not fit the
+room of its control is cut by the edge of the control: a label whose text
+takes more lines than the label has keeps the lines that fit and loses the
+rest, and the text never stands over the content around it. A control that
+names an ellipsis cuts the text with the ellipsis in place of the part it
+lost, and a control that names none cuts it by the edge.
+
+The same holds for the rows and the columns of a panel: a child that does not
+fit takes the room that is left of the others, and the children after it take
+none, so nothing stands outside of the panel.
+
 ## Buttons and switches
 
 | Widget | What it is |
@@ -1697,6 +1708,12 @@ middle of the window and not in the middle of the room that is left between the
 two other slots, so the title of the window does not move when the menus at the
 start of the bar grow. When the room between the slots is too small for the
 widget of the middle, it takes the room that is left and cuts its text.
+
+The slots never stand on each other. The slot at the end of the bar keeps the
+room it needs at the edge of the bar, and the slot at the start takes the room
+that is left of it: a bar that is too narrow for both cuts the widgets of the
+start of it, so a menu bar gives way to the tools of the window instead of
+standing over them.
 
 The slots are read and written: a program may put another widget into a slot
 of the bar at any time. A widget that moves from one bar to another leaves the

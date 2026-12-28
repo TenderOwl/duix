@@ -5,6 +5,7 @@ import 'command.dart';
 import 'control_look.dart';
 import 'controllers/event_controller.dart';
 import 'drawing.dart';
+import 'ellipsize.dart';
 import 'events.dart';
 import 'geometry.dart';
 import 'header_bar.dart';
@@ -333,7 +334,7 @@ final class MenuBarItem extends TemplatedControl with TextRendering {
 
   @override
   Size measureContentCore(Size availableSize) {
-    final layout = _textLayout();
+    final layout = _textLayout(double.infinity);
     final width = layout.width + itemPadding * 2;
     final height = math.max(
       layout.height + itemPaddingVertical * 2,
@@ -360,11 +361,14 @@ final class MenuBarItem extends TemplatedControl with TextRendering {
         }
       }
     }
-    final layout = _textLayout();
+    final layout = _textLayout(math.max(0, bounds.width - itemPadding * 2));
     if (layout.width <= 0) return;
-    layout.draw(
+    // The text of a title never leaves the title: the text that does not fit
+    // is cut by the edge of it.
+    drawTextInside(
       context,
-      Point(
+      layout,
+      position: Point(
         bounds.left + itemPadding,
         bounds.top + (bounds.height - layout.height) / 2,
       ),
@@ -403,8 +407,16 @@ final class MenuBarItem extends TemplatedControl with TextRendering {
     return null;
   }
 
-  TextLayout _textLayout() =>
-      textLayout(text: text, fontSize: fontSize, maxWidth: double.infinity);
+  /// The layout of the text of the title.
+  ///
+  /// The title of a menu is one line, so the text that does not fit the room
+  /// of the title is cut with an ellipsis in place of the part it lost.
+  TextLayout _textLayout(double width) => textLayout(
+    text: text,
+    fontSize: fontSize,
+    maxWidth: width,
+    ellipsize: Ellipsize.end,
+  );
 }
 
 /// The bar of the menus of a program.
@@ -577,10 +589,12 @@ final class MenuBar extends TemplatedControl with ControlLookMixin<MenuBar> {
     var left = finalRect.left;
     for (final item in _items) {
       final size = item.desiredSize;
-      item.arrange(
-        Rect.fromLTWH(left, finalRect.top, size.width, finalRect.height),
-      );
-      left += size.width;
+      final room = finalRect.right - left;
+      // A bar that has no room for a title gives it none, and the title that
+      // does not fit takes the room that is left of the others.
+      final width = room <= 0 ? 0.0 : (size.width <= room ? size.width : room);
+      item.arrange(Rect.fromLTWH(left, finalRect.top, width, finalRect.height));
+      left += width;
     }
   }
 
