@@ -101,7 +101,7 @@ void main() {
       final renderer = RecordingDrawingContext();
       window.renderFrame(renderer);
 
-      expect(dialog.presentation, DialogPresentation.dialog);
+      expect(dialog.resolvedPresentation, DialogPresentation.dialog);
       final squircle = renderer.commands
           .whereType<DrawSquircleRectCommand>()
           .toList();
@@ -123,7 +123,7 @@ void main() {
       final renderer = RecordingDrawingContext();
       window.renderFrame(renderer);
 
-      expect(dialog.presentation, DialogPresentation.bottomSheet);
+      expect(dialog.resolvedPresentation, DialogPresentation.bottomSheet);
       // The body of a sheet is a path with round upper corners, so the
       // squircle of the card is not painted.
       expect(renderer.commands.whereType<DrawPathCommand>(), isNotEmpty);

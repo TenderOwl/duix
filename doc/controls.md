@@ -1275,17 +1275,24 @@ it, the dialog becomes a **sheet** at the bottom of the window.
 
 The layer of the window (`DialogLayer`) decides the shape by two rules:
 
-- the window is narrower than the width that the dialog wants plus
+- the window is narrower than the width of the card plus
   `DialogLayer.dialogMargin` (32 pixels) — the dialog needs room on both sides
   of it;
-- the window is lower than the height of the dialog plus
+- the window is lower than the height of the card plus
   `DialogLayer.dialogVerticalMargin` (64 pixels) — the dialog needs room above
   and below it.
 
-The width that the dialog wants is the width of its text, and it never falls
-below `minWidth` (320 pixels) and never rises above `maxWidth` (440 pixels).
-So the threshold of the width is 352 pixels for a short question and 472 pixels
-for a long one.
+The card is the shape that needs the most room, so the size of the card is the
+size that the window has to have. The width of the card is the width of its
+text, and it never falls below `minWidth` (320 pixels) and never rises above
+`maxWidth` (440 pixels). So the threshold of the width is 352 pixels for a short
+question and 472 pixels for a long one.
+
+The layer decides the shape again on every measure, so the dialog follows the
+window: a window that becomes small holds the dialog as a sheet, and a window
+that grows holds it as a card. The size of the card does not depend on the
+shape the dialog has right now, so the decision does not change from one
+measure to the next.
 
 A sheet stands at the bottom of the window and takes the whole width of it:
 
@@ -1309,6 +1316,9 @@ final dialog = MessageBox(title: 'Save the file?')
 ```
 
 `DialogPresentation.auto` is the default: the layer of the window decides.
+`presentation` is the shape that the program asks for, and `resolvedPresentation`
+is the shape that the dialog really has — the layer of the window decides it,
+and it changes when the window changes its size.
 
 The handle of a sheet takes the sheet for a drag. A press near the handle
 (the place is `sheetGrabPadding`, 10 pixels, wider than the handle itself)

@@ -54,7 +54,7 @@ void main() {
 
       expect(dialog.isOpen, isTrue);
       expect(window.dialogLayer.isOpen, isTrue);
-      expect(dialog.presentation, DialogPresentation.dialog);
+      expect(dialog.resolvedPresentation, DialogPresentation.dialog);
       expect(dialog.bounds.left + dialog.bounds.width / 2, closeTo(400, 0.001));
       expect(dialog.bounds.top + dialog.bounds.height / 2, closeTo(300, 0.001));
     });
@@ -278,7 +278,7 @@ void main() {
 
       // The window is too narrow for the dialog, so the dialog becomes a sheet
       // at the bottom of the window and takes the whole width of it.
-      expect(dialog.presentation, DialogPresentation.bottomSheet);
+      expect(dialog.resolvedPresentation, DialogPresentation.bottomSheet);
       expect(dialog.bounds.left, 0);
       expect(dialog.bounds.width, 340);
       expect(dialog.bounds.bottom, 600);
@@ -296,7 +296,7 @@ void main() {
 
       // The window is too low for the dialog, so the dialog becomes a sheet at
       // the bottom of it.
-      expect(dialog.presentation, DialogPresentation.bottomSheet);
+      expect(dialog.resolvedPresentation, DialogPresentation.bottomSheet);
       expect(dialog.bounds.bottom, 150);
     });
 
@@ -335,7 +335,7 @@ void main() {
       window.showDialog(dialog);
       window.updateLayout();
 
-      expect(dialog.presentation, DialogPresentation.bottomSheet);
+      expect(dialog.resolvedPresentation, DialogPresentation.bottomSheet);
       final buttons = [...dialog.leadingButtons, ...dialog.buttons];
       // The buttons stand in one row, so they share the same upper edge.
       for (final button in buttons) {
@@ -353,8 +353,91 @@ void main() {
 
       // The window has room for the dialog, but the program asked for a sheet.
       expect(dialog.presentation, DialogPresentation.bottomSheet);
+      expect(dialog.resolvedPresentation, DialogPresentation.bottomSheet);
       expect(dialog.bounds.bottom, 600);
     });
+
+    test('the dialog follows the window when it changes its size', () async {
+      final (window, _) = await _windowWithContent(width: 800, height: 600);
+      final dialog = MessageBox(
+        title: 'Save the file?',
+        message: 'The file is not saved yet.',
+      );
+
+      window.showDialog(dialog);
+      window.updateLayout();
+
+      // The window has room for the card of the dialog.
+      expect(dialog.resolvedPresentation, DialogPresentation.dialog);
+
+      // The window becomes too narrow for the card, so the dialog becomes a
+      // sheet at the bottom of it.
+      window.resize(320, 600);
+      window.updateLayout();
+      expect(dialog.resolvedPresentation, DialogPresentation.bottomSheet);
+      expect(dialog.bounds.width, 320);
+      expect(dialog.bounds.bottom, 600);
+
+      // The window grows again, so the dialog becomes a card in the middle of
+      // it.
+      window.resize(800, 600);
+      window.updateLayout();
+      expect(dialog.resolvedPresentation, DialogPresentation.dialog);
+      expect(dialog.bounds.left + dialog.bounds.width / 2, closeTo(400, 0.001));
+    });
+
+    test('the dialog follows the height of the window', () async {
+      final (window, _) = await _windowWithContent(width: 800, height: 600);
+      final dialog = MessageBox(
+        title: 'Save the file?',
+        message: 'The file is not saved yet.',
+      );
+
+      window.showDialog(dialog);
+      window.updateLayout();
+
+      expect(dialog.resolvedPresentation, DialogPresentation.dialog);
+
+      // The window becomes too low for the card, so the dialog becomes a sheet
+      // at the bottom of it.
+      window.resize(800, 150);
+      window.updateLayout();
+      expect(dialog.resolvedPresentation, DialogPresentation.bottomSheet);
+      expect(dialog.bounds.bottom, 150);
+
+      // The window grows again, so the dialog becomes a card in the middle of
+      // it.
+      window.resize(800, 600);
+      window.updateLayout();
+      expect(dialog.resolvedPresentation, DialogPresentation.dialog);
+    });
+
+    test(
+      'the shape of the dialog does not change from one measure to another',
+      () async {
+        final (window, _) = await _windowWithContent(width: 800, height: 600);
+        final dialog = MessageBox(
+          title: 'Save the file?',
+          message:
+              'A long question that takes more room in a card than in a '
+              'sheet, so the two shapes have different heights.',
+        );
+
+        window.showDialog(dialog);
+        window.updateLayout();
+
+        // The window is low enough for the sheet and not for the card, and the
+        // decision does not change from one measure to the next: the size of
+        // the card does not depend on the shape the dialog has right now.
+        window.resize(800, 260);
+        window.updateLayout();
+        final shape = dialog.resolvedPresentation;
+        window.updateLayout();
+        expect(dialog.resolvedPresentation, shape);
+        window.updateLayout();
+        expect(dialog.resolvedPresentation, shape);
+      },
+    );
 
     test('the handle of a sheet takes the sheet for a drag', () async {
       final (window, _) = await _windowWithContent(width: 340, height: 600);

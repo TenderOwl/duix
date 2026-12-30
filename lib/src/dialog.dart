@@ -152,10 +152,12 @@ final class DialogLayer extends Control {
     final size = content.measure(availableSize);
     if (content is! Dialog) return size;
     // The dialog changes its shape with the size of the window: a window that
-    // is too narrow or too low for it holds a sheet at its bottom.
-    final presentation = _presentationFor(content, availableSize, size);
-    if (content.presentation == presentation) return size;
-    content.presentation = presentation;
+    // is too narrow or too low for it holds a sheet at its bottom. The layer
+    // decides the shape again on every measure, so the dialog follows the
+    // window when it changes its size.
+    final presentation = _presentationFor(content, availableSize);
+    if (content.resolvedPresentation == presentation) return size;
+    content.resolvedPresentation = presentation;
     return content.measure(availableSize);
   }
 
@@ -164,17 +166,19 @@ final class DialogLayer extends Control {
   /// A window that is too narrow for the dialog or too low for it cannot hold
   /// it in the middle, so the dialog becomes a sheet at the bottom of the
   /// window. A program that wants one shape in every window names it.
-  DialogPresentation _presentationFor(
-    Dialog dialog,
-    Size availableSize,
-    Size size,
-  ) {
+  ///
+  /// The card is the shape that needs the most room, so the window is too
+  /// small for the dialog when the card does not fit into it. The size of the
+  /// card does not depend on the shape the dialog has right now, so the
+  /// decision does not change from one measure to the next.
+  DialogPresentation _presentationFor(Dialog dialog, Size availableSize) {
     final asked = dialog.presentation;
     if (asked != DialogPresentation.auto) return asked;
-    if (availableSize.width < size.width + dialogMargin) {
+    final card = dialog.measureCard(availableSize);
+    if (availableSize.width < card.width + dialogMargin) {
       return DialogPresentation.bottomSheet;
     }
-    if (availableSize.height < size.height + dialogVerticalMargin) {
+    if (availableSize.height < card.height + dialogVerticalMargin) {
       return DialogPresentation.bottomSheet;
     }
     return DialogPresentation.dialog;
@@ -653,6 +657,10 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
   /// The layer of the window sets the shape of the dialog when the shape is
   /// [DialogPresentation.auto], so a dialog changes its shape with the size
   /// of the window. A program that wants one shape in every window names it.
+  ///
+  /// The shape that the dialog really has is [resolvedPresentation]: the
+  /// layer of the window decides it, and it changes when the window changes
+  /// its size.
   DialogPresentation get presentation => getValue(presentationProperty);
   set presentation(DialogPresentation value) {
     if (presentation == value) return;
@@ -660,8 +668,23 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
     invalidateMeasure();
   }
 
+  /// The shape that the dialog really takes in the window.
+  ///
+  /// The layer of the window decides the shape when the program asks for
+  /// [DialogPresentation.auto], and it tells the dialog the shape it has
+  /// chosen. The dialog follows the window: a window that becomes small holds
+  /// the dialog as a sheet, and a window that grows holds it as a card.
+  DialogPresentation get resolvedPresentation => _resolvedPresentation;
+  DialogPresentation _resolvedPresentation = DialogPresentation.dialog;
+
+  set resolvedPresentation(DialogPresentation value) {
+    if (_resolvedPresentation == value) return;
+    _resolvedPresentation = value;
+    invalidateMeasure();
+  }
+
   /// Whether the dialog stands as a sheet at the bottom of the window.
-  bool get isSheet => presentation == DialogPresentation.bottomSheet;
+  bool get isSheet => resolvedPresentation == DialogPresentation.bottomSheet;
 
   /// The radius of the upper corners of a sheet.
   double get sheetCornerRadius => getValue(sheetCornerRadiusProperty);
@@ -717,8 +740,11 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
   ///
   /// The top of a sheet holds the handle, so the room above the title of a
   /// sheet is bigger than the room around the other parts of it.
-  EdgeInsets get resolvedPadding {
-    if (!isSheet) return padding;
+  EdgeInsets get resolvedPadding => _paddingOf(isSheet);
+
+  /// The room around the parts of the dialog in the given shape.
+  EdgeInsets _paddingOf(bool sheet) {
+    if (!sheet) return padding;
     return EdgeInsets.only(
       left: padding.left,
       top: padding.top + defaultHandleHeight + defaultHandleGap * 2,
@@ -942,12 +968,31 @@ final class Dialog extends Control with ControlLookMixin<Dialog> {
   }
 
   @override
-  Size measureCore(Size availableSize) {
-    final insets = resolvedPadding;
+  Size measureCore(Size availableSize) => _measureShape(availableSize, isSheet);
+
+  /// The size the dialog takes when it stands in the middle of the window.
+  ///
+  /// The card is the shape that needs the most room, so the layer of the
+  /// window asks for this size to know when the window is too small for the
+  /// dialog. The size of the card does not depend on the shape the dialog has
+  /// right now, so the answer is the same in every window.
+  Size measureCard(Size availableSize) {
+    final size = _measureShape(availableSize, false);
+    // The card keeps the smallest and the biggest width of a dialog, the way
+    // the dialog itself does.
+    return Size(
+      size.width.clamp(minWidth, maxWidth),
+      size.height.clamp(minHeight, maxHeight),
+    );
+  }
+
+  /// The size of the dialog in the given shape.
+  Size _measureShape(Size availableSize, bool sheet) {
+    final insets = _paddingOf(sheet);
     // The text of a dialog wraps at the biggest width that the dialog may
     // have. A sheet takes the whole width of the window, so its text wraps
     // at the width of the window.
-    final widest = isSheet
+    final widest = sheet
         ? availableSize.width
         : math.min(availableSize.width, maxWidth);
     final inner = Size(
