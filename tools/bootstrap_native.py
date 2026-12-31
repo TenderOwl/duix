@@ -13,8 +13,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-SDL_VERSION = "release-3.4.20"
-SKIA_BRANCH = "chrome/m148"
+SDL_VERSION = "release-3.4.22"
+SKIA_BRANCH = "chrome/m161"
 
 ROOT = Path(__file__).resolve().parents[1]
 DEPS = ROOT / ".native-deps"
@@ -49,21 +49,112 @@ def require_tools() -> None:
         raise RuntimeError("A C++ compiler was not found (c++).")
 
 
+def remote_revision(repository: str, ref: str) -> tuple[str, str] | None:
+    """The kind of a revision on the remote and the commit it points at."""
+    result = subprocess.run(
+        ["git", "ls-remote", repository, ref, f"refs/tags/{ref}*"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"The revision {ref} was not found in {repository}: "
+            f"{result.stderr.strip()}"
+        )
+    branch = None
+    tag = None
+    peeled = None
+    for line in result.stdout.splitlines():
+        revision, _, name = line.partition("\t")
+        name = name.strip()
+        if name == f"refs/tags/{ref}^{{}}":
+            peeled = revision.strip()
+        elif name == f"refs/heads/{ref}":
+            branch = revision.strip()
+        elif name == f"refs/tags/{ref}":
+            tag = revision.strip()
+    if branch is not None:
+        return "branch", branch
+    if peeled is not None:
+        return "tag", peeled
+    if tag is not None:
+        return "tag", tag
+    return None
+
+
+def local_revision(destination: Path) -> str | None:
+    """The commit of a checkout, or None if it is not a checkout."""
+    result = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=destination,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        return None
+    return result.stdout.strip()
+
+
 def clone_pinned(repository: str, branch: str, destination: Path) -> None:
-    if destination.exists():
-        print(f"Using existing source: {destination}")
+    """Clone a pinned branch or a tag, and move an old checkout to it."""
+    revision = remote_revision(repository, branch)
+    if revision is None:
+        raise RuntimeError(f"The revision {branch} is not in {repository}.")
+    kind, wanted = revision
+
+    if destination.exists() and not (destination / ".git").exists():
+        # The directory is not a checkout, so it is a damaged tree of a
+        # dependency. It is thrown away and cloned again.
+        print(f"Removing the damaged source: {destination}")
+        remove_generated_tree(destination)
+
+    if not destination.exists():
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        run([
+            "git",
+            "clone",
+            "--depth",
+            "1",
+            "--branch",
+            branch,
+            repository,
+            str(destination),
+        ])
         return
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    run([
-        "git",
-        "clone",
-        "--depth",
-        "1",
-        "--branch",
-        branch,
-        repository,
-        str(destination),
-    ])
+
+    current = local_revision(destination)
+    if current == wanted:
+        print(f"Using existing source: {destination} ({branch})")
+        return
+
+    # The checkout is at another commit, so it is moved to the pinned one.
+    print(f"Moving the source from {current} to {branch}: {destination}")
+    if kind == "branch":
+        source = f"refs/heads/{branch}"
+        target = f"refs/remotes/origin/{branch}"
+    else:
+        source = f"refs/tags/{branch}"
+        target = f"refs/tags/{branch}"
+    run(
+        ["git", "fetch", "--depth", "1", "origin", f"+{source}:{target}"],
+        cwd=destination,
+    )
+    if kind == "branch":
+        run(
+            [
+                "git",
+                "checkout",
+                "--force",
+                "-B",
+                branch,
+                f"refs/remotes/origin/{branch}",
+            ],
+            cwd=destination,
+        )
+    else:
+        run(["git", "checkout", "--force", branch], cwd=destination)
 
 
 def target_cpu() -> str:
@@ -109,10 +200,16 @@ def build_sdl() -> Path:
     run(command)
     run(["cmake", "--build", str(build), "--parallel"])
     run(["cmake", "--install", str(build)])
-    for directory in (PREFIX / "lib" / "cmake" / "SDL3", PREFIX / "cmake"):
-        if (directory / "SDL3Config.cmake").exists():
-            return directory
-    raise RuntimeError("SDL3Config.cmake was not found after installation.")
+    # The name of the directory of the libraries depends on the system: the
+    # package of CMake of SDL3 can land in lib, in lib64 or somewhere else,
+    # so it is looked for instead of guessed.
+    packages = list(PREFIX.rglob("SDL3Config.cmake"))
+    if not packages:
+        raise RuntimeError("SDL3Config.cmake was not found after installation.")
+    # An earlier install of SDL can leave a package behind in another
+    # directory, so the newest one is the package that was just installed.
+    package = max(packages, key=lambda path: path.stat().st_mtime)
+    return package.parent
 
 
 def remove_generated_tree(directory: Path) -> None:
@@ -155,8 +252,10 @@ def repair_skia_dependencies() -> None:
     deps_file = SKIA_SOURCE / "DEPS"
     if not deps_file.exists():
         return
+    # The entries of the DEPS are written with both kinds of quotes.
     pattern = re.compile(
-        r'"(third_party/externals/[^"]+)"\s*:\s*"[^"]+@([0-9a-f]{40})"'
+        r"['\"](third_party/externals/[^'\"]+)['\"]"
+        r"\s*:\s*['\"][^'\"]+@([0-9a-f]{40})['\"]"
     )
     for match in pattern.finditer(deps_file.read_text(encoding="utf-8")):
         relative, _ = match.groups()
@@ -178,6 +277,31 @@ def repair_skia_dependencies() -> None:
             remove_generated_tree(directory)
 
 
+def gn_binary() -> Path:
+    """The binary of gn that builds Skia."""
+    name = "gn.exe" if platform.system() == "Windows" else "gn"
+    binary = SKIA_SOURCE / "bin" / name
+    if binary.exists():
+        return binary
+    # The newer branches of Skia do not keep the binary of gn in the tree of
+    # the source. The script bin/fetch-gn downloads the revision of gn that
+    # Skia was tested with.
+    print(f"Fetching the binary of gn: {binary}", flush=True)
+    try:
+        run([sys.executable, "bin/fetch-gn"], cwd=SKIA_SOURCE)
+    except subprocess.CalledProcessError as error:
+        found = shutil.which("gn")
+        if found is None:
+            raise RuntimeError(
+                "The binary of gn was not found, and bin/fetch-gn could not "
+                "download it. Install gn and put it on the PATH."
+            ) from error
+        return Path(found)
+    if not binary.exists():
+        raise RuntimeError(f"The binary of gn was not produced: {binary}")
+    return binary
+
+
 def build_skia(repair: bool = False) -> list[Path]:
     clone_pinned("https://skia.googlesource.com/skia.git", SKIA_BRANCH, SKIA_SOURCE)
     output = SKIA_SOURCE / "out" / "Release"
@@ -193,14 +317,24 @@ def build_skia(repair: bool = False) -> list[Path]:
             "GIT_CONFIG_VALUE_0": "true",
         })
     print("\n+", sys.executable, "tools/git-sync-deps", flush=True)
-    subprocess.run(
-        [sys.executable, "tools/git-sync-deps"],
-        cwd=SKIA_SOURCE,
-        env=environment,
-        check=True,
-    )
-    gn = SKIA_SOURCE / "bin" / ("gn.exe" if platform.system() == "Windows" else "gn")
-
+    for attempt in range(2):
+        result = subprocess.run(
+            [sys.executable, "tools/git-sync-deps"],
+            cwd=SKIA_SOURCE,
+            env=environment,
+            check=False,
+        )
+        if result.returncode == 0:
+            break
+        if attempt == 0:
+            # The dependencies are fetched over the network, so a checkout
+            # that failed because of a hiccup is tried once again.
+            print("The sync of the dependencies failed, trying again.")
+        else:
+            raise subprocess.CalledProcessError(
+                result.returncode, "tools/git-sync-deps"
+            )
+    gn = gn_binary()
     arguments = [
         "is_official_build=false",
         "is_debug=false",

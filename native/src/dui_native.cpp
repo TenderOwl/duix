@@ -6456,6 +6456,16 @@ int32_t dui_window_present(DuiWindow* window) {SdlScope lock;
     return 0;
   }
 
+  // The window of the system is shown before the frame is sent to it, so the
+  // system knows the window before the first frame reaches it. Wayland needs
+  // this: a surface only becomes a window when the system gives it that role,
+  // and a buffer that is sent before the role is given is thrown away. The
+  // window then waits for a frame that never comes, because the first frame
+  // is the only one that is sent, and the window stays invisible.
+  if (SDL_GetWindowFlags(window->window) & SDL_WINDOW_HIDDEN) {
+    SDL_ShowWindow(window->window);
+  }
+
   window->surface->getCanvas()->restore();
   if (window->gpu) {
     std::string reason;
@@ -6495,11 +6505,6 @@ int32_t dui_window_present(DuiWindow* window) {SdlScope lock;
     // region that changed before the frame begins.
     window->damage_full = true;
     window->frame_active = false;
-    // The window appears together with its first frame. Before that the
-    // window of the system would show its own background and its own size.
-    if (SDL_GetWindowFlags(window->window) & SDL_WINDOW_HIDDEN) {
-      SDL_ShowWindow(window->window);
-    }
     return 1;
   }
   void* pixels = nullptr;
@@ -6564,13 +6569,5 @@ int32_t dui_window_present(DuiWindow* window) {SdlScope lock;
   // region that changed before the frame begins.
   window->damage_full = true;
   window->frame_active = false;
-  // The window appears together with its first frame. Before that the
-  // window of the system would show its own background and its own size.
-  // A child window waits for its parent: the system keeps it hidden
-  // until the parent is on the screen, so the call is repeated until
-  // the window of the system stands on the screen.
-  if (SDL_GetWindowFlags(window->window) & SDL_WINDOW_HIDDEN) {
-    SDL_ShowWindow(window->window);
-  }
   return 1;
 }
