@@ -92,6 +92,15 @@ final class HeaderBar extends Panel {
   /// window.
   static const defaultControlsGap = 8.0;
 
+  /// The side of a round button of the window.
+  static const defaultControlsButtonSize = 26.0;
+
+  /// The room between two round buttons of the window.
+  static const defaultControlsButtonGap = 2.0;
+
+  /// The room between the buttons of the window and the frame of the window.
+  static const defaultControlsMargin = 6.0;
+
   /// The side of the icon of a button of the window.
   static const defaultControlsIconSize = 10.0;
 
@@ -227,6 +236,37 @@ final class HeaderBar extends Panel {
     affectsMeasure: true,
   );
 
+  /// The side of a round button of the window.
+  ///
+  /// A round button takes the room of a circle, and the circle under the
+  /// pointer tells the user which button the pointer holds.
+  static const controlsButtonSizeProperty = DuiProperty<HeaderBar, double>(
+    name: 'controlsButtonSize',
+    defaultValue: defaultControlsButtonSize,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The room between two round buttons of the window.
+  static const controlsButtonGapProperty = DuiProperty<HeaderBar, double>(
+    name: 'controlsButtonGap',
+    defaultValue: defaultControlsButtonGap,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
+  /// The room between the buttons of the window and the frame of the window.
+  ///
+  /// The round buttons of GNOME stand in the bar with a room around them, so
+  /// they do not touch the frame of the window the way the flat buttons of
+  /// Windows do.
+  static const controlsMarginProperty = DuiProperty<HeaderBar, double>(
+    name: 'controlsMargin',
+    defaultValue: defaultControlsMargin,
+    affectsMeasure: true,
+    affectsPaint: true,
+  );
+
   /// The side of the icon of a button of the window.
   static const controlsIconSizeProperty = DuiProperty<HeaderBar, double>(
     name: 'controlsIconSize',
@@ -356,6 +396,20 @@ final class HeaderBar extends Panel {
   double get controlsGap => getValue(controlsGapProperty);
   set controlsGap(double value) => setValue(controlsGapProperty, value);
 
+  /// The side of a round button of the window.
+  double get controlsButtonSize => getValue(controlsButtonSizeProperty);
+  set controlsButtonSize(double value) =>
+      setValue(controlsButtonSizeProperty, value);
+
+  /// The room between two round buttons of the window.
+  double get controlsButtonGap => getValue(controlsButtonGapProperty);
+  set controlsButtonGap(double value) =>
+      setValue(controlsButtonGapProperty, value);
+
+  /// The room between the buttons of the window and the frame of the window.
+  double get controlsMargin => getValue(controlsMarginProperty);
+  set controlsMargin(double value) => setValue(controlsMarginProperty, value);
+
   /// The side of the icon of a button of the window.
   double get controlsIconSize => getValue(controlsIconSizeProperty);
   set controlsIconSize(double value) =>
@@ -453,6 +507,15 @@ final class HeaderBar extends Panel {
     if (_controlsPlacement == WindowControlsPlacement.right) return false;
     return window?.platform == PlatformFamily.macOS;
   }
+
+  /// Whether the buttons of the window are the round buttons of GNOME.
+  ///
+  /// The shape of the buttons follows the system the program runs on: the
+  /// lights of macOS stand on the left of the bar, the flat buttons of Windows
+  /// stand on the right of it, and the round buttons of GNOME stand on the
+  /// right of it too.
+  bool get areControlsRound =>
+      !areControlsOnLeft && window?.platform == PlatformFamily.linux;
 
   /// Whether the bar draws the buttons of the window.
   bool get showsControls => _controlsPlacement != WindowControlsPlacement.none;
@@ -828,6 +891,16 @@ final class _WindowControls extends UIElement {
       final width = _lightMargin * 2 + _lightSize * 3 + _lightGap * 2;
       return Size(width, _lightSize);
     }
+    if (_bar.areControlsRound) {
+      // The round buttons of GNOME stand in the bar with a room around them,
+      // so the block of them keeps the room of the edge of the window.
+      final size = _bar.controlsButtonSize;
+      final gap = _bar.controlsButtonGap;
+      return Size(
+        size * 3 + gap * 2 + _bar.controlsMargin,
+        _bar.controlsHeight,
+      );
+    }
     // The flat buttons take the whole height of the bar and stand at its edge,
     // so the block of them touches the frame of the window.
     return Size(_bar.controlsButtonWidth * 3, _bar.controlsHeight);
@@ -841,6 +914,10 @@ final class _WindowControls extends UIElement {
     if (!_bar.showsControls) return;
     if (_bar.areControlsOnLeft) {
       _renderLights(context);
+      return;
+    }
+    if (_bar.areControlsRound) {
+      _renderRoundButtons(context);
       return;
     }
     _renderButtons(context);
@@ -952,40 +1029,106 @@ final class _WindowControls extends UIElement {
         button.left + button.width / 2,
         button.top + button.height / 2,
       );
-      switch (index) {
-        case 0:
-          // The line that hides the window lies on half a pixel, so it covers
-          // a whole row of pixels of the screen.
-          context.drawLine(
-            Point(middle.x - half, middle.y + 0.5),
-            Point(middle.x + half, middle.y + 0.5),
-            glyph,
-          );
-        case 1:
-          // The frame of the button that takes the whole screen lies on half
-          // a pixel too, so its sides stay sharp.
-          context.drawRect(
-            Rect.fromLTWH(
-              middle.x - half + 0.5,
-              middle.y - half + 0.5,
-              iconSize - 1,
-              iconSize - 1,
-            ),
-            glyph,
-          );
-        case 2:
-          context.drawLine(
-            Point(middle.x - half + 0.5, middle.y - half + 0.5),
-            Point(middle.x + half - 0.5, middle.y + half - 0.5),
-            glyph,
-          );
-          context.drawLine(
-            Point(middle.x + half - 0.5, middle.y - half + 0.5),
-            Point(middle.x - half + 0.5, middle.y + half - 0.5),
-            glyph,
-          );
-      }
+      _drawGlyph(context, index, middle, glyph, half, iconSize);
       left += width;
+    }
+  }
+
+  /// The three round buttons of the window of GNOME.
+  ///
+  /// The buttons stand in the bar with a room around them, and the plate of
+  /// the button under the pointer is a circle, so they look the way the
+  /// desktop of Linux looks. The button that closes the window takes the red
+  /// of the system.
+  void _renderRoundButtons(DrawingContext context) {
+    final rect = bounds;
+    final size = _bar.controlsButtonSize;
+    final gap = _bar.controlsButtonGap;
+    final iconSize = _bar.controlsIconSize;
+    final half = iconSize / 2;
+    final top = rect.top + (rect.height - size) / 2;
+    var left = rect.left;
+    for (var index = 0; index < 3; index++) {
+      final plate = Rect.fromLTWH(left, top, size, size);
+      final center = Point(plate.left + size / 2, plate.top + size / 2);
+      final hovered = index == _hovered;
+      final pressed = index == _pressed;
+      final isClose = index == 2;
+
+      // The plate under the pointer is a circle, so the button keeps the
+      // shape of the desktop it comes from.
+      Color? fill;
+      if (pressed) {
+        fill = isClose
+            ? _bar.controlsClosePressedFill
+            : _bar.controlsPressedFill;
+      } else if (hovered) {
+        fill = isClose ? _bar.controlsCloseHoverFill : _bar.controlsHoverFill;
+      }
+      if (fill != null && fill.alpha != 0) {
+        context.drawRoundedRect(plate, size / 2, size / 2, Paint(fill));
+      }
+
+      // The cross of the button that closes the window turns white while the
+      // button is under the pointer.
+      final glyph = Paint(
+        isClose && (hovered || pressed)
+            ? _bar.controlsCloseIconColor
+            : _bar.controlsIconColor,
+        strokeWidth: _bar.controlsIconWidth,
+      );
+      _drawGlyph(context, index, center, glyph, half, iconSize);
+
+      left += size + gap;
+    }
+  }
+
+  /// Draws the icon of a button of the window.
+  ///
+  /// The icon of the button that hides the window is a line, the icon of the
+  /// button that takes the whole screen is a frame, and the icon of the button
+  /// that closes the window is a cross. The lines lie on half a pixel, so they
+  /// cover whole pixels of the screen and stay sharp.
+  void _drawGlyph(
+    DrawingContext context,
+    int index,
+    Point middle,
+    Paint glyph,
+    double half,
+    double iconSize,
+  ) {
+    switch (index) {
+      case 0:
+        // The line that hides the window lies on half a pixel, so it covers
+        // a whole row of pixels of the screen.
+        context.drawLine(
+          Point(middle.x - half, middle.y + 0.5),
+          Point(middle.x + half, middle.y + 0.5),
+          glyph,
+        );
+      case 1:
+        // The frame of the button that takes the whole screen lies on half
+        // a pixel too, so its sides stay sharp.
+        context.drawRect(
+          Rect.fromLTWH(
+            middle.x - half + 0.5,
+            middle.y - half + 0.5,
+            iconSize - 1,
+            iconSize - 1,
+          ),
+          glyph,
+        );
+      case 2:
+        context.drawLine(
+          Point(middle.x - half + 0.5, middle.y - half + 0.5),
+          Point(middle.x + half - 0.5, middle.y + half - 0.5),
+          glyph,
+        );
+        context.drawLine(
+          Point(middle.x + half - 0.5, middle.y - half + 0.5),
+          Point(middle.x - half + 0.5, middle.y + half - 0.5),
+          glyph,
+        );
     }
   }
 
@@ -1000,6 +1143,18 @@ final class _WindowControls extends UIElement {
         final light = Rect.fromLTWH(left, rect.top, _lightSize, _lightSize);
         if (light.contains(position)) return index;
         left += _lightSize + _lightGap;
+      }
+      return -1;
+    }
+    if (_bar.areControlsRound) {
+      final size = _bar.controlsButtonSize;
+      final gap = _bar.controlsButtonGap;
+      final top = rect.top + (rect.height - size) / 2;
+      var left = rect.left;
+      for (var index = 0; index < 3; index++) {
+        final plate = Rect.fromLTWH(left, top, size, size);
+        if (plate.contains(position)) return index;
+        left += size + gap;
       }
       return -1;
     }

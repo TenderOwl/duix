@@ -993,6 +993,20 @@ two groups of buttons, and the line tells them from each other. The line is
 `controlsDividerOffset` pixels away from the last widget of the bar, it is
 `controlsDividerHeight` pixels long, and it takes the hairline of the theme.
 
+The buttons of the window follow the system the program runs on: macOS keeps
+three round lights on the left of the bar, Windows keeps three flat buttons on
+the right of it, and Linux keeps three round buttons on the right of it. The
+round buttons of GNOME take the room of a circle, and the circle under the
+pointer tells the user which button the pointer holds. The button that closes
+the window takes the red of the theme, and the icon of it turns white while the
+pointer holds it.
+
+The theme names the room of the buttons: `controlsButtonSize` is the side of a
+circle, `controlsButtonGap` is the room between two buttons, and
+`controlsMargin` is the room between the buttons and the frame of the window.
+The flat buttons of Windows take the whole height of the bar and touch the
+frame of the window, so `controlsButtonWidth` is the width of one of them.
+
 A dialog is a surface that stands above the content, so the theme paints it on
 the elevated surface with a line around it and a shadow under it. The title of
 the dialog is bigger than the text of it and half bold, and the room between

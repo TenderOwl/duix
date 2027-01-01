@@ -180,6 +180,67 @@ void main() {
       );
     });
 
+    test('the buttons of the window are the round buttons of GNOME', () {
+      final bar = HeaderBar();
+      final window = Window(width: 400, height: 300, content: bar)
+        ..platform = PlatformFamily.linux;
+      window.updateLayout();
+
+      // Linux keeps the buttons of the window on the right of the bar, and
+      // they are the round buttons of GNOME.
+      expect(bar.areControlsOnLeft, isFalse);
+      expect(bar.areControlsRound, isTrue);
+
+      final controls = bar.children.first;
+      expect(
+        controls.bounds.width,
+        closeTo(
+          HeaderBar.defaultControlsButtonSize * 3 +
+              HeaderBar.defaultControlsButtonGap * 2 +
+              HeaderBar.defaultControlsMargin,
+          0.01,
+        ),
+      );
+    });
+
+    test('the round buttons of GNOME keep a room around them', () async {
+      final bar = HeaderBar();
+      final window = Window(width: 400, height: 300, content: bar)
+        ..platform = PlatformFamily.linux;
+      await window.show();
+      window.updateLayout();
+      final renderer = RecordingDrawingContext();
+      window.renderFrame(renderer);
+
+      final controls = bar.children.first;
+      final size = HeaderBar.defaultControlsButtonSize;
+      final gap = HeaderBar.defaultControlsButtonGap;
+      final middle = Point(
+        controls.bounds.left + (size + gap) * 2 + size / 2,
+        controls.bounds.top + controls.bounds.height / 2,
+      );
+
+      // The pointer holds the button that closes the window, so the plate of
+      // it is a circle of the red of the system.
+      window.dispatchPointerMove(middle);
+      renderer.commands.clear();
+      window.renderFrame(renderer);
+
+      final plate = renderer.commands.whereType<DrawRoundedRectCommand>().where(
+        (command) => command.paint.color == bar.controlsCloseHoverFill,
+      );
+      expect(plate, isNotEmpty);
+      final rect = plate.first.rect;
+      expect(rect.width, closeTo(size, 0.01));
+      expect(plate.first.radiusX, closeTo(size / 2, 0.01));
+
+      // The buttons keep a room between them and the frame of the window.
+      expect(
+        bar.bounds.right - rect.right,
+        closeTo(HeaderBar.defaultControlsMargin, 0.01),
+      );
+    });
+
     test('the bar may keep no buttons of the window', () {
       final bar = HeaderBar(controlsPlacement: WindowControlsPlacement.none);
       final window = Window(width: 400, height: 300, content: bar);

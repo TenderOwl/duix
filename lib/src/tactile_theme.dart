@@ -1859,6 +1859,11 @@ List<Style<dynamic>> _styles(TactilePalette palette) => [
       DuiSetter(HeaderBar.controlsHeightProperty, _headerBarHeight),
       DuiSetter(HeaderBar.controlsButtonWidthProperty, 46.0),
       DuiSetter(HeaderBar.controlsGapProperty, 8.0),
+      // The buttons of the window are the round buttons of GNOME: they
+      // stand in the bar with a room around them.
+      DuiSetter(HeaderBar.controlsButtonSizeProperty, 26.0),
+      DuiSetter(HeaderBar.controlsButtonGapProperty, 2.0),
+      DuiSetter(HeaderBar.controlsMarginProperty, 6.0),
       DuiSetter(HeaderBar.controlsIconSizeProperty, 10.0),
       DuiSetter(HeaderBar.controlsIconWidthProperty, 1.2),
       DuiSetter(HeaderBar.controlsIconColorProperty, palette.text),

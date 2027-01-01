@@ -433,6 +433,7 @@ final class SdlSkiaHost
   PlatformFamily _platformFamily() => switch (bindings.platform()) {
     1 => PlatformFamily.macOS,
     2 => PlatformFamily.windows,
+    3 => PlatformFamily.linux,
     _ => PlatformFamily.other,
   };
 
