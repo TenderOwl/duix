@@ -108,6 +108,14 @@ abstract interface class WindowHost {
   /// the frame does not paint it again.
   Rect? get frameDamage => null;
 
+  /// Whether the paint of the frame that is being built is still ahead.
+  ///
+  /// A change that happens before the paint of the frame is taken by that
+  /// paint, so the frame needs no other one. A change that happens while the
+  /// frame is painted needs a frame of its own. A host that paints the whole
+  /// window every frame takes every change itself.
+  bool get isFramePaintPending => false;
+
   /// The layer of the window that holds the open popup.
   PopupLayer get overlay;
 
@@ -1314,8 +1322,18 @@ abstract class UIElement extends PropertyOwner implements CssTarget, EventHost {
     // What the element draws may reach farther than it did, so the margins of
     // the subtrees around it are forgotten.
     _invalidateSubtreePaintMargin();
-    _window?.addPaintDamage(this);
-    _window?.requestFrame();
+    final window = _window;
+    if (window == null) return;
+    window.addPaintDamage(this);
+    // A change that happens before the paint of the frame is taken by that
+    // paint, so the frame needs no other one. The frame takes the change when
+    // it paints the whole window or when the region of the frame covers the
+    // element.
+    if (window.isFramePaintPending) {
+      final damage = window.frameDamage;
+      if (damage == null || _paintsInside(damage)) return;
+    }
+    window.requestFrame();
   }
 
   @override

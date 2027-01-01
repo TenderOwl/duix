@@ -625,6 +625,12 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   bool _damageFull = true;
   Rect? _frameDamage;
 
+  /// Whether the frame that is being built is laid out now.
+  bool _frameBuilding = false;
+
+  /// Whether the paint of the frame that is being built has begun.
+  bool _framePainting = false;
+
   /// The region of the window that the frame paints.
   ///
   /// The value is null when the frame paints the whole window. An element
@@ -632,6 +638,14 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
   /// the frame does not paint it again.
   @override
   Rect? get frameDamage => _frameDamage;
+
+  /// Whether the paint of the frame that is being built is still ahead.
+  ///
+  /// A change that happens before the paint of the frame is taken by that
+  /// paint, so the frame needs no other one. A change that happens while the
+  /// frame is painted needs a frame of its own.
+  @override
+  bool get isFramePaintPending => _frameBuilding && !_framePainting;
 
   /// Adds the region of an element that changed to the damaged region.
   ///
@@ -1572,6 +1586,9 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
 
   void renderFrame(DrawingContext context) {
     if (!_scheduler.tryBeginFrame()) return;
+    // The frame is built now: a change that happens while it is laid out is
+    // taken by the paint that follows it.
+    _frameBuilding = true;
     try {
       if (!_isVisible) return;
       final root = _content;
@@ -1607,17 +1624,23 @@ final class Window extends PropertyOwner implements WindowHost, CssTarget {
         }
       }
       try {
-        _scheduler.paint(() {
-          root?.render(context);
-          overlay.render(context);
-          tooltipLayer.render(context);
-          dialogLayer.render(context);
-          _drawBorder(context, size, radius, smoothing);
-        });
+        _framePainting = true;
+        try {
+          _scheduler.paint(() {
+            root?.render(context);
+            overlay.render(context);
+            tooltipLayer.render(context);
+            dialogLayer.render(context);
+            _drawBorder(context, size, radius, smoothing);
+          });
+        } finally {
+          _framePainting = false;
+        }
       } finally {
         if (radius > 0) context.popClip();
       }
     } finally {
+      _frameBuilding = false;
       _frameDamage = null;
     }
   }

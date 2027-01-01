@@ -72,6 +72,57 @@ void main() {
     expect(window.frameScheduled, isFalse);
   });
 
+  test('a change that the frame takes needs no frame of its own', () async {
+    final scroller = ScrollViewer(
+      content: StackPanel(
+        children: [for (var row = 0; row < 20; row++) Label(text: 'Row $row')],
+      ),
+    );
+    final window = Window(width: 200, height: 100, content: scroller);
+    await window.show();
+    final renderer = RecordingDrawingContext();
+
+    window.renderFrame(renderer);
+    expect(window.paintPassCount, 1);
+
+    // The size of the window changes, so the scroll bars of the viewer follow
+    // the new size of the viewport. The change happens while the frame is
+    // laid out, and the frame paints the whole window, so the frame takes the
+    // change and no other frame is needed.
+    window.resize(300, 150);
+    window.takePaintDamage();
+    window.renderFrame(renderer);
+
+    expect(window.paintPassCount, 2);
+    expect(window.frameScheduled, isFalse);
+  });
+
+  test(
+    'a change that the frame does not take needs a frame of its own',
+    () async {
+      final host = _FakeHost(
+        paintPending: true,
+        region: Rect.fromLTWH(100, 100, 10, 10),
+      );
+      final element = _PlainElement()..mountTo(host);
+
+      // The region of the frame stands far from the element, so the frame does
+      // not paint the element and the change needs a frame of its own.
+      element.invalidatePaint();
+
+      expect(host.frames, 1);
+    },
+  );
+
+  test('a change outside of a frame needs a frame of its own', () async {
+    final host = _FakeHost(paintPending: false);
+    final element = _PlainElement()..mountTo(host);
+
+    element.invalidatePaint();
+
+    expect(host.frames, 1);
+  });
+
   test('recursive layout is rejected and the scheduler recovers', () async {
     late Window window;
     final element = _RecursiveLayoutElement(() => window.updateLayout());
@@ -101,6 +152,41 @@ final class _PaintCallbackElement extends UIElement {
 
   @override
   void renderCore(DrawingContext context) => onPaint();
+}
+
+/// A host that answers the questions of an element about the frame.
+final class _FakeHost implements WindowHost {
+  _FakeHost({required this.paintPending, this.region});
+
+  /// Whether the paint of the frame that is being built is still ahead.
+  final bool paintPending;
+
+  /// The region of the frame that is being built.
+  final Rect? region;
+
+  /// The number of the frames that the host was asked for.
+  int frames = 0;
+
+  @override
+  bool get isFramePaintPending => paintPending;
+
+  @override
+  Rect? get frameDamage => region;
+
+  @override
+  void addPaintDamage(UIElement element) {}
+
+  @override
+  void requestFrame() => frames++;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+/// An element that draws nothing.
+final class _PlainElement extends UIElement {
+  @override
+  Size measureCore(Size availableSize) => Size.zero;
 }
 
 final class _RecursiveLayoutElement extends UIElement {
